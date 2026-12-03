@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D3-0103", "domaine": 3, "domain": "Performance", "sujet": "ec2", "services": ["EC2"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une équipe de recherche entraîne un grand modèle de langage réparti sur 16 instances. Chaque étape d'entraînement demande des calculs massifs en virgule flottante et une synchronisation très fréquente des gradients entre toutes les instances. Les instances actuelles, sans accélérateur, mettent des semaines par entraînement. L'équipe veut réduire fortement la durée d'entraînement.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Utiliser des instances accélérées par GPU (famille P), conçues pour l'entraînement de modèles.",
+      "Utiliser des instances à capacité extensible (famille T), avec le mode illimité activé.",
+      "Répartir les instances dans trois Régions pour disposer de plus de capacité disponible.",
+      "Utiliser des instances optimisées pour le stockage (famille I) pour accélérer les lectures.",
+      "Utiliser Elastic Fabric Adapter (EFA) dans un groupe de placement cluster pour la synchronisation."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "Les instances P disposent de GPU puissants, qui accélèrent massivement les calculs d'entraînement des réseaux de neurones.",
+      "Les instances T conviennent aux charges légères, pas à un entraînement intensif et continu.",
+      "Plusieurs Régions ajoutent une latence élevée entre les instances, ce qui ralentit la synchronisation des gradients.",
+      "Le goulot d'étranglement est le calcul et la synchronisation, pas la lecture sur disque.",
+      "EFA, dans un groupe de placement cluster, offre une communication à très faible latence et à très haut débit entre les instances, indispensable pour synchroniser souvent les gradients."
+    ],
+    "astuce": "Entraînement ML distribué → instances GPU (P) ou Trainium (Trn) + EFA dans un groupe de placement cluster."
+  },
+  {
+    "id": "D3-0104", "domaine": 3, "domain": "Performance", "sujet": "ec2", "services": ["EC2", "EBS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application d'analyse met 20 minutes à démarrer, car elle charge en mémoire un très gros jeu de données. Elle n'est utilisée qu'en journée, et l'équipe arrête les instances le soir pour économiser. Chaque matin, les utilisateurs attendent 20 minutes avant de pouvoir travailler. L'équipe veut un redémarrage rapide qui conserve l'état de la mémoire.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Garder les instances en marche toute la nuit pour éviter le chargement du matin.",
+      "Utiliser la mise en veille prolongée (hibernation) des instances EC2 le soir.",
+      "Créer chaque soir une AMI des instances et lancer de nouvelles instances le matin.",
+      "Remplacer les volumes EBS des instances par du stockage d'instance plus rapide."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Garder les instances en marche supprime l'attente, mais fait payer toute la nuit, ce que l'équipe veut éviter.",
+      "L'hibernation sauvegarde le contenu de la mémoire sur le volume racine EBS chiffré, puis le restaure au démarrage : l'application reprend là où elle s'était arrêtée, sans recharger les données.",
+      "Une AMI ne contient pas l'état de la mémoire : l'application devrait encore recharger ses données.",
+      "Le stockage d'instance est effacé à l'arrêt de l'instance, et ne conserve pas non plus la mémoire."
+    ],
+    "astuce": "Redémarrage rapide en conservant l'état de la mémoire → hibernation EC2 (mémoire sauvegardée sur le volume racine EBS chiffré)."
+  },
+  {
+    "id": "D3-0105", "domaine": 3, "domain": "Performance", "sujet": "ebs", "services": ["EBS", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une base de données sur une très grande instance EC2 a besoin d'un débit de stockage supérieur à ce qu'un seul volume EBS peut fournir. L'instance elle-même dispose d'une bande passante EBS largement suffisante. La base gère sa propre réplication vers un autre site, et l'équipe accepte qu'une panne d'un volume nécessite une restauration.",
+    "question": "Quelle solution permet d'obtenir le débit nécessaire ?",
+    "choix": [
+      "Remplacer le volume par un volume sc1 de grande taille, conçu pour les gros débits séquentiels.",
+      "Utiliser un seul volume gp3 avec le nombre maximal d'IOPS, sans changer le débit provisionné.",
+      "Monter un système de fichiers Amazon EFS en mode de débit Provisioned à la place du volume.",
+      "Assembler plusieurs volumes EBS en RAID 0 sur l'instance pour additionner leurs performances."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "sc1 est un disque dur à faible débit pour des données rarement lues : il serait bien plus lent.",
+      "Les IOPS ne remplacent pas le débit, et un seul volume reste limité à son maximum.",
+      "EFS est un système de fichiers réseau, avec une latence plus élevée qu'EBS, peu adapté à une base de données exigeante.",
+      "Le RAID 0 répartit les données sur plusieurs volumes : leurs débits et leurs IOPS s'additionnent, dans la limite de la bande passante EBS de l'instance. La panne d'un volume fait perdre l'ensemble, ce qui est accepté ici."
+    ],
+    "astuce": "Plus de performances qu'un seul volume EBS (et l'instance le permet) → RAID 0 de plusieurs volumes (pas de redondance)."
+  },
+  {
+    "id": "D3-0106", "domaine": 3, "domain": "Performance", "sujet": "efs-fsx", "services": ["FSx"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Les employés se plaignent de la lenteur des partages de fichiers hébergés sur Amazon FSx for Windows File Server lors des heures de pointe. La surveillance montre que le débit du système de fichiers atteint en permanence la capacité de débit configurée, alors que le stockage n'est rempli qu'à moitié. L'équipe veut améliorer les performances sans migration.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Augmenter la capacité de débit (throughput capacity) du système de fichiers FSx.",
+      "Augmenter seulement la capacité de stockage du système de fichiers FSx.",
+      "Migrer les partages vers Amazon EFS en mode de débit Elastic.",
+      "Activer la déduplication des données du système de fichiers FSx."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le débit atteint sa limite configurée : augmenter la capacité de débit de FSx for Windows améliore directement les performances, sans migration.",
+      "Le stockage n'est rempli qu'à moitié, et la limite atteinte est celle du débit.",
+      "EFS ne fournit pas de partages SMB pour Windows, et une migration est exclue.",
+      "La déduplication économise de l'espace, mais n'augmente pas le débit disponible."
+    ],
+    "astuce": "FSx for Windows lent avec un débit au plafond → augmenter la capacité de débit (throughput capacity)."
+  },
+  {
+    "id": "D3-0107", "domaine": 3, "domain": "Performance", "sujet": "s3", "services": ["S3", "Athena"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une application liste chaque nuit les 3 milliards d'objets d'un bucket S3 avec l'API ListObjects, pour produire un rapport sur leur taille, leur classe de stockage et leur état de chiffrement. Le listage prend des heures, coûte cher en requêtes et échoue parfois. L'équipe veut obtenir ce rapport plus efficacement.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Paralléliser l'appel ListObjects sur plusieurs instances EC2 qui se partagent les préfixes.",
+      "Configurer S3 Inventory pour produire chaque jour une liste des objets au format Parquet.",
+      "Activer la journalisation des accès au serveur S3 pour connaître tous les objets du bucket.",
+      "Interroger les fichiers produits par S3 Inventory avec Amazon Athena pour générer le rapport.",
+      "Activer S3 Transfer Acceleration pour accélérer les appels ListObjects sur le bucket."
+    ],
+    "bonnes": [1, 3],
+    "explications": [
+      "Paralléliser le listage le raccourcit un peu, mais ne réduit pas le nombre de requêtes ni leur coût.",
+      "S3 Inventory produit chaque jour ou chaque semaine la liste des objets avec leurs métadonnées (taille, classe, chiffrement), sans aucun appel ListObjects.",
+      "Les journaux d'accès ne listent que les objets consultés, pas tous les objets du bucket.",
+      "Les fichiers d'inventaire au format Parquet s'interrogent directement avec Athena pour produire le rapport.",
+      "Transfer Acceleration concerne les transferts de données, pas les appels de listage."
+    ],
+    "astuce": "Lister des millions ou milliards d'objets S3 régulièrement → S3 Inventory (+ Athena), pas des appels ListObjects."
+  },
+  {
+    "id": "D3-0108", "domaine": 3, "domain": "Performance", "sujet": "s3", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un cabinet juridique archive ses dossiers dans S3 Glacier Flexible Retrieval. Il arrive qu'un juge demande en urgence quelques documents archivés, qui doivent être disponibles en quelques minutes. Le reste du temps, les restaurations peuvent prendre plusieurs heures. Le cabinet veut répondre aux urgences sans changer de classe de stockage.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Utiliser la restauration standard, qui rend les objets disponibles en quelques minutes.",
+      "Utiliser la restauration en masse (Bulk), la plus rapide pour quelques documents.",
+      "Utiliser la restauration accélérée (Expedited) pour les quelques documents urgents.",
+      "Activer S3 Transfer Acceleration pour accélérer la restauration des objets archivés."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "La restauration standard de Glacier Flexible Retrieval prend généralement de 3 à 5 heures.",
+      "La restauration en masse est la moins chère, mais la plus lente : de 5 à 12 heures.",
+      "La restauration accélérée rend généralement les objets disponibles en 1 à 5 minutes : elle convient aux quelques documents urgents, pour un coût supérieur.",
+      "Transfer Acceleration accélère les transferts réseau, pas la restauration des objets archivés."
+    ],
+    "astuce": "Glacier Flexible Retrieval : Expedited (1-5 min), Standard (3-5 h), Bulk (5-12 h). Deep Archive : 12 h à 48 h, pas d'Expedited."
+  },
+  {
+    "id": "D3-0109", "domaine": 3, "domain": "Performance", "sujet": "cloudfront-ga", "services": ["Global Accelerator", "ELB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une API HTTPS dynamique, hébergée derrière des Application Load Balancers dans deux Régions, est appelée par des terminaux de paiement du monde entier. Les pare-feux des commerçants n'autorisent que des adresses IP fixes déclarées. Les réponses ne peuvent pas être mises en cache, et la latence doit être réduite pour les terminaux lointains.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une distribution Amazon CloudFront devant les deux ALB, avec la mise en cache désactivée.",
+      "AWS Global Accelerator, avec ses adresses IP statiques et les deux ALB comme points de terminaison.",
+      "Un routage Route 53 basé sur la latence vers les deux ALB, avec des contrôles de santé.",
+      "Une adresse IP Elastic attribuée directement à chacun des deux Application Load Balancers."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "CloudFront accélère bien le contenu dynamique, mais ses adresses IP sont nombreuses et changent : elles ne peuvent pas être déclarées comme fixes.",
+      "Global Accelerator fournit deux adresses IP statiques anycast à déclarer une fois pour toutes, fait entrer le trafic sur le réseau AWS au plus près des terminaux et l'achemine vers l'ALB le plus adapté.",
+      "Route 53 renvoie les adresses des ALB, qui changent : elles ne peuvent pas être déclarées comme fixes.",
+      "On ne peut pas attribuer d'adresse IP Elastic à un Application Load Balancer."
+    ],
+    "astuce": "Adresses IP fixes + accélération mondiale pour du HTTP(S) dynamique → Global Accelerator (CloudFront n'a pas d'IP fixes)."
+  },
+  {
+    "id": "D3-0110", "domaine": 3, "domain": "Performance", "sujet": "elasticache", "services": ["ElastiCache"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de discussion en ligne doit diffuser instantanément chaque message envoyé dans un salon à tous les serveurs qui gèrent des utilisateurs de ce salon. Elle compte des milliers de salons et des dizaines de serveurs. La latence de diffusion doit être de l'ordre de la milliseconde. Les messages sont aussi enregistrés ailleurs pour l'historique.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une file Amazon SQS par salon, lue par tous les serveurs qui gèrent ce salon.",
+      "Une table DynamoDB lue toutes les secondes par chaque serveur pour récupérer les nouveaux messages.",
+      "Un bucket S3 dans lequel chaque message est écrit, avec une notification d'événement vers les serveurs.",
+      "La fonction de publication-abonnement (pub/sub) d'ElastiCache for Redis OSS, avec un canal par salon."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Dans une file SQS, un message lu par un serveur n'est plus disponible pour les autres : il ne serait pas diffusé à tous.",
+      "Interroger une table chaque seconde ajoute jusqu'à une seconde de latence et beaucoup de lectures.",
+      "S3 et ses notifications ont une latence bien supérieure à la milliseconde.",
+      "La publication-abonnement de Redis diffuse chaque message publié sur un canal à tous les abonnés de ce canal, en mémoire, avec une latence de l'ordre de la milliseconde."
+    ],
+    "astuce": "Diffusion en temps réel entre serveurs, en mémoire (chat, notifications) → Redis pub/sub."
+  },
+  {
+    "id": "D3-0111", "domaine": 3, "domain": "Performance", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une nouvelle table DynamoDB va stocker les commandes, avec l'identifiant du client comme clé de partition et la date de commande comme clé de tri. L'application devra aussi trier et filtrer les commandes d'un même client par montant, avec des lectures fortement cohérentes. La table n'a pas encore été créée.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer la table avec un index secondaire local (LSI) qui a le montant comme clé de tri.",
+      "Créer la table, puis ajouter plus tard un index secondaire global (GSI) avec le montant comme clé.",
+      "Créer la table sans index et trier les commandes par montant dans l'application après un Scan.",
+      "Créer une seconde table, alimentée par DynamoDB Streams, avec le montant comme clé de partition."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Un index secondaire local garde la même clé de partition (le client) avec une autre clé de tri (le montant), et prend en charge les lectures fortement cohérentes. Il doit être créé en même temps que la table, ce qui est possible ici.",
+      "Un index secondaire global ne prend en charge que des lectures à cohérence éventuelle : l'exigence de lecture fortement cohérente n'est pas respectée.",
+      "Un Scan suivi d'un tri dans l'application est lent et coûteux, et lit toutes les commandes de tous les clients.",
+      "Une seconde table synchronisée par Streams ajoute du code et un délai : les lectures ne seraient pas fortement cohérentes."
+    ],
+    "astuce": "Autre clé de tri, même clé de partition, lectures fortement cohérentes → LSI (à créer avec la table). Autre clé de partition → GSI (cohérence éventuelle)."
+  },
+  {
+    "id": "D3-0112", "domaine": 3, "domain": "Performance", "sujet": "dynamodb", "services": ["Lambda", "DynamoDB"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une application affiche en temps réel le chiffre d'affaires total de chaque magasin. Aujourd'hui, elle calcule ce total à chaque affichage en lisant toutes les ventes du magasin dans une table DynamoDB, ce qui devient lent et coûteux. Des milliers de ventes sont ajoutées chaque minute. L'équipe veut afficher les totaux instantanément.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer DynamoDB Streams sur la table des ventes, avec une fonction Lambda abonnée.",
+      "Ajouter un cluster DAX pour accélérer la lecture de toutes les ventes de chaque magasin.",
+      "Faire tenir par cette fonction un total par magasin dans une table d'agrégats.",
+      "Passer la table des ventes en mode à la demande pour accélérer la lecture de toutes les ventes.",
+      "Créer un index secondaire global sur le magasin pour calculer le total à chaque affichage."
+    ],
+    "bonnes": [0, 2],
+    "explications": [
+      "DynamoDB Streams transmet chaque nouvelle vente à une fonction Lambda, sans modifier l'application qui enregistre les ventes.",
+      "DAX accélère les lectures, mais l'application lirait toujours toutes les ventes pour calculer chaque total.",
+      "La fonction ajoute le montant de chaque vente au total du magasin dans une table d'agrégats : l'affichage lit un seul élément par magasin, instantanément.",
+      "Le mode de capacité ne rend pas plus rapide la lecture de milliers de ventes à chaque affichage.",
+      "Un index facilite la recherche des ventes d'un magasin, mais il faut toujours les lire toutes pour calculer le total."
+    ],
+    "astuce": "Agrégats coûteux recalculés à chaque lecture → les maintenir au fil de l'eau (DynamoDB Streams + Lambda + table d'agrégats)."
+  },
+  {
+    "id": "D3-0113", "domaine": 3, "domain": "Performance", "sujet": "rds-aurora", "services": ["Aurora", "RDS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application lit ses données sur des réplicas en lecture RDS for MySQL. Lors des pics d'écriture, le retard de réplication atteint plusieurs dizaines de secondes, et les utilisateurs voient des données périmées. L'entreprise veut des réplicas avec un retard de réplication de l'ordre de quelques millisecondes, et accepte une migration compatible MySQL.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Ajouter davantage de réplicas en lecture RDS for MySQL pour répartir les lectures.",
+      "Activer le déploiement Multi-AZ et lire les données sur l'instance de secours.",
+      "Migrer vers Amazon Aurora MySQL, dont les réplicas partagent le même stockage.",
+      "Augmenter la taille des instances des réplicas en lecture RDS for MySQL."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Plus de réplicas répartissent les lectures, mais chacun subit le même retard de réplication lors des pics d'écriture.",
+      "L'instance de secours d'un déploiement Multi-AZ classique ne sert pas de lectures.",
+      "Les réplicas Aurora lisent le même volume de stockage distribué que l'instance principale : leur retard est généralement de quelques millisecondes, même lors des pics d'écriture.",
+      "Des réplicas plus grands aident un peu, mais la réplication reste asynchrone et peut prendre du retard."
+    ],
+    "astuce": "Retard de réplication trop élevé → Aurora (réplicas sur le stockage partagé, retard de quelques millisecondes)."
+  },
+  {
+    "id": "D3-0114", "domaine": 3, "domain": "Performance", "sujet": "rds-aurora", "services": ["RDS", "Auto Scaling", "EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application tourne sur 80 instances EC2 dans un groupe Auto Scaling, et chaque instance ouvre un ensemble de 50 connexions vers une base Amazon RDS for MySQL. Lors des pics, de nouvelles instances sont lancées, et la base refuse les connexions car le nombre maximal est atteint, alors que la plupart des connexions sont inactives. L'équipe veut résoudre ce problème sans modifier le code.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Augmenter fortement le paramètre max_connections, sans changer la classe de l'instance.",
+      "Placer Amazon RDS Proxy entre les instances et la base, et pointer l'application vers le proxy.",
+      "Réduire le nombre maximal d'instances du groupe Auto Scaling pour limiter les connexions.",
+      "Ajouter un réplica en lecture et répartir les connexions des instances entre les deux bases."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le nombre de connexions est limité par la mémoire de l'instance : forcer le paramètre trop haut peut épuiser la mémoire et dégrader la base.",
+      "RDS Proxy mutualise les connexions : les connexions inactives de l'application ne consomment plus de connexions de la base, qui supporte davantage d'instances. Il suffit de changer le point de terminaison.",
+      "Limiter le nombre d'instances réduirait la capacité de l'application pendant les pics.",
+      "Un réplica ne reçoit que les lectures, et il faudrait modifier le code pour répartir les connexions."
+    ],
+    "astuce": "Trop de connexions (souvent inactives) vers RDS/Aurora → RDS Proxy (mutualisation des connexions)."
+  },
+  {
+    "id": "D3-0115", "domaine": 3, "domain": "Performance", "sujet": "serverless", "services": ["Lambda", "API Gateway"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de discussion doit maintenir des connexions bidirectionnelles persistantes avec des centaines de milliers de navigateurs, pour envoyer les nouveaux messages sans que le client interroge le serveur. L'équipe veut une solution serverless qui gère les connexions à grande échelle. La logique métier tourne déjà dans des fonctions Lambda.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une API WebSocket d'API Gateway, avec des fonctions Lambda sur ses routes.",
+      "Une API REST d'API Gateway, interrogée chaque seconde par chaque navigateur pour récupérer les messages.",
+      "Un Network Load Balancer devant des fonctions Lambda qui maintiennent les connexions ouvertes.",
+      "Des URL de fonction Lambda appelées par les navigateurs, avec un délai d'expiration de 15 minutes."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Les API WebSocket d'API Gateway gèrent les connexions persistantes bidirectionnelles à grande échelle : Lambda traite les événements, et le serveur peut envoyer des messages aux clients connectés.",
+      "Une interrogation chaque seconde multiplie les requêtes, ajoute de la latence et coûte cher.",
+      "Un NLB ne peut pas avoir de fonctions Lambda comme cibles, et une fonction ne peut pas garder une connexion ouverte indéfiniment.",
+      "Une URL de fonction traite des requêtes HTTP ponctuelles ; elle ne maintient pas de connexion persistante."
+    ],
+    "astuce": "Connexions bidirectionnelles persistantes, serverless (chat, notifications temps réel) → API WebSocket d'API Gateway (ou AppSync)."
+  },
+  {
+    "id": "D3-0116", "domaine": 3, "domain": "Performance", "sujet": "serverless", "services": ["AppSync", "Aurora", "DynamoDB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application mobile affiche des écrans qui combinent des données de trois sources : une table DynamoDB, une base Aurora et une API REST interne. Aujourd'hui, l'application fait plusieurs appels par écran, récupère trop de données et consomme beaucoup de bande passante mobile. Elle doit aussi recevoir en temps réel les mises à jour des données affichées.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une API REST d'API Gateway par source de données, appelées l'une après l'autre par l'application.",
+      "Une distribution CloudFront qui met en cache les réponses des trois sources de données.",
+      "Une file SQS par écran, lue par l'application mobile pour récupérer les données.",
+      "Une API GraphQL AppSync, avec des résolveurs vers les trois sources et des abonnements."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Des API séparées obligent l'application à faire plusieurs appels par écran, avec trop de données renvoyées.",
+      "Le cache réduit la latence, mais ne combine pas les sources, ne limite pas les données renvoyées et n'envoie pas de mises à jour en temps réel.",
+      "Une application mobile ne lit pas des files SQS, et ce modèle ne convient pas à l'affichage d'écrans.",
+      "Avec AppSync, l'application demande en une seule requête GraphQL exactement les champs dont elle a besoin, combinés à partir des trois sources, et reçoit les mises à jour par abonnements en temps réel."
+    ],
+    "astuce": "Une requête pour plusieurs sources, uniquement les champs utiles, temps réel → AWS AppSync (GraphQL + abonnements)."
+  },
+  {
+    "id": "D3-0117", "domaine": 3, "domain": "Performance", "sujet": "kinesis", "services": ["S3", "Kinesis", "Athena"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une plateforme SaaS envoie les événements de tous ses clients dans Amazon Data Firehose, qui les écrit dans un même préfixe S3. Les analystes interrogent presque toujours les données d'un seul client à la fois avec Athena, et chaque requête lit les données de tous les clients. L'équipe veut organiser les données par client dans S3, sans écrire de traitement supplémentaire.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Créer un flux Firehose par client, avec un préfixe S3 de destination différent pour chacun.",
+      "Écrire une tâche Glue nocturne qui réorganise les fichiers par client dans un autre bucket.",
+      "Activer le partitionnement dynamique de Firehose sur l'identifiant du client.",
+      "Ajouter un index secondaire dans Athena sur la colonne de l'identifiant du client."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un flux par client est lourd à gérer quand les clients sont nombreux, et oblige à modifier les producteurs.",
+      "Une tâche nocturne est un traitement supplémentaire, et les données ne sont organisées qu'avec un jour de retard.",
+      "Le partitionnement dynamique extrait l'identifiant du client de chaque événement et écrit les données dans un préfixe S3 par client : Athena ne lit plus que la partition du client demandé.",
+      "Athena n'utilise pas d'index secondaires : il s'appuie sur les partitions et les formats de fichiers."
+    ],
+    "astuce": "Organiser dans S3, par une valeur des données (client, pays), ce que livre Firehose → partitionnement dynamique Firehose."
+  },
+  {
+    "id": "D3-0118", "domaine": 3, "domain": "Performance", "sujet": "analytique", "services": ["S3", "Athena"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un jeu de données de 5 To au format JSON non compressé, stocké dans S3, est interrogé quotidiennement par Athena, avec des filtres sur la date et la région. Les requêtes sont lentes et coûteuses. L'équipe veut créer une version optimisée du jeu de données avec une simple requête SQL, sans écrire de tâche ETL ni gérer de cluster.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Charger les données dans un cluster Amazon EMR et les convertir avec un script Apache Spark.",
+      "Interroger les données JSON directement avec Redshift Spectrum à la place d'Athena.",
+      "Compresser les fichiers JSON au format ZIP dans S3 pour réduire les données lues.",
+      "Utiliser une requête CTAS d'Athena qui écrit les données au format Parquet.",
+      "Indiquer dans cette requête CTAS un partitionnement par date et par région."
+    ],
+    "bonnes": [3, 4],
+    "explications": [
+      "EMR fonctionne, mais oblige à gérer un cluster et à écrire un script, ce qui est exclu.",
+      "Redshift Spectrum lirait toujours le même JSON non optimisé, et demande un cluster Redshift.",
+      "Le ZIP n'est pas un format de compression que les moteurs d'analyse peuvent découper, et le JSON reste lent.",
+      "Une requête CTAS crée une nouvelle table à partir d'une requête, en écrivant les résultats au format Parquet dans S3 : un simple SQL suffit.",
+      "Le partitionnement par date et par région, indiqué dans la requête CTAS, permet aux requêtes suivantes d'ignorer les partitions inutiles."
+    ],
+    "astuce": "Convertir et partitionner des données S3 avec un simple SQL → Athena CTAS (format Parquet, partitioned_by)."
+  },
+  {
+    "id": "D3-0119", "domaine": 3, "domain": "Performance", "sujet": "analytique", "services": ["Glue", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une tâche AWS Glue transforme chaque heure les nouveaux fichiers déposés dans un bucket S3. Aujourd'hui, elle relit à chaque exécution l'ensemble des fichiers du bucket, qui grossit chaque jour, et sa durée et son coût ne cessent d'augmenter. L'équipe veut que chaque exécution ne traite que les fichiers arrivés depuis la précédente.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Supprimer les fichiers sources après chaque exécution de la tâche Glue.",
+      "Activer les signets de tâche (job bookmarks) de la tâche Glue.",
+      "Augmenter le nombre de travailleurs (workers) de la tâche Glue.",
+      "Remplacer la tâche Glue par un robot d'indexation (crawler) planifié."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Supprimer les fichiers sources ferait perdre les données brutes, souvent nécessaires pour retraiter ou auditer.",
+      "Les signets de tâche mémorisent les données déjà traitées : chaque exécution ne traite que les nouveaux fichiers, ce qui stabilise sa durée et son coût.",
+      "Plus de travailleurs accélèrent l'exécution, mais la tâche relirait toujours tous les fichiers, avec un coût croissant.",
+      "Un robot d'indexation découvre les schémas et les partitions ; il ne transforme pas les données."
+    ],
+    "astuce": "Tâche Glue qui ne doit traiter que les nouvelles données → signets de tâche (job bookmarks)."
+  },
+  {
+    "id": "D3-0120", "domaine": 3, "domain": "Performance", "sujet": "decouplage", "services": ["SQS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un site de commerce envoie dans une file SQS un message pour chaque nouvelle commande. Un traitement doit relancer par e-mail les clients qui n'ont pas payé, mais seulement 10 minutes après la création de la commande, pour leur laisser le temps de finaliser le paiement. L'équipe veut retarder automatiquement la livraison de tous ces messages au consommateur.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Augmenter le délai de visibilité de la file à 10 minutes pour cacher les nouveaux messages.",
+      "Faire attendre le consommateur 10 minutes avec une pause dans son code après chaque lecture.",
+      "Programmer une fonction Lambda qui lit la file toutes les 10 minutes avec une règle EventBridge.",
+      "Configurer la file comme file à délai (delay queue), avec un délai de livraison de 10 minutes."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Le délai de visibilité s'applique après la réception d'un message, pas à sa première livraison.",
+      "Une pause dans le code bloque le consommateur et retarde aussi les messages suivants.",
+      "Une lecture toutes les 10 minutes ne garantit pas que chaque message ait bien 10 minutes d'ancienneté.",
+      "Une file à délai cache chaque nouveau message pendant la durée choisie (jusqu'à 15 minutes) avant de le rendre disponible au consommateur."
+    ],
+    "astuce": "Retarder la livraison des nouveaux messages SQS (jusqu'à 15 minutes) → file à délai (delay queue) ou minuteur par message."
+  },
+  {
+    "id": "D3-0121", "domaine": 3, "domain": "Performance", "sujet": "elb-asg", "services": ["ELB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Les instances d'une application derrière un Application Load Balancer remplissent un cache local pendant leurs premières minutes de service. Quand une nouvelle instance est ajoutée, l'ALB lui envoie immédiatement sa part complète du trafic, et ses temps de réponse sont très mauvais tant que le cache n'est pas rempli. L'équipe veut augmenter progressivement le trafic vers les nouvelles instances.",
+    "question": "Quelle configuration répond à ce besoin ?",
+    "choix": [
+      "Activer le démarrage progressif (slow start) du groupe cible pendant quelques minutes.",
+      "Activer les sessions persistantes pour que les nouveaux clients restent sur les anciennes instances.",
+      "Augmenter le délai de grâce du contrôle de santé pour retarder l'enregistrement des instances.",
+      "Augmenter le délai de désinscription pour que les anciennes instances gardent plus de trafic."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "En mode de démarrage progressif, l'ALB augmente progressivement la part de trafic envoyée à une nouvelle cible pendant la durée choisie : elle a le temps de remplir son cache.",
+      "Les sessions persistantes concentrent certains clients sur les anciennes instances, mais les nouvelles reçoivent quand même du trafic sans montée progressive.",
+      "Le délai de grâce concerne les contrôles de santé du groupe Auto Scaling ; il n'augmente pas progressivement le trafic vers l'instance.",
+      "Le délai de désinscription concerne les instances retirées, pas les nouvelles instances."
+    ],
+    "astuce": "Nouvelles cibles qui ont besoin de « chauffer » avant de recevoir tout leur trafic → mode slow start du groupe cible ALB."
+  },
+  {
+    "id": "D3-0122", "domaine": 3, "domain": "Performance", "sujet": "elb-asg", "services": ["ELB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des microservices communiquent entre eux avec gRPC, sur HTTP/2. L'équipe veut placer un équilibreur de charge devant un service gRPC, avec un routage selon le nom de la méthode appelée et des contrôles de santé adaptés à gRPC. Elle veut un service géré par AWS, sans proxy à installer.",
+    "question": "Quel équilibreur de charge répond à ces exigences ?",
+    "choix": [
+      "Un Network Load Balancer avec un écouteur TCP, qui transmet le trafic gRPC sans l'inspecter.",
+      "Un Gateway Load Balancer, qui insère des appliances dans le trafic entre les microservices.",
+      "Un Application Load Balancer avec des groupes cibles de version de protocole gRPC.",
+      "Un Classic Load Balancer avec un écouteur HTTP et des sessions persistantes activées."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un NLB peut transmettre le trafic, mais il ne comprend pas gRPC : pas de routage par méthode ni de contrôles de santé gRPC.",
+      "Le Gateway Load Balancer sert à insérer des appliances de sécurité, pas à équilibrer un service gRPC.",
+      "L'ALB prend en charge gRPC de bout en bout avec des groupes cibles dédiés, le routage selon la méthode et des contrôles de santé qui vérifient les codes de statut gRPC.",
+      "Le Classic Load Balancer est une ancienne génération qui ne prend pas en charge gRPC."
+    ],
+    "astuce": "gRPC avec routage par méthode et contrôles de santé gRPC → Application Load Balancer (groupes cibles gRPC)."
+  },
+  {
+    "id": "D3-0123", "domaine": 3, "domain": "Performance", "sujet": "route53", "services": ["CloudFront", "Route 53"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise veut que son domaine racine, exemple.fr, ainsi que www.exemple.fr, pointent vers sa distribution CloudFront. Son équipe a essayé de créer un enregistrement CNAME pour exemple.fr dans Route 53, mais l'opération est refusée. Elle veut aussi éviter les frais de requêtes DNS supplémentaires.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un enregistrement A avec les adresses IP actuelles des emplacements périphériques de CloudFront.",
+      "Créer un enregistrement alias de type A pour exemple.fr qui pointe vers la distribution CloudFront.",
+      "Créer un enregistrement CNAME pour exemple.fr dans une autre zone hébergée publique.",
+      "Créer un enregistrement MX pour exemple.fr qui pointe vers le nom de domaine de la distribution."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Les adresses IP de CloudFront sont nombreuses et changent : un enregistrement A figé finirait par casser le site.",
+      "Un enregistrement alias peut être créé à la racine du domaine, pointe directement vers la distribution CloudFront, et les requêtes vers des ressources AWS ne sont pas facturées.",
+      "Un CNAME est interdit à la racine d'un domaine, quelle que soit la zone hébergée.",
+      "Un enregistrement MX sert à la messagerie, pas à diriger un site web vers CloudFront."
+    ],
+    "astuce": "Domaine racine (apex) vers CloudFront, ALB, S3 ou API Gateway → enregistrement alias (pas de CNAME à la racine, requêtes gratuites)."
+  },
+  {
+    "id": "D3-0124", "domaine": 3, "domain": "Performance", "sujet": "conteneurs", "services": ["ECR", "ECS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Lors des pics, des centaines de nouvelles tâches ECS démarrent en même temps et tirent leurs images de base depuis Docker Hub. Les démarrages sont lents, et Docker Hub applique des limites de téléchargement qui font échouer certains lancements. L'équipe veut accélérer les démarrages et éviter ces limites, tout en continuant à recevoir automatiquement les nouvelles versions des images.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Copier manuellement chaque image dans un dépôt ECR privé, puis la mettre à jour une fois par mois.",
+      "Créer un compte Docker Hub par tâche ECS pour multiplier les limites de téléchargement.",
+      "Ajouter une instance EC2 avec un registre Docker privé installé et maintenu par l'équipe.",
+      "Configurer une règle de cache pull-through d'Amazon ECR pour le registre Docker Hub."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une copie manuelle mensuelle laisse passer des mises à jour importantes, et c'est une tâche à ne pas oublier.",
+      "Multiplier les comptes est un contournement fragile, contraire aux conditions d'utilisation, et ne rend pas les téléchargements plus rapides.",
+      "Un registre maison sur EC2 est un serveur à gérer, à sécuriser et à rendre disponible.",
+      "Le cache pull-through d'ECR récupère les images depuis Docker Hub la première fois, les met en cache dans ECR, puis les tient à jour : les tâches tirent les images depuis ECR, plus rapidement et sans les limites de Docker Hub."
+    ],
+    "astuce": "Images de registres publics (Docker Hub, ECR Public…) plus rapides et sans limites → cache pull-through d'Amazon ECR."
+  },
+  {
+    "id": "D3-0125", "domaine": 3, "domain": "Performance", "sujet": "migration", "services": ["DMS", "Aurora"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise veut migrer une base Microsoft SQL Server sur site vers Amazon Aurora PostgreSQL, pour réduire ses coûts de licences. La base contient des procédures stockées et des fonctions à convertir. La migration des données doit se faire avec une interruption de quelques minutes seulement au moment de la bascule.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Exporter la base en fichiers CSV chaque nuit et les importer dans Aurora le lendemain.",
+      "Utiliser AWS Schema Conversion Tool (SCT) pour convertir le schéma et le code de la base.",
+      "Utiliser AWS DMS avec un chargement complet suivi d'une réplication continue jusqu'à la bascule.",
+      "Restaurer directement une sauvegarde SQL Server dans le cluster Aurora PostgreSQL.",
+      "Utiliser AWS Application Migration Service pour copier le serveur SQL Server tel quel sur EC2."
+    ],
+    "bonnes": [1, 2],
+    "explications": [
+      "Des exports nocturnes imposent une longue interruption et une perte des données de la journée.",
+      "SCT convertit le schéma, les procédures stockées et les fonctions de SQL Server vers PostgreSQL, et signale ce qui doit être revu à la main.",
+      "DMS copie d'abord toutes les données, puis réplique en continu les modifications : la bascule finale ne demande que quelques minutes.",
+      "Une sauvegarde SQL Server ne peut pas être restaurée dans un moteur PostgreSQL.",
+      "Copier le serveur sur EC2 garde SQL Server et ses licences, contrairement à l'objectif."
+    ],
+    "astuce": "Migration entre moteurs différents (hétérogène) → SCT (schéma et code) + DMS (données, avec réplication continue)."
+  },
+  {
+    "id": "D3-0126", "domaine": 3, "domain": "Performance", "sujet": "vpc-connectivite", "services": ["VPC", "Transit Gateway"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Deux VPC de la même Région échangent en permanence de très gros volumes de données entre une application et un cluster d'analyse. Ils sont aujourd'hui reliés par une Transit Gateway, qui ajoute un saut réseau et des frais de traitement par Go. Il n'y a que ces deux VPC à relier, et leurs plages d'adresses ne se chevauchent pas. L'équipe veut la latence la plus faible.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Remplacer la Transit Gateway par un appairage VPC direct entre les deux VPC.",
+      "Remplacer la Transit Gateway par un VPN Site-to-Site entre les deux VPC.",
+      "Relier les deux VPC par AWS PrivateLink pour l'ensemble du trafic échangé.",
+      "Garder la Transit Gateway et lui ajouter une seconde pièce jointe par VPC."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "L'appairage VPC relie directement les deux VPC, sans saut intermédiaire ni frais de traitement par Go, et n'a pas de limite de bande passante propre : c'est la latence la plus faible.",
+      "Un VPN chiffre le trafic dans des tunnels limités en débit, avec plus de latence.",
+      "PrivateLink expose un service précis derrière un NLB ; il n'est pas fait pour tout le trafic entre deux VPC.",
+      "Une seconde pièce jointe garde le saut et les frais de la Transit Gateway."
+    ],
+    "astuce": "Deux VPC qui échangent beaucoup de données → appairage VPC (direct, pas de frais de traitement). Beaucoup de VPC → Transit Gateway."
+  },
+  {
+    "id": "D3-0127", "domaine": 3, "domain": "Performance", "sujet": "monitoring", "services": ["CloudWatch"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe stocke les journaux de ses applications dans CloudWatch Logs. Lors des incidents, elle doit rapidement trouver les erreurs les plus fréquentes et la latence moyenne par point d'accès de l'API sur la dernière heure. Aujourd'hui, elle télécharge les journaux et les analyse à la main. Elle veut interroger les journaux directement, de façon interactive.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Exporter chaque jour les journaux vers S3 et les analyser avec Amazon Athena le lendemain.",
+      "Créer une alarme CloudWatch pour chaque type d'erreur possible dans les journaux.",
+      "Utiliser CloudWatch Logs Insights pour interroger et agréger les journaux de façon interactive.",
+      "Activer AWS CloudTrail pour enregistrer les erreurs des applications avec leur latence."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un export quotidien donne des résultats le lendemain : il ne permet pas une analyse rapide pendant un incident.",
+      "Des alarmes signalent des seuils dépassés, mais ne permettent pas d'explorer et d'agréger les journaux.",
+      "Logs Insights interroge directement les journaux de CloudWatch Logs avec un langage de requête, pour filtrer, agréger et visualiser en quelques secondes.",
+      "CloudTrail enregistre les appels d'API AWS, pas les erreurs ni la latence des applications."
+    ],
+    "astuce": "Interroger et agréger des journaux CloudWatch de façon interactive → CloudWatch Logs Insights."
+  }
+]

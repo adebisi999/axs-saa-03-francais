@@ -1,0 +1,7 @@
+# Documents tiers protégés par le droit d'auteur : gardés en local, jamais versionnés
+sources/*.pdf
+sources/txt/
+
+# Python
+__pycache__/
+*.pyc

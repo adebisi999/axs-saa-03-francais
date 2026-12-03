@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D2-0004", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["EC2", "ELB", "Auto Scaling"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application web tourne sur des instances EC2 d'un groupe Auto Scaling, derrière un Application Load Balancer. Parfois, le processus de l'application se bloque : l'instance reste en marche, mais ne répond plus. L'ALB la marque alors comme défaillante et cesse de lui envoyer du trafic, mais l'instance n'est jamais remplacée, et la capacité baisse. L'équipe veut un remplacement automatique.",
+    "question": "Quelle modification répond à ce besoin ?",
+    "choix": [
+      "Augmenter la capacité minimale du groupe Auto Scaling pour compenser les instances bloquées.",
+      "Créer une alarme CloudWatch sur l'utilisation du CPU qui redémarre l'instance quand elle dépasse 90 %.",
+      "Configurer le type de contrôle de santé du groupe Auto Scaling sur ELB en plus d'EC2.",
+      "Réduire l'intervalle des contrôles de santé de l'ALB pour détecter plus vite les instances bloquées."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Plus d'instances masquent le problème et coûtent plus cher, mais les instances bloquées restent en place.",
+      "Une application bloquée ne consomme pas forcément de CPU : l'alarme ne se déclencherait pas, et redémarrer n'est pas remplacer.",
+      "Par défaut, le groupe ne regarde que l'état EC2 de l'instance, qui reste « en marche ». Avec le contrôle de santé ELB, une instance déclarée défaillante par l'ALB est considérée comme défaillante et remplacée automatiquement.",
+      "L'ALB détecte déjà le problème ; ce qui manque, c'est que le groupe Auto Scaling tienne compte de cette détection."
+    ],
+    "astuce": "Instance retirée par l'ALB mais jamais remplacée → contrôle de santé « ELB » dans le groupe Auto Scaling (par défaut, seulement EC2)."
+  },
+  {
+    "id": "D2-0005", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["ELB", "Auto Scaling", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application a besoin d'au moins 4 instances EC2 en service en permanence pour absorber sa charge, même si une zone de disponibilité entière tombe en panne. Les instances sont dans un groupe Auto Scaling derrière un Application Load Balancer, et la Région compte trois zones. L'entreprise veut le coût le plus bas possible. La capacité doit être disponible immédiatement, sans attendre de nouvelles instances.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Trois zones de disponibilité, avec 2 instances dans chaque zone, soit 6 instances au total.",
+      "Deux zones de disponibilité, avec 2 instances dans chaque zone, soit 4 instances au total.",
+      "Deux zones de disponibilité, avec 4 instances dans chaque zone, soit 8 instances au total.",
+      "Une seule zone de disponibilité avec 4 instances, et un groupe Auto Scaling qui relance ailleurs."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Si une zone tombe, il reste 2 zones × 2 instances = 4 instances en service immédiatement. Avec 6 instances, c'est la configuration la moins chère qui respecte la contrainte.",
+      "Si une zone tombe, il ne reste que 2 instances : moins que les 4 exigées.",
+      "Cette configuration respecte la contrainte (4 instances restent si une zone tombe), mais avec 8 instances, elle coûte plus cher que 6.",
+      "Si la seule zone tombe, il n'y a plus aucune instance jusqu'au lancement de nouvelles, ce qui viole l'exigence de capacité immédiate."
+    ],
+    "astuce": "Capacité N garantie malgré la perte d'une zone : avec Z zones, il faut N / (Z − 1) instances par zone. Plus de zones = moins de surcapacité."
+  },
+  {
+    "id": "D2-0006", "domaine": 2, "domain": "Résilience", "sujet": "route53", "services": ["ELB", "S3", "Route 53", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Le site www.exemple.fr tourne sur des instances EC2 derrière un Application Load Balancer. Si l'application devient indisponible, l'entreprise veut afficher automatiquement une page de maintenance statique hébergée dans un bucket S3. Le retour au site normal doit aussi être automatique. Le domaine est géré dans Amazon Route 53.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Un routage pondéré envoyant 90 % du trafic vers l'ALB et 10 % vers le site statique S3.",
+      "Un routage par géolocalisation qui envoie les visiteurs européens vers l'ALB et les autres vers S3.",
+      "Un routage simple vers l'ALB, avec une page d'erreur personnalisée configurée sur ses instances EC2.",
+      "Un routage de basculement : l'ALB en principal avec un contrôle de santé, et le site S3 en secondaire."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Le routage pondéré envoie toujours une partie des visiteurs vers la page de maintenance, même quand le site fonctionne.",
+      "La géolocalisation répartit selon le pays, sans tenir compte de la santé du site.",
+      "Si l'application est indisponible, les instances ne peuvent pas servir de page d'erreur, et rien ne bascule vers S3.",
+      "Le routage de basculement envoie le trafic vers l'enregistrement principal tant que son contrôle de santé est bon, vers le secondaire sinon, et revient automatiquement quand le principal est rétabli."
+    ],
+    "astuce": "Actif-passif avec retour automatique → routage de basculement (failover) Route 53 + contrôle de santé sur le principal."
+  },
+  {
+    "id": "D2-0007", "domaine": 2, "domain": "Résilience", "sujet": "route53", "services": ["Route 53", "CloudWatch", "VPC", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une API interne tourne sur des instances EC2 dans des sous-réseaux privés, sans adresse publique, et son nom est résolu par une zone hébergée privée Route 53. L'entreprise veut un basculement DNS automatique vers une seconde pile en cas de panne. Les vérificateurs de santé de Route 53, situés sur Internet, ne peuvent pas joindre ces adresses privées. L'application publie déjà une métrique de santé dans CloudWatch.",
+    "question": "Comment configurer le contrôle de santé du basculement ?",
+    "choix": [
+      "Créer un contrôle de santé Route 53 vers l'adresse IP privée de l'instance, sur le port de l'API.",
+      "Créer un contrôle de santé Route 53 basé sur une alarme CloudWatch qui surveille la métrique de santé.",
+      "Attribuer une adresse IP publique aux instances, pour que les vérificateurs de Route 53 puissent les joindre.",
+      "Remplacer le basculement DNS par un routage pondéré à 50/50 entre les deux piles, sans contrôle de santé."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Les vérificateurs de santé de Route 53 sont sur Internet : ils ne peuvent pas joindre une adresse IP privée d'un VPC.",
+      "Un contrôle de santé peut suivre l'état d'une alarme CloudWatch. L'alarme surveille la métrique interne, et quand elle passe en alarme, Route 53 bascule vers la seconde pile.",
+      "Exposer une API interne sur Internet pour la surveiller crée un risque de sécurité inutile.",
+      "Sans contrôle de santé, la moitié du trafic continuerait d'aller vers la pile en panne."
+    ],
+    "astuce": "Contrôle de santé Route 53 sur une ressource privée → contrôle de santé basé sur une alarme CloudWatch."
+  },
+  {
+    "id": "D2-0008", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["Aurora"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une plateforme de billetterie utilise MySQL. Lors de l'ouverture des ventes, les lectures sont multipliées par dix, et une panne de la base doit être corrigée en moins de 30 secondes environ. L'équipe veut jusqu'à une dizaine de réplicas de lecture répartis automatiquement derrière un seul point de terminaison. Elle accepte une migration de la base.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Amazon RDS for MySQL en Multi-AZ, avec un réplica en lecture dans chaque zone de disponibilité de la Région.",
+      "Amazon RDS for MySQL en mono-AZ, avec cinq réplicas en lecture et un script de promotion en cas de panne.",
+      "Amazon Aurora MySQL avec des réplicas Aurora dans plusieurs zones, et le point de terminaison lecteur.",
+      "Amazon DynamoDB en mode à la demande, avec DAX pour les lectures et des tables globales pour la panne."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Le Multi-AZ classique bascule en une à deux minutes, et il n'y a pas de point de terminaison unique qui répartit les lectures entre les réplicas.",
+      "Un script de promotion est lent et fragile, et les lectures ne sont pas réparties automatiquement.",
+      "Aurora accepte jusqu'à 15 réplicas qui partagent le même stockage. Le point de terminaison lecteur répartit les lectures, et un réplica est promu automatiquement en cas de panne, généralement en moins de 30 secondes.",
+      "DynamoDB est une base NoSQL : il faudrait réécrire l'application MySQL, bien au-delà d'une simple migration de base."
+    ],
+    "astuce": "Beaucoup de réplicas de lecture + point de terminaison lecteur + basculement très rapide → Aurora (jusqu'à 15 réplicas)."
+  },
+  {
+    "id": "D2-0009", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["RDS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une PME utilise une base Amazon RDS for MySQL en Multi-AZ en eu-west-3. Son plan de reprise exige un RPO de quelques minutes et un RTO d'une heure si toute la Région devient indisponible. Le budget est limité, et l'équipe ne veut pas changer de moteur de base de données. Les applications peuvent être redéployées dans l'autre Région en moins de 30 minutes.",
+    "question": "Quelle solution répond à ces exigences de la façon la PLUS rentable ?",
+    "choix": [
+      "Créer un réplica en lecture entre Régions en eu-central-1, et le promouvoir en base autonome en cas de sinistre.",
+      "Migrer vers Aurora Global Database avec un cluster secondaire en eu-central-1 et des réplicas lecteurs.",
+      "Copier chaque nuit un instantané automatique vers eu-central-1, et restaurer une nouvelle base en cas de sinistre.",
+      "Activer un second déploiement Multi-AZ de la même instance dans eu-central-1 pour un basculement automatique."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le réplica entre Régions reçoit les modifications en continu (retard généralement de quelques secondes à minutes) ; le promouvoir prend quelques minutes, ce qui laisse le temps de redéployer les applications dans l'heure, sans changer de moteur.",
+      "Aurora Global Database offre un meilleur RPO, mais impose de changer de moteur (de RDS for MySQL vers Aurora), ce que l'équipe refuse, et coûte plus cher.",
+      "Une copie nocturne donne un RPO pouvant atteindre 24 heures, bien au-delà de quelques minutes.",
+      "Le Multi-AZ fonctionne entre zones d'une même Région ; il ne peut pas s'étendre à une autre Région."
+    ],
+    "astuce": "Reprise régionale pour RDS (sans changer de moteur), RPO de minutes → réplica en lecture entre Régions, promu en cas de sinistre."
+  },
+  {
+    "id": "D2-0010", "domaine": 2, "domain": "Résilience", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de jeu mobile compte des joueurs en Europe et en Amérique du Nord. Les profils sont stockés dans DynamoDB et doivent pouvoir être modifiés depuis les deux Régions avec une faible latence. Si une Région tombe en panne, l'autre doit continuer à accepter les lectures et les écritures sans intervention. L'équipe veut le moins de gestion possible.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une table dans chaque Région, synchronisée par une fonction Lambda déclenchée par DynamoDB Streams.",
+      "Une seule table en eu-west-1 avec DAX, et des lectures depuis l'Amérique du Nord via CloudFront.",
+      "Une table en eu-west-1 sauvegardée chaque heure, restaurée en us-east-1 en cas de panne de la Région.",
+      "Une table globale DynamoDB avec des réplicas en eu-west-1 et en us-east-1."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une synchronisation maison est du code à maintenir, avec des conflits d'écriture à gérer soi-même.",
+      "Les écritures depuis l'Amérique du Nord restent lentes, et une panne de eu-west-1 arrête tout le service.",
+      "La restauration prend du temps et perd jusqu'à une heure de données : ce n'est pas une continuité sans intervention.",
+      "Une table globale réplique automatiquement les données entre les Régions, accepte les lectures et les écritures dans chacune (actif-actif), et continue de fonctionner si une Région tombe."
+    ],
+    "astuce": "DynamoDB multi-Régions avec écritures partout et continuité automatique → tables globales."
+  },
+  {
+    "id": "D2-0011", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["EC2", "SQS"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Des instances EC2 lisent des messages dans une file Amazon SQS standard pour générer des factures PDF. Le traitement d'un message prend jusqu'à 4 minutes, alors que le délai de visibilité de la file est de 30 secondes. Certaines factures sont générées et envoyées en double aux clients. L'équipe veut éliminer ces doublons de façon fiable.",
+    "question": "Quelles actions répondent à ce besoin ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Réduire le délai de visibilité à 10 secondes pour que les messages soient traités plus rapidement.",
+      "Augmenter le délai de visibilité de la file au-delà de la durée maximale de traitement d'un message.",
+      "Activer l'interrogation longue (long polling) de 20 secondes sur la file pour éviter les doublons.",
+      "Rendre le traitement idempotent, par exemple en vérifiant si la facture existe déjà avant de l'envoyer.",
+      "Ajouter des instances au groupe de traitement pour que chaque message soit traité en moins de 30 secondes."
+    ],
+    "bonnes": [1, 3],
+    "explications": [
+      "Un délai plus court rend le message visible encore plus tôt, donc repris par un autre consommateur : les doublons augmentent.",
+      "Si le délai de visibilité dépasse la durée du traitement, le message reste caché jusqu'à ce qu'il soit supprimé après succès : il n'est plus repris par une autre instance.",
+      "L'interrogation longue réduit les réponses vides et le coût, mais n'empêche pas un message d'être repris après son délai de visibilité.",
+      "Une file standard livre « au moins une fois » : un doublon reste possible. Un traitement idempotent garantit qu'un message traité deux fois n'envoie pas deux factures.",
+      "Plus d'instances ne raccourcit pas le traitement de chaque message, qui prend toujours jusqu'à 4 minutes."
+    ],
+    "astuce": "Doublons avec SQS → délai de visibilité supérieur au temps de traitement + traitement idempotent (une file standard livre au moins une fois)."
+  },
+  {
+    "id": "D2-0012", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["SQS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une file Amazon SQS reçoit des commandes à traiter. Quelques messages mal formés font échouer le traitement à chaque tentative et reviennent sans cesse dans la file, ce qui gaspille des ressources et retarde les autres commandes. L'équipe veut isoler ces messages après quelques échecs pour les analyser plus tard. Elle ne veut pas les perdre.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Réduire la période de conservation de la file à une minute pour que ces messages disparaissent vite.",
+      "Configurer une file de lettres mortes (DLQ) avec un nombre maximal de réceptions (maxReceiveCount) de 3.",
+      "Supprimer manuellement chaque jour les messages qui ont été reçus plus de trois fois dans la file.",
+      "Transformer la file en file FIFO pour que les messages mal formés soient rejetés à l'envoi."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Une conservation très courte supprimerait aussi des commandes valides en attente, et les messages mal formés seraient perdus.",
+      "Après 3 réceptions sans suppression, SQS déplace automatiquement le message vers la file de lettres mortes : il ne bloque plus le traitement et reste disponible pour l'analyse.",
+      "Une suppression manuelle quotidienne est fastidieuse, perd les messages et laisse le problème durer toute la journée.",
+      "Une file FIFO ne valide pas le contenu des messages ; elle garantit l'ordre et l'absence de doublons."
+    ],
+    "astuce": "Messages qui échouent sans cesse (« poison pill ») → file de lettres mortes (DLQ) + maxReceiveCount."
+  },
+  {
+    "id": "D2-0013", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["SNS", "SQS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Chaque nouvelle commande d'un site doit déclencher trois traitements indépendants : facturation, préparation en entrepôt et programme de fidélité. Chaque traitement doit pouvoir être indisponible plusieurs heures sans perdre de commande, et les autres ne doivent pas être affectés. D'autres traitements pourront être ajoutés plus tard sans modifier le site.",
+    "question": "Quelle architecture répond à ces exigences ?",
+    "choix": [
+      "Publier chaque commande dans une rubrique SNS, abonnée par trois files SQS, une par traitement.",
+      "Envoyer chaque commande dans une seule file SQS lue en même temps par les trois traitements.",
+      "Faire appeler par le site les trois traitements directement en HTTP, l'un après l'autre, avec des reprises.",
+      "Publier chaque commande dans une rubrique SNS à laquelle les trois traitements sont abonnés en HTTP."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "SNS copie chaque commande dans les trois files ; chaque file conserve ses messages jusqu'à 14 jours si son traitement est indisponible. Ajouter un traitement revient à abonner une nouvelle file, sans toucher au site.",
+      "Dans une seule file, un message lu par un traitement n'est plus disponible pour les autres : chaque commande ne serait traitée que par un seul des trois.",
+      "Les appels directs couplent le site aux trois traitements : si l'un est en panne, le site doit gérer les échecs, et chaque ajout demande de modifier le site.",
+      "En HTTP, SNS ne conserve pas les messages pendant des heures : un traitement indisponible trop longtemps perdrait des commandes."
+    ],
+    "astuce": "Un événement → plusieurs traitements indépendants et tolérants aux pannes → « fan-out » SNS vers plusieurs files SQS."
+  },
+  {
+    "id": "D2-0014", "domaine": 2, "domain": "Résilience", "sujet": "serverless", "services": ["SQS", "SNS", "Lambda", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une fonction Lambda est invoquée de façon asynchrone par des notifications d'événements S3 pour redimensionner des images. Quand une erreur se produit malgré les nouvelles tentatives automatiques de Lambda, l'événement est perdu. L'équipe veut conserver les événements en échec, avec le détail de l'erreur, pour pouvoir les retraiter. Elle veut une solution native, sans code de gestion des erreurs.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Augmenter le délai d'expiration de la fonction à 15 minutes pour qu'elle n'échoue plus.",
+      "Ajouter dans le code de la fonction un bloc qui écrit chaque erreur dans une table DynamoDB.",
+      "Configurer une destination « on-failure » de la fonction vers une file SQS ou SNS.",
+      "Activer la concurrence provisionnée de la fonction pour supprimer les erreurs liées aux démarrages à froid."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un délai plus long ne règle pas les erreurs réelles (image corrompue, bogue) : les événements resteraient perdus.",
+      "C'est du code de gestion des erreurs à écrire et à maintenir, ce que l'équipe veut éviter.",
+      "Pour les invocations asynchrones, une destination en cas d'échec reçoit l'événement d'origine avec le détail de l'erreur une fois les tentatives épuisées : rien n'est perdu, et on peut retraiter.",
+      "La concurrence provisionnée réduit la latence de démarrage, mais n'empêche pas les erreurs de traitement."
+    ],
+    "astuce": "Lambda asynchrone : ne pas perdre les événements en échec → destination « on-failure » (ou file de lettres mortes)."
+  },
+  {
+    "id": "D2-0015", "domaine": 2, "domain": "Résilience", "sujet": "serverless", "services": ["Step Functions", "Lambda"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Le traitement d'une commande comporte quatre étapes : réserver le stock, débiter la carte, créer l'expédition, envoyer la confirmation. Chaque étape est une fonction Lambda. Les erreurs temporaires d'un partenaire doivent être réessayées automatiquement, et si le débit échoue définitivement, la réservation de stock doit être annulée. L'état de chaque commande doit être visible.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Orchestrer les étapes avec AWS Step Functions, avec des Retry sur les erreurs temporaires.",
+      "Faire appeler chaque fonction par la précédente, avec des boucles de nouvelles tentatives écrites dans le code.",
+      "Placer les quatre fonctions derrière une file SQS commune, lue dans un ordre aléatoire par les fonctions.",
+      "Augmenter la mémoire et le délai d'expiration de chaque fonction pour éviter les erreurs temporaires.",
+      "Ajouter un Catch sur l'étape de débit qui dirige vers une étape de compensation annulant la réservation."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "Step Functions enchaîne les étapes, garde l'état de chaque exécution visible dans la console, et les blocs Retry réessaient automatiquement avec un délai croissant.",
+      "Une chaîne d'appels directs avec reprises codées à la main est fragile, et l'état de la commande n'est visible nulle part.",
+      "Une file commune ne garantit ni l'ordre des étapes ni la compensation en cas d'échec.",
+      "Les erreurs temporaires viennent du partenaire, pas des ressources de la fonction : elles persisteraient.",
+      "Le Catch intercepte l'échec définitif du débit et lance l'étape qui annule la réservation de stock (compensation)."
+    ],
+    "astuce": "Workflow à plusieurs étapes avec reprises et compensation → Step Functions (Retry + Catch)."
+  },
+  {
+    "id": "D2-0016", "domaine": 2, "domain": "Résilience", "sujet": "backup-dr", "services": ["AWS Backup", "EC2", "RDS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application interne de notes de frais tourne en eu-west-3 sur EC2, avec une base RDS. Elle est peu critique : la direction accepte jusqu'à 24 heures d'indisponibilité (RTO) et la perte d'une journée de données (RPO) en cas de sinistre régional. Le budget de reprise doit être le plus bas possible.",
+    "question": "Quelle stratégie de reprise répond à ces exigences ?",
+    "choix": [
+      "Une veille active avec une copie réduite de l'application qui tourne en permanence en eu-central-1.",
+      "Une veilleuse (pilot light) avec un réplica de la base en lecture qui tourne en eu-central-1.",
+      "Un multisite actif-actif avec la moitié du trafic servie en permanence depuis eu-central-1.",
+      "Une sauvegarde AWS Backup quotidienne copiée en eu-central-1, restaurée en cas de sinistre."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "La veille active fait tourner des ressources en permanence : c'est beaucoup trop cher pour un RTO de 24 heures.",
+      "Un réplica qui tourne en permanence coûte plus cher que nécessaire pour un RPO d'une journée.",
+      "Le multisite est la stratégie la plus chère, réservée aux applications qui ne tolèrent presque aucune interruption.",
+      "Des sauvegardes quotidiennes copiées dans l'autre Région respectent un RPO de 24 heures, et la restauration tient dans le RTO. Aucune ressource ne tourne en permanence : c'est l'option la moins chère."
+    ],
+    "astuce": "RTO et RPO en heures ou en jours + budget minimal → sauvegarde et restauration (avec copie dans une autre Région)."
+  },
+  {
+    "id": "D2-0017", "domaine": 2, "domain": "Résilience", "sujet": "backup-dr", "services": ["Elastic Disaster Recovery"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise veut protéger 40 serveurs physiques et virtuels de son centre de données en utilisant AWS comme site de reprise. Elle exige un RPO de quelques secondes et un RTO de quelques minutes. Elle refuse de payer des serveurs de reprise complets qui tournent en permanence. Les serveurs utilisent des systèmes et des applications variés.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Sauvegarder chaque serveur chaque nuit avec AWS Backup, et restaurer les sauvegardes sur EC2 en cas de sinistre.",
+      "Utiliser AWS Elastic Disaster Recovery, qui réplique en continu les disques vers une zone de transit peu coûteuse.",
+      "Créer des instances EC2 équivalentes à chaque serveur, qui tournent en permanence et sont synchronisées par script.",
+      "Exporter chaque semaine des images des serveurs vers Amazon S3 avec VM Import, puis les lancer en cas de sinistre."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Des sauvegardes nocturnes donnent un RPO pouvant atteindre 24 heures, et la restauration prend bien plus que quelques minutes.",
+      "Elastic Disaster Recovery réplique en continu, au niveau des blocs, les disques des serveurs vers une zone de transit avec des ressources minimales (RPO de quelques secondes). En cas de sinistre, il lance les serveurs de reprise en quelques minutes.",
+      "Des serveurs complets qui tournent en permanence sont exactement ce que l'entreprise refuse de payer.",
+      "Des images hebdomadaires donnent un RPO d'une semaine, et leur lancement prend du temps."
+    ],
+    "astuce": "Reprise de serveurs (sur site ou cloud) vers AWS avec RPO en secondes et RTO en minutes, à faible coût → AWS Elastic Disaster Recovery."
+  },
+  {
+    "id": "D2-0018", "domaine": 2, "domain": "Résilience", "sujet": "s3-avance", "services": ["S3", "IAM"], "difficulte": 2, "type": "multiple", "nbReponses": 3,
+    "scenario": "Une entreprise stocke ses documents dans un bucket S3 en eu-west-3, qui contient déjà 5 millions d'objets. Pour sa reprise après sinistre, tous les objets, anciens et nouveaux, doivent avoir une copie dans un bucket en eu-central-1. Le bucket de destination n'existe pas encore. La solution doit être native et automatique.",
+    "question": "Quelles actions sont nécessaires ? (Choisissez TROIS réponses.)",
+    "choix": [
+      "Activer le versioning sur le bucket source et sur le bucket de destination.",
+      "Activer S3 Transfer Acceleration sur le bucket source pour envoyer les objets vers l'autre Région.",
+      "Créer une règle de réplication entre Régions vers le bucket de destination, avec un rôle IAM pour S3.",
+      "Lancer une tâche S3 Batch Replication pour copier les objets qui existaient avant la règle.",
+      "Créer une règle de cycle de vie qui déplace les objets vers le bucket de l'autre Région après 1 jour."
+    ],
+    "bonnes": [0, 2, 3],
+    "explications": [
+      "La réplication S3 exige que le versioning soit activé sur les deux buckets.",
+      "Transfer Acceleration accélère les envois des clients vers S3 ; il ne copie rien entre buckets.",
+      "La règle de réplication entre Régions copie automatiquement les nouveaux objets, avec un rôle IAM qui autorise S3 à lire la source et écrire dans la destination.",
+      "La réplication ne traite que les objets créés après la règle : Batch Replication copie les 5 millions d'objets déjà présents.",
+      "Les règles de cycle de vie changent la classe de stockage ou suppriment des objets ; elles ne copient pas vers un autre bucket."
+    ],
+    "astuce": "Réplication S3 : versioning des deux côtés + règle avec rôle IAM ; objets existants → Batch Replication."
+  },
+  {
+    "id": "D2-0019", "domaine": 2, "domain": "Résilience", "sujet": "efs-fsx", "services": ["EFS", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un système de gestion de contenu tourne sur des instances EC2 Linux réparties sur trois zones de disponibilité. Toutes les instances doivent lire et écrire les mêmes fichiers (images, documents). Les fichiers doivent rester disponibles même si une zone tombe en panne. L'équipe ne veut pas gérer de serveur de fichiers.",
+    "question": "Quelle solution de stockage répond à ces exigences ?",
+    "choix": [
+      "Un système de fichiers Amazon EFS de classe Standard, monté par toutes les instances.",
+      "Un système de fichiers Amazon EFS One Zone dans la zone qui contient le plus d'instances.",
+      "Un volume EBS io2 attaché à toutes les instances avec Multi-Attach.",
+      "Un volume EBS par instance, synchronisé toutes les minutes par un script rsync."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "EFS Standard stocke les données de façon redondante dans plusieurs zones de disponibilité et peut être monté simultanément par des instances de toutes les zones.",
+      "EFS One Zone stocke les données dans une seule zone : si elle tombe, les fichiers deviennent inaccessibles.",
+      "Multi-Attach ne fonctionne que dans une seule zone de disponibilité, et seulement avec des applications qui gèrent les écritures simultanées.",
+      "Une synchronisation par script crée des conflits et des retards, et c'est une solution à maintenir."
+    ],
+    "astuce": "Fichiers partagés par des instances Linux de plusieurs zones, résistants à la perte d'une zone → EFS (classe Standard, multi-AZ)."
+  },
+  {
+    "id": "D2-0020", "domaine": 2, "domain": "Résilience", "sujet": "efs-fsx", "services": ["FSx"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise héberge les partages de fichiers de ses 1 000 employés sur Amazon FSx for Windows File Server, déployé dans une seule zone de disponibilité. Lors de la dernière panne de zone, les partages ont été inaccessibles pendant quatre heures. La direction veut un basculement automatique en cas de panne de zone. Les chemins des partages ne doivent pas changer pour les utilisateurs.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Prendre des sauvegardes quotidiennes du système de fichiers et les restaurer dans une autre zone en cas de panne.",
+      "Créer un second système de fichiers mono-AZ dans une autre zone, synchronisé par DataSync toutes les heures.",
+      "Migrer les partages vers un système de fichiers Amazon EFS Standard, qui est réparti sur plusieurs zones.",
+      "Migrer vers un déploiement FSx for Windows File Server Multi-AZ, avec un serveur de secours dans une autre zone."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une restauration après la panne prend du temps, change le système de fichiers et perd les modifications depuis la sauvegarde.",
+      "Un second système de fichiers a un autre nom : les utilisateurs devraient changer de chemin, et les données auraient jusqu'à une heure de retard.",
+      "EFS utilise NFS : il ne fournit pas de partages SMB avec Active Directory pour des postes Windows.",
+      "Le déploiement Multi-AZ réplique les données de façon synchrone vers un serveur de secours dans une autre zone et bascule automatiquement, en gardant le même nom DNS pour les partages."
+    ],
+    "astuce": "FSx for Windows hautement disponible → déploiement Multi-AZ (bascule automatique, même nom DNS)."
+  },
+  {
+    "id": "D2-0021", "domaine": 2, "domain": "Résilience", "sujet": "elasticache", "services": ["ElastiCache", "ELB", "DynamoDB", "Auto Scaling", "EC2"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une boutique en ligne tourne sur un groupe Auto Scaling d'instances EC2 derrière un Application Load Balancer, avec des sessions persistantes (sticky sessions). Les sessions sont stockées en mémoire sur chaque instance. Quand une instance est retirée lors d'une réduction de capacité, les clients concernés perdent leur panier. L'entreprise veut que l'application résiste à ces retraits.",
+    "question": "Quelles actions répondent à ce besoin ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Allonger la durée des sessions persistantes de l'ALB à 7 jours pour garder chaque client sur la même instance.",
+      "Désactiver toute réduction de capacité du groupe Auto Scaling pour qu'aucune instance ne soit retirée.",
+      "Stocker les sessions dans un magasin externe partagé, comme ElastiCache for Redis OSS ou DynamoDB.",
+      "Augmenter le délai de désinscription (deregistration delay) de l'ALB à une heure avant chaque retrait.",
+      "Supprimer les sessions persistantes de l'ALB, puisque toute instance peut alors servir chaque client."
+    ],
+    "bonnes": [2, 4],
+    "explications": [
+      "Des sessions persistantes plus longues ne changent rien : quand l'instance disparaît, la session stockée sur elle est perdue.",
+      "Ne jamais réduire la capacité coûte cher et ne protège pas des pannes d'instances.",
+      "Avec les sessions dans un magasin externe, les instances deviennent sans état : le retrait d'une instance ne fait perdre aucun panier.",
+      "Le délai de désinscription laisse finir les requêtes en cours, mais la session en mémoire est perdue quand l'instance est arrêtée.",
+      "Une fois les sessions externalisées, l'affinité n'est plus nécessaire : la charge se répartit mieux, et n'importe quelle instance peut servir n'importe quel client."
+    ],
+    "astuce": "Sessions perdues quand une instance disparaît → applications sans état : sessions dans ElastiCache ou DynamoDB, et plus de sticky sessions."
+  },
+  {
+    "id": "D2-0022", "domaine": 2, "domain": "Résilience", "sujet": "ec2", "services": ["EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de bourse repose sur 5 instances EC2 critiques qui forment un petit cluster de consensus dans une seule zone de disponibilité, pour des raisons de latence. La panne d'un serveur physique ne doit pas faire tomber plusieurs instances en même temps. Le nombre d'instances n'augmentera pas.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Un groupe de placement cluster, qui regroupe les instances au plus près les unes des autres.",
+      "Des instances dédiées, qui tournent sur du matériel réservé à l'entreprise dans la zone.",
+      "Un groupe de placement partition avec une seule partition, contenant les 5 instances.",
+      "Un groupe de placement spread, qui place chaque instance sur un matériel physique distinct."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Le placement cluster rapproche les instances pour la latence, mais augmente le risque qu'une même panne matérielle en touche plusieurs.",
+      "Les instances dédiées peuvent se retrouver sur le même serveur physique : elles n'isolent pas les instances entre elles.",
+      "Une seule partition place toutes les instances sur le même ensemble de racks : une panne pourrait toutes les toucher.",
+      "Le placement spread met chaque instance sur un matériel distinct (racks avec alimentation et réseau séparés), jusqu'à 7 instances par zone : une panne matérielle ne touche qu'une instance."
+    ],
+    "astuce": "Petit nombre d'instances critiques à isoler des pannes matérielles → groupe de placement spread (7 instances maximum par zone)."
+  },
+  {
+    "id": "D2-0023", "domaine": 2, "domain": "Résilience", "sujet": "ec2", "services": ["EC2", "EBS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une ancienne application de licences tourne sur une seule instance EC2 et ne peut pas être mise en cluster. Les clients s'y connectent par son adresse IP privée et son adresse IP Elastic, qui ne doivent pas changer. En cas de panne du matériel sous-jacent, l'instance doit redémarrer automatiquement avec ses volumes EBS. L'équipe veut une solution simple.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Placer l'instance dans un groupe Auto Scaling avec une capacité minimale et maximale de 1.",
+      "Utiliser la récupération automatique d'EC2, qui relance l'instance sur un autre matériel.",
+      "Prendre des instantanés EBS toutes les heures et relancer une nouvelle instance en cas de panne.",
+      "Placer l'instance derrière un Network Load Balancer, qui la remplacera en cas de contrôle de santé raté."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le groupe Auto Scaling lance une nouvelle instance, avec un nouvel identifiant et une nouvelle adresse IP privée, et un nouveau volume racine : les adresses changeraient.",
+      "La récupération automatique relance la même instance sur un nouveau matériel, en conservant son identifiant, son adresse IP privée, son adresse IP Elastic et ses volumes EBS.",
+      "Une nouvelle instance a une nouvelle adresse privée, et la relance manuelle à partir d'instantanés n'est ni automatique ni simple.",
+      "Un équilibreur de charge ne remplace pas d'instances, et il changerait l'adresse utilisée par les clients."
+    ],
+    "astuce": "Instance unique à relancer sur un autre matériel en gardant ID, IP privée, IP Elastic et volumes → récupération automatique EC2."
+  },
+  {
+    "id": "D2-0024", "domaine": 2, "domain": "Résilience", "sujet": "cloudfront-ga", "services": ["CloudFront", "S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un site de documentation statique est servi par Amazon CloudFront à partir d'un bucket S3 en eu-west-3. Une copie complète du bucket existe en eu-central-1 grâce à la réplication. Si le bucket principal devient indisponible, CloudFront doit servir automatiquement le contenu depuis la copie. Aucune modification DNS ne doit être nécessaire.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Créer un groupe d'origines : bucket de eu-west-3 en principal, celui de eu-central-1 en secours.",
+      "Créer deux distributions CloudFront, une par bucket, et basculer entre elles avec un routage Route 53 pondéré.",
+      "Configurer la distribution avec le seul bucket de eu-central-1 comme origine, plus proche des visiteurs.",
+      "Activer S3 Transfer Acceleration sur les deux buckets pour que CloudFront choisisse le plus rapide."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Un groupe d'origines bascule automatiquement vers l'origine de secours quand l'origine principale renvoie des erreurs ou ne répond pas, sans toucher au DNS.",
+      "Deux distributions et un routage pondéré enverraient une partie du trafic vers chaque distribution en permanence, et une bascule demanderait de modifier le DNS.",
+      "Une seule origine ne fournit aucun secours : si ce bucket devient indisponible, le site tombe.",
+      "Transfer Acceleration accélère les envois vers S3 ; il ne fait pas de bascule entre origines."
+    ],
+    "astuce": "Bascule automatique entre origines sans DNS → groupe d'origines CloudFront (origin failover)."
+  },
+  {
+    "id": "D2-0025", "domaine": 2, "domain": "Résilience", "sujet": "conteneurs", "services": ["ECS", "ELB", "Fargate"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une API conteneurisée tourne sur Amazon ECS avec Fargate. Aujourd'hui, une seule tâche tourne, dans un seul sous-réseau. L'entreprise veut que l'API reste disponible si une tâche plante ou si une zone de disponibilité tombe, avec un remplacement automatique des tâches défaillantes. Le trafic arrive par un Application Load Balancer.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Augmenter le CPU et la mémoire de la tâche unique pour qu'elle ne plante plus en cas de forte charge.",
+      "Configurer le service ECS avec plusieurs sous-réseaux dans des zones différentes et au moins deux tâches.",
+      "Remplacer Fargate par une seule instance EC2 plus puissante qui exécute toutes les tâches du service.",
+      "Créer une alarme CloudWatch qui envoie un e-mail à l'équipe quand la tâche s'arrête, pour la relancer.",
+      "Associer le service au groupe cible de l'ALB, dont les contrôles de santé font remplacer les tâches."
+    ],
+    "bonnes": [1, 4],
+    "explications": [
+      "Une tâche plus grande reste un point de défaillance unique, dans une seule zone.",
+      "Le service ECS répartit ses tâches entre les sous-réseaux de plusieurs zones et maintient le nombre de tâches voulu : la perte d'une tâche ou d'une zone n'interrompt pas l'API.",
+      "Une seule instance est un point de défaillance unique, et il faudrait en plus la gérer.",
+      "Une relance manuelle après un e-mail n'est pas un remplacement automatique.",
+      "Les contrôles de santé de l'ALB signalent les tâches défaillantes au service ECS, qui les arrête et en lance de nouvelles."
+    ],
+    "astuce": "Conteneurs hautement disponibles → service ECS avec plusieurs tâches réparties sur plusieurs zones + contrôles de santé de l'ALB."
+  },
+  {
+    "id": "D2-0026", "domaine": 2, "domain": "Résilience", "sujet": "kinesis", "services": ["Kinesis"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de facturation lit un flux Kinesis Data Streams, avec la conservation par défaut de 24 heures. Un bogue publié un vendredi soir a corrompu les calculs pendant tout le week-end. L'équipe n'a pu corriger le code que le lundi, et les données du samedi n'étaient plus disponibles pour être retraitées. Elle veut pouvoir retraiter jusqu'à 7 jours de données à l'avenir.",
+    "question": "Quelle solution répond à ce besoin avec le MOINS de changements ?",
+    "choix": [
+      "Remplacer Kinesis Data Streams par Amazon Data Firehose, qui conserve les données pendant 7 jours.",
+      "Ajouter un second consommateur qui recopie chaque enregistrement dans une file SQS de secours.",
+      "Augmenter le nombre de shards du flux pour qu'il conserve davantage de données en mémoire.",
+      "Porter la conservation du flux à 7 jours, puis relire depuis l'horodatage voulu."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Firehose ne conserve pas les données et ne permet pas de relecture : il les livre à une destination.",
+      "Une copie vers SQS ajoute du code et ne permet pas de relire facilement depuis un instant précis ; les messages disparaissent une fois lus.",
+      "Le nombre de shards augmente le débit, pas la durée de conservation.",
+      "La conservation de Kinesis Data Streams peut être portée jusqu'à 365 jours. Avec 7 jours, l'application corrigée peut relire le flux à partir de l'horodatage voulu, sans autre changement."
+    ],
+    "astuce": "Pouvoir relire et retraiter des données d'un flux → Kinesis Data Streams avec une conservation prolongée (jusqu'à 365 jours)."
+  },
+  {
+    "id": "D2-0027", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["EventBridge"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Des microservices échangent des événements via un bus Amazon EventBridge. Un service a été déployé avec un bogue et a mal traité tous les événements de commande pendant six heures. Une fois le bogue corrigé, l'équipe veut renvoyer exactement les événements de ces six heures à ce service, sans que les producteurs ne les republient. Elle veut une solution native pour les incidents futurs.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Activer une file de lettres mortes sur la cible, qui conserve automatiquement tous les événements traités.",
+      "Demander à chaque service producteur de garder une copie de ses événements et de les republier si nécessaire.",
+      "Ajouter une règle qui envoie tous les événements dans une table DynamoDB, et écrire un outil de renvoi.",
+      "Créer une archive EventBridge des événements du bus, puis lancer une relecture (replay) sur la période voulue."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une file de lettres mortes ne reçoit que les événements qui n'ont pas pu être livrés, pas ceux livrés puis mal traités.",
+      "Cela demande du travail à chaque producteur, ce que l'équipe veut justement éviter.",
+      "C'est une solution maison à construire et à maintenir, alors qu'EventBridge propose cette fonction nativement.",
+      "Une archive conserve les événements du bus, et une relecture les renvoie pour une période choisie vers le bus, où les règles les redirigent vers le service corrigé."
+    ],
+    "astuce": "Rejouer des événements passés après un incident → archive + relecture (replay) EventBridge."
+  },
+  {
+    "id": "D2-0028", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["ELB", "Auto Scaling", "EC2", "SQS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Des instances EC2 d'un groupe Auto Scaling lisent des tâches de conversion vidéo dans une file SQS ; il n'y a pas d'équilibreur de charge. Une tâche prend jusqu'à 10 minutes. Lors des réductions de capacité, des instances sont arrêtées en plein travail, et les conversions doivent être recommencées. L'équipe veut que chaque instance termine sa tâche en cours avant d'être arrêtée.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Augmenter le délai de désinscription (deregistration delay) à 10 minutes dans le groupe Auto Scaling.",
+      "Ajouter un hook de cycle de vie à la terminaison, qui garde l'instance en attente jusqu'à la fin de sa tâche.",
+      "Augmenter le temps de stabilisation (cooldown) du groupe Auto Scaling à 10 minutes après chaque action.",
+      "Désactiver la protection contre la réduction (scale-in protection) des instances du groupe Auto Scaling."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le délai de désinscription concerne les cibles d'un équilibreur de charge, qui n'existe pas ici, et il ne laisse finir que les requêtes en cours.",
+      "Le hook de cycle de vie met l'instance en attente avant sa terminaison. L'application termine sa conversion, puis signale au groupe qu'il peut poursuivre (ou le délai expire).",
+      "Le temps de stabilisation espace les actions de mise à l'échelle, mais n'empêche pas l'arrêt d'une instance en plein travail.",
+      "Désactiver la protection rendrait les instances encore plus faciles à arrêter ; c'est l'inverse de ce qu'il faut."
+    ],
+    "astuce": "Laisser une instance finir son travail avant son arrêt (sans équilibreur) → hook de cycle de vie à la terminaison. Avec un ALB, pour les requêtes → délai de désinscription."
+  }
+]

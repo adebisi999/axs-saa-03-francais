@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D2-0104", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["ELB", "Auto Scaling", "EC2"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une passerelle de paiement TCP doit être appelée par des banques partenaires dont les pare-feux n'autorisent que des adresses IP fixes déclarées à l'avance. Le service tourne sur des instances EC2 et doit rester disponible si une zone de disponibilité tombe en panne. Les adresses à déclarer ne doivent jamais changer, même lors des remplacements d'instances.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Placer un Application Load Balancer devant les instances, et déclarer aux banques ses adresses IP actuelles.",
+      "Placer un Network Load Balancer dans deux zones, avec une adresse IP Elastic attribuée dans chaque zone.",
+      "Attribuer une adresse IP Elastic à chaque instance, et déclarer toutes ces adresses aux banques partenaires.",
+      "Enregistrer dans le groupe cible du NLB des instances d'un groupe Auto Scaling réparti sur ces deux zones.",
+      "Utiliser un seul serveur avec une adresse IP Elastic, sauvegardé chaque heure par des instantanés."
+    ],
+    "bonnes": [1, 3],
+    "explications": [
+      "Les adresses IP d'un ALB changent au fil du temps : elles ne peuvent pas être déclarées comme fixes.",
+      "Un NLB peut recevoir une adresse IP Elastic par zone : ces adresses fixes ne changent jamais, et le NLB reste disponible si une zone tombe.",
+      "Les adresses par instance doivent être déplacées à chaque remplacement, et la liste à déclarer change quand le nombre d'instances évolue.",
+      "Un groupe Auto Scaling réparti sur les deux zones remplace automatiquement les instances défaillantes, derrière les adresses fixes du NLB.",
+      "Un serveur unique est un point de défaillance unique, quelles que soient les sauvegardes."
+    ],
+    "astuce": "Adresses IP fixes à déclarer + haute disponibilité → NLB avec une IP Elastic par zone (ou Global Accelerator) devant un groupe Auto Scaling multi-AZ."
+  },
+  {
+    "id": "D2-0105", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["EC2", "Auto Scaling"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une application web sans état tourne dans un groupe Auto Scaling. Pour réduire les coûts, l'entreprise veut utiliser des instances Spot, mais elle exige qu'au moins 4 instances à la demande soient toujours présentes. Quand AWS signale qu'une instance Spot risque d'être reprise, le groupe doit lancer une remplaçante de façon proactive, avant l'interruption.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Configurer des instances mixtes : base de 4 instances à la demande, le reste en Spot.",
+      "Utiliser uniquement des instances Spot d'un seul type pour simplifier la gestion du groupe.",
+      "Acheter des instances réservées pour la totalité de la capacité maximale du groupe Auto Scaling.",
+      "Augmenter le délai de grâce du contrôle de santé pour retarder le remplacement des instances Spot.",
+      "Activer le rééquilibrage de capacité (Capacity Rebalancing) dans le groupe Auto Scaling."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "La stratégie d'instances mixtes garantit une capacité de base à la demande (ici 4 instances), puis complète avec des instances Spot moins chères.",
+      "Un seul type d'instance Spot augmente le risque d'interruptions simultanées, et ne garantit aucune instance à la demande.",
+      "Réserver toute la capacité maximale coûte cher et ne profite pas des économies des instances Spot.",
+      "Retarder le remplacement va à l'encontre de l'objectif : l'instance Spot serait reprise avant d'être remplacée.",
+      "Avec le rééquilibrage de capacité, le groupe réagit aux recommandations de rééquilibrage d'EC2 et lance une instance de remplacement avant que l'instance Spot à risque ne soit interrompue."
+    ],
+    "astuce": "Groupe Auto Scaling Spot + base à la demande + remplacement proactif → stratégie d'instances mixtes + Capacity Rebalancing."
+  },
+  {
+    "id": "D2-0106", "domaine": 2, "domain": "Résilience", "sujet": "route53", "services": ["Route 53"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise utilise un routage Route 53 par géolocalisation : les visiteurs de France vont vers une infrastructure à Paris, ceux d'Allemagne vers Francfort. Des clients de Belgique et de Suisse se plaignent de ne pas pouvoir accéder au site : le DNS ne leur renvoie aucune réponse. Tous les autres pays doivent être envoyés vers Paris.",
+    "question": "Quelle modification corrige ce problème ?",
+    "choix": [
+      "Ajouter un enregistrement de géolocalisation pour chacun des pays du monde, pointant vers Paris.",
+      "Remplacer la géolocalisation par un routage basé sur la latence entre Paris et Francfort.",
+      "Ajouter un enregistrement de géolocalisation par défaut (Default) qui pointe vers Paris.",
+      "Augmenter la durée de vie (TTL) des deux enregistrements de géolocalisation existants."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un enregistrement par pays fonctionne, mais il y en aurait près de 200 à créer et à maintenir.",
+      "Le routage basé sur la latence ne garantit plus que les Français aillent à Paris et les Allemands à Francfort.",
+      "Sans enregistrement par défaut, Route 53 ne renvoie aucune réponse aux visiteurs dont le pays n'est pas listé. L'enregistrement par défaut envoie tous ces visiteurs vers Paris.",
+      "La durée de vie n'a rien à voir : les visiteurs des pays non listés ne reçoivent aucune réponse, quelle que soit sa valeur."
+    ],
+    "astuce": "Routage par géolocalisation → toujours prévoir un enregistrement par défaut (Default), sinon pas de réponse pour les pays non listés."
+  },
+  {
+    "id": "D2-0107", "domaine": 2, "domain": "Résilience", "sujet": "route53", "services": ["Route 53"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise a deux infrastructures, à Paris et à Francfort, et utilise un routage Route 53 par géoproximité. L'infrastructure de Francfort a été agrandie et peut désormais absorber davantage de visiteurs. L'équipe veut envoyer vers Francfort une partie des visiteurs d'Europe de l'Ouest, aujourd'hui servis par Paris, sans créer de règle par pays.",
+    "question": "Quelle modification répond à ce besoin ?",
+    "choix": [
+      "Augmenter le biais (bias) de l'enregistrement de Francfort dans le routage par géoproximité.",
+      "Remplacer la géoproximité par un routage par géolocalisation avec un enregistrement par pays.",
+      "Réduire la durée de vie (TTL) de l'enregistrement de Paris pour qu'il soit moins souvent renvoyé.",
+      "Ajouter un contrôle de santé sur l'enregistrement de Paris, réglé pour échouer une fois sur deux."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le biais agrandit ou réduit la zone géographique servie par une ressource : un biais positif pour Francfort lui attribue une partie des visiteurs proches de la frontière entre les deux zones.",
+      "Une règle par pays est précisément ce que l'équipe veut éviter, et elle ne permet pas un ajustement progressif.",
+      "La durée de vie détermine le temps de cache, pas la Région renvoyée.",
+      "Un contrôle de santé qui échoue volontairement est un détournement dangereux, qui rendrait le routage imprévisible."
+    ],
+    "astuce": "Agrandir ou réduire la zone servie par une ressource → routage par géoproximité avec un biais (bias)."
+  },
+  {
+    "id": "D2-0108", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["RDS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise doit passer sa base Amazon RDS for MySQL de la version 5.7 à la version 8.0, une mise à jour majeure. Elle veut tester la nouvelle version avec les données de production avant la bascule. La bascule elle-même doit durer moins d'une minute environ, sans changement de point de terminaison pour l'application.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Lancer la mise à jour majeure directement sur l'instance de production pendant la fenêtre de maintenance.",
+      "Restaurer un instantané dans une nouvelle instance en version 8.0, puis changer la chaîne de connexion.",
+      "Créer un réplica en lecture, le mettre à jour en version 8.0, puis le promouvoir manuellement.",
+      "Utiliser un déploiement bleu/vert d'Amazon RDS, mettre à jour l'environnement vert, puis basculer."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une mise à jour majeure directe peut durer longtemps, sans test préalable sur une copie des données de production.",
+      "La restauration crée une nouvelle base avec un autre point de terminaison, et les données ne sont pas synchronisées jusqu'à la bascule.",
+      "La promotion manuelle change le point de terminaison et demande des étapes risquées.",
+      "Le déploiement bleu/vert crée une copie synchronisée (verte) qu'on peut mettre à jour et tester. La bascule dure généralement moins d'une minute, et les points de terminaison de production sont conservés."
+    ],
+    "astuce": "Mise à jour majeure RDS testée sur une copie synchronisée, bascule rapide sans changer de point de terminaison → déploiement bleu/vert RDS."
+  },
+  {
+    "id": "D2-0109", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["Aurora"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un cluster Aurora MySQL compte quatre réplicas. Les requêtes analytiques lourdes de l'équipe de données, envoyées au point de terminaison lecteur, ralentissent les lectures de l'application web, qui utilise le même point de terminaison. L'équipe veut que les requêtes analytiques n'utilisent que deux réplicas précis, plus grands, et que l'application utilise les deux autres.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Créer un second cluster Aurora alimenté par une réplication logique, réservé à l'équipe de données.",
+      "Créer deux points de terminaison personnalisés (custom endpoints), chacun regroupant deux réplicas précis.",
+      "Faire pointer l'équipe de données directement vers le point de terminaison de l'instance principale.",
+      "Ajouter un cache ElastiCache devant le point de terminaison lecteur pour les requêtes analytiques."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Un second cluster fonctionne, mais coûte plus cher et ajoute une réplication à gérer, alors qu'un réglage suffit.",
+      "Un point de terminaison personnalisé répartit les connexions entre un groupe de réplicas choisis : chaque usage dispose de ses propres réplicas, sans se gêner.",
+      "Les requêtes analytiques lourdes ralentiraient alors les écritures de l'instance principale.",
+      "Des requêtes analytiques variées se mettent mal en cache, et le cache ne règle pas le partage des réplicas."
+    ],
+    "astuce": "Réserver certains réplicas Aurora à un usage (analytique, rapports) → points de terminaison personnalisés (custom endpoints)."
+  },
+  {
+    "id": "D2-0110", "domaine": 2, "domain": "Résilience", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de réservation d'hôtel stocke les chambres et les réservations dans deux tables DynamoDB. Lors d'une réservation, la chambre doit passer à « réservée » et la réservation être créée en même temps : soit les deux écritures réussissent, soit aucune. Aujourd'hui, des pannes partielles laissent des chambres réservées sans réservation.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Écrire d'abord la réservation, puis la chambre, avec une nouvelle tentative en cas d'échec de la seconde écriture.",
+      "Activer DynamoDB Streams pour annuler la première écriture quand la seconde échoue.",
+      "Utiliser l'API TransactWriteItems pour écrire les deux éléments dans une même transaction.",
+      "Activer les tables globales pour garantir que les deux écritures arrivent dans le même ordre."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Une nouvelle tentative n'empêche pas une panne entre les deux écritures : l'incohérence reste possible.",
+      "Une compensation via Streams est du code maison, avec une fenêtre pendant laquelle les données sont incohérentes.",
+      "TransactWriteItems applique plusieurs écritures, même sur plusieurs tables, de façon atomique : elles réussissent toutes ou aucune n'est appliquée.",
+      "Les tables globales répliquent entre Régions ; elles ne rendent pas atomiques deux écritures distinctes."
+    ],
+    "astuce": "Plusieurs écritures DynamoDB « tout ou rien » → transactions (TransactWriteItems / TransactGetItems)."
+  },
+  {
+    "id": "D2-0111", "domaine": 2, "domain": "Résilience", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Après avoir enregistré une commande dans une table DynamoDB, une application relit immédiatement l'élément pour afficher un récapitulatif. Il arrive que la lecture renvoie l'ancienne version de l'élément, ce qui affiche un récapitulatif faux. L'équipe veut que cette lecture renvoie toujours la dernière écriture réussie.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Utiliser une lecture fortement cohérente (ConsistentRead) pour cette lecture de l'élément.",
+      "Ajouter un cluster DAX devant la table pour accélérer la lecture de l'élément.",
+      "Ajouter une pause de 5 secondes dans l'application entre l'écriture et la lecture.",
+      "Passer la table en mode de capacité à la demande pour éliminer le décalage de lecture."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Une lecture fortement cohérente renvoie toujours la dernière écriture réussie, contrairement à la lecture à cohérence éventuelle utilisée par défaut.",
+      "DAX met en cache des lectures à cohérence éventuelle : il peut aussi renvoyer une ancienne version.",
+      "Une pause arbitraire ralentit l'application sans garantir le résultat.",
+      "Le mode de capacité n'a aucun effet sur la cohérence des lectures."
+    ],
+    "astuce": "DynamoDB : lire tout de suite ce qu'on vient d'écrire → lecture fortement cohérente (ConsistentRead=true)."
+  },
+  {
+    "id": "D2-0112", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["SQS", "SNS", "Lambda"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une rubrique Amazon SNS envoie des notifications à une fonction Lambda abonnée. Quand la fonction est indisponible ou limitée pendant longtemps, SNS abandonne la livraison après ses nouvelles tentatives, et des notifications sont perdues. L'équipe veut conserver ces notifications non livrées pour pouvoir les retraiter plus tard.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Augmenter la mémoire de la fonction Lambda pour qu'elle traite les notifications plus vite.",
+      "Remplacer la rubrique SNS standard par une rubrique SNS FIFO, qui ne perd jamais de message.",
+      "Abonner une seconde fonction Lambda identique à la rubrique, comme secours de la première.",
+      "Configurer une file de lettres mortes SQS (redrive policy) sur l'abonnement SNS de la fonction."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une fonction plus rapide n'aide pas si elle est indisponible ou limitée : les notifications seraient toujours perdues.",
+      "Une rubrique FIFO garantit l'ordre et la déduplication, mais ne conserve pas les messages non livrés sans file de lettres mortes.",
+      "Une seconde fonction recevrait aussi chaque notification, ce qui doublerait les traitements sans garantir la conservation.",
+      "Avec une file de lettres mortes sur l'abonnement, SNS place dans une file SQS les messages qu'il n'a pas pu livrer après ses nouvelles tentatives : ils peuvent être retraités plus tard."
+    ],
+    "astuce": "SNS : ne pas perdre les messages non livrés à un abonné → file de lettres mortes (redrive policy) sur l'abonnement."
+  },
+  {
+    "id": "D2-0113", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["Kinesis"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une plateforme de mobilité collecte la position de 50 000 véhicules chaque seconde. Trois applications doivent lire ces données indépendamment, dans l'ordre pour chaque véhicule : facturation, tableau de bord et apprentissage automatique. L'équipe d'apprentissage automatique doit pouvoir relire les données des trois derniers jours pour entraîner de nouveaux modèles.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une file Amazon SQS standard, lue en même temps par les trois applications consommatrices.",
+      "Un flux Kinesis Data Streams, clé de partition = véhicule, conservé 3 jours.",
+      "Une rubrique Amazon SNS avec trois abonnements HTTP, un pour chaque application.",
+      "Un bucket S3 dans lequel chaque véhicule écrit un fichier par seconde, lu par les applications."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Dans une file SQS, un message lu par une application n'est plus disponible pour les autres, l'ordre n'est pas garanti, et on ne peut pas relire les données passées.",
+      "Kinesis Data Streams garde l'ordre par clé de partition, permet à plusieurs applications de lire le même flux indépendamment, et conserve les données pour qu'on puisse les relire pendant la période choisie.",
+      "SNS pousse chaque message une fois, sans le conserver : impossible de relire les trois derniers jours.",
+      "Écrire 50 000 fichiers par seconde dans S3 n'est pas adapté au temps réel, et l'ordre de lecture n'est pas garanti."
+    ],
+    "astuce": "Plusieurs consommateurs indépendants + ordre + relecture des données passées → Kinesis Data Streams (pas SQS)."
+  },
+  {
+    "id": "D2-0114", "domaine": 2, "domain": "Résilience", "sujet": "serverless", "services": ["Route 53", "Lambda", "API Gateway", "DynamoDB"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une API serverless (API Gateway, Lambda et une table globale DynamoDB) est déployée en eu-west-1. L'entreprise veut qu'elle reste disponible si toute la Région tombe en panne, sous le même nom de domaine api.exemple.fr. La bascule vers une seconde Région doit être automatique. Les clients ne doivent pas changer d'URL.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Déployer l'API comme API optimisée pour la périphérie (edge-optimized), qui est automatiquement multi-Régions.",
+      "Augmenter les quotas de limitation de débit de l'API en eu-west-1 pour supporter tout le trafic.",
+      "Déployer une API régionale identique dans les deux Régions, avec le nom de domaine personnalisé dans chacune.",
+      "Placer une distribution CloudFront devant l'API de eu-west-1 pour mettre en cache toutes les réponses.",
+      "Créer un routage de basculement Route 53 vers les deux noms de domaine régionaux, avec des contrôles de santé."
+    ],
+    "bonnes": [2, 4],
+    "explications": [
+      "Une API optimisée pour la périphérie utilise le réseau de CloudFront pour l'accès, mais elle reste déployée dans une seule Région.",
+      "Des quotas plus élevés n'aident pas si la Région entière tombe en panne.",
+      "Une API régionale déployée dans chaque Région, avec le même nom de domaine personnalisé configuré dans les deux, permet de servir api.exemple.fr depuis l'une ou l'autre.",
+      "CloudFront ne rend pas les écritures disponibles si la Région de l'API tombe en panne.",
+      "Le routage de basculement Route 53 envoie les clients vers la seconde Région quand le contrôle de santé de la première échoue, sous le même nom."
+    ],
+    "astuce": "API Gateway multi-Régions avec bascule → API régionales dans chaque Région + même domaine personnalisé + routage Route 53 avec contrôles de santé."
+  },
+  {
+    "id": "D2-0115", "domaine": 2, "domain": "Résilience", "sujet": "serverless", "services": ["VPC", "Lambda"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une fonction Lambda doit accéder à une base de données dans des sous-réseaux privés d'un VPC. L'équipe l'a configurée avec un seul sous-réseau privé, dans une seule zone de disponibilité. Elle veut que la fonction continue de fonctionner si cette zone tombe en panne. La base de données est déjà en Multi-AZ.",
+    "question": "Quelle modification répond à ce besoin ?",
+    "choix": [
+      "Augmenter la concurrence réservée de la fonction pour qu'elle ait plus d'exécutions disponibles.",
+      "Déployer une copie de la fonction dans une autre Région, appelée en cas de panne de la zone.",
+      "Configurer la fonction avec des sous-réseaux privés situés dans plusieurs zones de disponibilité.",
+      "Sortir la fonction du VPC et lui donner accès à la base par une adresse IP publique."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Plus de concurrence ne change rien si la seule zone utilisée par la fonction est en panne.",
+      "Une autre Région complique fortement l'architecture pour un problème qui se règle dans la même Région.",
+      "Avec des sous-réseaux dans plusieurs zones, Lambda peut exécuter la fonction dans une zone saine si l'une d'elles tombe en panne.",
+      "Exposer la base avec une adresse publique dégrade fortement la sécurité, et la fonction perdrait l'accès aux autres ressources privées."
+    ],
+    "astuce": "Lambda dans un VPC → toujours plusieurs sous-réseaux dans plusieurs zones de disponibilité."
+  },
+  {
+    "id": "D2-0116", "domaine": 2, "domain": "Résilience", "sujet": "backup-dr", "services": ["AWS Backup"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise veut que les sauvegardes AWS Backup de son compte de production soient copiées automatiquement vers un coffre situé dans un compte « Sauvegarde » de la même organisation AWS. Lors d'un premier essai, la règle de copie échoue avec une erreur d'accès. Le plan de sauvegarde et le coffre de destination existent déjà.",
+    "question": "Quelles actions sont nécessaires pour permettre cette copie ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer la sauvegarde entre comptes (cross-account backup) dans les paramètres d'AWS Backup de l'organisation.",
+      "Désactiver le chiffrement des sauvegardes pour qu'elles puissent être lues par l'autre compte.",
+      "Copier d'abord les sauvegardes dans une autre Région du compte de production, puis vers le compte Sauvegarde.",
+      "Ajouter au coffre de destination une stratégie d'accès qui autorise le compte de production à y copier.",
+      "Créer un utilisateur IAM dans le compte Sauvegarde, dont les clés sont utilisées par le plan de sauvegarde."
+    ],
+    "bonnes": [0, 3],
+    "explications": [
+      "La copie entre comptes doit être activée dans AWS Backup au niveau du compte de gestion de l'organisation.",
+      "Désactiver le chiffrement réduirait la sécurité ; il faut plutôt utiliser des clés KMS que les deux comptes peuvent utiliser.",
+      "Une copie vers une autre Région n'est pas un prérequis pour copier vers un autre compte.",
+      "La stratégie d'accès du coffre de destination doit autoriser le compte source à y copier des points de récupération.",
+      "AWS Backup utilise des rôles de service, pas des clés d'utilisateur IAM, ce qui serait contraire aux bonnes pratiques."
+    ],
+    "astuce": "Copie AWS Backup entre comptes → l'activer dans l'organisation + stratégie d'accès sur le coffre de destination (+ clés KMS partageables)."
+  },
+  {
+    "id": "D2-0117", "domaine": 2, "domain": "Résilience", "sujet": "s3-avance", "services": ["S3"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application mondiale lit et écrit des fichiers dans deux buckets S3, en us-east-1 et en eu-west-1, synchronisés par une réplication bidirectionnelle. Les applications doivent utiliser un seul point de terminaison, être envoyées vers le bucket le plus proche, et basculer automatiquement vers l'autre bucket si une Région devient indisponible. L'équipe ne veut pas gérer ce routage elle-même.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un point d'accès multi-Régions S3 pour les deux buckets, avec ses contrôles de bascule.",
+      "Créer un routage Route 53 basé sur la latence vers les points de terminaison des deux buckets S3.",
+      "Utiliser S3 Transfer Acceleration sur le bucket de us-east-1, et envoyer tout le trafic vers lui.",
+      "Placer une distribution CloudFront devant les deux buckets, avec un groupe d'origines pour les écritures."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Un point d'accès multi-Régions fournit un point de terminaison global unique, envoie les requêtes vers le bucket le plus proche par le réseau AWS, et ses contrôles de basculement permettent de rediriger le trafic vers l'autre Région.",
+      "Les requêtes S3 signées doivent viser le nom du bucket : un simple routage DNS vers deux buckets différents ne fonctionne pas correctement.",
+      "Transfer Acceleration accélère l'accès à un seul bucket, sans basculement si sa Région tombe.",
+      "Les groupes d'origines CloudFront basculent pour les lectures (GET, HEAD), pas pour les écritures."
+    ],
+    "astuce": "Un seul point de terminaison S3 pour plusieurs Régions, routage vers le plus proche et bascule → S3 Multi-Region Access Points."
+  },
+  {
+    "id": "D2-0118", "domaine": 2, "domain": "Résilience", "sujet": "efs-fsx", "services": ["EFS", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Des instances EC2 de trois zones de disponibilité montent un système de fichiers Amazon EFS Standard. Seule une cible de montage a été créée, dans la première zone. Lors d'une panne de cette zone, les instances des deux autres zones ont perdu l'accès aux fichiers, alors que les données étaient intactes. L'équipe veut éviter cela.",
+    "question": "Quelle modification répond à ce besoin ?",
+    "choix": [
+      "Convertir le système de fichiers en EFS One Zone, dans la zone qui contient le plus d'instances.",
+      "Augmenter le débit du système de fichiers pour que la cible de montage existante soit plus robuste.",
+      "Sauvegarder le système de fichiers chaque heure avec AWS Backup, pour le restaurer en cas de panne.",
+      "Créer une cible de montage EFS dans chaque zone de disponibilité où se trouvent des instances."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "EFS One Zone stocke les données dans une seule zone : la résilience baisserait encore.",
+      "Le débit n'a aucun effet sur la disponibilité de la cible de montage d'une zone en panne.",
+      "Une restauration après la panne prendrait du temps, alors que les données étaient déjà disponibles dans les autres zones.",
+      "Avec une cible de montage dans chaque zone, chaque instance accède à EFS par une cible de sa propre zone : la panne d'une zone n'affecte pas les autres."
+    ],
+    "astuce": "EFS multi-AZ → une cible de montage dans CHAQUE zone de disponibilité utilisée."
+  },
+  {
+    "id": "D2-0119", "domaine": 2, "domain": "Résilience", "sujet": "ebs", "services": ["EC2", "EBS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une base de données sur une instance EC2 répartit ses fichiers sur quatre volumes EBS. Les instantanés sont pris volume par volume, à quelques secondes d'intervalle, et lors d'un test de restauration, la base était incohérente parce que les volumes ne correspondaient pas au même instant. L'équipe veut des sauvegardes cohérentes entre les quatre volumes, sans arrêter la base.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Prendre les instantanés des quatre volumes en parallèle, depuis quatre scripts lancés en même temps.",
+      "Créer des instantanés multi-volumes de l'instance, qui capturent tous les volumes au même instant.",
+      "Copier chaque nuit les fichiers de la base vers Amazon S3 avec la commande aws s3 sync.",
+      "Remplacer les quatre volumes par un seul grand volume EBS st1 pour n'avoir qu'un instantané."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Des scripts parallèles ne garantissent pas que les instantanés démarrent exactement au même instant.",
+      "Les instantanés multi-volumes capturent ensemble tous les volumes attachés à une instance, au même point dans le temps : ils sont cohérents entre eux en cas de plantage, sans arrêter l'instance.",
+      "Copier les fichiers d'une base en cours d'exécution donne une copie incohérente, et une seule fois par nuit.",
+      "Un volume st1 est un disque dur adapté aux accès séquentiels, pas à une base de données, et cela changerait les performances."
+    ],
+    "astuce": "Sauvegarder plusieurs volumes EBS d'une instance au même instant → instantanés multi-volumes (crash-consistent)."
+  },
+  {
+    "id": "D2-0120", "domaine": 2, "domain": "Résilience", "sujet": "elasticache", "services": ["ElastiCache"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un cluster ElastiCache for Redis OSS (sans mode cluster) comprend un nœud principal et deux réplicas dans d'autres zones. Toute l'application lit et écrit sur le point de terminaison principal, qui est saturé par les lectures, alors que les réplicas sont presque inactifs. L'équipe veut répartir les lectures sur les réplicas.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Remplacer Redis OSS par Memcached, qui répartit automatiquement les lectures entre les nœuds.",
+      "Passer le nœud principal à une taille supérieure pour absorber à la fois les lectures et les écritures.",
+      "Envoyer les lectures au point de terminaison lecteur, et les écritures au principal.",
+      "Activer le mode cluster, ce qui envoie automatiquement toutes les lectures vers les réplicas."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Memcached n'a pas de réplicas, et changer de moteur ferait perdre la réplication et le basculement automatique.",
+      "Un nœud plus grand coûte plus cher et laisse les réplicas inutilisés.",
+      "Le point de terminaison lecteur répartit les connexions entre les réplicas : les lectures sont déchargées du nœud principal, qui garde les écritures.",
+      "Le mode cluster partitionne les données ; il n'envoie pas automatiquement les lectures vers les réplicas, et demande une migration."
+    ],
+    "astuce": "Redis : répartir les lectures sur les réplicas → point de terminaison lecteur (reader endpoint) pour les lectures."
+  },
+  {
+    "id": "D2-0121", "domaine": 2, "domain": "Résilience", "sujet": "conteneurs", "services": ["ECS", "SQS", "Fargate"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Des tâches Amazon ECS sur Fargate lisent des messages dans une file SQS. Chaque tâche traite environ 100 messages par minute. Le nombre de messages varie fortement, et l'équipe veut que le nombre de tâches s'ajuste automatiquement pour qu'aucun message n'attende plus de quelques minutes. Une mise à l'échelle sur le CPU s'est montrée inadaptée.",
+    "question": "Quelles actions répondent à ce besoin ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Utiliser un suivi de cible sur l'utilisation moyenne du CPU des tâches, avec une cible de 70 %.",
+      "Publier une métrique personnalisée « messages en attente par tâche ».",
+      "Configurer le service ECS en suivi de cible sur cette métrique personnalisée.",
+      "Programmer une mise à l'échelle planifiée qui double le nombre de tâches pendant les heures de bureau.",
+      "Augmenter le CPU et la mémoire de chaque tâche pour qu'elle traite plus de messages par minute."
+    ],
+    "bonnes": [1, 2],
+    "explications": [
+      "Le CPU ne reflète pas bien la longueur de la file : l'équipe a déjà constaté que ce n'était pas adapté.",
+      "Le nombre de messages en attente divisé par le nombre de tâches mesure directement le retard à rattraper par chaque tâche.",
+      "Le suivi de cible ajuste le nombre de tâches pour garder cette valeur proche de la cible, par exemple 300 messages par tâche pour quelques minutes d'attente.",
+      "Une planification ne suit pas les variations réelles et imprévisibles du nombre de messages.",
+      "Des tâches plus grandes ne s'adaptent pas au volume : elles coûtent plus cher sans suivre la charge."
+    ],
+    "astuce": "Mettre à l'échelle des consommateurs SQS (EC2 ou ECS) → métrique « messages en attente par instance/tâche » + suivi de cible."
+  },
+  {
+    "id": "D2-0122", "domaine": 2, "domain": "Résilience", "sujet": "cloudfront-ga", "services": ["Shield", "CloudFront"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une plateforme de vidéo à la demande sert ses fichiers depuis une origine unique en eu-west-1, via CloudFront. Lors des sorties de séries très attendues, des emplacements périphériques du monde entier demandent les mêmes fichiers à l'origine au même moment, qui sature. L'entreprise veut réduire fortement la charge sur l'origine sans changer l'architecture.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Activer CloudFront Origin Shield dans la Région la plus proche de l'origine.",
+      "Ajouter une seconde distribution CloudFront qui pointe vers la même origine.",
+      "Réduire la durée de cache des fichiers vidéo pour qu'ils soient renouvelés plus souvent.",
+      "Remplacer CloudFront par AWS Global Accelerator devant l'origine de eu-west-1."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Origin Shield ajoute une couche de cache centrale devant l'origine : les emplacements périphériques passent par elle, et l'origine ne reçoit qu'une seule demande par fichier au lieu d'une par emplacement.",
+      "Une seconde distribution ajoute encore des demandes vers l'origine.",
+      "Une durée de cache plus courte augmenterait les demandes vers l'origine, au lieu de les réduire.",
+      "Global Accelerator ne met rien en cache : toutes les demandes atteindraient l'origine."
+    ],
+    "astuce": "Réduire la charge sur l'origine de CloudFront (beaucoup d'emplacements qui demandent la même chose) → Origin Shield."
+  },
+  {
+    "id": "D2-0123", "domaine": 2, "domain": "Résilience", "sujet": "kinesis", "services": ["Kinesis"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un flux Kinesis Data Streams en mode provisionné compte 8 shards. La surveillance montre qu'un seul shard reçoit beaucoup plus de données que les autres, à cause de quelques clés de partition très actives, et que les écritures vers ce shard sont limitées. Les autres shards sont peu utilisés. L'équipe veut corriger ce shard sans changer de mode.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Fusionner deux shards peu utilisés pour libérer de la capacité au profit du shard chargé.",
+      "Augmenter la période de conservation du flux pour que le shard chargé puisse rattraper son retard.",
+      "Activer le fan-out amélioré pour donner plus de débit d'écriture au shard chargé.",
+      "Diviser (split) le shard chargé en deux shards, chacun couvrant une partie de ses clés."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Fusionner des shards réduit la capacité totale ; cela ne donne pas plus de débit au shard chargé.",
+      "La conservation agit sur la durée de stockage, pas sur le débit d'écriture d'un shard.",
+      "Le fan-out amélioré concerne le débit de lecture des consommateurs, pas les écritures.",
+      "La division répartit la plage de clés du shard chargé entre deux nouveaux shards : la capacité d'écriture pour ces clés double."
+    ],
+    "astuce": "Un shard Kinesis « chaud » en mode provisionné → le diviser (split shard). Fusionner (merge) les shards peu utilisés pour économiser."
+  },
+  {
+    "id": "D2-0124", "domaine": 2, "domain": "Résilience", "sujet": "migration", "services": ["Application Migration Service"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise doit migrer vers AWS, sans les modifier, 150 serveurs Windows et Linux de son centre de données virtualisé. Les serveurs doivent continuer à fonctionner jusqu'à la bascule, qui doit durer quelques minutes par application. L'entreprise veut pouvoir tester les serveurs dans AWS avant la bascule.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Exporter chaque serveur en image avec VM Import une semaine avant la bascule, puis le lancer.",
+      "Réécrire les applications en fonctions Lambda et les déployer dans AWS avant la bascule.",
+      "Copier les fichiers de chaque serveur vers Amazon S3 avec DataSync, puis les réinstaller sur EC2.",
+      "Utiliser AWS Application Migration Service, qui réplique en continu les serveurs et permet des tests."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une image prise une semaine avant ferait perdre une semaine de données, et chaque serveur serait arrêté pendant l'export.",
+      "Réécrire les applications contredit l'exigence de migrer les serveurs sans les modifier.",
+      "Copier des fichiers puis réinstaller les applications est long, risqué et ne correspond pas à une migration sans modification.",
+      "Application Migration Service réplique en continu les disques des serveurs vers AWS, permet de lancer des instances de test, puis de basculer en quelques minutes."
+    ],
+    "astuce": "Migration « lift-and-shift » de serveurs avec réplication continue et bascule courte → AWS Application Migration Service (MGN)."
+  },
+  {
+    "id": "D2-0125", "domaine": 2, "domain": "Résilience", "sujet": "hybride", "services": ["VPN", "VPC"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise possède six agences régionales, chacune avec une connexion Internet et un routeur compatible IPsec. Les agences doivent pouvoir communiquer entre elles et avec le VPC de l'entreprise. L'entreprise ne veut pas créer de liaisons directes entre chaque paire d'agences. Elle veut une solution simple et peu coûteuse.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Commander une connexion Direct Connect pour chaque agence, toutes reliées au même VPC.",
+      "Créer des VPN IPsec entre chaque paire d'agences, soit 15 tunnels à configurer.",
+      "Utiliser AWS VPN CloudHub : un VPN par agence vers la même passerelle privée.",
+      "Créer un appairage VPC entre le VPC de l'entreprise et le réseau de chaque agence."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Six connexions Direct Connect sont très coûteuses et longues à mettre en place.",
+      "Un maillage complet de 15 tunnels est exactement ce que l'entreprise veut éviter.",
+      "Avec VPN CloudHub, chaque agence établit un VPN vers la même passerelle privée virtuelle, qui fait communiquer les agences entre elles et avec le VPC, en étoile.",
+      "Un appairage VPC relie deux VPC, pas un VPC et le réseau d'une agence."
+    ],
+    "astuce": "Plusieurs sites distants qui doivent communiquer entre eux via AWS, simplement → VPN CloudHub (en étoile sur une passerelle privée virtuelle)."
+  },
+  {
+    "id": "D2-0126", "domaine": 2, "domain": "Résilience", "sujet": "monitoring", "services": ["SQS", "CloudWatch", "EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des consommateurs sur EC2 lisent une file SQS. Une nuit, un bogue les a bloqués : ils tournaient toujours et leur CPU était normal, mais plus aucun message n'était traité, et personne n'a été alerté avant le matin. L'équipe veut une alerte quand les messages commencent à attendre trop longtemps dans la file.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Créer une alarme CloudWatch sur la métrique ApproximateAgeOfOldestMessage de la file SQS.",
+      "Créer une alarme CloudWatch sur l'utilisation du CPU des instances consommatrices.",
+      "Créer une alarme CloudWatch sur la métrique NumberOfMessagesSent de la file SQS.",
+      "Activer le contrôle de santé EC2 du groupe Auto Scaling des instances consommatrices."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "L'âge du plus ancien message augmente dès que les messages ne sont plus traités : une alarme sur cette métrique détecte rapidement le blocage, même si les instances semblent saines.",
+      "Le CPU était normal pendant l'incident : l'alarme ne se serait pas déclenchée.",
+      "Le nombre de messages envoyés mesure l'activité des producteurs, pas le traitement des consommateurs.",
+      "Les instances fonctionnaient : le contrôle de santé EC2 ne détecte pas un blocage applicatif."
+    ],
+    "astuce": "Détecter des consommateurs SQS bloqués → alarme sur ApproximateAgeOfOldestMessage (ou sur la croissance de ApproximateNumberOfMessagesVisible)."
+  },
+  {
+    "id": "D2-0127", "domaine": 2, "domain": "Résilience", "sujet": "ec2", "services": ["EBS", "EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une instance EC2 importante ne répond plus. La console indique que le contrôle d'état du système (system status check) échoue, alors que le contrôle d'état de l'instance réussit. L'instance utilise uniquement des volumes EBS. L'équipe veut rétablir le service rapidement.",
+    "question": "Quelle action est la plus adaptée ?",
+    "choix": [
+      "Redémarrer (reboot) l'instance depuis la console, car le problème vient du système d'exploitation.",
+      "Résilier l'instance et en créer une nouvelle à partir d'une ancienne AMI de l'application.",
+      "Augmenter la taille de l'instance pour qu'elle dispose de plus de ressources sur le même hôte.",
+      "Arrêter puis démarrer l'instance (stop/start), ce qui la relance sur un autre matériel."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Un redémarrage garde l'instance sur le même hôte : un problème de matériel ou de réseau sous-jacent resterait.",
+      "Résilier perd la configuration actuelle et oblige à reconstruire l'application depuis une ancienne image.",
+      "Changer de taille impose de toute façon un arrêt et ne vise pas la cause du problème.",
+      "Un échec du contrôle d'état du système indique un problème de l'infrastructure AWS sous-jacente. Avec des volumes EBS, arrêter puis démarrer relance l'instance sur un nouveau matériel en conservant ses données."
+    ],
+    "astuce": "Échec du contrôle d'état SYSTÈME (matériel AWS) → arrêter/démarrer ou récupération automatique. Échec du contrôle d'état INSTANCE (OS) → redémarrer, corriger le système."
+  },
+  {
+    "id": "D2-0128", "domaine": 2, "domain": "Résilience", "sujet": "storage-gateway", "services": ["FSx", "Storage Gateway"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise a migré ses partages de fichiers Windows vers Amazon FSx for Windows File Server. Les employés d'une agence éloignée se plaignent de la lenteur d'ouverture des fichiers, à cause de la latence vers la Région AWS. Ils doivent garder un accès SMB aux mêmes partages, avec une latence locale pour les fichiers qu'ils utilisent souvent.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un second système FSx for Windows dans une Région plus proche, synchronisé chaque nuit.",
+      "Déployer Amazon FSx File Gateway dans l'agence, avec un cache local des fichiers fréquents.",
+      "Copier les fichiers de l'agence sur un NAS local, synchronisé chaque soir par DataSync.",
+      "Remplacer les partages par un bucket S3 accessible par les employés avec un navigateur web."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Un second système synchronisé chaque nuit crée deux copies avec des modifications en conflit et du retard.",
+      "FSx File Gateway, installé dans l'agence, présente les mêmes partages SMB de FSx for Windows avec un cache local des fichiers fréquents : les ouvertures deviennent rapides, sans copie séparée.",
+      "Un NAS synchronisé chaque soir crée des copies divergentes pendant la journée.",
+      "Un accès par navigateur à S3 change complètement les habitudes des employés et ne fournit pas de partage SMB."
+    ],
+    "astuce": "Accès local à faible latence à FSx for Windows depuis une agence → Amazon FSx File Gateway (cache local)."
+  }
+]

@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D4-0078", "domaine": 4, "domain": "Coûts", "sujet": "conteneurs", "services": ["Auto Scaling", "EC2", "ECS"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise exécute sur Amazon ECS, avec des instances EC2 à la demande, des services de traitement sans état qui tolèrent l'arrêt d'une instance : ECS relance alors les tâches ailleurs. Le cluster compte une cinquantaine d'instances. Elle veut réduire fortement le coût des instances du cluster, tout en limitant le risque que beaucoup d'instances soient interrompues en même temps.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Remplacer le cluster par des instances dédiées pour garantir qu'aucune instance ne soit interrompue.",
+      "Utiliser un fournisseur de capacité ECS basé sur un groupe Auto Scaling d'instances Spot.",
+      "Acheter des instances réservées sur 3 ans pour la capacité maximale du cluster ECS.",
+      "Limiter le groupe Auto Scaling à un seul type d'instance Spot pour simplifier le placement.",
+      "Diversifier les types d'instances du groupe Spot, avec une allocation optimisée pour la capacité."
+    ],
+    "bonnes": [1, 4],
+    "explications": [
+      "Les instances dédiées coûtent plus cher et ne réduisent pas la facture.",
+      "Un fournisseur de capacité adossé à un groupe Auto Scaling Spot fait tourner les tâches sur des instances Spot, jusqu'à 90 % moins chères ; ECS relance les tâches si une instance est interrompue.",
+      "Des instances réservées pour la capacité maximale seraient souvent sous-utilisées et coûtent plus cher que Spot.",
+      "Un seul type d'instance Spot augmente le risque que toutes les instances soient interrompues en même temps.",
+      "Plusieurs types d'instances, avec l'allocation optimisée pour la capacité, réduisent le risque d'interruptions simultanées."
+    ],
+    "astuce": "ECS sur EC2 à moindre coût → fournisseur de capacité Spot + diversification des types d'instances."
+  },
+  {
+    "id": "D4-0079", "domaine": 4, "domain": "Coûts", "sujet": "ec2-achat", "services": ["EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise lance un projet de migration de données qui durera trois mois. Il nécessite 20 instances EC2 qui doivent tourner sans interruption pendant toute la durée du projet. Ensuite, ces instances ne seront plus jamais utilisées. L'entreprise ne veut pas d'engagement au-delà du projet.",
+    "question": "Quelle option d'achat est la PLUS adaptée ?",
+    "choix": [
+      "Des instances à la demande, sans engagement, résiliées à la fin du projet.",
+      "Des instances réservées standard sur 1 an, revendues ensuite sur le Marketplace.",
+      "Un Compute Savings Plan sur 1 an couvrant les 20 instances du projet.",
+      "Des instances Spot, avec un prix maximal égal au prix à la demande."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Pour trois mois, sans engagement possible au-delà, les instances à la demande sont adaptées : on ne paie que la durée du projet.",
+      "Un engagement d'un an pour trois mois d'utilisation ferait payer neuf mois inutiles, et la revente n'est pas garantie.",
+      "Un Savings Plan sur un an engage la dépense pour douze mois, ce que l'entreprise refuse.",
+      "Les instances Spot peuvent être interrompues, alors que les instances doivent tourner sans interruption."
+    ],
+    "astuce": "Besoin court (quelques mois), sans interruption et sans engagement possible → instances à la demande."
+  },
+  {
+    "id": "D4-0080", "domaine": 4, "domain": "Coûts", "sujet": "ec2-achat", "services": ["EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise a acheté il y a un an des instances réservées convertibles sur 3 ans pour une flotte de m5.2xlarge. Ses tests montrent que les instances m7g offrent un meilleur rapport performance-prix. Elle veut maintenant migrer cette flotte vers des instances m7g, plus efficaces, sans perdre l'engagement restant de deux ans et sans payer d'instances à la demande pour la nouvelle flotte.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Vendre les instances réservées convertibles sur le Reserved Instance Marketplace.",
+      "Demander à AWS l'annulation des réservations convertibles et le remboursement du reste.",
+      "Garder les réservations sur les m5 et payer les m7g au tarif à la demande.",
+      "Échanger les réservations convertibles contre des réservations convertibles m7g."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Seules les instances réservées standard peuvent être vendues sur le Marketplace, pas les convertibles.",
+      "AWS ne rembourse pas les instances réservées.",
+      "Garder les réservations sur les m5 inutilisées et payer les m7g au prix fort ferait payer deux fois.",
+      "Les instances réservées convertibles peuvent être échangées contre d'autres instances réservées convertibles (autre famille, système ou location) de valeur égale ou supérieure : l'engagement est conservé et appliqué à la nouvelle flotte."
+    ],
+    "astuce": "Instances réservées CONVERTIBLES → peuvent être échangées (autre famille). Instances réservées STANDARD → peuvent être vendues sur le Marketplace."
+  },
+  {
+    "id": "D4-0081", "domaine": 4, "domain": "Coûts", "sujet": "couts", "services": ["Organizations"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une organisation de 40 comptes utilise une balise CostCenter pour répartir ses coûts. Les rapports sont inexploitables, car les équipes écrivent les valeurs n'importe comment : « finance », « Finance », « FIN », « finances ». La direction veut imposer, dans tous les comptes, une liste de valeurs autorisées et une orthographe unique pour cette balise.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Corriger chaque mois les valeurs à la main dans le rapport des coûts et de l'utilisation.",
+      "Créer une stratégie de balises (tag policy) dans AWS Organizations, avec les valeurs autorisées.",
+      "Créer une règle AWS Config dans chaque compte qui envoie un e-mail quand une valeur est mal écrite.",
+      "Désactiver la balise CostCenter et répartir les coûts par compte uniquement."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Corriger à la main chaque mois est long, source d'erreurs, et ne règle pas la cause.",
+      "Une stratégie de balises définit la clé, son orthographe et ses valeurs autorisées pour toute l'organisation, et peut refuser les valeurs non conformes : les rapports de coûts redeviennent cohérents.",
+      "Des e-mails après coup ne corrigent rien et doivent être traités à la main.",
+      "Abandonner la balise empêche de répartir les coûts par centre de coûts au sein des comptes."
+    ],
+    "astuce": "Valeurs de balises incohérentes entre comptes → stratégie de balises (tag policy) d'AWS Organizations."
+  },
+  {
+    "id": "D4-0082", "domaine": 4, "domain": "Coûts", "sujet": "couts", "services": ["Savings Plans", "Cost Explorer", "Budgets", "EC2"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise a acheté plusieurs Savings Plans et instances réservées. La direction financière veut savoir chaque mois quelle part de ses engagements est réellement utilisée, et quelle part de son utilisation éligible est couverte par une remise. Elle veut aussi être alertée si l'utilisation de ses engagements tombe sous 90 %.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Consulter les rapports d'utilisation et de couverture dans Cost Explorer.",
+      "Consulter les recommandations de taille d'AWS Compute Optimizer pour chaque instance.",
+      "Activer AWS Config pour enregistrer chaque Savings Plan et chaque instance réservée.",
+      "Créer un budget d'utilisation des Savings Plans avec une alerte à 90 %.",
+      "Activer AWS Cost Anomaly Detection pour suivre l'utilisation des engagements."
+    ],
+    "bonnes": [0, 3],
+    "explications": [
+      "Cost Explorer fournit des rapports d'utilisation (part de l'engagement réellement utilisée) et de couverture (part de l'utilisation couverte par une remise) des Savings Plans et des réservations.",
+      "Compute Optimizer recommande des tailles d'instances, pas un suivi des engagements.",
+      "Config suit la configuration des ressources, pas l'utilisation des engagements de facturation.",
+      "AWS Budgets permet de créer des budgets d'utilisation ou de couverture des Savings Plans et des réservations, avec une alerte quand le taux passe sous le seuil choisi.",
+      "Cost Anomaly Detection signale les dépenses inhabituelles, pas un taux d'utilisation des engagements."
+    ],
+    "astuce": "Suivre ses engagements → rapports d'utilisation et de couverture (Cost Explorer) + budgets d'utilisation/couverture (AWS Budgets)."
+  },
+  {
+    "id": "D4-0083", "domaine": 4, "domain": "Coûts", "sujet": "couts", "services": ["EBS", "Compute Optimizer"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise utilise des milliers de volumes EBS de types io1, gp2 et st1, dont la taille et le type ont été choisis au hasard au fil des années. Elle veut savoir, pour chaque volume, si un autre type ou une autre configuration coûterait moins cher pour la même performance, en se basant sur l'utilisation réelle. Elle ne veut pas analyser elle-même les métriques.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Activer AWS Config pour enregistrer le type de chaque volume et sa date de création.",
+      "Prendre un instantané de chaque volume et comparer leur taille dans la console EC2.",
+      "Utiliser AWS Compute Optimizer, qui fournit des recommandations pour les volumes EBS.",
+      "Consulter la facture mensuelle pour repérer les volumes les plus chers du compte."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Config enregistre la configuration des volumes, pas leur utilisation réelle, et ne fait pas de recommandation.",
+      "La taille des instantanés ne dit rien des performances nécessaires ni du type le plus adapté.",
+      "Compute Optimizer analyse l'utilisation des volumes EBS (IOPS, débit) et recommande un type et une configuration plus adaptés, avec les économies estimées.",
+      "La facture montre les volumes chers, mais pas s'ils sont surdimensionnés ni par quoi les remplacer."
+    ],
+    "astuce": "Recommandations de type et de configuration pour des volumes EBS existants → AWS Compute Optimizer."
+  },
+  {
+    "id": "D4-0084", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un cabinet comptable conserve dans S3 Standard les dossiers clients des années passées, qui représentent 300 To. Ils ne sont consultés qu'environ une fois par trimestre, lors des contrôles, mais doivent alors être disponibles en quelques millisecondes. Les données doivent être stockées dans plusieurs zones de disponibilité.",
+    "question": "Quelle classe de stockage est la PLUS rentable ?",
+    "choix": [
+      "S3 Glacier Instant Retrieval, avec une règle de cycle de vie.",
+      "S3 Glacier Flexible Retrieval, avec une règle de cycle de vie.",
+      "S3 One Zone-IA, avec une règle de cycle de vie.",
+      "S3 Glacier Deep Archive, avec une règle de cycle de vie."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Glacier Instant Retrieval est conçu pour des données consultées environ une fois par trimestre, avec un accès en millisecondes, un stockage réparti sur plusieurs zones et un coût de stockage très bas.",
+      "Glacier Flexible Retrieval demande de quelques minutes à plusieurs heures pour récupérer les données.",
+      "One Zone-IA stocke les données dans une seule zone de disponibilité, ce qui est exclu.",
+      "Deep Archive demande de 12 à 48 heures pour récupérer les données."
+    ],
+    "astuce": "Accès environ une fois par trimestre + millisecondes → S3 Glacier Instant Retrieval."
+  },
+  {
+    "id": "D4-0085", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application génère des miniatures d'images à partir d'originaux stockés dans S3 Standard. Les miniatures, qui représentent 50 To, sont rarement consultées après leur création, et peuvent être régénérées à tout moment à partir des originaux si elles sont perdues. Elles doivent être disponibles immédiatement quand elles sont demandées.",
+    "question": "Quelle classe de stockage est la PLUS rentable pour les miniatures ?",
+    "choix": [
+      "S3 Standard, pour garder toutes les images dans la même classe de stockage.",
+      "S3 Glacier Deep Archive, avec une restauration à chaque consultation.",
+      "S3 Glacier Flexible Retrieval, avec une restauration accélérée.",
+      "S3 One Zone-IA, plus économique, pour ces données régénérables."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "S3 Standard coûte plus cher pour des données rarement consultées.",
+      "Deep Archive demande de 12 à 48 heures pour chaque consultation : la disponibilité immédiate n'est pas respectée.",
+      "Glacier Flexible Retrieval n'offre pas un accès immédiat, et la restauration accélérée coûte cher.",
+      "One Zone-IA coûte moins cher que Standard-IA et reste disponible immédiatement ; la perte possible d'une zone est acceptable, car les miniatures peuvent être régénérées."
+    ],
+    "astuce": "Données régénérables, rarement lues, accès immédiat → S3 One Zone-IA."
+  },
+  {
+    "id": "D4-0086", "domaine": 4, "domain": "Coûts", "sujet": "s3-avance", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un bucket S3 de 900 To est entièrement répliqué vers une autre Région pour la reprise après sinistre. Or, seul le préfixe contrats/ (60 To) est réellement critique ; le reste est constitué de fichiers temporaires et de copies régénérables. La facture de stockage et de transfert entre Régions est très élevée. L'entreprise veut réduire ce coût.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Désactiver complètement la réplication et compter sur la durabilité de S3 dans la Région source.",
+      "Limiter la règle de réplication au seul préfixe contrats/ grâce à un filtre.",
+      "Passer les objets répliqués de la Région de destination en S3 Standard pour accélérer la reprise.",
+      "Répliquer le bucket entier, mais seulement une fois par semaine, avec une copie DataSync."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Sans réplication, les contrats critiques ne seraient plus protégés contre la perte de la Région.",
+      "Un filtre de préfixe (ou de balise) limite la réplication aux 60 To de contrats critiques : le stockage et le transfert entre Régions baissent fortement, et la reprise des données importantes reste assurée.",
+      "S3 Standard coûte plus cher que des classes moins chères pour une copie de secours, et ne réduit pas le volume répliqué.",
+      "Une copie hebdomadaire de 900 To transfère toujours l'ensemble des données et offre une protection bien moins à jour."
+    ],
+    "astuce": "Réplication S3 trop coûteuse → filtrer la règle (préfixe ou balise) sur les seules données critiques, et choisir une classe moins chère pour la destination."
+  },
+  {
+    "id": "D4-0087", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["S3"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un bucket S3 contient à la fois des millions de petits fichiers de métadonnées de quelques Ko et des milliers de gros fichiers vidéo de plusieurs Go, tous sous les mêmes préfixes. Les deux types de fichiers sont rarement lus après 90 jours. L'entreprise veut faire passer en S3 Glacier Instant Retrieval les fichiers de plus de 90 jours, mais les frais de transition par objet et la taille minimale facturée rendraient l'opération coûteuse pour les petits fichiers.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Faire passer tous les objets de plus de 90 jours en Glacier Instant Retrieval, quelle que soit leur taille.",
+      "Supprimer tous les petits fichiers de métadonnées, puis faire passer les vidéos en Glacier Instant Retrieval.",
+      "Ajouter à la règle un filtre de taille minimale d'objet (ObjectSizeGreaterThan).",
+      "Passer tout le bucket en S3 Intelligent-Tiering pour éviter les frais de transition des petits fichiers."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les frais de transition par objet et la taille minimale facturée de 128 Ko rendraient la transition de millions de petits fichiers plus coûteuse que les économies réalisées.",
+      "Les métadonnées sont nécessaires à l'application : les supprimer n'est pas une option.",
+      "Les règles de cycle de vie peuvent filtrer les objets selon leur taille (par exemple, ObjectSizeGreaterThan) : seuls les gros fichiers vidéo passent en Glacier Instant Retrieval, et les petits fichiers restent en Standard.",
+      "Passer tous les objets en Intelligent-Tiering déclencherait aussi des frais de transition par objet pour les millions de petits fichiers, et les objets de moins de 128 Ko n'y sont pas déplacés vers les niveaux moins chers."
+    ],
+    "astuce": "Cycle de vie S3 avec beaucoup de petits objets → filtre de taille d'objet (ObjectSizeGreaterThan / LessThan) pour ne déplacer que les gros."
+  },
+  {
+    "id": "D4-0088", "domaine": 4, "domain": "Coûts", "sujet": "ebs", "services": ["EBS", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un serveur de fichiers EC2 utilise un volume EBS gp3 de 4 To, alors que seulement 300 Go sont occupés depuis deux ans, et que la croissance est très faible. L'équipe veut réduire la taille du volume à 500 Go pour diminuer son coût. Une courte fenêtre de maintenance est acceptée.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Créer un volume gp3 de 500 Go, y copier les données, basculer vers lui, puis supprimer l'ancien volume.",
+      "Réduire directement la taille du volume à 500 Go avec la fonction Elastic Volumes, sans interruption.",
+      "Prendre un instantané du volume de 4 To, puis le restaurer dans un volume de 500 Go.",
+      "Passer le volume en sc1, dont le prix au Go est plus bas, en gardant les 4 To."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "On ne peut pas réduire la taille d'un volume EBS : il faut créer un volume plus petit, y copier les données au niveau du système de fichiers, basculer, puis supprimer le grand volume.",
+      "Elastic Volumes permet d'augmenter la taille ou de changer de type, mais pas de réduire la taille d'un volume.",
+      "Un volume restauré à partir d'un instantané doit être au moins aussi grand que le volume d'origine : on ne peut pas restaurer 4 To dans 500 Go.",
+      "sc1 est un disque dur lent, inadapté à un serveur de fichiers utilisé régulièrement, et on paierait toujours 4 To."
+    ],
+    "astuce": "Un volume EBS ne peut pas être réduit → nouveau volume plus petit + copie des données (le volume restauré d'un instantané ne peut pas être plus petit)."
+  },
+  {
+    "id": "D4-0089", "domaine": 4, "domain": "Coûts", "sujet": "efs-fsx", "services": ["EFS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un système de fichiers Amazon EFS est configuré en mode de débit Provisioned à 500 Mo/s, pour supporter de courts pics de quelques minutes par jour. Le reste du temps, le débit utilisé reste inférieur à 20 Mo/s, mais le débit provisionné est facturé en permanence. L'entreprise veut réduire le coût sans dégrader les pics.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Réduire le débit provisionné à 20 Mo/s et accepter des ralentissements pendant les pics.",
+      "Remplacer EFS par un volume EBS gp3 partagé entre les instances grâce à Multi-Attach.",
+      "Copier les données dans S3 et les monter sur les instances avec un outil de montage.",
+      "Passer le système de fichiers au mode de débit Elastic, facturé à l'usage."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Réduire le débit provisionné dégraderait les pics, ce qui est exclu.",
+      "Multi-Attach ne fonctionne qu'avec io1/io2, dans une seule zone, pour des applications de cluster : ce n'est pas un remplacement d'EFS.",
+      "Un montage de S3 change le comportement de l'application et n'offre pas un système de fichiers partagé équivalent.",
+      "En mode Elastic, le débit s'adapte automatiquement aux pics et n'est facturé qu'à l'usage : on ne paie plus 500 Mo/s en permanence."
+    ],
+    "astuce": "EFS en Provisioned pour de courts pics → mode Elastic (paiement au débit réellement utilisé)."
+  },
+  {
+    "id": "D4-0090", "domaine": 4, "domain": "Coûts", "sujet": "vpc-connectivite", "services": ["VPC", "ECR", "S3", "ECS", "Fargate"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Des centaines de tâches ECS sur Fargate, dans des sous-réseaux privés, tirent des images de plusieurs Go depuis Amazon ECR à chaque déploiement. Tout ce trafic passe par une passerelle NAT, et ses frais de traitement de données sont devenus très élevés. L'entreprise veut réduire ce coût sans exposer les tâches à Internet.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Placer les tâches Fargate dans des sous-réseaux publics, avec une adresse IP publique pour chacune.",
+      "Remplacer la passerelle NAT par une instance NAT plus grande dans un sous-réseau public.",
+      "Créer des points de terminaison d'interface pour ECR (ecr.api et ecr.dkr) dans les sous-réseaux privés.",
+      "Créer un point de terminaison de passerelle pour S3, où ECR stocke les couches des images.",
+      "Réduire le nombre de tâches déployées pour diminuer le volume d'images téléchargées."
+    ],
+    "bonnes": [2, 3],
+    "explications": [
+      "Des adresses publiques exposent les tâches à Internet et sont elles-mêmes facturées.",
+      "Une instance NAT est à gérer, peu disponible, et le trafic passe toujours par elle.",
+      "Les points de terminaison d'interface pour ECR font passer les appels à l'API et au registre par le réseau privé, sans traverser la passerelle NAT.",
+      "Les couches des images sont téléchargées depuis S3 : un point de terminaison de passerelle S3, gratuit, fait sortir ce trafic volumineux de la passerelle NAT.",
+      "Réduire le nombre de tâches dégraderait le service pour réduire un coût qui peut être évité autrement."
+    ],
+    "astuce": "Frais NAT élevés vers des services AWS → points de terminaison VPC (passerelle S3/DynamoDB gratuite, interfaces pour les autres)."
+  },
+  {
+    "id": "D4-0091", "domaine": 4, "domain": "Coûts", "sujet": "cloudfront-ga", "services": ["CloudFront", "Global Accelerator", "ELB", "S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise utilise AWS Global Accelerator devant un bucket S3 et un ALB pour diffuser un site web statique (images, pages HTML, fichiers JavaScript) à des visiteurs du monde entier. Le site n'a besoin ni d'adresses IP fixes ni de protocoles autres que HTTPS. L'entreprise veut réduire le coût de diffusion tout en gardant de bonnes performances.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Garder Global Accelerator et ajouter des points de terminaison dans d'autres Régions.",
+      "Remplacer Global Accelerator par une distribution CloudFront avec cache.",
+      "Remplacer Global Accelerator par un routage Route 53 basé sur la latence vers l'ALB.",
+      "Servir le site directement depuis l'ALB, sans service de diffusion devant lui."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Ajouter des points de terminaison augmente les coûts, et Global Accelerator ne met rien en cache.",
+      "CloudFront met en cache le contenu statique près des visiteurs : il réduit les requêtes vers l'origine et les frais de transfert, avec de meilleures performances pour ce type de contenu, sans les frais fixes de Global Accelerator.",
+      "Route 53 n'accélère ni ne met en cache le contenu : les visiteurs lointains subiraient une latence élevée.",
+      "Sans service de diffusion, tous les visiteurs atteignent l'ALB, avec plus de latence et plus de transfert sortant."
+    ],
+    "astuce": "Contenu HTTP(S) statique ou cacheable → CloudFront. Global Accelerator se justifie pour TCP/UDP ou des adresses IP fixes."
+  },
+  {
+    "id": "D4-0092", "domaine": 4, "domain": "Coûts", "sujet": "dynamodb", "services": ["Auto Scaling", "DynamoDB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une table DynamoDB en mode à la demande alimente une application interne. Son trafic suit chaque jour le même cycle : il monte progressivement de 8 h à 10 h, reste stable jusqu'à 18 h, puis redescend pendant la nuit. Il n'y a jamais de pic soudain. L'entreprise veut réduire le coût de la table.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Garder le mode à la demande et ajouter un cluster DAX pour réduire les lectures facturées.",
+      "Passer la table en classe Standard-IA pour réduire le coût des lectures et des écritures.",
+      "Passer en mode provisionné avec l'auto scaling, qui suit le cycle quotidien du trafic.",
+      "Supprimer la table chaque soir et la restaurer chaque matin à partir d'une sauvegarde."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "DAX ajoute le coût d'un cluster ; le mode à la demande reste plus cher pour un trafic prévisible.",
+      "Standard-IA réduit le coût du stockage, mais rend les lectures et les écritures plus chères.",
+      "Pour un trafic prévisible et progressif, le mode provisionné avec auto scaling suit le cycle quotidien et coûte généralement nettement moins cher que le mode à la demande.",
+      "Supprimer et restaurer la table chaque jour est risqué, lent, et fait perdre les données de la nuit."
+    ],
+    "astuce": "Trafic DynamoDB prévisible, avec des variations progressives → mode provisionné + auto scaling (moins cher que le mode à la demande)."
+  },
+  {
+    "id": "D4-0093", "domaine": 4, "domain": "Coûts", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une table DynamoDB en mode provisionné reçoit 200 000 lectures par seconde, dont 90 % portent sur les mêmes quelques milliers d'éléments très populaires. La capacité de lecture provisionnée représente l'essentiel du coût de la table. Les données peuvent être lues avec quelques secondes de retard. L'entreprise veut réduire le coût des lectures sans modifier la logique de l'application.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Ajouter un cluster DAX, puis réduire la capacité de lecture provisionnée de la table.",
+      "Passer toutes les lectures en lectures fortement cohérentes pour réduire le nombre de requêtes.",
+      "Créer une table globale dans une seconde Région pour répartir les lectures entre deux tables.",
+      "Passer la table en classe Standard-IA pour réduire le coût de la capacité de lecture provisionnée."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "DAX sert la plupart des lectures répétées depuis son cache, sans consommer de capacité de lecture de la table ; on peut donc réduire fortement la capacité provisionnée. Le client DAX est compatible avec l'API DynamoDB.",
+      "Les lectures fortement cohérentes consomment deux fois plus de capacité : le coût augmenterait.",
+      "Une table globale ajoute un réplica et des écritures répliquées : le coût augmenterait.",
+      "Standard-IA rend les lectures plus chères : c'est l'inverse du but recherché."
+    ],
+    "astuce": "Lectures DynamoDB très répétées sur peu d'éléments → DAX peut réduire la capacité de lecture nécessaire (et donc le coût)."
+  },
+  {
+    "id": "D4-0094", "domaine": 4, "domain": "Coûts", "sujet": "rds-aurora", "services": ["RDS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise a créé ses bases Amazon RDS de développement et de test avec la même configuration que la production : déploiement Multi-AZ et grandes classes d'instance. Ces bases ne servent qu'aux développeurs, et une interruption de quelques heures en cas de panne de zone est acceptable. L'entreprise veut réduire leur coût.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Ajouter des réplicas en lecture aux bases de développement pour répartir leur charge.",
+      "Acheter des instances réservées sur 3 ans pour les bases de développement en Multi-AZ.",
+      "Passer les bases de développement en Aurora Global Database pour mutualiser les coûts.",
+      "Passer les bases de développement en mono-AZ, avec des classes plus petites."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Des réplicas ajoutent des instances, donc des coûts, sans besoin réel.",
+      "Des réservations sur des bases surdimensionnées réduisent un peu le prix, mais on paie toujours le Multi-AZ inutile et des instances trop grandes.",
+      "Aurora Global Database ajoute un cluster dans une autre Région : le coût augmente fortement.",
+      "Le mode mono-AZ supprime l'instance de secours, qui double presque le coût, et des classes plus petites suffisent pour le développement : l'interruption possible est acceptée."
+    ],
+    "astuce": "Bases de développement et de test → mono-AZ, petites classes (et arrêt quand inutilisées). Le Multi-AZ, c'est pour la production."
+  },
+  {
+    "id": "D4-0095", "domaine": 4, "domain": "Coûts", "sujet": "rds-aurora", "services": ["EBS", "RDS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une base Amazon RDS for MySQL utilise un stockage io1 de 1 To avec 12 000 IOPS provisionnées. La surveillance montre qu'elle n'utilise jamais plus de 2 500 IOPS et de 100 Mo/s. Sa charge est modérée et régulière. L'entreprise veut réduire le coût du stockage sans dégrader les performances.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Passer au stockage magnétique (standard), le moins cher proposé par RDS.",
+      "Passer au stockage SSD gp3, qui inclut une base d'IOPS et de débit suffisante pour cette charge.",
+      "Garder le stockage io1 et réduire la taille du volume à 200 Go pour baisser son coût.",
+      "Passer au stockage io2 avec 12 000 IOPS pour obtenir une meilleure durabilité au même prix."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le stockage magnétique est une ancienne option, lente et déconseillée, qui dégraderait les performances.",
+      "Le stockage gp3 de RDS inclut une base d'IOPS et de débit (au moins 3 000 IOPS et 125 Mo/s) qui couvre la charge réelle, pour un coût bien inférieur à io1 avec 12 000 IOPS provisionnées.",
+      "On ne peut pas réduire la taille du stockage d'une instance RDS, et les IOPS provisionnées resteraient facturées.",
+      "io2 garde le coût de 12 000 IOPS provisionnées, inutiles ici."
+    ],
+    "astuce": "Stockage RDS io1/io2 surprovisionné pour une charge modérée → gp3 (base d'IOPS et de débit incluse)."
+  },
+  {
+    "id": "D4-0096", "domaine": 4, "domain": "Coûts", "sujet": "serverless", "services": ["API Gateway", "WAF", "Lambda"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une start-up expose avec une API REST d'API Gateway une centaine de routes qui appellent des fonctions Lambda, protégées par des jetons JWT. Elle n'utilise ni clés d'API, ni plans d'utilisation, ni mise en cache, ni AWS WAF. Son trafic atteint plusieurs centaines de millions de requêtes par mois, et le coût d'API Gateway devient important.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Migrer vers une API HTTP d'API Gateway, avec un mécanisme d'autorisation JWT intégré.",
+      "Activer la mise en cache de l'étape de l'API REST pour réduire le nombre d'appels facturés.",
+      "Ajouter des clés d'API et des plans d'utilisation pour limiter les requêtes des clients.",
+      "Passer l'API REST au type optimisé pour la périphérie (edge-optimized) pour réduire son coût."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Les API HTTP coûtent nettement moins cher par million de requêtes que les API REST, et gèrent nativement l'autorisation JWT, ce qui couvre tous les besoins actuels.",
+      "Le cache est facturé à l'heure et n'empêche pas la facturation des requêtes reçues par API Gateway.",
+      "Les clés d'API et les plans d'utilisation limitent les clients, mais ne réduisent pas le prix de chaque requête légitime.",
+      "Le type optimisé pour la périphérie ne réduit pas le prix par requête d'une API REST."
+    ],
+    "astuce": "API Gateway sans fonctions avancées (clés d'API, cache, WAF, transformations) → API HTTP, beaucoup moins chère que REST."
+  },
+  {
+    "id": "D4-0097", "domaine": 4, "domain": "Coûts", "sujet": "decouplage", "services": ["SQS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une centaine de consommateurs interrogent en boucle une file Amazon SQS, avec des appels ReceiveMessage sans attente. La file est vide la plupart du temps, et la facture montre des centaines de millions de requêtes SQS par mois, presque toutes avec une réponse vide. L'entreprise veut réduire ce coût sans retarder le traitement des messages.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Activer l'interrogation longue (long polling) avec un temps d'attente de 20 secondes.",
+      "Réduire le délai de visibilité des messages pour qu'ils soient traités plus vite.",
+      "Passer la file en file FIFO, dont les requêtes vides ne sont pas facturées.",
+      "Faire interroger la file une fois par heure par chaque consommateur."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Avec l'interrogation longue, chaque appel attend jusqu'à 20 secondes qu'un message arrive : le nombre de requêtes vides chute fortement, et les messages sont reçus dès leur arrivée.",
+      "Le délai de visibilité concerne les messages reçus ; il ne réduit pas le nombre de requêtes vides.",
+      "Les requêtes vers une file FIFO sont aussi facturées, et une file FIFO coûte plus cher par requête.",
+      "Une interrogation par heure réduirait les requêtes, mais retarderait le traitement des messages jusqu'à une heure."
+    ],
+    "astuce": "Beaucoup de requêtes SQS vides (coût) → interrogation longue (WaitTimeSeconds = 20)."
+  },
+  {
+    "id": "D4-0098", "domaine": 4, "domain": "Coûts", "sujet": "conteneurs", "services": ["EC2", "Savings Plans", "Fargate", "ECS"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise exécute 24 h/24, sur Amazon ECS avec Fargate, plusieurs centaines de tâches qui utilisent leurs ressources à plus de 80 % en permanence. La charge est stable et prévisible pour les trois prochaines années. L'équipe a les compétences pour gérer des instances EC2 et veut le coût de calcul le plus bas possible.",
+    "question": "Quelles actions sont les PLUS rentables ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Exécuter les tâches sur des instances EC2 couvertes par un Savings Plan de 3 ans.",
+      "Garder Fargate à la demande sans engagement, pour pouvoir changer d'avis à tout moment.",
+      "Passer toutes les tâches sur Fargate Spot, même celles qui ne tolèrent pas les interruptions.",
+      "Augmenter la taille de chaque tâche Fargate pour en réduire le nombre total.",
+      "Utiliser la stratégie de placement binpack pour remplir chaque instance au maximum."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "Pour une charge stable, très utilisée et prévisible sur trois ans, des instances EC2 couvertes par un Savings Plan de 3 ans coûtent généralement moins cher que Fargate pour la même capacité ; l'équipe sait gérer ces instances.",
+      "Fargate à la demande, sans engagement, est la solution la plus chère pour une charge stable sur trois ans.",
+      "Fargate Spot peut interrompre des tâches qui ne le tolèrent pas : c'est inacceptable pour elles.",
+      "Des tâches plus grandes ne réduisent pas les ressources consommées au total.",
+      "La stratégie binpack place les tâches sur le moins d'instances possible, en remplissant chaque instance : on paie moins d'instances pour la même charge."
+    ],
+    "astuce": "Conteneurs à charge stable et élevée sur des années → ECS sur EC2 + Savings Plan + placement binpack, souvent moins cher que Fargate."
+  },
+  {
+    "id": "D4-0099", "domaine": 4, "domain": "Coûts", "sujet": "analytique", "services": ["Redshift"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe financière utilise un cluster Amazon Redshift provisionné pour des analyses ponctuelles : quelques heures certains jours, rien pendant des semaines, à des moments imprévisibles. Le cluster est facturé en permanence. L'équipe veut continuer à utiliser Redshift et ses outils, en payant seulement quand elle lance des requêtes.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Acheter des nœuds réservés Redshift sur 3 ans pour le cluster actuel.",
+      "Doubler la taille du cluster pour que les analyses se terminent plus vite.",
+      "Planifier la mise en pause du cluster chaque soir à 18 h et sa reprise chaque matin à 8 h.",
+      "Migrer vers Amazon Redshift Serverless, facturé selon la capacité utilisée par les requêtes."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Des nœuds réservés sont facturés en continu, même pendant les semaines sans analyse.",
+      "Un cluster plus grand coûte plus cher à l'heure, et tourne toujours en permanence.",
+      "Une pause planifiée fait encore payer les journées et les semaines où personne n'utilise le cluster, puisque l'usage est imprévisible.",
+      "Redshift Serverless ajuste automatiquement la capacité et ne facture que pendant l'exécution des requêtes : idéal pour un usage ponctuel et imprévisible, avec les mêmes outils Redshift."
+    ],
+    "astuce": "Entrepôt Redshift utilisé ponctuellement et de façon imprévisible → Redshift Serverless (paiement à l'usage)."
+  },
+  {
+    "id": "D4-0100", "domaine": 4, "domain": "Coûts", "sujet": "analytique", "services": ["S3", "Athena", "Redshift"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe marketing doit, une ou deux fois par mois, lancer quelques requêtes SQL exploratoires sur 5 To de journaux déjà stockés au format Parquet dans S3. Pour cela, elle envisage de créer un cluster Amazon Redshift qui tournerait en permanence. Elle n'a pas besoin de performances constantes ni de nombreux utilisateurs simultanés.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Créer un cluster Amazon Redshift provisionné et y charger chaque mois les 5 To de journaux.",
+      "Interroger directement les fichiers Parquet dans S3 avec Amazon Athena, facturé aux données lues.",
+      "Charger les journaux dans une base Amazon RDS for PostgreSQL qui tourne en permanence.",
+      "Lancer un cluster Amazon EMR permanent avec Apache Spark pour exécuter les requêtes SQL."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Un cluster provisionné permanent coûte cher pour quelques requêtes par mois, et le chargement des données ajoute du travail.",
+      "Athena interroge directement les fichiers dans S3, sans infrastructure, et ne facture que les données lues : quelques requêtes par mois sur du Parquet coûtent très peu.",
+      "Une base RDS permanente coûte cher et n'est pas adaptée à l'analyse de 5 To.",
+      "Un cluster EMR permanent est une infrastructure à gérer et à payer en continu."
+    ],
+    "astuce": "Requêtes SQL ponctuelles sur des données dans S3 → Athena (sans serveur, payé aux données lues)."
+  },
+  {
+    "id": "D4-0101", "domaine": 4, "domain": "Coûts", "sujet": "backup-dr", "services": ["EFS", "AWS Backup", "EBS"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise sauvegarde chaque jour ses systèmes de fichiers EFS et ses volumes EBS avec AWS Backup, et conserve chaque sauvegarde pendant 2 ans pour la conformité. Après 30 jours, les sauvegardes ne sont presque jamais restaurées. Le coût du stockage des sauvegardes a fortement augmenté, et l'entreprise veut le réduire sans raccourcir la conservation.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Réduire la conservation des sauvegardes à 30 jours pour diminuer le stockage.",
+      "Passer les sauvegardes en stockage froid après 30 jours (cycle de vie du plan).",
+      "Garder dans le plan la suppression automatique des sauvegardes au bout de 2 ans.",
+      "Copier chaque sauvegarde dans une seconde Région pour profiter d'un stockage moins cher.",
+      "Prendre des sauvegardes complètes chaque heure pour pouvoir supprimer les anciennes plus vite."
+    ],
+    "bonnes": [1, 2],
+    "explications": [
+      "Une conservation de 30 jours violerait l'obligation de conformité de 2 ans.",
+      "Le cycle de vie d'AWS Backup peut faire passer les sauvegardes des ressources compatibles (comme EFS) en stockage froid, beaucoup moins cher, après le délai choisi ; elles restent restaurables.",
+      "La suppression automatique au bout de 2 ans évite de payer des sauvegardes au-delà de l'obligation de conformité.",
+      "Une copie dans une autre Région ajoute un second stockage et des frais de transfert.",
+      "Des sauvegardes horaires augmenteraient fortement le stockage et le coût."
+    ],
+    "astuce": "Sauvegardes conservées longtemps et rarement restaurées → cycle de vie AWS Backup vers le stockage froid + suppression à la fin de la conservation."
+  },
+  {
+    "id": "D4-0102", "domaine": 4, "domain": "Coûts", "sujet": "monitoring", "services": ["CloudWatch"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise envoie dans CloudWatch Logs plusieurs To par mois de journaux de débogage. Ces journaux ne servent qu'en cas d'enquête, quelques fois par an, avec des requêtes Logs Insights. Ils n'ont pas besoin de filtres de métriques, d'alarmes ni de diffusion en temps réel. L'entreprise veut réduire le coût d'ingestion en restant dans CloudWatch Logs.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Créer des filtres de métriques sur ces journaux pour réduire le volume ingéré.",
+      "Augmenter la durée de conservation de ces journaux pour amortir leur coût d'ingestion.",
+      "Utiliser la classe de journaux Infrequent Access pour ces groupes de journaux.",
+      "Envoyer ces journaux vers une base Amazon RDS pour les interroger en SQL au besoin."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les filtres de métriques ne réduisent pas le volume ingéré, et ils ne sont de toute façon pas nécessaires ici.",
+      "Une conservation plus longue ajoute du coût de stockage sans réduire le coût d'ingestion.",
+      "La classe Infrequent Access de CloudWatch Logs coûte nettement moins cher à l'ingestion, avec des fonctions réduites (pas de filtres de métriques ni de diffusion en temps réel), mais elle permet toujours les requêtes Logs Insights.",
+      "Une base RDS pour des To de journaux est coûteuse, à gérer, et sort de CloudWatch Logs."
+    ],
+    "astuce": "Journaux rarement interrogés, sans alarmes ni filtres de métriques → classe CloudWatch Logs Infrequent Access."
+  }
+]

@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D1-0054", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["Systems Manager", "IAM", "S3", "CloudWatch", "EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Les administrateurs se connectent aujourd'hui en SSH à 80 instances EC2 privées via un bastion public dont le port 22 est ouvert sur Internet. La sécurité veut fermer tout port entrant, supprimer les clés SSH partagées et enregistrer chaque session dans un bucket S3. Les droits d'accès doivent être gérés avec IAM. Les instances ont déjà l'agent SSM installé.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Remplacer le bastion par un VPN client AWS, et conserver SSH avec des clés propres à chaque administrateur.",
+      "Garder le bastion, limiter son port 22 aux adresses IP du bureau, et enregistrer les sessions avec un script.",
+      "Utiliser Session Manager d'AWS Systems Manager avec des droits IAM, et activer la journalisation des sessions vers S3.",
+      "Utiliser EC2 Instance Connect pour pousser des clés SSH temporaires, en gardant le port 22 ouvert depuis le bastion."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Le VPN supprime le bastion public, mais il reste des clés SSH à gérer et le port 22 ouvert vers les instances, sans enregistrement natif des sessions.",
+      "Restreindre les IP réduit l'exposition sans la supprimer, les clés partagées restent, et l'enregistrement maison est fragile.",
+      "Session Manager ouvre un shell via l'agent SSM, sans aucun port entrant ni clé SSH. L'accès est contrôlé par IAM, et chaque session peut être enregistrée dans S3 ou CloudWatch Logs.",
+      "Instance Connect évite les clés permanentes, mais le port 22 reste ouvert et le bastion subsiste : l'exigence « aucun port entrant » n'est pas respectée."
+    ],
+    "astuce": "« Aucun port entrant » + « pas de clés SSH » + « sessions enregistrées » → Session Manager d'AWS Systems Manager."
+  },
+  {
+    "id": "D1-0055", "domaine": 1, "domain": "Sécurité", "sujet": "ec2", "services": ["Organizations", "IAM"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un test d'intrusion a montré qu'une faille de type SSRF dans une application web permettait de lire les identifiants du rôle IAM via le service de métadonnées de l'instance. L'entreprise veut que toutes les instances, actuelles et futures, de ses comptes utilisent la version de ce service protégée par jeton de session. Les nouvelles instances qui ne respectent pas cette règle ne doivent pas pouvoir être lancées.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Passer les instances existantes en IMDSv2 obligatoire (HttpTokens=required), et ajouter une SCP qui refuse tout lancement sans IMDSv2.",
+      "Désactiver complètement le service de métadonnées sur toutes les instances, et passer les identifiants à l'application par un fichier.",
+      "Ajouter une règle AWS WAF devant l'application pour bloquer les requêtes vers 169.254.169.254, et garder la configuration actuelle.",
+      "Limiter la sortie des groupes de sécurité des instances pour interdire le trafic vers l'adresse 169.254.169.254 du service de métadonnées."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "IMDSv2 exige un jeton obtenu par une requête PUT, ce qu'une faille SSRF classique ne peut pas faire. La SCP avec la condition ec2:MetadataHttpTokens bloque tout futur lancement qui n'impose pas IMDSv2.",
+      "Sans service de métadonnées, le rôle IAM ne peut plus fournir ses identifiants : on reviendrait à des identifiants stockés dans un fichier, ce qui est pire.",
+      "Le WAF filtre les requêtes entrantes ; une SSRF fait émettre la requête par le serveur lui-même, et la configuration vulnérable des instances ne change pas.",
+      "Les groupes de sécurité ne filtrent pas le trafic vers le service de métadonnées, qui est local à l'instance : la règle serait sans effet."
+    ],
+    "astuce": "SSRF + vol d'identifiants via les métadonnées → imposer IMDSv2 (HttpTokens=required), et l'imposer aux futurs lancements par une SCP ou une stratégie IAM."
+  },
+  {
+    "id": "D1-0056", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["Network Firewall", "VPC", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Des instances EC2 dans des sous-réseaux privés sortent vers Internet par une passerelle NAT. La sécurité veut qu'elles ne puissent joindre qu'une liste de noms de domaine autorisés (par exemple *.ubuntu.com et api.partenaire.fr), dont les adresses IP changent souvent. Tout autre trafic sortant doit être bloqué au niveau du VPC. Le service doit être géré et hautement disponible.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Limiter la sortie des groupes de sécurité aux adresses IP actuelles de ces domaines, mises à jour par une fonction Lambda.",
+      "Ajouter dans la NACL des sous-réseaux privés des règles qui n'autorisent que les plages d'adresses IP de ces fournisseurs.",
+      "Associer une web ACL AWS WAF à la passerelle NAT, avec une règle qui n'autorise que les noms de domaine de la liste.",
+      "Déployer AWS Network Firewall dans le chemin de sortie, avec une liste de domaines autorisés et un refus par défaut."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Suivre des IP qui changent souvent avec une Lambda est fragile, et les groupes de sécurité ne comprennent pas les noms de domaine.",
+      "Une NACL ne filtre que des adresses IP, a un nombre de règles limité, et ces plages changent souvent.",
+      "AWS WAF ne s'associe pas à une passerelle NAT et ne filtre que du trafic HTTP entrant vers des ressources comme CloudFront ou un ALB.",
+      "Network Firewall est un service géré et hautement disponible qui filtre le trafic du VPC par nom de domaine (FQDN), avec une règle de refus par défaut pour tout le reste."
+    ],
+    "astuce": "Filtrer la SORTIE par nom de domaine pour tout un VPC → AWS Network Firewall. WAF = trafic HTTP entrant vers CloudFront, ALB ou API Gateway."
+  },
+  {
+    "id": "D1-0057", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["ELB", "EC2"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une banque doit faire inspecter tout le trafic entrant vers ses applications par des appliances de pare-feu d'un éditeur tiers, qu'elle utilise déjà sur site. Les appliances tournent sur des instances EC2 et doivent pouvoir monter en charge et être remplacées sans couper le trafic. L'insertion doit être transparente pour les applications. L'équipe veut le moins d'éléments à gérer possible.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Placer les appliances derrière un Gateway Load Balancer, qui répartit le trafic entre elles et vérifie leur santé.",
+      "Placer les appliances derrière un Application Load Balancer, qui inspecte le trafic HTTP avant de le transmettre.",
+      "Créer des points de terminaison Gateway Load Balancer et modifier les tables de routage pour y faire passer le trafic.",
+      "Remplacer les appliances de l'éditeur par des règles AWS WAF équivalentes, associées aux équilibreurs de charge.",
+      "Installer l'agent de l'éditeur sur chaque instance applicative, pour filtrer le trafic localement sur chaque serveur."
+    ],
+    "bonnes": [0, 2],
+    "explications": [
+      "Le Gateway Load Balancer est fait pour les appliances réseau tierces : il répartit le trafic, surveille leur santé et permet d'en ajouter ou d'en retirer sans coupure.",
+      "Un ALB termine les connexions HTTP et ne transmet pas le trafic de façon transparente à des appliances de pare-feu.",
+      "Les points de terminaison Gateway Load Balancer servent de cible dans les tables de routage : le trafic passe par les appliances sans que les applications le sachent.",
+      "WAF ne couvre que le trafic HTTP et ne reprend pas les fonctions des appliances de l'éditeur, que la banque veut conserver.",
+      "Un agent par serveur multiplie les éléments à gérer et n'inspecte pas le trafic de façon centralisée."
+    ],
+    "astuce": "« Appliances de sécurité tierces » + « insertion transparente » → Gateway Load Balancer (+ ses points de terminaison dans les tables de routage)."
+  },
+  {
+    "id": "D1-0058", "domaine": 1, "domain": "Sécurité", "sujet": "cloudfront-ga", "services": ["CloudFront", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une plateforme de formation vend des cours vidéo servis par Amazon CloudFront depuis un bucket S3 privé. Chaque cours contient des centaines de fichiers (segments vidéo, sous-titres, images). Seuls les abonnés connectés doivent pouvoir y accéder, et les URL publiques du site ne doivent pas changer. L'équipe veut éviter de signer chaque fichier séparément.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Générer une URL signée CloudFront pour chacun des fichiers de chaque cours, au moment où la page est affichée.",
+      "Délivrer des cookies signés CloudFront aux abonnés connectés, couvrant l'ensemble des fichiers des cours payés.",
+      "Générer des URL présignées S3 pour chaque fichier et les servir directement depuis le bucket, sans CloudFront.",
+      "Activer les restrictions géographiques de CloudFront pour n'autoriser que les pays où se trouvent les abonnés."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Les URL signées fonctionnent, mais il faudrait en signer des centaines par cours et les URL de chaque fichier changeraient : c'est exactement ce qu'on veut éviter.",
+      "Un cookie signé donne accès à un ensemble de fichiers, sans modifier leurs URL. Il convient parfaitement à des contenus composés de nombreux fichiers.",
+      "Les URL présignées S3 changent les URL, se signent fichier par fichier et perdent le cache et les performances de CloudFront.",
+      "Les restrictions géographiques filtrent par pays, pas par abonné : toute personne d'un pays autorisé accéderait aux vidéos."
+    ],
+    "astuce": "Contenu privé CloudFront : un seul fichier → URL signée ; beaucoup de fichiers ou URL inchangées → cookies signés."
+  },
+  {
+    "id": "D1-0059", "domaine": 1, "domain": "Sécurité", "sujet": "cloudfront-ga", "services": ["CloudFront", "ELB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un formulaire de paiement passe par Amazon CloudFront, puis par un Application Load Balancer, avant d'atteindre plusieurs microservices. Seul le service de paiement doit pouvoir lire le numéro de carte bancaire envoyé dans le formulaire. Les autres services, les journaux et l'ALB ne doivent jamais le voir en clair. Le reste du formulaire doit rester lisible par tous les services.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Configurer le chiffrement au niveau des champs de CloudFront pour le champ du numéro de carte.",
+      "Imposer HTTPS entre les visiteurs et CloudFront, puis entre CloudFront et l'ALB, avec des certificats ACM.",
+      "Chiffrer avec SSE-KMS tous les journaux de l'ALB et des microservices stockés dans S3 et CloudWatch Logs.",
+      "Ajouter une règle AWS WAF qui masque le numéro de carte dans les requêtes avant qu'elles atteignent l'ALB."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "CloudFront chiffre ce seul champ en périphérie avec une clé publique. Le champ reste chiffré tout au long du parcours, et seul le service de paiement, qui détient la clé privée, peut le déchiffrer.",
+      "HTTPS protège chaque connexion, mais le trafic est déchiffré à chaque étape : l'ALB et les autres services voient le numéro en clair.",
+      "Chiffrer les journaux au repos ne les empêche pas de contenir le numéro en clair, ni les services de le lire.",
+      "AWS WAF filtre ou bloque des requêtes, mais il ne chiffre pas un champ pour qu'un seul service puisse le lire."
+    ],
+    "astuce": "« Seul un service précis doit lire une donnée sensible du formulaire » → chiffrement au niveau des champs de CloudFront (field-level encryption)."
+  },
+  {
+    "id": "D1-0060", "domaine": 1, "domain": "Sécurité", "sujet": "elb-asg", "services": ["ELB", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de santé tourne sur des instances EC2 dans plusieurs zones. La réglementation impose un chiffrement de bout en bout : le trafic ne doit jamais être déchiffré entre le client et l'instance, y compris par l'équilibreur de charge. Chaque instance possède déjà son propre certificat TLS. L'application doit rester hautement disponible.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Utiliser un Application Load Balancer avec un écouteur HTTPS et un certificat ACM, puis HTTP vers les instances.",
+      "Utiliser un Application Load Balancer avec un écouteur HTTPS, puis un nouveau chiffrement HTTPS vers les instances.",
+      "Utiliser un Network Load Balancer avec un écouteur TCP sur le port 443, qui transmet le trafic TLS sans le déchiffrer.",
+      "Utiliser un Network Load Balancer avec un écouteur TLS et un certificat ACM, puis TLS vers les instances cibles."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "L'ALB déchiffre le trafic, puis le transmet en clair aux instances : c'est contraire au chiffrement de bout en bout.",
+      "Le trafic est chiffré sur chaque tronçon, mais l'ALB le déchiffre pour l'inspecter avant de le rechiffrer : l'équilibreur voit les données en clair.",
+      "Un écouteur TCP du NLB transmet les octets chiffrés tels quels (TLS passthrough) : seules les instances, avec leur certificat, déchiffrent le trafic.",
+      "Un écouteur TLS termine la connexion sur le NLB, qui déchiffre donc le trafic avant de le rechiffrer : l'exigence n'est pas respectée."
+    ],
+    "astuce": "« Jamais déchiffré par l'équilibreur de charge » → NLB avec un écouteur TCP (TLS passthrough). Un écouteur TLS ou HTTPS termine la connexion."
+  },
+  {
+    "id": "D1-0061", "domaine": 1, "domain": "Sécurité", "sujet": "elb-asg", "services": ["ACM", "ELB", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un site web tourne sur des instances EC2 derrière un Application Load Balancer, aujourd'hui uniquement en HTTP sur le port 80. Il doit maintenant être servi en HTTPS avec un certificat pour www.exemple.fr. Les visiteurs qui tapent l'adresse en HTTP doivent être redirigés automatiquement. L'équipe ne veut pas gérer le renouvellement des certificats.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Installer un certificat acheté chez une autorité externe sur chaque instance EC2, et configurer HTTPS dans le serveur web.",
+      "Demander un certificat dans AWS Certificate Manager en us-east-1, l'associer à l'ALB et supprimer l'écouteur HTTP.",
+      "Placer un Network Load Balancer devant l'ALB, avec un certificat ACM sur un écouteur TLS et un renvoi vers l'ALB.",
+      "Associer un certificat ACM à un écouteur HTTPS de l'ALB, et configurer l'écouteur HTTP pour rediriger vers HTTPS."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Un certificat externe sur chaque instance doit être installé et renouvelé à la main : c'est exactement la gestion à éviter.",
+      "Pour un ALB, le certificat ACM doit être dans la même Région que l'ALB ; et supprimer l'écouteur HTTP empêche toute redirection automatique.",
+      "Ajouter un NLB devant l'ALB complique l'architecture inutilement : l'ALB sait déjà terminer HTTPS.",
+      "ACM fournit et renouvelle automatiquement le certificat associé à l'écouteur HTTPS, et une action de redirection sur l'écouteur HTTP renvoie les visiteurs vers HTTPS."
+    ],
+    "astuce": "HTTPS sur un ALB → certificat ACM (renouvellement automatique) dans la Région de l'ALB + règle de redirection HTTP → HTTPS. Le us-east-1, c'est pour CloudFront."
+  },
+  {
+    "id": "D1-0062", "domaine": 1, "domain": "Sécurité", "sujet": "rds-aurora", "services": ["RDS"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un audit révèle que certaines applications se connectent à une base Amazon RDS for PostgreSQL sans chiffrement en transit. Désormais, la base doit refuser toute connexion non chiffrée. Les applications doivent aussi vérifier qu'elles parlent bien à la vraie base, pour éviter une attaque de l'homme du milieu. Les données au repos sont déjà chiffrées.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer le chiffrement KMS du stockage de l'instance, qui chiffre aussi automatiquement les connexions des clients.",
+      "Régler le paramètre rds.force_ssl à 1 dans le groupe de paramètres de la base, pour refuser les connexions non chiffrées.",
+      "Restreindre le groupe de sécurité de la base aux seuls groupes de sécurité des applications sur le port 5432.",
+      "Placer la base derrière un Network Load Balancer avec un écouteur TLS et un certificat ACM pour chiffrer les connexions.",
+      "Configurer les clients en SSL avec le paquet de certificats RDS, en vérifiant le certificat du serveur."
+    ],
+    "bonnes": [1, 4],
+    "explications": [
+      "Le chiffrement du stockage protège les données au repos, pas les connexions réseau des clients.",
+      "Avec rds.force_ssl à 1, PostgreSQL refuse toute connexion qui n'utilise pas SSL/TLS : la base impose elle-même le chiffrement.",
+      "Restreindre les sources améliore la sécurité réseau, mais ne chiffre pas les connexions.",
+      "Ajouter un NLB devant RDS complique l'architecture, ne chiffre pas le tronçon jusqu'à la base, et ne force pas la base à refuser les connexions en clair.",
+      "En vérifiant le certificat du serveur avec le paquet de l'autorité RDS, le client s'assure qu'il parle bien à la vraie base, ce qui bloque une attaque de l'homme du milieu."
+    ],
+    "astuce": "Forcer TLS sur RDS → paramètre de la base (rds.force_ssl pour PostgreSQL, require_secure_transport pour MySQL) + vérification du certificat côté client."
+  },
+  {
+    "id": "D1-0063", "domaine": 1, "domain": "Sécurité", "sujet": "rds-aurora", "services": ["IAM", "Lambda", "RDS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des fonctions Lambda se connectent à une base Amazon RDS for MySQL avec un mot de passe partagé. La sécurité veut supprimer tout mot de passe de base de données : chaque connexion doit utiliser des identifiants de courte durée, liés au rôle IAM de la fonction. Les droits doivent pouvoir être retirés immédiatement en modifiant IAM. Le nombre de nouvelles connexions reste modéré.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Stocker le mot de passe dans Secrets Manager avec une rotation automatique quotidienne, lu par chaque fonction au démarrage.",
+      "Activer l'authentification IAM de la base, et faire générer par chaque fonction un jeton d'authentification avec son rôle.",
+      "Placer la base dans un sous-réseau privé, et n'autoriser dans son groupe de sécurité que le groupe des fonctions Lambda.",
+      "Créer un utilisateur de base par fonction, avec un mot de passe stocké dans une variable d'environnement chiffrée par KMS."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "La rotation réduit le risque, mais il existe toujours un mot de passe de base de données : l'exigence demande de le supprimer.",
+      "Avec l'authentification IAM, la fonction obtient un jeton valable 15 minutes grâce à son rôle, à la place d'un mot de passe. Retirer le droit rds-db:connect dans IAM coupe l'accès immédiatement.",
+      "Restreindre le réseau est utile, mais les fonctions utilisent toujours un mot de passe partagé.",
+      "Il y aurait encore plus de mots de passe permanents, et retirer un accès demanderait de modifier la base."
+    ],
+    "astuce": "« Pas de mot de passe de base » + « identifiants temporaires liés à IAM » → authentification IAM de RDS (jeton de 15 minutes)."
+  },
+  {
+    "id": "D1-0064", "domaine": 1, "domain": "Sécurité", "sujet": "kms", "services": ["IAM", "KMS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Lors d'un nettoyage, un administrateur a programmé par erreur la suppression d'une clé KMS gérée par le client, qui chiffre une base de données de production. La période d'attente choisie est de 7 jours, et la suppression a été programmée il y a 2 jours. Les applications fonctionnent encore. L'entreprise veut récupérer la clé et éviter que l'erreur se reproduise.",
+    "question": "Que doit faire l'équipe ?",
+    "choix": [
+      "Annuler la suppression programmée, réactiver la clé, puis restreindre kms:ScheduleKeyDeletion dans IAM.",
+      "Créer une nouvelle clé avec le même alias, puis rechiffrer la base avec cette clé avant la fin de la période d'attente.",
+      "Importer à nouveau le matériel de la clé après sa suppression, puisqu'il est conservé 30 jours par AWS KMS.",
+      "Ouvrir une demande au support AWS après la suppression pour restaurer la clé à partir des sauvegardes internes de KMS."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Pendant la période d'attente, la clé est seulement désactivée et la suppression peut être annulée. Il faut ensuite la réactiver, puis limiter qui peut programmer une suppression.",
+      "Rechiffrer une base de production en urgence est risqué et inutile, puisque la clé d'origine peut encore être récupérée.",
+      "Une fois supprimée, une clé KMS et son matériel générés par AWS sont irrécupérables : on ne peut pas les réimporter.",
+      "AWS ne peut pas restaurer une clé KMS supprimée : les données chiffrées avec elle deviendraient définitivement illisibles."
+    ],
+    "astuce": "Suppression d'une clé KMS = période d'attente de 7 à 30 jours, pendant laquelle on peut ANNULER. Après, c'est définitif."
+  },
+  {
+    "id": "D1-0065", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["IAM", "EventBridge", "KMS", "S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise découvre qu'une ancienne équipe a partagé des buckets S3, des rôles IAM et des clés KMS avec des comptes extérieurs, sans documentation. La sécurité veut obtenir la liste de toutes les ressources accessibles depuis l'extérieur de l'organisation. Elle veut aussi être prévenue automatiquement à chaque nouveau partage. Aucun code ne doit être écrit.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Analyser chaque semaine toutes les stratégies de ressources avec un script et l'interface en ligne de commande AWS.",
+      "Activer Amazon Macie pour qu'il identifie les buckets, rôles et clés partagés avec des comptes extérieurs.",
+      "Activer IAM Access Analyzer avec l'organisation comme zone de confiance, et consulter ses résultats d'accès externe.",
+      "Rechercher dans CloudTrail les appels PutBucketPolicy et CreateRole effectués au cours des 90 derniers jours."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un script est du code à écrire et à maintenir, et une analyse hebdomadaire ne prévient pas à chaque nouveau partage.",
+      "Macie analyse le contenu des buckets S3 ; il ne détecte pas les rôles IAM ni les clés KMS partagés.",
+      "Access Analyzer analyse les stratégies de ressources et signale toute ressource accessible hors de la zone de confiance. Il réévalue en continu, et ses résultats peuvent déclencher une alerte via EventBridge.",
+      "CloudTrail ne remonte que 90 jours dans l'historique par défaut, et un appel d'API ne dit pas si la ressource est réellement accessible de l'extérieur."
+    ],
+    "astuce": "« Quelles ressources sont accessibles depuis l'extérieur de mon compte ou de mon organisation ? » → IAM Access Analyzer."
+  },
+  {
+    "id": "D1-0066", "domaine": 1, "domain": "Sécurité", "sujet": "organizations", "services": ["IAM", "Organizations"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une start-up en forte croissance passe d'un seul compte AWS à un environnement multi-comptes. Elle veut, en quelques jours, une structure de comptes conforme aux bonnes pratiques : un compte de journalisation centralisée, un compte d'audit, l'authentification unique, et des garde-fous préventifs et de détection. Les nouveaux comptes doivent être créés déjà conformes. L'équipe est petite.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Créer les comptes à la main dans AWS Organizations, puis écrire des SCP et des règles AWS Config pour chaque besoin.",
+      "Écrire des modèles CloudFormation pour chaque compte, déployés avec StackSets à chaque création de compte.",
+      "Créer un compte par équipe sans AWS Organizations, et centraliser les journaux avec des pistes CloudTrail par compte.",
+      "Mettre en place AWS Control Tower, qui crée la zone d'atterrissage et applique ses contrôles aux nouveaux comptes."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Cela fonctionne, mais tout est à concevoir, écrire et maintenir soi-même : c'est beaucoup de travail pour une petite équipe.",
+      "Les modèles seraient à écrire et maintenir, et rien ne fournit d'office les comptes de journalisation, d'audit ni l'authentification unique.",
+      "Sans Organizations, il n'y a ni facturation consolidée, ni SCP, ni gestion centralisée : la structure n'est pas conforme aux bonnes pratiques.",
+      "Control Tower met en place en quelques heures une zone d'atterrissage avec comptes de journalisation et d'audit, IAM Identity Center et des contrôles préventifs et de détection. Son Account Factory crée des comptes déjà conformes."
+    ],
+    "astuce": "« Mettre en place rapidement un environnement multi-comptes selon les bonnes pratiques » → AWS Control Tower (zone d'atterrissage + contrôles + Account Factory)."
+  },
+  {
+    "id": "D1-0067", "domaine": 1, "domain": "Sécurité", "sujet": "monitoring", "services": ["CloudWatch"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un client de l'entreprise, une banque, demande les rapports d'audit SOC 2 et l'attestation PCI DSS d'AWS avant de valider un projet hébergé sur AWS. Le responsable conformité veut les obtenir lui-même, immédiatement et sans frais. Il n'a pas besoin d'évaluer ses propres ressources pour l'instant. Il veut une source officielle.",
+    "question": "Quelle solution répond à cette demande ?",
+    "choix": [
+      "Activer AWS Audit Manager et générer un rapport d'évaluation PCI DSS pour le compte de l'entreprise.",
+      "Télécharger les rapports de conformité d'AWS depuis AWS Artifact, dans la console du compte.",
+      "Déployer un pack de conformité (conformance pack) PCI DSS dans AWS Config, puis exporter ses résultats.",
+      "Activer la norme PCI DSS dans AWS Security Hub et transmettre le score de conformité obtenu au client."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Audit Manager aide l'entreprise à évaluer ses propres ressources ; il ne fournit pas les rapports d'audit d'AWS.",
+      "AWS Artifact donne accès gratuitement, à la demande, aux rapports de conformité d'AWS (SOC, PCI, ISO…) et à certains accords.",
+      "Un pack de conformité évalue la configuration des ressources de l'entreprise, pas les certifications d'AWS elle-même.",
+      "Security Hub mesure la conformité des comptes de l'entreprise, ce qui n'est pas l'attestation officielle d'AWS demandée."
+    ],
+    "astuce": "Rapports de conformité d'AWS (SOC, PCI, ISO) → AWS Artifact. Évaluer SES propres ressources → Audit Manager, Config ou Security Hub."
+  },
+  {
+    "id": "D1-0068", "domaine": 1, "domain": "Sécurité", "sujet": "efs-fsx", "services": ["EFS", "KMS"], "difficulte": 2, "type": "multiple", "nbReponses": 3,
+    "scenario": "Trois applications partagent un système de fichiers Amazon EFS qui doit stocker des données de santé. Les données doivent être chiffrées au repos et en transit. Chaque application ne doit voir que son propre répertoire, avec une identité POSIX imposée, quel que soit l'utilisateur du système client. Le système de fichiers n'existe pas encore.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez TROIS réponses.)",
+    "choix": [
+      "Créer le système de fichiers EFS avec le chiffrement au repos activé à la création, avec une clé KMS.",
+      "Activer le chiffrement au repos plus tard sur le système existant, depuis la console, une fois les données copiées.",
+      "Créer trois volumes EBS chiffrés, un par application, partagés entre les instances avec Multi-Attach.",
+      "Monter le système de fichiers avec l'assistant de montage EFS et l'option TLS pour chiffrer le trafic.",
+      "Créer un point d'accès EFS par application, avec son répertoire racine et une identité POSIX imposée."
+    ],
+    "bonnes": [0, 3, 4],
+    "explications": [
+      "Le chiffrement au repos d'EFS se choisit à la création du système de fichiers, avec une clé KMS gérée par AWS ou par le client.",
+      "Le chiffrement au repos ne peut pas être activé sur un système EFS existant : il faudrait en créer un nouveau et copier les données.",
+      "EBS Multi-Attach est limité à une zone et à des applications qui gèrent les écritures simultanées ; ce n'est pas un système de fichiers partagé.",
+      "L'assistant de montage EFS avec l'option TLS chiffre les données en transit entre le client et EFS.",
+      "Un point d'accès impose un répertoire racine et une identité utilisateur et groupe POSIX : chaque application est enfermée dans son répertoire."
+    ],
+    "astuce": "EFS : chiffrement au repos = à la création ; en transit = montage TLS ; isolation par application = points d'accès EFS."
+  },
+  {
+    "id": "D1-0069", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-connectivite", "services": ["Secrets Manager", "VPC", "Lambda"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des fonctions Lambda connectées à des sous-réseaux privés d'un VPC doivent lire des secrets dans AWS Secrets Manager. Le VPC n'a ni passerelle Internet ni passerelle NAT, et la sécurité refuse d'en ajouter. Le trafic vers Secrets Manager ne doit pas quitter le réseau AWS. Les fonctions utilisent le point de terminaison par défaut du SDK.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un point de terminaison d'interface pour Secrets Manager dans les sous-réseaux privés, avec le DNS privé activé.",
+      "Créer un point de terminaison de passerelle pour Secrets Manager et l'ajouter aux tables de routage des sous-réseaux privés.",
+      "Sortir les fonctions Lambda du VPC, pour qu'elles joignent Secrets Manager par le réseau public d'AWS.",
+      "Copier les secrets dans des variables d'environnement chiffrées des fonctions, pour ne plus appeler Secrets Manager."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le point de terminaison d'interface place des interfaces réseau privées dans le VPC. Avec le DNS privé, le nom par défaut de Secrets Manager pointe vers ces adresses : le SDK fonctionne sans changement, sans NAT ni Internet.",
+      "Les points de terminaison de passerelle n'existent que pour S3 et DynamoDB, pas pour Secrets Manager.",
+      "Hors du VPC, les fonctions perdraient l'accès aux ressources privées qui justifient leur présence dans le VPC.",
+      "Les variables d'environnement figent la valeur et contournent la rotation des secrets : on perd l'intérêt de Secrets Manager."
+    ],
+    "astuce": "Service AWS depuis un VPC sans Internet : S3 ou DynamoDB → passerelle ; tous les autres services → point de terminaison d'interface (PrivateLink)."
+  },
+  {
+    "id": "D1-0070", "domaine": 1, "domain": "Sécurité", "sujet": "serverless", "services": ["VPC", "ELB", "API Gateway"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une API interne de ressources humaines est publiée avec Amazon API Gateway. Elle ne doit être joignable que depuis les applications d'un VPC précis, jamais depuis Internet, même avec des identifiants valides. Le trafic ne doit pas transiter par Internet. L'équipe veut éviter de gérer des équilibreurs de charge ou des proxys.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer une API régionale publique, avec une web ACL AWS WAF qui n'autorise que l'adresse IP de la passerelle NAT du VPC.",
+      "Créer une API optimisée pour la périphérie, avec une autorisation IAM, appelée par les applications avec leur rôle.",
+      "Placer un Network Load Balancer interne devant l'API publique, et faire passer les applications par ce NLB.",
+      "Créer une API privée, jointe par un point de terminaison d'interface execute-api et limitée à celui-ci."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une API publique filtrée par IP reste exposée sur Internet, et le trafic passe par Internet via la passerelle NAT.",
+      "Une API optimisée pour la périphérie est publique : l'autorisation IAM la protège, mais elle reste joignable depuis Internet.",
+      "Un NLB devant une API publique ne la rend pas privée, et c'est un élément de plus à gérer.",
+      "Une API privée n'est joignable que via un point de terminaison d'interface d'un VPC. La stratégie de ressource avec aws:SourceVpce limite l'accès à ce point de terminaison, et le trafic reste privé."
+    ],
+    "astuce": "« API Gateway accessible seulement depuis un VPC » → API privée + point de terminaison d'interface execute-api + stratégie de ressource (aws:SourceVpce)."
+  },
+  {
+    "id": "D1-0071", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des partenaires envoient des fichiers dans un bucket S3 de l'entreprise depuis leurs propres comptes AWS. L'entreprise n'arrive pas à lire certains de ces fichiers, car ils appartiennent au compte qui les a envoyés. Elle veut posséder automatiquement tous les objets de son bucket et contrôler l'accès uniquement par des stratégies. Les partenaires ne doivent rien changer à leurs envois.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Exiger que chaque partenaire ajoute l'ACL bucket-owner-full-control à chacun de ses envois d'objets.",
+      "Créer une règle de cycle de vie qui copie chaque nouvel objet sur lui-même pour en changer le propriétaire.",
+      "Régler la propriété des objets (Object Ownership) du bucket sur « propriétaire du bucket imposé » (bucket owner enforced).",
+      "Activer la réplication dans la même Région vers un second bucket, dont les objets répliqués appartiendront à l'entreprise."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Cette ACL donne le contrôle total au propriétaire du bucket, mais elle oblige les partenaires à modifier leurs envois, ce qui est exclu.",
+      "Une règle de cycle de vie fait des transitions et des expirations ; elle ne copie pas des objets pour en changer le propriétaire.",
+      "Avec « propriétaire du bucket imposé », les ACL sont désactivées et le propriétaire du bucket possède automatiquement chaque objet, quel que soit le compte qui l'envoie. L'accès se gère alors uniquement par des stratégies.",
+      "La réplication doublerait le stockage et les coûts, et le bucket d'origine contiendrait toujours des objets illisibles."
+    ],
+    "astuce": "Objets envoyés par d'autres comptes illisibles par le propriétaire du bucket → Object Ownership = bucket owner enforced (ACL désactivées)."
+  },
+  {
+    "id": "D1-0072", "domaine": 1, "domain": "Sécurité", "sujet": "cognito", "services": ["Cognito"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application bancaire mobile authentifie déjà ses 500 000 clients avec un groupe d'utilisateurs Amazon Cognito. Le régulateur exige désormais une authentification multifacteur (MFA) pour tous les clients. L'équipe veut proposer une application d'authentification (TOTP) ou un SMS. Elle veut écrire le moins de code possible.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un utilisateur IAM par client, et lui attacher un appareil MFA virtuel enregistré à la première connexion.",
+      "Activer le MFA obligatoire dans le groupe d'utilisateurs Cognito, avec les facteurs TOTP et SMS autorisés.",
+      "Écrire une fonction Lambda déclenchée à la connexion, qui envoie un code par SMS avec Amazon SNS et le vérifie.",
+      "Mettre l'application derrière une API Gateway avec une autorisation IAM qui exige la condition aws:MultiFactorAuthPresent."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Des centaines de milliers d'utilisateurs IAM pour des clients d'une application, c'est contraire aux bonnes pratiques et dépasse les quotas d'IAM.",
+      "Un groupe d'utilisateurs Cognito gère nativement le MFA par TOTP et par SMS : il suffit de l'activer et de le rendre obligatoire, sans code d'authentification.",
+      "Cela fonctionne, mais c'est un MFA maison à écrire, sécuriser et maintenir, alors que Cognito le fournit déjà.",
+      "La condition aws:MultiFactorAuthPresent concerne les identités IAM, pas les clients authentifiés par un groupe d'utilisateurs Cognito."
+    ],
+    "astuce": "MFA pour les utilisateurs d'une application → l'activer dans le groupe d'utilisateurs Cognito (TOTP, SMS, e-mail). IAM MFA = utilisateurs IAM uniquement."
+  },
+  {
+    "id": "D1-0073", "domaine": 1, "domain": "Sécurité", "sujet": "dynamodb", "services": ["DynamoDB", "KMS", "VPC", "CloudTrail", "EC2"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une table Amazon DynamoDB va stocker des données de cartes de fidélité. La conformité exige que la table soit chiffrée avec une clé dont l'entreprise contrôle la stratégie et l'audit d'utilisation. Les instances EC2 de l'application, dans des sous-réseaux privés sans passerelle NAT, doivent joindre DynamoDB sans passer par Internet. Le coût doit rester faible.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Laisser le chiffrement par défaut de DynamoDB avec une clé détenue par AWS, qui est gratuit et toujours actif.",
+      "Créer un point de terminaison d'interface pour DynamoDB dans chaque sous-réseau privé, avec le DNS privé.",
+      "Chiffrer la table avec une clé KMS gérée par le client, dont l'entreprise contrôle la stratégie.",
+      "Créer un point de terminaison de passerelle pour DynamoDB et l'ajouter aux tables de routage des sous-réseaux privés.",
+      "Ajouter une passerelle NAT et limiter la sortie des groupes de sécurité aux plages d'adresses de DynamoDB."
+    ],
+    "bonnes": [2, 3],
+    "explications": [
+      "La clé détenue par AWS chiffre les données, mais l'entreprise n'en contrôle ni la stratégie ni l'audit d'utilisation.",
+      "Le point de terminaison d'interface fonctionne et reste privé, mais il est facturé à l'heure et au Go : la passerelle gratuite convient mieux ici.",
+      "Avec une clé gérée par le client, l'entreprise définit la stratégie de clé, et chaque utilisation de la clé apparaît dans CloudTrail.",
+      "Le point de terminaison de passerelle pour DynamoDB est gratuit et garde le trafic sur le réseau AWS, sans NAT ni Internet.",
+      "Une passerelle NAT fait passer le trafic par Internet et ajoute des frais : c'est contraire aux exigences."
+    ],
+    "astuce": "DynamoDB privé et peu coûteux → point de terminaison de passerelle (gratuit). Contrôle et audit de la clé → clé KMS gérée par le client."
+  },
+  {
+    "id": "D1-0074", "domaine": 1, "domain": "Sécurité", "sujet": "detection", "services": ["Config", "Systems Manager", "S3"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un compte héberge un site public sur un bucket S3, si bien que le blocage de l'accès public ne peut pas être activé au niveau du compte. La sécurité veut que tout autre bucket rendu public par erreur soit corrigé automatiquement en quelques minutes, avec une trace de la correction. Le bucket du site doit être exclu. La solution doit être gérée et ne demander que peu de code.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Déployer la règle AWS Config s3-bucket-public-read-prohibited, en excluant le bucket du site de son périmètre.",
+      "Activer Amazon Macie et lui demander de supprimer automatiquement les buckets publics qu'il détecte.",
+      "Activer le blocage de l'accès public au niveau du compte, puis désactiver ce blocage uniquement pour le bucket du site.",
+      "Programmer chaque nuit une fonction Lambda qui parcourt tous les buckets et supprime leurs stratégies publiques.",
+      "Associer à cette règle une correction SSM Automation qui active le blocage d'accès public du bucket."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "La règle Config évalue chaque bucket à chaque changement et signale en quelques minutes ceux qui deviennent publics ; le bucket du site peut être exclu de son périmètre.",
+      "Macie analyse le contenu des buckets et ne supprime rien ; supprimer un bucket serait de toute façon une correction dangereuse.",
+      "Le blocage au niveau du compte l'emporte sur le réglage du bucket : le site public deviendrait inaccessible, ce qui est exactement le problème du scénario.",
+      "Une analyse nocturne laisse un bucket public jusqu'à 24 heures, et c'est du code à maintenir.",
+      "La correction automatique lance un document SSM Automation géré par AWS qui active le blocage d'accès public du bucket concerné, et Config garde la trace de la correction."
+    ],
+    "astuce": "Quand le préventif est impossible → détection + correction automatique : règle AWS Config + remédiation SSM Automation."
+  },
+  {
+    "id": "D1-0075", "domaine": 1, "domain": "Sécurité", "sujet": "hybride", "services": ["VPN", "Directory Service", "VPC"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise passe au télétravail pour 300 employés, qui doivent accéder depuis leur ordinateur portable à des applications internes hébergées dans un VPC privé. Ils doivent s'authentifier avec leurs identifiants Active Directory existants. Le service doit être géré et évoluer avec le nombre de connexions. Aucun nouveau matériel ne doit être installé.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Déployer AWS Client VPN avec une authentification Active Directory, associé aux sous-réseaux du VPC.",
+      "Créer un VPN Site-to-Site entre le VPC et la box Internet de chaque employé, avec deux tunnels IPsec.",
+      "Installer un serveur OpenVPN sur une instance EC2 publique, avec un groupe Auto Scaling d'une instance.",
+      "Commander une connexion AWS Direct Connect et y relier le réseau de chaque employé par son fournisseur."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Client VPN est un service VPN géré pour les postes individuels. Il évolue automatiquement, s'intègre à Active Directory pour l'authentification, et donne accès aux sous-réseaux associés du VPC.",
+      "Un VPN Site-to-Site relie des réseaux entiers, pas des ordinateurs portables : 300 tunnels vers des box personnelles seraient ingérables.",
+      "Un serveur OpenVPN maison est à gérer, sécuriser et mettre à l'échelle soi-même : ce n'est pas un service géré.",
+      "Direct Connect relie un centre de données à AWS via un emplacement de colocation, pas des employés chez eux."
+    ],
+    "astuce": "Accès d'utilisateurs individuels (ordinateurs portables) à un VPC → AWS Client VPN. Réseau entier → VPN Site-to-Site ou Direct Connect."
+  },
+  {
+    "id": "D1-0076", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["VPC", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application sur des instances EC2 ne parvient plus à joindre une base de données dans un autre sous-réseau du même VPC depuis une modification réseau. L'équipe ne sait pas si c'est un groupe de sécurité ou une NACL qui bloque le trafic. Elle veut voir quelles connexions sont acceptées ou rejetées, avec les adresses et ports. La solution ne doit pas modifier le trafic.",
+    "question": "Quelle action aide le plus à diagnostiquer le problème ?",
+    "choix": [
+      "Activer AWS CloudTrail pour voir les appels d'API qui ont été refusés entre l'application et la base de données.",
+      "Activer Amazon Inspector pour analyser l'exposition réseau des instances et de la base de données.",
+      "Ouvrir temporairement tous les ports des groupes de sécurité et des NACL, puis les refermer un par un.",
+      "Activer les journaux de flux VPC sur les interfaces concernées, et examiner les enregistrements REJECT."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "CloudTrail enregistre les appels d'API de gestion AWS, pas les paquets réseau entre une application et une base de données.",
+      "Inspector signale les ports joignables et les vulnérabilités, mais n'enregistre pas les connexions réellement acceptées ou rejetées.",
+      "Ouvrir tous les ports expose l'environnement et modifie le trafic, ce qui est contraire à l'exigence.",
+      "Les journaux de flux enregistrent chaque connexion avec adresses, ports et décision ACCEPT ou REJECT, sans modifier le trafic. On voit ainsi où le trafic est bloqué."
+    ],
+    "astuce": "« Quel trafic est accepté ou rejeté dans mon VPC ? » → journaux de flux VPC (VPC Flow Logs)."
+  },
+  {
+    "id": "D1-0077", "domaine": 1, "domain": "Sécurité", "sujet": "serverless", "services": ["API Gateway"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise publie une API REST avec Amazon API Gateway pour 40 partenaires commerciaux. Selon son contrat, chaque partenaire a droit au maximum à 100 requêtes par seconde et à un million de requêtes par mois. Les partenaires appellent l'API depuis de nombreuses adresses IP. L'équipe veut appliquer ces limites sans code.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Associer à l'API une web ACL AWS WAF avec une règle basée sur le débit, limitée à 100 requêtes par seconde.",
+      "Configurer la concurrence réservée des fonctions Lambda appelées par l'API pour plafonner le débit total.",
+      "Créer une clé d'API par partenaire, liée à un plan d'utilisation avec limitation de débit et quota mensuel.",
+      "Activer la mise en cache de l'étape de l'API pour réduire le nombre de requêtes qui atteignent le backend."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Une règle WAF basée sur le débit compte par adresse IP sur 5 minutes : elle ne distingue pas les partenaires qui utilisent plusieurs IP, et ne gère pas de quota mensuel.",
+      "La concurrence réservée plafonne la fonction pour tous les appelants à la fois : elle ne fixe pas une limite par partenaire.",
+      "Les plans d'utilisation d'API Gateway appliquent, par clé d'API, une limitation de débit (requêtes par seconde) et un quota (par jour, semaine ou mois), sans code.",
+      "Le cache réduit la charge du backend, mais ne limite ni le débit ni le quota de chaque partenaire."
+    ],
+    "astuce": "Limite et quota PAR CLIENT d'une API → plans d'utilisation API Gateway avec des clés d'API. Limite par IP → règle WAF basée sur le débit."
+  },
+  {
+    "id": "D1-0078", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Un audit exige que toutes les requêtes vers un bucket S3 de documents juridiques soient chiffrées en transit. Certaines anciennes applications appellent encore le bucket en HTTP. Toute requête non chiffrée doit désormais être refusée par S3. La solution doit être simple et immédiate.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Activer le chiffrement par défaut SSE-KMS sur le bucket avec une clé KMS gérée par le client.",
+      "Ajouter à la stratégie du bucket un refus pour toute requête dont la condition aws:SecureTransport vaut false.",
+      "Activer S3 Transfer Acceleration, qui fait transiter les requêtes par les emplacements périphériques en HTTPS.",
+      "Placer le bucket derrière un point de terminaison de passerelle VPC, qui chiffre automatiquement le trafic."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "SSE-KMS chiffre les objets au repos, pas les requêtes en transit : une requête HTTP serait toujours acceptée.",
+      "La condition aws:SecureTransport vaut false pour toute requête en HTTP : le refus explicite rejette ces requêtes, quel que soit l'appelant.",
+      "Transfer Acceleration accélère les transferts lointains, mais n'interdit pas les requêtes HTTP vers le point de terminaison normal du bucket.",
+      "Un point de terminaison de passerelle garde le trafic sur le réseau AWS, mais ne chiffre rien et n'interdit pas HTTP."
+    ],
+    "astuce": "« Refuser toute requête non chiffrée vers S3 » → stratégie de bucket : Deny si aws:SecureTransport = false."
+  }
+]

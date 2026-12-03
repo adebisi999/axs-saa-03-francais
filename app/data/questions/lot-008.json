@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D2-0029", "domaine": 2, "domain": "Résilience", "sujet": "route53", "services": ["Route 53", "ELB"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une application SaaS est déployée en actif-actif dans deux Régions, us-east-1 et eu-west-1, chacune derrière un Application Load Balancer. Les clients doivent être envoyés vers la Région qui leur offre la latence la plus faible. Si une Région devient défaillante, tout le trafic doit aller automatiquement vers l'autre. Le domaine est géré dans Route 53.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Créer des enregistrements alias avec un routage basé sur la latence, un par Région, pointant vers chaque ALB.",
+      "Créer des enregistrements avec un routage par géolocalisation qui envoie chaque continent vers une Région.",
+      "Créer un routage pondéré à 50/50 entre les deux ALB, sans contrôle de santé sur les enregistrements.",
+      "Activer « Évaluer l'intégrité de la cible » sur les alias, ou associer un contrôle de santé à chaque enregistrement.",
+      "Créer un routage simple avec les deux ALB comme valeurs, pour que le client choisisse au hasard."
+    ],
+    "bonnes": [0, 3],
+    "explications": [
+      "Le routage basé sur la latence renvoie, pour chaque client, l'enregistrement de la Région qui offre la latence réseau la plus faible.",
+      "La géolocalisation choisit selon le pays d'origine, pas selon la latence réelle.",
+      "Le routage pondéré ignore la latence, et sans contrôle de santé, la moitié du trafic irait vers une Région en panne.",
+      "Avec l'évaluation de l'intégrité de la cible (ou un contrôle de santé), Route 53 cesse de renvoyer l'enregistrement d'une Région défaillante : tout le trafic va vers l'autre Région.",
+      "Un routage simple avec plusieurs valeurs ne tient compte ni de la latence ni de la santé des ALB."
+    ],
+    "astuce": "Actif-actif multi-Régions → routage basé sur la latence + contrôles de santé (ou « Evaluate Target Health » sur les alias)."
+  },
+  {
+    "id": "D2-0030", "domaine": 2, "domain": "Résilience", "sujet": "route53", "services": ["Route 53", "ELB"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe déploie une nouvelle version de son application dans un nouvel environnement (vert), à côté de l'ancien (bleu), chacun derrière son propre Application Load Balancer. Elle veut envoyer d'abord 10 % des utilisateurs vers le vert, puis augmenter progressivement. En cas de problème, elle doit pouvoir revenir très vite à 100 % sur le bleu.",
+    "question": "Quelle configuration Route 53 répond à ces exigences ?",
+    "choix": [
+      "Un routage pondéré avec deux enregistrements, avec un poids de 90 pour le bleu et de 10 pour le vert.",
+      "Un routage de basculement avec le bleu en principal et le vert en secondaire, sans contrôle de santé.",
+      "Un routage basé sur la latence entre les deux ALB, qui sont pourtant dans la même Région.",
+      "Un routage par géolocalisation qui envoie les utilisateurs d'un seul pays vers le nouvel environnement."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le routage pondéré répartit les réponses selon les poids : on passe de 10 % à 100 % en modifiant les poids, et on revient au bleu en remettant son poids à 100 %.",
+      "Le basculement n'envoie du trafic au secondaire qu'en cas de panne du principal : on ne peut pas tester 10 % des utilisateurs.",
+      "Dans la même Région, la latence est similaire : la répartition ne serait ni contrôlée ni progressive.",
+      "La géolocalisation ne permet pas de choisir un pourcentage précis d'utilisateurs ni d'augmenter progressivement."
+    ],
+    "astuce": "Migration progressive, tests A/B ou déploiement bleu/vert par pourcentage → routage pondéré Route 53."
+  },
+  {
+    "id": "D2-0031", "domaine": 2, "domain": "Résilience", "sujet": "cloudfront-ga", "services": ["Global Accelerator", "ELB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de paiement TCP tourne derrière des Application Load Balancers dans deux Régions. Les terminaux de paiement des clients mettent en cache les réponses DNS pendant plusieurs heures, sans tenir compte de la durée de vie des enregistrements. En cas de panne d'une Région, le trafic doit basculer vers l'autre en quelques secondes. La solution doit fonctionner malgré le cache DNS des terminaux.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Un routage de basculement Route 53 avec une durée de vie (TTL) de 10 secondes sur les enregistrements.",
+      "Une distribution CloudFront avec un groupe d'origines composé des deux ALB, en principal et en secours.",
+      "AWS Global Accelerator, avec ses IP statiques anycast et un groupe de points de terminaison par Région.",
+      "Un routage basé sur la latence Route 53 avec des contrôles de santé sur les deux Application Load Balancers."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les terminaux ignorent la durée de vie et gardent l'ancienne adresse pendant des heures : le basculement DNS ne fonctionnerait pas pour eux.",
+      "CloudFront est fait pour du contenu HTTP à mettre en cache ; ce n'est pas adapté à une application de paiement TCP, et il ne bascule pas en quelques secondes pour ce trafic.",
+      "Les adresses IP de Global Accelerator ne changent jamais : la bascule se fait dans le réseau AWS, en quelques secondes, sans dépendre du DNS ni du cache des terminaux.",
+      "Le routage basé sur la latence dépend toujours du DNS : les terminaux qui ont mis en cache l'ancienne adresse continueraient d'aller vers la Région en panne."
+    ],
+    "astuce": "Bascule en quelques secondes, insensible au cache DNS des clients → Global Accelerator (IP statiques anycast)."
+  },
+  {
+    "id": "D2-0032", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["RDS", "Aurora", "Lambda"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une API serverless sur Lambda se connecte à une base Amazon Aurora PostgreSQL. Lors des pics, des milliers de fonctions ouvrent chacune leur propre connexion, ce qui sature la base. Lors d'un basculement d'Aurora, les fonctions échouent pendant plus d'une minute, le temps que le DNS se mette à jour. L'équipe veut corriger les deux problèmes sans réécrire l'application.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Augmenter la classe d'instance d'Aurora pour accepter davantage de connexions simultanées.",
+      "Placer Amazon RDS Proxy entre les fonctions et Aurora, et faire pointer les fonctions vers le proxy.",
+      "Limiter la concurrence réservée des fonctions à 10 pour réduire le nombre de connexions ouvertes.",
+      "Ajouter des réplicas Aurora et répartir les connexions des fonctions entre eux de façon aléatoire."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Une instance plus grande repousse la limite, mais ne règle pas les connexions en rafale ni la lenteur du basculement.",
+      "RDS Proxy mutualise et réutilise les connexions, ce qui protège la base des rafales. Il suit lui-même l'état du cluster et redirige les connexions vers la nouvelle instance principale, ce qui réduit fortement la durée d'interruption lors d'un basculement.",
+      "Une concurrence de 10 limiterait fortement l'API pendant les pics et ne règle pas le basculement.",
+      "Les réplicas ne servent que les lectures, et la répartition aléatoire ne règle ni les rafales de connexions ni le basculement."
+    ],
+    "astuce": "Lambda + RDS/Aurora : trop de connexions et basculement lent → RDS Proxy."
+  },
+  {
+    "id": "D2-0033", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["Aurora"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une plateforme de réservation mondiale utilise Aurora MySQL en eu-west-1. Ses clients d'Asie se plaignent de la lenteur des lectures. L'entreprise veut aussi pouvoir reprendre l'activité dans une autre Région en environ une minute, avec une perte de données d'environ une seconde. Les écritures peuvent rester dans une seule Région en temps normal.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer des réplicas Aurora supplémentaires dans d'autres zones de disponibilité de eu-west-1.",
+      "Copier chaque heure des instantanés du cluster vers ap-southeast-1 et les restaurer en cas de sinistre.",
+      "Utiliser AWS DMS pour répliquer en continu la base vers une instance RDS for MySQL à Singapour.",
+      "Convertir le cluster en Aurora Global Database avec un cluster secondaire en ap-southeast-1."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Des réplicas dans la même Région n'améliorent pas la latence pour les clients d'Asie et ne protègent pas contre la perte de la Région.",
+      "Des instantanés horaires donnent une perte pouvant atteindre une heure, et la restauration prend bien plus d'une minute.",
+      "DMS peut répliquer, mais avec plus de retard et de gestion, et la reprise n'est pas une promotion intégrée d'environ une minute.",
+      "Aurora Global Database réplique vers la Région secondaire avec un retard généralement inférieur à une seconde. Le cluster secondaire sert des lectures locales aux clients d'Asie et peut être promu en environ une minute."
+    ],
+    "astuce": "Aurora + lectures locales dans une autre Région + reprise régionale (RPO ~1 s, RTO ~1 min) → Aurora Global Database."
+  },
+  {
+    "id": "D2-0034", "domaine": 2, "domain": "Résilience", "sujet": "rds-aurora", "services": ["RDS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "À 14 h 05, un développeur a exécuté par erreur une requête DELETE sans clause WHERE sur une table de production d'une base Amazon RDS for PostgreSQL. Les sauvegardes automatiques sont activées avec une conservation de 7 jours. L'entreprise veut retrouver les données telles qu'elles étaient juste avant l'erreur. Elle accepte de travailler sur une nouvelle instance.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Promouvoir le réplica de secours du déploiement Multi-AZ, qui contient encore les données supprimées.",
+      "Restaurer la base à un instant précis (point-in-time), à 14 h 04, vers une nouvelle instance RDS.",
+      "Restaurer le dernier instantané manuel, pris il y a trois semaines lors d'une mise à jour majeure.",
+      "Demander au support AWS d'annuler la dernière transaction directement sur l'instance de production."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le secours Multi-AZ est répliqué de façon synchrone : la suppression y a été appliquée en même temps.",
+      "Avec les sauvegardes automatiques, on peut restaurer à n'importe quel instant de la période de conservation, à quelques minutes près, vers une nouvelle instance : on retrouve les données de 14 h 04.",
+      "Un instantané de trois semaines ferait perdre toutes les modifications depuis cette date.",
+      "Le support AWS ne peut pas annuler une transaction applicative sur votre base."
+    ],
+    "astuce": "Erreur humaine dans une base RDS → restauration à un instant précis (point-in-time) vers une nouvelle instance. Multi-AZ ne protège pas des erreurs logiques."
+  },
+  {
+    "id": "D2-0035", "domaine": 2, "domain": "Résilience", "sujet": "dynamodb", "services": ["Auto Scaling", "DynamoDB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une table DynamoDB en mode provisionné avec auto scaling alimente une application de vote télévisé. Lors des émissions, le trafic passe en quelques secondes de presque rien à des dizaines de milliers de requêtes par seconde, à des heures imprévisibles. L'auto scaling réagit trop lentement, et des requêtes sont limitées (throttling). L'équipe veut supprimer ces erreurs sans planification.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Passer la table en mode de capacité à la demande (on-demand).",
+      "Réduire la cible d'utilisation de l'auto scaling de 70 % à 20 %.",
+      "Planifier une hausse de capacité une heure avant chaque émission.",
+      "Ajouter un cluster DAX devant la table pour absorber les écritures."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le mode à la demande s'adapte instantanément au trafic, sans prévision de capacité, et convient aux pics soudains et imprévisibles.",
+      "Une cible plus basse garde plus de marge, mais l'auto scaling met toujours plusieurs minutes à réagir à un pic très soudain, et la marge coûte cher.",
+      "Les émissions ont lieu à des heures imprévisibles : impossible de planifier.",
+      "DAX accélère les lectures ; il n'absorbe pas les écritures, qui sont ici les votes."
+    ],
+    "astuce": "Trafic DynamoDB très soudain et imprévisible → mode à la demande. Trafic régulier et prévisible → provisionné + auto scaling (moins cher)."
+  },
+  {
+    "id": "D2-0036", "domaine": 2, "domain": "Résilience", "sujet": "dynamodb", "services": ["AWS Backup", "DynamoDB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une table DynamoDB critique a la restauration à un instant précis (PITR) activée en eu-west-3. Le plan de reprise exige en plus qu'une sauvegarde quotidienne de la table soit conservée dans une autre Région et dans un compte de sauvegarde séparé, pendant 90 jours. L'équipe ne veut pas écrire de code. Les tables globales ne sont pas souhaitées pour des raisons de coût.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Compter sur la PITR, qui conserve automatiquement les sauvegardes dans une seconde Région pendant 35 jours.",
+      "Utiliser un plan AWS Backup quotidien, avec une copie vers un coffre d'une autre Région et d'un autre compte.",
+      "Exporter chaque jour la table vers S3 avec une fonction Lambda, puis répliquer le bucket dans l'autre Région.",
+      "Activer DynamoDB Streams et rejouer les modifications dans une table d'un autre compte grâce à une fonction Lambda."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "La PITR reste dans la Région et le compte de la table, et ne conserve que 35 jours au maximum.",
+      "AWS Backup sauvegarde DynamoDB selon un plan, et sa règle de copie envoie chaque sauvegarde vers un coffre d'une autre Région et d'un autre compte, avec la conservation voulue, sans code.",
+      "Une fonction Lambda est du code à écrire, et la réplication S3 ne place pas la copie dans un compte de sauvegarde géré comme un coffre.",
+      "Streams avec Lambda est une réplication maison à écrire et à maintenir, et ce n'est pas une sauvegarde conservée 90 jours."
+    ],
+    "astuce": "Sauvegardes copiées dans une autre Région ET un autre compte, sans code → AWS Backup avec règles de copie."
+  },
+  {
+    "id": "D2-0037", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["SQS", "Lambda"], "difficulte": 3, "type": "multiple", "nbReponses": 3,
+    "scenario": "Une API publique reçoit des pics de 5 000 requêtes par seconde, que des fonctions Lambda transforment en écritures dans une ancienne base de données qui n'accepte pas plus de 50 connexions simultanées. Aujourd'hui, la base sature et des requêtes sont perdues. Le traitement peut être différé de quelques minutes. Aucune requête ne doit être perdue, même en cas d'échec répété.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez TROIS réponses.)",
+    "choix": [
+      "Augmenter la concurrence des fonctions à 5 000 pour traiter immédiatement chaque requête de l'API.",
+      "Faire envoyer les requêtes de l'API dans une file Amazon SQS qui sert de tampon avant la base de données.",
+      "Limiter la concurrence de la fonction qui lit la file (concurrence réservée de 50) pour protéger la base.",
+      "Remplacer la base par une table DynamoDB en mode à la demande pour absorber directement les pics.",
+      "Configurer une file de lettres mortes pour conserver les messages qui échouent après plusieurs tentatives."
+    ],
+    "bonnes": [1, 2, 4],
+    "explications": [
+      "Plus de concurrence signifierait plus de connexions simultanées : la base saturerait encore plus.",
+      "La file SQS absorbe les pics et conserve les requêtes jusqu'à leur traitement : rien n'est perdu pendant les rafales.",
+      "Avec une concurrence réservée de 50, il n'y a jamais plus de 50 exécutions, donc jamais plus de 50 connexions : la base vide la file à son rythme.",
+      "Remplacer la base est un projet de migration complet, hors du périmètre demandé.",
+      "La file de lettres mortes garde les messages qui échouent plusieurs fois, au lieu de les perdre, pour qu'ils puissent être analysés et retraités."
+    ],
+    "astuce": "Protéger une ressource fragile contre des pics → file SQS tampon + concurrence Lambda limitée + DLQ pour ne rien perdre."
+  },
+  {
+    "id": "D2-0038", "domaine": 2, "domain": "Résilience", "sujet": "decouplage", "services": ["Lambda", "EventBridge", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise exécute chaque nuit à 2 h une tâche de purge des données temporaires. La tâche est aujourd'hui lancée par une tâche cron sur une seule instance EC2, qui sert uniquement à cela. Quand cette instance tombe en panne, la purge n'a pas lieu, et personne ne s'en aperçoit. La tâche dure moins de 5 minutes.",
+    "question": "Quelle solution améliore le plus la résilience avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Ajouter une seconde instance EC2 avec la même tâche cron, dans une autre zone de disponibilité.",
+      "Placer l'instance EC2 dans un groupe Auto Scaling avec une capacité minimale et maximale de 1.",
+      "Prendre chaque jour un instantané de l'instance pour pouvoir la reconstruire rapidement en cas de panne.",
+      "Remplacer la tâche cron par une planification EventBridge qui déclenche une fonction Lambda chaque nuit."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Deux instances exécuteraient la purge deux fois, et il y aurait deux serveurs à gérer au lieu d'un.",
+      "Le groupe remplace l'instance en panne, mais une purge manquée pendant le remplacement est possible, et le serveur reste à gérer.",
+      "Un instantané aide à reconstruire, mais la purge est manquée tant que personne n'intervient.",
+      "EventBridge planifie l'exécution sans serveur, et Lambda exécute une tâche de moins de 15 minutes : il n'y a plus de serveur à gérer ni de point de défaillance unique."
+    ],
+    "astuce": "Tâche planifiée courte sur un serveur dédié → planification EventBridge + Lambda (pas de serveur, pas de point unique de défaillance)."
+  },
+  {
+    "id": "D2-0039", "domaine": 2, "domain": "Résilience", "sujet": "serverless", "services": ["API Gateway", "Lambda"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une API REST de catalogue, publiée avec API Gateway devant des fonctions Lambda et une base de données, subit des pics soudains lors des campagnes publicitaires. Les fiches produits changent rarement, au maximum une fois par heure. La base sature pendant les pics, et l'équipe veut protéger le back-end contre les rafales excessives. Elle ne veut pas modifier le code.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer la mise en cache de l'étape API Gateway, avec une durée de vie adaptée aux fiches produits.",
+      "Remplacer API Gateway par un Application Load Balancer qui appelle directement les fonctions Lambda.",
+      "Augmenter la mémoire des fonctions Lambda pour qu'elles traitent les requêtes plus rapidement.",
+      "Désactiver les contrôles de santé de la base de données pour éviter qu'ils ajoutent de la charge.",
+      "Configurer une limitation de débit (throttling) sur l'étape ou la méthode de l'API."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "Le cache d'API Gateway répond directement aux requêtes répétées pendant sa durée de vie : la plupart ne touchent plus Lambda ni la base.",
+      "Un ALB n'offre ni cache ni limitation de débit par méthode, et il faudrait revoir l'intégration.",
+      "Des fonctions plus rapides ne réduisent pas le nombre de requêtes qui atteignent la base.",
+      "Les contrôles de santé ne sont pas la cause de la saturation, et les supprimer réduirait la résilience.",
+      "La limitation de débit plafonne le nombre de requêtes par seconde transmises au back-end ; au-delà, l'API renvoie une erreur 429 que les clients peuvent réessayer."
+    ],
+    "astuce": "Protéger le back-end d'une API Gateway → cache de l'étape (lectures répétées) + limitation de débit (throttling)."
+  },
+  {
+    "id": "D2-0040", "domaine": 2, "domain": "Résilience", "sujet": "serverless", "services": ["Lambda"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un compte AWS exécute des dizaines de fonctions Lambda. Lors d'un pic, une fonction de génération de rapports a consommé presque toute la concurrence disponible du compte, et la fonction critique d'autorisation des paiements a été limitée (throttling). L'entreprise veut garantir que la fonction de paiement dispose toujours d'au moins 200 exécutions simultanées.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Activer la concurrence provisionnée sur la fonction de rapports pour qu'elle démarre plus vite.",
+      "Augmenter la mémoire de la fonction de paiement pour que chaque exécution se termine plus vite.",
+      "Configurer une concurrence réservée de 200 sur la fonction d'autorisation des paiements.",
+      "Déplacer la fonction de rapports vers une autre Région du même compte AWS."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "La concurrence provisionnée réduit les démarrages à froid ; elle ne limite pas la consommation de la fonction de rapports.",
+      "Des exécutions plus courtes aident un peu, mais ne garantissent pas de capacité si une autre fonction consomme tout.",
+      "La concurrence réservée met 200 exécutions de côté pour la fonction de paiement : aucune autre fonction ne peut les utiliser.",
+      "Cela déplace le problème sans garantir de capacité à la fonction de paiement, et complique l'architecture."
+    ],
+    "astuce": "Garantir de la capacité à une fonction Lambda critique (et/ou plafonner une autre) → concurrence RÉSERVÉE."
+  },
+  {
+    "id": "D2-0041", "domaine": 2, "domain": "Résilience", "sujet": "backup-dr", "services": ["AWS Backup", "EC2", "EBS", "EFS", "RDS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise sauvegarde aujourd'hui ses instances EC2, ses volumes EBS, ses bases RDS et ses systèmes de fichiers EFS avec quatre scripts différents, qui échouent parfois sans alerte. Elle veut une politique de sauvegarde unique, avec planification, conservation et copie vers une autre Région. Elle veut aussi des rapports de conformité des sauvegardes.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Remplacer les quatre scripts par une seule fonction Lambda planifiée qui appelle les API de chaque service.",
+      "Utiliser Data Lifecycle Manager pour EC2 et EBS, et les sauvegardes automatiques de RDS pour la base.",
+      "Prendre des instantanés manuels chaque semaine et les copier à la main dans l'autre Région.",
+      "Créer un plan AWS Backup qui cible ces ressources par balise, avec une règle de copie et des rapports."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une seule fonction Lambda reste du code maison, sans rapports de conformité intégrés.",
+      "Deux mécanismes séparés ne couvrent pas EFS, et la politique ne serait ni unique ni centralisée.",
+      "Des opérations manuelles hebdomadaires sont source d'oublis et ne respectent pas une planification fiable.",
+      "AWS Backup centralise la sauvegarde d'EC2, EBS, RDS et EFS dans un plan unique, avec planification, conservation, copie vers une autre Région et rapports d'audit."
+    ],
+    "astuce": "Une politique de sauvegarde unique pour plusieurs services → AWS Backup (plans, balises, copies, rapports)."
+  },
+  {
+    "id": "D2-0042", "domaine": 2, "domain": "Résilience", "sujet": "backup-dr", "services": ["CloudFormation", "EC2", "RDS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de gestion de stocks tourne en eu-west-1 sur des instances EC2 avec une base Amazon RDS for MySQL. Le plan de reprise régional exige un RPO de 15 minutes et un RTO de 2 heures. L'entreprise veut dépenser le moins possible pour la reprise, et accepte de lancer et configurer les serveurs d'application au moment du sinistre grâce à de l'infrastructure en tant que code.",
+    "question": "Quelle stratégie répond à ces exigences de la façon la PLUS rentable ?",
+    "choix": [
+      "Une veilleuse : un réplica entre Régions de la base en eu-central-1, et les serveurs créés par CloudFormation au sinistre.",
+      "Une veille active : un réplica de la base et une copie réduite de l'application qui tourne en permanence en eu-central-1.",
+      "Un multisite actif-actif : la base et l'application à pleine capacité dans les deux Régions en permanence.",
+      "Une sauvegarde quotidienne copiée en eu-central-1, puis une restauration complète de la base et des serveurs."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le réplica entre Régions garde la base à jour en continu (RPO bien inférieur à 15 minutes). Les serveurs, absents en temps normal, sont créés par CloudFormation en bien moins de 2 heures : c'est la solution la moins chère qui respecte les objectifs.",
+      "La veille active respecte les objectifs, mais fait tourner des serveurs en permanence : elle coûte plus cher que nécessaire pour un RTO de 2 heures.",
+      "Le multisite est la stratégie la plus chère, inutile pour un RTO de 2 heures.",
+      "Une sauvegarde quotidienne donne un RPO pouvant atteindre 24 heures, très au-delà de 15 minutes."
+    ],
+    "astuce": "Données répliquées en continu + serveurs créés au moment du sinistre = veilleuse (pilot light). Moins chère que la veille active quand le RTO le permet."
+  },
+  {
+    "id": "D2-0043", "domaine": 2, "domain": "Résilience", "sujet": "s3-avance", "services": ["S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Les employés d'un cabinet d'architectes enregistrent leurs plans dans un bucket S3. Plusieurs fois, un fichier important a été écrasé par une mauvaise version ou supprimé par erreur. Le cabinet veut pouvoir récupérer facilement n'importe quelle version précédente d'un fichier, ou un fichier supprimé. La solution doit être simple.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Activer la réplication du bucket vers une autre Région pour disposer d'une seconde copie des plans.",
+      "Activer S3 Object Lock en mode conformité pour empêcher toute modification des plans.",
+      "Programmer une copie quotidienne du bucket vers un second bucket de sauvegarde.",
+      "Activer le versioning du bucket, avec une règle de cycle de vie pour limiter les anciennes versions."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Sans versioning, la réplication recopie aussi l'écrasement : la seconde copie contiendrait la même mauvaise version.",
+      "Le mode conformité empêcherait aussi les modifications légitimes des plans pendant toute la rétention.",
+      "Une copie quotidienne fait perdre les versions intermédiaires de la journée et double le stockage.",
+      "Le versioning conserve chaque version : un fichier écrasé se récupère en restaurant une version précédente, et une suppression ajoute seulement un marqueur qu'on peut retirer. Le cycle de vie limite le coût des anciennes versions."
+    ],
+    "astuce": "Se protéger des écrasements et suppressions accidentels dans S3 → versioning (+ cycle de vie pour les versions non courantes)."
+  },
+  {
+    "id": "D2-0044", "domaine": 2, "domain": "Résilience", "sujet": "efs-fsx", "services": ["EFS", "AWS Backup"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un système de fichiers Amazon EFS en eu-west-1 contient les données partagées d'une application critique. Le plan de reprise exige des sauvegardes quotidiennes conservées 30 jours, pour se protéger des suppressions accidentelles. Il exige aussi une copie des données dans une autre Région, à jour à quelques minutes près, pour reprendre l'activité si eu-west-1 devient indisponible.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Convertir le système de fichiers en EFS One Zone pour réduire les coûts et simplifier la reprise.",
+      "Copier chaque nuit les fichiers vers un bucket S3 d'une autre Région avec une tâche cron sur une instance.",
+      "Configurer un plan AWS Backup quotidien pour le système de fichiers, avec une conservation de 30 jours.",
+      "Activer la réplication EFS vers un système de fichiers de destination dans une autre Région.",
+      "Augmenter le débit provisionné du système de fichiers pour réduire le temps de restauration."
+    ],
+    "bonnes": [2, 3],
+    "explications": [
+      "EFS One Zone réduit la résilience au sein même de la Région, et n'apporte ni sauvegarde ni copie régionale.",
+      "Une copie nocturne par script donne jusqu'à 24 heures de retard et dépend d'un serveur à gérer.",
+      "AWS Backup prend des sauvegardes quotidiennes du système de fichiers et les conserve 30 jours, ce qui permet de récupérer des fichiers supprimés.",
+      "La réplication EFS maintient une copie dans une autre Région, généralement à jour à quelques minutes près, que l'on peut utiliser en cas de sinistre.",
+      "Le débit provisionné accélère les accès, mais ne crée ni sauvegarde ni copie dans une autre Région."
+    ],
+    "astuce": "EFS : sauvegardes avec conservation → AWS Backup ; copie régionale presque à jour pour la reprise → réplication EFS."
+  },
+  {
+    "id": "D2-0045", "domaine": 2, "domain": "Résilience", "sujet": "ebs", "services": ["EBS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise crée chaque jour des instantanés des volumes EBS de ses serveurs avec Amazon Data Lifecycle Manager. Le plan de reprise exige désormais qu'une copie de chaque instantané existe aussi dans une seconde Région, conservée 14 jours. L'équipe veut une solution simple, sans code ni nouvel outil.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Ajouter à la stratégie Data Lifecycle Manager une copie entre Régions conservée 14 jours.",
+      "Écrire une fonction Lambda déclenchée par EventBridge qui copie chaque nouvel instantané dans l'autre Région.",
+      "Activer la réplication S3 du bucket qui contient les instantanés EBS vers un bucket de l'autre Région.",
+      "Créer un volume EBS Multi-Attach partagé entre une instance de chaque Région pour garder les données à jour."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Data Lifecycle Manager peut copier automatiquement les instantanés vers d'autres Régions, avec leur propre durée de conservation : il suffit de compléter la stratégie existante.",
+      "Une fonction Lambda est du code à écrire et à maintenir, alors que l'outil existant le fait nativement.",
+      "Les instantanés EBS sont stockés par AWS dans S3, mais ils ne sont pas visibles dans un bucket du client : la réplication S3 ne s'applique pas.",
+      "Multi-Attach fonctionne dans une seule zone de disponibilité ; il ne peut pas relier des instances de deux Régions."
+    ],
+    "astuce": "Copier des instantanés EBS dans une autre Région automatiquement → Data Lifecycle Manager (règle de copie) ou AWS Backup."
+  },
+  {
+    "id": "D2-0046", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["ELB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un Network Load Balancer répartit le trafic entre deux zones de disponibilité. À la suite d'un incident, la zone A ne contient plus que 2 instances, contre 8 dans la zone B. Les clients reçoivent les deux adresses du NLB à parts égales, et les 2 instances de la zone A sont saturées alors que celles de la zone B sont presque inactives. L'équipe veut une répartition égale entre toutes les instances.",
+    "question": "Quelle modification répond à ce besoin ?",
+    "choix": [
+      "Activer les sessions persistantes du groupe cible pour fixer chaque client sur une instance.",
+      "Remplacer le NLB par un Gateway Load Balancer qui répartit le trafic entre toutes les appliances.",
+      "Activer la répartition de charge entre zones (cross-zone load balancing) sur le NLB.",
+      "Augmenter le délai de désinscription du groupe cible pour équilibrer les connexions."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les sessions persistantes fixent les clients sur des instances, ce qui n'équilibre rien entre les zones.",
+      "Un Gateway Load Balancer sert à insérer des appliances de sécurité, pas à servir une application.",
+      "Sans répartition entre zones, chaque nœud du NLB ne distribue qu'aux cibles de sa zone : la zone A reçoit 50 % du trafic pour 2 instances. Avec elle, le trafic est réparti à parts égales entre les 10 instances.",
+      "Le délai de désinscription concerne les connexions en cours lors du retrait d'une cible, pas la répartition du trafic."
+    ],
+    "astuce": "Cibles réparties inégalement entre zones → activer la répartition entre zones (désactivée par défaut sur NLB, activée sur ALB)."
+  },
+  {
+    "id": "D2-0047", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["Auto Scaling", "EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application Java met 12 minutes à démarrer sur une nouvelle instance EC2, car elle charge un gros cache en mémoire au démarrage. Lors des pics soudains, le groupe Auto Scaling lance bien de nouvelles instances, mais elles arrivent trop tard, et les utilisateurs subissent des erreurs. L'équipe veut réduire fortement le délai de mise en service sans payer des instances en marche inutilement.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Augmenter de façon permanente la capacité minimale du groupe pour absorber chaque pic possible.",
+      "Réduire le temps de stabilisation (cooldown) du groupe pour lancer les instances plus rapidement.",
+      "Remplacer les instances par des instances Spot, plus rapides à lancer que les instances à la demande.",
+      "Ajouter un warm pool au groupe Auto Scaling, avec des instances pré-initialisées en état arrêté."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une capacité minimale élevée fonctionne, mais fait payer en permanence des instances en marche inutiles.",
+      "Le temps de stabilisation n'agit pas sur les 12 minutes de démarrage de l'application.",
+      "Les instances Spot ne démarrent pas plus vite, et elles peuvent être reprises par AWS.",
+      "Un warm pool garde des instances déjà initialisées, arrêtées (on ne paie surtout que leurs volumes). Lors d'un pic, elles sont mises en service bien plus vite que de nouvelles instances."
+    ],
+    "astuce": "Instances longues à initialiser + pics soudains + éviter de payer des instances en marche → warm pool du groupe Auto Scaling."
+  },
+  {
+    "id": "D2-0048", "domaine": 2, "domain": "Résilience", "sujet": "elb-asg", "services": ["ELB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un site de vente en ligne connaît chaque année un pic connu à l'avance : le vendredi de soldes, de 6 h à 23 h, le trafic est multiplié par huit. L'an dernier, la mise à l'échelle dynamique sur le CPU a réagi trop tard au démarrage du pic, à 6 h, et des clients ont reçu des erreurs. L'équipe veut que la capacité soit prête avant l'arrivée du trafic.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer des actions planifiées qui augmentent la capacité du groupe à 5 h 30 et la réduisent après 23 h.",
+      "Réduire la cible de la stratégie de suivi de cible sur le CPU de 60 % à 30 % pendant toute l'année.",
+      "Remplacer le groupe Auto Scaling par des instances plus grandes, dimensionnées pour le pic de l'année.",
+      "Passer le contrôle de santé du groupe sur ELB pour remplacer plus vite les instances saturées."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Les actions planifiées ajustent la capacité à une date et une heure précises : les instances sont prêtes avant 6 h, puis la capacité redescend après le pic.",
+      "Une cible très basse toute l'année coûte cher et ne garantit pas que la capacité soit prête au début d'un pic aussi brutal.",
+      "Des instances surdimensionnées toute l'année gaspillent beaucoup d'argent, et on perd l'élasticité.",
+      "Le type de contrôle de santé ne change pas la capacité disponible au début du pic."
+    ],
+    "astuce": "Pic connu à une date précise → mise à l'échelle planifiée. Cycles réguliers appris → mise à l'échelle prédictive."
+  },
+  {
+    "id": "D2-0049", "domaine": 2, "domain": "Résilience", "sujet": "conteneurs", "services": ["ECS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe déploie plusieurs fois par jour de nouvelles versions d'un service Amazon ECS. Il arrive qu'une version défectueuse ne démarre jamais correctement : les nouvelles tâches échouent en boucle, et le déploiement reste bloqué pendant des heures, avec un risque pour la disponibilité. L'équipe veut que les déploiements défaillants soient détectés et annulés automatiquement.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Surveiller les déploiements avec une alarme CloudWatch qui notifie l'équipe pour une annulation manuelle.",
+      "Activer le disjoncteur de déploiement (deployment circuit breaker) d'ECS avec la restauration automatique.",
+      "Écrire une fonction Lambda qui compare chaque minute le nombre de tâches saines et rétablit l'ancienne version.",
+      "Doubler le nombre de tâches souhaité pendant chaque déploiement pour compenser les tâches qui échouent."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Une notification suivie d'une annulation manuelle laisse le déploiement bloqué jusqu'à l'intervention de quelqu'un.",
+      "Le disjoncteur de déploiement détecte qu'un déploiement n'atteint pas un état stable et, avec la restauration automatique, revient tout seul à la dernière version fonctionnelle.",
+      "C'est du code maison à maintenir, alors qu'ECS fournit cette fonction nativement.",
+      "Doubler les tâches ne corrige pas une version qui ne démarre jamais, et coûte plus cher."
+    ],
+    "astuce": "Annuler automatiquement un déploiement ECS défaillant → disjoncteur de déploiement (circuit breaker) avec restauration automatique."
+  },
+  {
+    "id": "D2-0050", "domaine": 2, "domain": "Résilience", "sujet": "storage-gateway", "services": ["EBS", "EC2", "Storage Gateway"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une usine exploite des applications sur site qui doivent accéder à leurs volumes de données avec une latence locale très faible. Toutes les données doivent rester disponibles sur site, même si la connexion Internet est coupée. L'usine veut aussi une copie de secours de ces volumes dans AWS, pour pouvoir les restaurer sur EC2 en cas de sinistre sur site.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Volume Gateway en mode cache, avec les données principales dans AWS et un cache local des données fréquentes.",
+      "S3 File Gateway, qui présente un partage NFS dont les fichiers sont stockés comme objets dans Amazon S3.",
+      "Volume Gateway en mode stocké, avec les données complètes sur site et des instantanés EBS dans AWS.",
+      "Tape Gateway, qui présente une bibliothèque de bandes virtuelles archivées dans S3 Glacier."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "En mode cache, seules les données fréquentes sont sur site : sans connexion, les autres données sont inaccessibles.",
+      "S3 File Gateway expose des fichiers, pas des volumes en mode bloc, et les données complètes ne restent pas forcément sur site.",
+      "En mode stocké, tout le volume reste sur site, avec une latence locale, même sans connexion. Il est sauvegardé de façon asynchrone dans AWS sous forme d'instantanés EBS, qu'on peut restaurer sur EC2.",
+      "Tape Gateway sert aux logiciels de sauvegarde sur bandes, pas à fournir des volumes de données aux applications."
+    ],
+    "astuce": "Volume Gateway : « stocké » = tout en local + sauvegarde dans AWS ; « cache » = tout dans AWS + cache local."
+  },
+  {
+    "id": "D2-0051", "domaine": 2, "domain": "Résilience", "sujet": "hybride", "services": ["VPN", "Direct Connect"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise relie son centre de données à AWS par une seule connexion Direct Connect. La direction veut qu'une panne de cette connexion ne coupe pas les applications hybrides. Elle accepte des performances dégradées pendant la panne, mais veut la solution la moins chère. Le trafic doit revenir automatiquement sur Direct Connect une fois la connexion rétablie.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Commander une seconde connexion Direct Connect dans un autre emplacement Direct Connect.",
+      "Créer un VPN Site-to-Site sur Internet vers la même passerelle, comme liaison de secours.",
+      "Remplacer la connexion Direct Connect par un VPN Site-to-Site avec deux tunnels redondants.",
+      "Regrouper la connexion existante avec une autre en groupe d'agrégation de liens (LAG).",
+      "Utiliser le routage dynamique BGP pour préférer Direct Connect et basculer sur le VPN en cas de panne."
+    ],
+    "bonnes": [1, 4],
+    "explications": [
+      "Une seconde connexion Direct Connect offre la meilleure résilience, mais coûte bien plus cher qu'un VPN de secours.",
+      "Un VPN Site-to-Site est rapide et peu coûteux à mettre en place, et sert de liaison de secours avec des performances dégradées acceptées.",
+      "Abandonner Direct Connect dégraderait les performances en permanence, pas seulement pendant les pannes.",
+      "Un LAG regroupe des liaisons dans le même emplacement : il augmente le débit mais reste dépendant de cet emplacement, et coûte plus cher qu'un VPN.",
+      "BGP préfère la route Direct Connect, bascule automatiquement sur le VPN en cas de panne, puis revient sur Direct Connect quand il est rétabli."
+    ],
+    "astuce": "Secours économique d'une connexion Direct Connect → VPN Site-to-Site + routage BGP qui préfère Direct Connect."
+  },
+  {
+    "id": "D2-0052", "domaine": 2, "domain": "Résilience", "sujet": "kinesis", "services": ["Kinesis"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application de suivi de colis envoie ses événements dans un flux Kinesis Data Streams en mode provisionné. Le volume varie fortement selon les saisons et les promotions, et l'équipe oublie parfois d'ajouter des shards à temps : les producteurs reçoivent alors des erreurs de débit dépassé. L'équipe veut supprimer ces erreurs sans gérer la capacité du flux.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Remplacer le flux par une file SQS standard, qui garantit l'ordre des événements de chaque colis.",
+      "Augmenter la période de conservation du flux à 7 jours pour absorber les pics de volume.",
+      "Activer le fan-out amélioré pour donner plus de débit d'écriture aux producteurs du flux.",
+      "Passer le flux en mode de capacité à la demande (on-demand), sans changer les applications."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une file SQS standard ne garantit pas l'ordre, et il faudrait réécrire les producteurs et les consommateurs.",
+      "La conservation agit sur la durée de stockage, pas sur le débit d'écriture accepté.",
+      "Le fan-out amélioré donne du débit de lecture dédié aux consommateurs, pas du débit d'écriture.",
+      "En mode à la demande, Kinesis ajuste automatiquement sa capacité au volume reçu : plus besoin de gérer les shards."
+    ],
+    "astuce": "Volume de flux variable sans gestion des shards → Kinesis Data Streams en mode à la demande."
+  },
+  {
+    "id": "D2-0053", "domaine": 2, "domain": "Résilience", "sujet": "migration", "services": ["DMS", "Aurora"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise migre une base Oracle de 8 To vers Amazon Aurora PostgreSQL avec AWS DMS, en réplication continue (CDC) pendant six semaines avant la bascule. Lors d'un test, la panne de la zone qui hébergeait l'instance de réplication DMS a interrompu la réplication pendant des heures. L'entreprise veut que la réplication résiste à la panne d'une zone.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Utiliser une instance de réplication DMS en Multi-AZ, avec un secours dans une autre zone.",
+      "Augmenter la taille de l'instance de réplication pour qu'elle rattrape plus vite son retard.",
+      "Prendre chaque jour un instantané de la base cible Aurora pour pouvoir reprendre la migration.",
+      "Remplacer DMS par des exports complets quotidiens de la base Oracle importés dans Aurora."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Une instance de réplication Multi-AZ maintient un secours synchronisé dans une autre zone et bascule automatiquement : la réplication continue reprend sans intervention.",
+      "Une instance plus grande rattrape plus vite, mais reste dans une seule zone : la panne de cette zone interromprait encore la réplication.",
+      "Un instantané de la cible ne protège pas l'instance de réplication, qui est le point de défaillance.",
+      "Des exports complets quotidiens de 8 To sont longs et donnent une journée de retard : on perd l'intérêt de la réplication continue."
+    ],
+    "astuce": "Réplication DMS résistante à la panne d'une zone → instance de réplication Multi-AZ."
+  }
+]

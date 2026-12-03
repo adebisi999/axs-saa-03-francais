@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D1-0104", "domaine": 1, "domain": "Sécurité", "sujet": "conteneurs", "services": ["ECS", "S3", "DynamoDB", "EC2", "ECR"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Deux services conteneurisés tournent sur le même cluster Amazon ECS avec des instances EC2 : un service de facturation qui doit écrire dans une table DynamoDB, et un service de rapports qui doit seulement lire un bucket S3. Aujourd'hui, les deux utilisent le rôle de l'instance EC2, qui cumule tous ces droits. La sécurité veut que chaque service n'ait que ses propres droits. Les images sont tirées depuis Amazon ECR.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Créer un rôle de tâche (task role) distinct pour chaque service, avec uniquement les droits dont il a besoin.",
+      "Garder un seul rôle d'instance, mais lancer les deux services sur des instances EC2 séparées du même cluster.",
+      "Stocker dans Secrets Manager des clés d'accès différentes pour chaque service, lues au démarrage des conteneurs.",
+      "Retirer du rôle de l'instance les droits DynamoDB et S3, en lui laissant seulement ce qu'il faut à l'agent ECS.",
+      "Mettre les droits DynamoDB et S3 dans le rôle d'exécution de tâche, partagé par les deux services du cluster."
+    ],
+    "bonnes": [0, 3],
+    "explications": [
+      "Le rôle de tâche donne ses identifiants au code du conteneur : chaque service reçoit uniquement ses propres droits, même s'ils tournent sur la même instance.",
+      "Séparer les instances isole mieux, mais avec un rôle d'instance commun, chaque service garderait tous les droits.",
+      "Des clés d'accès sont des identifiants permanents : les rôles de tâche existent justement pour les éviter.",
+      "Si le rôle de l'instance garde les droits applicatifs, les conteneurs pourraient encore les utiliser. Il ne doit conserver que ce dont l'agent ECS a besoin.",
+      "Le rôle d'exécution sert à ECS lui-même (tirer l'image, écrire les journaux), pas au code de l'application, et il serait partagé par les deux services."
+    ],
+    "astuce": "Droits du code dans un conteneur ECS → rôle de TÂCHE. Droits pour tirer l'image et écrire les journaux → rôle d'EXÉCUTION."
+  },
+  {
+    "id": "D1-0105", "domaine": 1, "domain": "Sécurité", "sujet": "serverless", "services": ["S3", "Lambda"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une fonction Lambda du compte A doit être déclenchée à chaque nouvel objet déposé dans un bucket S3 du même compte. Elle doit aussi pouvoir être invoquée directement par une application qui tourne dans le compte B d'un partenaire. L'équipe veut appliquer le moindre privilège. Elle ne veut pas créer de rôle supplémentaire dans le compte A.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Ajouter à la fonction une stratégie de ressource qui autorise S3 (ce bucket) et le compte B.",
+      "Ajouter au rôle d'exécution de la fonction les droits s3:GetObject et lambda:InvokeFunction pour le compte B.",
+      "Rendre la fonction publique avec une URL de fonction sans authentification, utilisée par S3 et par le partenaire.",
+      "Créer dans le compte A un utilisateur IAM pour le partenaire avec lambda:InvokeFunction, et lui transmettre ses clés."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "La stratégie basée sur la ressource de la fonction indique qui peut l'invoquer : le service S3 pour ce bucket précis, et le compte B. Aucun rôle supplémentaire n'est nécessaire.",
+      "Le rôle d'exécution définit ce que la fonction peut faire, pas qui peut l'invoquer : S3 et le compte B ne seraient toujours pas autorisés.",
+      "Une URL de fonction sans authentification permettrait à n'importe qui sur Internet d'invoquer la fonction.",
+      "Un utilisateur IAM avec des clés permanentes pour un partenaire est contraire aux bonnes pratiques."
+    ],
+    "astuce": "« Qui peut invoquer ma fonction Lambda ? » → stratégie basée sur la ressource de la fonction. « Que peut faire ma fonction ? » → rôle d'exécution."
+  },
+  {
+    "id": "D1-0106", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["IAM", "S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise donne à ses 200 employés un espace personnel dans un bucket S3, sous le préfixe home/<nom d'utilisateur>/. Chaque employé est un utilisateur IAM et ne doit voir que son propre dossier. De nouveaux employés arrivent chaque semaine. L'équipe veut une seule stratégie, sans la modifier à chaque arrivée.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer une stratégie par employé qui autorise son préfixe, attachée à chaque nouvel utilisateur à son arrivée.",
+      "Créer un bucket par employé, avec une stratégie de bucket qui n'autorise que l'utilisateur concerné.",
+      "Créer une seule stratégie qui utilise la variable ${aws:username} dans le préfixe autorisé, attachée à un groupe.",
+      "Autoriser l'accès à tout le préfixe home/ et laisser l'application cacher les dossiers des autres employés."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Une stratégie par employé fonctionne, mais doit être créée à chaque arrivée : c'est la maintenance à éviter.",
+      "Un bucket par employé est lourd à gérer et approche vite les quotas de buckets du compte.",
+      "La variable de stratégie ${aws:username} est remplacée par le nom de l'utilisateur qui fait la requête : la même stratégie limite chacun à son propre dossier, y compris les nouveaux employés.",
+      "Masquer dans l'application ne protège rien : tout employé pourrait lire les dossiers des autres directement avec l'API."
+    ],
+    "astuce": "« Chacun ne voit que son dossier » avec une seule stratégie → variables de stratégie (${aws:username}, ou l'identifiant Cognito)."
+  },
+  {
+    "id": "D1-0107", "domaine": 1, "domain": "Sécurité", "sujet": "organizations", "services": ["Organizations"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Dans une organisation de 50 comptes, la sécurité veut interdire toute utilisation de l'utilisateur racine (root) des comptes membres pour les opérations courantes. Les administrateurs doivent travailler avec leurs rôles habituels. Le contrôle doit être central et s'appliquer aux comptes futurs. Le compte de gestion n'est pas concerné.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Supprimer l'utilisateur racine de chaque compte membre après avoir créé les rôles d'administration.",
+      "Attacher à la racine une SCP qui refuse toute action si aws:PrincipalArn est l'utilisateur racine.",
+      "Créer dans chaque compte membre une stratégie IAM qui refuse toutes les actions à l'utilisateur racine du compte.",
+      "Activer le MFA sur l'utilisateur racine de chaque compte et confier les appareils MFA à l'équipe sécurité."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "L'utilisateur racine d'un compte ne peut pas être supprimé.",
+      "Une SCP s'applique aussi à l'utilisateur racine des comptes membres. Le refus basé sur aws:PrincipalArn (arn:aws:iam::*:root) bloque ses actions dans tous les comptes, y compris les futurs, sans gêner les rôles.",
+      "Une stratégie IAM ne peut pas être attachée à l'utilisateur racine, qui n'est pas soumis aux stratégies IAM.",
+      "Le MFA protège la connexion, mais n'empêche pas d'utiliser l'utilisateur racine pour des opérations courantes."
+    ],
+    "astuce": "Les SCP s'appliquent aussi à l'utilisateur racine des comptes MEMBRES (pas au compte de gestion) : c'est le seul moyen central de le restreindre."
+  },
+  {
+    "id": "D1-0108", "domaine": 1, "domain": "Sécurité", "sujet": "kms", "services": ["IAM", "KMS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un administrateur a modifié la stratégie d'une clé KMS gérée par le client. Il a supprimé la déclaration par défaut qui autorise le compte (arn:aws:iam::111122223333:root), pour ne garder qu'une autorisation pour un rôle applicatif. Depuis, un autre rôle du même compte qui a une stratégie IAM autorisant kms:Decrypt sur cette clé reçoit AccessDenied. Les autres clés fonctionnent normalement.",
+    "question": "Quelle est l'explication ?",
+    "choix": [
+      "La stratégie IAM du rôle doit aussi autoriser kms:CreateGrant pour que kms:Decrypt fonctionne sur cette clé.",
+      "Les modifications d'une stratégie de clé ne s'appliquent qu'après la prochaine rotation automatique de la clé.",
+      "La clé a été désactivée automatiquement lors de la modification, et doit être réactivée par un administrateur.",
+      "Sans la déclaration du compte, les stratégies IAM ne s'appliquent plus à cette clé."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "kms:CreateGrant n'est pas nécessaire pour déchiffrer : le refus vient de la stratégie de clé.",
+      "Une stratégie de clé s'applique immédiatement, elle ne dépend pas de la rotation.",
+      "Modifier une stratégie de clé ne désactive pas la clé ; le rôle applicatif, lui, fonctionne toujours.",
+      "La déclaration par défaut délègue l'accès au compte, ce qui permet aux stratégies IAM de donner des droits. Une fois retirée, seuls les principaux nommés dans la stratégie de clé y ont accès, quelles que soient leurs stratégies IAM."
+    ],
+    "astuce": "Pour KMS, la stratégie de clé est la porte d'entrée : les stratégies IAM ne fonctionnent que si elle délègue au compte (déclaration « root » du compte)."
+  },
+  {
+    "id": "D1-0109", "domaine": 1, "domain": "Sécurité", "sujet": "secrets", "services": ["Secrets Manager", "RDS", "CloudFormation"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe crée régulièrement des instances Amazon RDS for MySQL avec CloudFormation. Aujourd'hui, le mot de passe administrateur est passé en paramètre du modèle et apparaît dans plusieurs outils. La sécurité veut qu'aucune personne ne connaisse ce mot de passe, qu'il soit stocké de façon chiffrée et qu'il tourne automatiquement. L'équipe veut le moins de code possible.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Générer le mot de passe dans un script avant le déploiement, puis le stocker dans un paramètre SecureString.",
+      "Stocker le mot de passe dans un fichier chiffré sur S3 que le modèle CloudFormation lit au déploiement.",
+      "Laisser RDS gérer le mot de passe administrateur dans Secrets Manager (ManageMasterUserPassword), avec rotation.",
+      "Désactiver l'utilisateur administrateur de MySQL après la création et n'utiliser que des comptes applicatifs."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Le script connaît le mot de passe et il faut écrire soi-même la rotation : l'exigence n'est pas respectée.",
+      "Le mot de passe resterait connu de celui qui crée le fichier, sans aucune rotation automatique.",
+      "Avec cette option, RDS génère le mot de passe administrateur, le stocke chiffré dans Secrets Manager et le fait tourner automatiquement : personne n'a besoin de le connaître, et il suffit d'une propriété dans le modèle.",
+      "L'utilisateur administrateur reste nécessaire à la gestion de la base, et cela ne règle pas le stockage ni la rotation des autres mots de passe."
+    ],
+    "astuce": "Mot de passe administrateur RDS ou Aurora que personne ne doit connaître → intégration RDS + Secrets Manager (mot de passe géré, rotation automatique)."
+  },
+  {
+    "id": "D1-0110", "domaine": 1, "domain": "Sécurité", "sujet": "waf-shield", "services": ["WAF", "API Gateway"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une API REST publiée avec Amazon API Gateway reçoit beaucoup de requêtes provenant d'adresses IP connues pour leurs activités malveillantes (robots, réseaux d'anonymisation). L'équipe veut bloquer ces adresses automatiquement, avec une liste maintenue à jour par AWS. Elle ne veut pas gérer de liste elle-même. Les clients légitimes ne doivent pas être affectés.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Associer à l'étape de l'API une web ACL AWS WAF avec le groupe de règles géré de réputation des adresses IP.",
+      "Ajouter une stratégie de ressource à l'API qui refuse les adresses IP suspectes relevées chaque semaine.",
+      "Activer la limitation de débit par défaut de l'étape de l'API, réglée sur 10 requêtes par seconde.",
+      "Placer l'API dans un VPC et ajouter dans la NACL les adresses IP signalées par Amazon GuardDuty."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le groupe de règles géré de réputation des adresses IP d'AWS WAF bloque les adresses connues pour leurs activités malveillantes, avec une liste tenue à jour par AWS.",
+      "Une liste relevée chaque semaine à la main est vite obsolète et demande un travail permanent.",
+      "Une limitation de débit trop basse gêne tous les clients, légitimes compris, sans bloquer les adresses malveillantes.",
+      "Une API régionale publique n'est pas filtrée par une NACL, et la liste resterait à maintenir soi-même."
+    ],
+    "astuce": "Bloquer des IP malveillantes connues sans gérer de liste → groupes de règles gérés AWS WAF (réputation des IP, IP anonymes)."
+  },
+  {
+    "id": "D1-0111", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["VPC", "EC2", "RDS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des instances EC2 de traitement de données sensibles ne doivent pouvoir initier des connexions que vers leur base Amazon RDS, sur le port 5432. Toute autre connexion sortante, y compris vers Internet ou vers les autres instances du VPC, doit être impossible. Le trafic entrant est déjà correctement limité. La solution doit suivre les changements d'adresse de la base.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Garder la règle sortante par défaut du groupe de sécurité, et supprimer la route par défaut vers la passerelle NAT.",
+      "Ajouter dans la NACL du sous-réseau une règle sortante qui autorise seulement l'adresse IP actuelle de la base.",
+      "Ajouter une règle sortante de refus vers 0.0.0.0/0 dans le groupe de sécurité des instances, en plus des règles existantes.",
+      "Supprimer la règle sortante par défaut, et n'autoriser que le port 5432 vers le groupe de la base."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "La règle sortante par défaut autorise tout : les instances pourraient encore joindre les autres instances du VPC.",
+      "L'adresse IP d'une base RDS peut changer, lors d'un basculement par exemple : la règle deviendrait fausse.",
+      "Un groupe de sécurité ne contient que des règles d'autorisation : il est impossible d'y ajouter une règle de refus.",
+      "Sans la règle sortante par défaut, rien n'est autorisé en sortie, sauf ce qui est explicitement permis : le port 5432 vers le groupe de sécurité de la base, quelle que soit son adresse."
+    ],
+    "astuce": "Groupes de sécurité : la règle SORTANTE par défaut autorise tout. Pour limiter la sortie, on la supprime et on n'autorise que le nécessaire."
+  },
+  {
+    "id": "D1-0112", "domaine": 1, "domain": "Sécurité", "sujet": "cognito", "services": ["Cognito", "DynamoDB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application mobile de recettes doit permettre aux visiteurs non inscrits de lire des recettes stockées dans une table DynamoDB, directement depuis l'application. Seuls les utilisateurs connectés doivent pouvoir ajouter des recettes. Les deux catégories doivent recevoir des identifiants AWS temporaires aux droits limités. L'équipe ne veut pas de serveur intermédiaire.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Intégrer dans l'application les clés d'un utilisateur IAM en lecture seule, utilisées par les visiteurs non inscrits.",
+      "Activer les invités du groupe d'identités Cognito (rôle en lecture), et un rôle authentifié en écriture.",
+      "Créer un groupe d'utilisateurs Cognito et obliger tous les visiteurs à créer un compte avant de lire les recettes.",
+      "Rendre la table DynamoDB publique en lecture grâce à une stratégie de ressource, et protéger seulement l'écriture."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Des clés permanentes intégrées dans une application mobile peuvent être extraites et réutilisées par n'importe qui.",
+      "Le groupe d'identités peut donner des identifiants temporaires aux invités, avec un rôle non authentifié limité à la lecture, et un autre rôle, avec écriture, aux utilisateurs connectés.",
+      "Obliger les visiteurs à s'inscrire contredit l'exigence de lecture sans inscription.",
+      "Un accès public à la table exposerait toutes les données à tout Internet, au-delà de l'application, sans aucun contrôle."
+    ],
+    "astuce": "Visiteurs non inscrits avec un accès AWS limité → identités non authentifiées (invités) d'un groupe d'identités Cognito, avec un rôle restreint."
+  },
+  {
+    "id": "D1-0113", "domaine": 1, "domain": "Sécurité", "sujet": "detection", "services": ["Macie", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise utilise déjà Amazon Macie pour détecter les données personnelles dans ses buckets S3. Elle veut aussi détecter ses propres numéros d'employé, au format interne EMP-123456, qui ne sont pas reconnus par Macie. Elle ne veut pas écrire de programme d'analyse. Les résultats doivent apparaître avec les autres résultats de Macie.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer dans Macie un identifiant de données personnalisé avec une expression régulière pour ce format.",
+      "Écrire une fonction Lambda déclenchée à chaque envoi d'objet qui cherche ce format dans le fichier.",
+      "Activer Amazon Inspector sur les buckets avec une règle personnalisée qui recherche ce format.",
+      "Lancer chaque nuit des requêtes Amazon Athena sur les buckets avec une expression régulière."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Un identifiant de données personnalisé ajoute à Macie un motif (expression régulière, mots-clés à proximité) : les numéros d'employé sont alors détectés et signalés comme les autres résultats Macie.",
+      "Une fonction Lambda est un programme d'analyse à écrire et maintenir, et ses résultats n'apparaissent pas dans Macie.",
+      "Inspector analyse les vulnérabilités logicielles ; il n'analyse pas le contenu des objets S3.",
+      "Athena demande des tables par format et du SQL à maintenir, et ses résultats restent séparés de Macie."
+    ],
+    "astuce": "Macie + format de données propre à l'entreprise → identifiant de données personnalisé (custom data identifier)."
+  },
+  {
+    "id": "D1-0114", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["S3", "Lambda"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un bucket S3 contient des fichiers clients avec des numéros de téléphone et des adresses. L'équipe marketing doit lire ces fichiers avec les données personnelles masquées, tandis que le service client doit voir les fichiers complets. L'entreprise ne veut pas stocker deux copies des données. Les deux équipes utilisent les mêmes outils de lecture S3.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer chaque nuit une copie masquée des fichiers dans un second bucket réservé à l'équipe marketing.",
+      "Chiffrer les colonnes sensibles avec une clé KMS dont seule l'équipe du service client a le droit d'utilisation.",
+      "Créer un point d'accès S3 Object Lambda pour le marketing, dont la fonction masque les données à la lecture.",
+      "Donner au marketing un accès aux fichiers via Amazon Athena avec une vue qui exclut les colonnes sensibles."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Une copie masquée double le stockage et doit être resynchronisée chaque nuit : c'est explicitement exclu.",
+      "Chiffrer des colonnes impose de modifier le format des fichiers et les outils de lecture : le marketing verrait des données illisibles, pas masquées.",
+      "Avec S3 Object Lambda, une fonction transforme l'objet au moment de la lecture via un point d'accès dédié : le marketing obtient les fichiers masqués avec ses outils S3 habituels, sans seconde copie.",
+      "Athena impose d'autres outils (SQL) et des formats tabulaires, alors que les équipes utilisent les mêmes outils de lecture S3."
+    ],
+    "astuce": "Transformer ou masquer un objet S3 au moment de la lecture, sans copie → S3 Object Lambda."
+  },
+  {
+    "id": "D1-0115", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["IAM", "S3"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un bucket S3 contient les données de paie. Seul le rôle IAM « PaieApp » doit pouvoir lire et écrire ces données. Même les administrateurs du compte, qui ont AdministratorAccess, ne doivent pas pouvoir y accéder. Les administrateurs doivent cependant pouvoir encore gérer la configuration du bucket en cas d'urgence via un rôle « BrisDeGlace » dédié.",
+    "question": "Quelles déclarations faut-il mettre dans la stratégie du bucket ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Un Allow de s3:* pour tous les principaux du compte, afin que les administrateurs gardent l'accès habituel au bucket.",
+      "Un Deny de s3:* pour tous les principaux, sans aucune exception, afin que personne d'autre ne puisse accéder au bucket.",
+      "Un Allow de s3:GetObject et s3:PutObject pour le rôle PaieApp sur les objets du bucket.",
+      "Un Allow pour les administrateurs avec la condition aws:MultiFactorAuthPresent, afin d'exiger le MFA pour accéder aux données.",
+      "Un Deny de l'accès aux objets pour tout principal dont aws:PrincipalArn n'est ni PaieApp ni BrisDeGlace."
+    ],
+    "bonnes": [2, 4],
+    "explications": [
+      "Autoriser tous les principaux du compte donne aussi l'accès aux données de paie aux administrateurs, ce qui est interdit.",
+      "Un Deny sans exception bloquerait aussi PaieApp et le rôle d'urgence : plus personne ne pourrait utiliser ni gérer le bucket.",
+      "Cette autorisation donne au rôle PaieApp les droits de lecture et d'écriture nécessaires.",
+      "Exiger le MFA ne change rien au fait que les administrateurs auraient accès aux données, ce qui est interdit.",
+      "Le refus explicite l'emporte sur l'AdministratorAccess des administrateurs. L'exception par aws:PrincipalArn laisse passer PaieApp et le rôle BrisDeGlace."
+    ],
+    "astuce": "Bloquer même les administrateurs → Deny explicite dans la stratégie de ressource, avec une exception (aws:PrincipalArn) pour les rôles autorisés."
+  },
+  {
+    "id": "D1-0116", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["S3", "KMS"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un audit révèle que 400 millions d'objets anciens d'un bucket S3 ne sont pas chiffrés avec la clé KMS gérée par le client exigée. Les nouveaux objets le sont déjà grâce au chiffrement par défaut du bucket. L'équipe doit chiffrer tous les objets existants avec cette clé, sans écrire d'application de traitement. Elle veut aussi un rapport de ce qui a été fait.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer le chiffrement par défaut SSE-KMS sur le bucket, ce qui rechiffre automatiquement les objets existants.",
+      "Générer un rapport S3 Inventory qui liste les objets et leur état de chiffrement.",
+      "Écrire un script qui télécharge chaque objet puis le renvoie dans le bucket avec SSE-KMS.",
+      "Lancer une tâche S3 Batch Operations qui copie chaque objet sur lui-même avec la clé KMS, avec un rapport.",
+      "Créer une règle de cycle de vie qui fait passer les objets vers Standard-IA pour forcer leur rechiffrement."
+    ],
+    "bonnes": [1, 3],
+    "explications": [
+      "Le chiffrement par défaut ne s'applique qu'aux nouveaux objets : les objets existants ne sont pas rechiffrés.",
+      "S3 Inventory produit la liste des objets avec leur état de chiffrement : elle sert à identifier les objets à traiter et de manifeste pour la tâche.",
+      "Un script pour 400 millions d'objets est une application à écrire, à paralléliser et à suivre, ce qui est exclu.",
+      "Batch Operations applique une opération de copie à des milliards d'objets à partir d'un manifeste. La copie sur place avec la clé KMS rechiffre chaque objet, et un rapport de fin est produit.",
+      "Une transition de cycle de vie ne change pas le type de chiffrement des objets."
+    ],
+    "astuce": "Opération en masse sur des millions d'objets S3 existants (chiffrer, copier, baliser) → S3 Inventory + S3 Batch Operations."
+  },
+  {
+    "id": "D1-0117", "domaine": 1, "domain": "Sécurité", "sujet": "serverless", "services": ["VPC", "Lambda", "RDS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une fonction Lambda doit lire une base Amazon RDS située dans des sous-réseaux privés d'un VPC, puis appeler l'API publique d'un partenaire sur Internet. L'équipe a attaché la fonction au VPC, et depuis, les appels vers le partenaire expirent. La base doit rester inaccessible depuis Internet. La solution doit être gérée par AWS.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Placer la fonction dans un sous-réseau public qui possède une route vers la passerelle Internet du VPC.",
+      "Attribuer une adresse IP Elastic à l'interface réseau créée par Lambda dans le sous-réseau privé.",
+      "Créer un point de terminaison d'interface vers l'API du partenaire dans les sous-réseaux privés du VPC.",
+      "Garder la fonction en sous-réseaux privés, avec une route vers une passerelle NAT."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Les interfaces réseau de Lambda ne reçoivent pas d'adresse IP publique : même dans un sous-réseau public, la fonction ne peut pas joindre Internet.",
+      "Les interfaces réseau de Lambda sont gérées par le service : leur attribuer une adresse IP Elastic n'est pas pris en charge.",
+      "Un point de terminaison d'interface ne sert qu'aux services AWS ou à des services PrivateLink, pas à une API publique quelconque.",
+      "La passerelle NAT donne aux sous-réseaux privés un accès sortant à Internet. La fonction joint ainsi le partenaire et la base, qui reste privée."
+    ],
+    "astuce": "Lambda dans un VPC qui doit joindre Internet → sous-réseaux PRIVÉS + passerelle NAT. Un sous-réseau public ne suffit pas (pas d'IP publique)."
+  },
+  {
+    "id": "D1-0118", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-connectivite", "services": ["VPC", "Transit Gateway"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise relie 30 VPC à une Transit Gateway : des VPC de production, des VPC de développement et un VPC de services partagés (DNS, outils). La production et le développement ne doivent jamais communiquer entre eux. Les deux environnements doivent en revanche joindre les services partagés. L'équipe veut garder une seule Transit Gateway.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Créer des tables de routage Transit Gateway séparées pour la production, le développement et les services partagés.",
+      "Laisser tous les VPC dans la table de routage par défaut, et bloquer le trafic entre environnements avec des NACL.",
+      "Remplacer la Transit Gateway par des appairages VPC entre chaque VPC et le VPC des services partagés.",
+      "Créer une Transit Gateway par environnement, reliées entre elles par un appairage de Transit Gateway.",
+      "Associer chaque VPC à la table de son environnement, et ne propager vers elle que les routes des services partagés."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "Des tables de routage séparées permettent de décider, pour chaque environnement, quelles destinations il peut joindre.",
+      "Avec une seule table, tous les VPC se joignent ; des NACL dans 30 VPC seraient lourdes et fragiles.",
+      "Les appairages fonctionnent, mais multiplient les connexions et abandonnent la Transit Gateway que l'équipe veut garder.",
+      "Plusieurs Transit Gateway augmentent les coûts et la gestion, alors qu'une seule suffit avec des tables séparées.",
+      "Chaque VPC est associé à la table de son environnement. Comme seules les routes des services partagés y sont propagées, production et développement ne peuvent pas se joindre ; la table des services partagés reçoit les routes des deux environnements."
+    ],
+    "astuce": "Segmenter des environnements sur une seule Transit Gateway → plusieurs tables de routage, avec des associations et des propagations choisies."
+  },
+  {
+    "id": "D1-0119", "domaine": 1, "domain": "Sécurité", "sujet": "hybride", "services": ["Direct Connect", "S3", "VPC"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise relie son centre de données à AWS par Direct Connect, avec une interface virtuelle privée vers son VPC. Ses serveurs sur site envoient chaque nuit des dizaines de To vers Amazon S3 en utilisant les points de terminaison publics de S3, aujourd'hui via Internet. Elle veut faire passer ce trafic par Direct Connect, sans passer par Internet. Elle ne veut modifier ni les applications ni la configuration DNS sur site.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un point de terminaison de passerelle S3 dans le VPC, et l'annoncer vers le site via l'interface virtuelle privée.",
+      "Créer une interface virtuelle publique sur la connexion Direct Connect pour joindre les points de terminaison publics de S3.",
+      "Créer un point de terminaison d'interface S3 dans le VPC et faire pointer les serveurs vers ses noms DNS propres.",
+      "Activer S3 Transfer Acceleration sur le bucket pour que le trafic passe par les emplacements périphériques AWS."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Un point de terminaison de passerelle n'est pas joignable depuis le réseau sur site, même via Direct Connect.",
+      "L'interface virtuelle publique annonce les préfixes publics d'AWS sur Direct Connect : les serveurs continuent d'utiliser les mêmes noms et adresses publics de S3, mais le trafic passe par la liaison dédiée.",
+      "Le point de terminaison d'interface fonctionne, mais oblige à changer les noms utilisés par les serveurs ou la résolution DNS sur site, ce qui est exclu.",
+      "Transfer Acceleration fait passer le trafic par Internet jusqu'à l'emplacement périphérique le plus proche : il ne passe pas par Direct Connect."
+    ],
+    "astuce": "Direct Connect vers les points de terminaison PUBLICS d'AWS (S3, DynamoDB…) sans changement côté site → interface virtuelle publique."
+  },
+  {
+    "id": "D1-0120", "domaine": 1, "domain": "Sécurité", "sujet": "monitoring", "services": ["S3", "Athena", "CloudTrail"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une organisation de 40 comptes veut conserver l'activité API de tous ses comptes pendant 7 ans dans un compte d'archivage dédié. Les journaux ne doivent pas pouvoir être modifiés par les comptes membres. L'équipe sécurité veut pouvoir les interroger en SQL lors des enquêtes, sans charger les données dans une base. La solution doit demander peu d'efforts.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer dans chaque compte une piste CloudTrail qui écrit dans un bucket local, avec une copie mensuelle vers le compte d'archivage.",
+      "Créer une piste CloudTrail d'organisation qui écrit dans un bucket du compte d'archivage, avec une conservation de 7 ans.",
+      "Interroger les journaux stockés dans S3 avec Amazon Athena, à l'aide d'une table qui décrit le format CloudTrail.",
+      "Charger chaque nuit les journaux dans une base Amazon RDS for PostgreSQL pour pouvoir les interroger en SQL.",
+      "Utiliser l'historique des événements de CloudTrail, qui conserve automatiquement 7 ans d'activité de chaque compte."
+    ],
+    "bonnes": [1, 2],
+    "explications": [
+      "Une piste par compte avec copie mensuelle multiplie la gestion, et les comptes membres contrôleraient leur propre piste et leur bucket.",
+      "La piste d'organisation couvre tous les comptes, y compris les futurs, ne peut pas être modifiée par les comptes membres, et écrit dans le bucket central où une règle de cycle de vie gère les 7 ans.",
+      "Athena interroge directement les fichiers dans S3 en SQL, sans les charger dans une base : idéal pour des enquêtes ponctuelles.",
+      "Charger les journaux dans RDS est exactement ce que l'équipe veut éviter, avec une base à gérer et à dimensionner.",
+      "L'historique des événements ne conserve que 90 jours d'activité de gestion par compte."
+    ],
+    "astuce": "Journaux de toute l'organisation, centralisés et protégés → piste CloudTrail d'organisation. Requêtes SQL ponctuelles sur S3 → Athena."
+  },
+  {
+    "id": "D1-0121", "domaine": 1, "domain": "Sécurité", "sujet": "ec2", "services": ["EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "La sécurité exige que toutes les instances EC2 démarrent à partir d'AMI de référence durcies, contenant les derniers correctifs et l'agent de sécurité de l'entreprise. Ces AMI doivent être reconstruites et testées automatiquement chaque mois, puis partagées avec les comptes de l'organisation. L'équipe ne veut pas maintenir de serveur de construction.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Créer chaque mois une instance à la main, la mettre à jour, puis enregistrer une AMI et la partager.",
+      "Installer un serveur de construction sur EC2 avec un outil open source et une tâche planifiée mensuelle.",
+      "Utiliser un pipeline EC2 Image Builder planifié, avec durcissement, tests et distribution.",
+      "Appliquer les correctifs aux instances déjà lancées avec un script de données utilisateur au démarrage."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Une procédure manuelle mensuelle est longue, source d'erreurs et ne comprend pas de tests automatiques.",
+      "Un serveur de construction est précisément ce que l'équipe ne veut pas maintenir.",
+      "EC2 Image Builder construit, durcit, teste et distribue automatiquement les AMI selon un calendrier, vers d'autres comptes et Régions, sans serveur à gérer.",
+      "Corriger au démarrage ralentit chaque lancement et ne fournit pas d'AMI de référence testée."
+    ],
+    "astuce": "AMI de référence (« golden AMI ») construites, testées et distribuées automatiquement → EC2 Image Builder."
+  },
+  {
+    "id": "D1-0122", "domaine": 1, "domain": "Sécurité", "sujet": "ec2", "services": ["Systems Manager", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise gère 300 instances EC2 Linux et Windows, qui ont toutes l'agent SSM et un rôle adapté. Les correctifs de sécurité sont aujourd'hui appliqués à la main, avec des oublis. La direction veut une application automatique des correctifs pendant une fenêtre de maintenance le samedi soir. Elle veut aussi un rapport de conformité des correctifs.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Écrire un script qui se connecte en SSH ou RDP à chaque instance pour installer les mises à jour le samedi soir.",
+      "Remplacer toutes les instances chaque samedi par de nouvelles instances lancées depuis la dernière AMI publique.",
+      "Activer Amazon Inspector, qui installe automatiquement les correctifs manquants qu'il détecte.",
+      "Utiliser Patch Manager d'AWS Systems Manager avec une fenêtre de maintenance et une ligne de base de correctifs."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Un script maison par SSH et RDP est fragile, demande des accès réseau et des identifiants, et ne fournit pas de rapport de conformité.",
+      "Remplacer toutes les instances chaque semaine perd leur configuration et leurs données locales, et ne garantit pas un rapport de conformité.",
+      "Inspector détecte les vulnérabilités, mais n'installe pas les correctifs.",
+      "Patch Manager applique les correctifs selon une ligne de base, pendant une fenêtre de maintenance, sur Linux et Windows, et fournit un rapport de conformité."
+    ],
+    "astuce": "Correctifs automatiques sur une flotte EC2 ou sur site → Patch Manager de Systems Manager + fenêtre de maintenance."
+  },
+  {
+    "id": "D1-0123", "domaine": 1, "domain": "Sécurité", "sujet": "secrets", "services": ["IAM", "Systems Manager"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise stocke ses paramètres de configuration dans Parameter Store, organisés par chemin : /prod/paiement/…, /prod/catalogue/…, /dev/…. L'équipe paiement ne doit lire que les paramètres sous /prod/paiement/. De nouveaux paramètres sont ajoutés chaque semaine sous ce chemin. L'équipe veut une seule règle simple.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Une stratégie IAM qui autorise ssm:GetParameter* sur la ressource arn:…:parameter/prod/paiement/*.",
+      "Une stratégie IAM qui liste les ARN de chaque paramètre de l'équipe, mise à jour à chaque ajout de paramètre.",
+      "Un chiffrement de chaque paramètre avec une clé KMS différente par équipe, sans restriction dans IAM.",
+      "Un compte AWS séparé pour l'équipe paiement, avec une copie de ses paramètres maintenue par un script."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Les paramètres hiérarchiques permettent d'autoriser tout un chemin avec un caractère générique : les nouveaux paramètres sous /prod/paiement/ sont couverts automatiquement.",
+      "Lister chaque ARN oblige à modifier la stratégie à chaque nouveau paramètre.",
+      "Les clés KMS ne concernent que les paramètres SecureString et ne remplacent pas un contrôle d'accès clair par chemin.",
+      "Un compte séparé et une copie par script sont beaucoup trop lourds pour ce besoin."
+    ],
+    "astuce": "Parameter Store hiérarchique → droits IAM par chemin (parameter/prod/équipe/*)."
+  },
+  {
+    "id": "D1-0124", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["IAM", "Secrets Manager", "S3"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Des serveurs dans le centre de données d'une entreprise doivent envoyer des fichiers dans Amazon S3 et lire des secrets dans Secrets Manager. Aujourd'hui, ils utilisent les clés d'accès permanentes d'un utilisateur IAM. La sécurité veut des identifiants temporaires à la place. L'entreprise dispose déjà d'une autorité de certification interne qui délivre des certificats X.509 à chaque serveur.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Faire tourner les clés d'accès de l'utilisateur IAM chaque jour avec une fonction Lambda et Secrets Manager.",
+      "Utiliser IAM Roles Anywhere avec l'autorité de certification interne, pour que les serveurs assument un rôle IAM.",
+      "Installer les serveurs comme instances gérées par Systems Manager pour qu'ils héritent d'un profil d'instance EC2.",
+      "Créer un groupe d'identités Cognito non authentifié qui fournit des identifiants temporaires aux serveurs."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Même avec une rotation quotidienne, ce sont toujours des clés d'accès permanentes, ce qui ne répond pas à l'exigence.",
+      "IAM Roles Anywhere permet à des charges hors d'AWS d'obtenir des identifiants temporaires d'un rôle IAM, en s'authentifiant avec un certificat X.509 émis par une autorité de confiance enregistrée, comme l'autorité interne.",
+      "Les profils d'instance ne s'appliquent qu'aux instances EC2 ; une instance gérée sur site n'obtient pas de rôle de cette façon pour ses applications.",
+      "L'accès non authentifié donnerait des identifiants à n'importe qui, sans prouver l'identité des serveurs."
+    ],
+    "astuce": "Serveurs HORS d'AWS + identifiants temporaires + certificats X.509 → IAM Roles Anywhere."
+  },
+  {
+    "id": "D1-0125", "domaine": 1, "domain": "Sécurité", "sujet": "organizations", "services": ["Service Catalog", "IAM", "CloudFormation", "VPC", "EC2"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des chefs de projet doivent pouvoir lancer eux-mêmes des environnements de test (un VPC, des instances EC2 d'une taille limitée, une base RDS) déjà conformes aux règles de sécurité. Ils ne doivent pas recevoir de larges droits IAM sur EC2, VPC ou RDS. L'équipe cloud veut définir ces environnements une seule fois et les proposer en libre-service.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Donner aux chefs de projet la stratégie PowerUserAccess, et vérifier leurs environnements avec des règles AWS Config.",
+      "Partager avec les chefs de projet un modèle CloudFormation qu'ils déploient avec leurs propres droits IAM.",
+      "Créer un compte AWS par chef de projet avec des droits d'administrateur dans ce compte uniquement.",
+      "Publier un produit AWS Service Catalog basé sur un modèle CloudFormation, avec une contrainte de lancement par rôle."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "PowerUserAccess donne justement de larges droits, et Config ne fait que détecter après coup.",
+      "Pour déployer le modèle avec leurs propres droits, les chefs de projet auraient besoin de larges droits IAM sur EC2, VPC et RDS.",
+      "Des droits d'administrateur, même dans un compte dédié, permettent de créer des environnements non conformes.",
+      "Service Catalog propose des produits approuvés en libre-service. La contrainte de lancement utilise un rôle IAM fourni par l'équipe cloud : les chefs de projet lancent le produit sans avoir eux-mêmes les droits sur les services sous-jacents."
+    ],
+    "astuce": "Libre-service de configurations approuvées, sans donner de larges droits aux utilisateurs → AWS Service Catalog + contrainte de lancement."
+  },
+  {
+    "id": "D1-0126", "domaine": 1, "domain": "Sécurité", "sujet": "dynamodb", "services": ["Cognito", "DynamoDB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application mobile stocke les préférences de ses utilisateurs dans une table DynamoDB dont la clé de partition est l'identifiant Cognito de l'utilisateur. Les utilisateurs accèdent directement à la table avec des identifiants d'un groupe d'identités Cognito. Chacun ne doit pouvoir lire et écrire que ses propres éléments. Il n'y a pas de serveur intermédiaire.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Ajouter au rôle authentifié la condition dynamodb:LeadingKeys = identifiant Cognito.",
+      "Créer une table DynamoDB par utilisateur, avec un rôle IAM différent pour chaque table créée.",
+      "Filtrer les éléments dans l'application mobile pour n'afficher que ceux de l'utilisateur connecté.",
+      "Chiffrer chaque élément avec une clé KMS propre à chaque utilisateur, sans condition dans le rôle."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "La condition dynamodb:LeadingKeys limite l'accès aux éléments dont la clé de partition correspond à la valeur indiquée, ici l'identifiant Cognito de l'appelant : chaque utilisateur est limité à ses propres données.",
+      "Une table et un rôle par utilisateur sont impossibles à gérer pour une application à grande échelle.",
+      "Le filtrage dans l'application se contourne : un utilisateur pourrait lire les données des autres directement avec l'API.",
+      "Des millions de clés KMS coûteraient cher, et sans condition dans le rôle, chacun pourrait encore lire et écrire les éléments des autres."
+    ],
+    "astuce": "Accès direct des utilisateurs à DynamoDB, limité à leurs propres éléments → condition dynamodb:LeadingKeys + identifiant Cognito."
+  },
+  {
+    "id": "D1-0127", "domaine": 1, "domain": "Sécurité", "sujet": "efs-fsx", "services": ["FSx", "Directory Service"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise migre vers AWS des serveurs de fichiers Windows utilisés par 500 employés. Les partages doivent rester accessibles en SMB, et les droits d'accès doivent continuer à reposer sur les groupes Active Directory et les ACL NTFS existants. L'entreprise utilise AWS Managed Microsoft AD. Elle ne veut gérer aucun serveur de fichiers.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Un système de fichiers Amazon EFS monté sur les postes Windows, avec des points d'accès par groupe.",
+      "Amazon FSx for Windows File Server joint au domaine AWS Managed Microsoft AD.",
+      "Des instances EC2 Windows Server avec des volumes EBS et le rôle de serveur de fichiers installé.",
+      "Un bucket S3 avec une stratégie par groupe, accessible depuis les postes via S3 File Gateway."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "EFS utilise NFS et vise les clients Linux : il ne gère ni SMB ni les ACL NTFS.",
+      "FSx for Windows File Server fournit des partages SMB gérés, joints au domaine Active Directory, avec les ACL NTFS : les droits existants sont conservés, sans serveur à gérer.",
+      "Des serveurs EC2 Windows fonctionnent, mais ce sont des serveurs de fichiers à gérer, mettre à jour et sauvegarder.",
+      "S3 File Gateway expose des objets S3, et ses droits ne reproduisent pas les ACL NTFS des partages existants."
+    ],
+    "astuce": "SMB + Active Directory + ACL NTFS, sans serveur à gérer → Amazon FSx for Windows File Server."
+  },
+  {
+    "id": "D1-0128", "domaine": 1, "domain": "Sécurité", "sujet": "conteneurs", "services": ["EKS", "IAM", "EC2", "SQS", "DynamoDB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Plusieurs microservices tournent sous forme de pods dans un cluster Amazon EKS dont les nœuds sont des instances EC2. Le service « commandes » doit accéder à une file SQS, et le service « catalogue » à une table DynamoDB. Aujourd'hui, tous les pods héritent du rôle IAM des nœuds, qui cumule ces droits. La sécurité veut des droits séparés par service.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un groupe de nœuds par microservice, chacun avec un rôle d'instance qui contient seulement ses droits.",
+      "Injecter dans chaque pod des clés d'accès IAM différentes, stockées dans des secrets Kubernetes.",
+      "Associer à chaque compte de service Kubernetes un rôle IAM (IRSA ou EKS Pod Identity) avec ses seuls droits.",
+      "Garder le rôle des nœuds et contrôler l'accès de chaque pod aux services AWS avec des stratégies réseau Kubernetes."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Un groupe de nœuds par microservice gaspille des ressources, complique le placement des pods, et d'autres pods placés sur ces nœuds hériteraient aussi des droits.",
+      "Des clés d'accès sont des identifiants permanents, et les secrets Kubernetes ne sont pas un remplacement des rôles IAM.",
+      "Avec les rôles IAM pour les comptes de service (IRSA) ou EKS Pod Identity, chaque pod reçoit les identifiants temporaires du rôle de son compte de service : chaque microservice n'a que ses propres droits.",
+      "Les stratégies réseau Kubernetes filtrent le trafic entre pods ; elles ne remplacent pas les autorisations IAM vers SQS ou DynamoDB."
+    ],
+    "astuce": "Droits IAM différents par pod dans EKS → IRSA (rôles IAM pour les comptes de service) ou EKS Pod Identity. Équivalent ECS → rôle de tâche."
+  }
+]

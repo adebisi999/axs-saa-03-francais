@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D4-0053", "domaine": 4, "domain": "Coûts", "sujet": "ec2-achat", "services": ["EC2", "S3"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une équipe scientifique exécute des simulations de 6 heures sur des instances à la demande. Elle veut passer à des instances Spot pour réduire les coûts, mais craint qu'une interruption fasse perdre des heures de calcul. Les simulations peuvent enregistrer leur état et reprendre à partir d'un point de sauvegarde. Elles doivent se terminer avant la fin de la journée.",
+    "question": "Quelles actions permettent d'utiliser Spot de façon rentable et sûre ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Exécuter les simulations sur des instances Spot de plusieurs types différents.",
+      "Acheter des instances réservées pour la durée de chaque simulation de 6 heures.",
+      "Exécuter les simulations sur des hôtes dédiés pour éviter toute interruption de la part d'AWS.",
+      "Sauvegarder l'état dans S3 régulièrement et dès l'avis d'interruption.",
+      "Désactiver les notifications d'interruption Spot pour que les instances ne soient pas arrêtées."
+    ],
+    "bonnes": [0, 3],
+    "explications": [
+      "Les instances Spot offrent jusqu'à 90 % de remise et conviennent aux traitements qui peuvent reprendre après une interruption.",
+      "Les instances réservées sont facturées sur un ou trois ans, pas pour quelques heures, et coûtent plus cher que Spot.",
+      "Les hôtes dédiés sont très chers et ne réduisent pas les coûts.",
+      "Des points de sauvegarde réguliers dans S3, complétés par une sauvegarde au moment de l'avis d'interruption de 2 minutes, permettent de reprendre la simulation sur une autre instance sans perdre des heures de calcul.",
+      "Les notifications ne déclenchent pas l'interruption ; la désactiver supprimerait seulement le temps de préparation."
+    ],
+    "astuce": "Spot pour des traitements longs → points de sauvegarde réguliers + réaction à l'avis d'interruption de 2 minutes."
+  },
+  {
+    "id": "D4-0054", "domaine": 4, "domain": "Coûts", "sujet": "ec2-achat", "services": ["EC2"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise a acheté l'an dernier des instances réservées standard sur 3 ans pour 40 instances m5.xlarge. Après une migration vers des conteneurs serverless, elle n'utilise plus que 10 de ces instances, et paie donc 30 réservations inutilisées pendant encore deux ans. Elle veut récupérer une partie de ce coût.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Demander à AWS d'annuler les 30 réservations inutilisées et de rembourser leur prix restant.",
+      "Vendre les 30 instances réservées standard inutilisées sur le Reserved Instance Marketplace.",
+      "Convertir les 30 instances réservées standard en instances réservées convertibles.",
+      "Arrêter les 30 instances pour que les réservations correspondantes ne soient plus facturées."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "AWS ne rembourse pas les instances réservées : l'engagement reste dû jusqu'à son terme.",
+      "Les instances réservées standard peuvent être vendues à d'autres clients sur le Reserved Instance Marketplace, ce qui permet de récupérer une partie du coût restant.",
+      "Une instance réservée standard ne peut pas être convertie en instance réservée convertible.",
+      "Une instance réservée est une remise de facturation : elle reste facturée, que les instances tournent ou non."
+    ],
+    "astuce": "Instances réservées STANDARD inutilisées → les vendre sur le Reserved Instance Marketplace (les convertibles ne se vendent pas)."
+  },
+  {
+    "id": "D4-0055", "domaine": 4, "domain": "Coûts", "sujet": "ec2-achat", "services": ["Savings Plans", "Cost Explorer", "EC2", "Lambda", "Fargate"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise veut acheter un Savings Plan, mais ne sait pas quel engagement horaire choisir. Son utilisation d'EC2, de Fargate et de Lambda varie, avec une base qui ne descend jamais sous un certain niveau. Elle craint de s'engager sur un montant trop élevé, qu'elle paierait sans l'utiliser. Elle veut une recommandation basée sur son historique.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "S'engager sur le montant horaire maximal observé le mois dernier, pour couvrir tous les pics.",
+      "Acheter des instances réservées pour chaque instance actuellement en marche, sans analyse.",
+      "Utiliser les recommandations de Savings Plans de Cost Explorer, basées sur l'utilisation passée.",
+      "Activer AWS Trusted Advisor, qui achète automatiquement le Savings Plan le plus adapté."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "S'engager sur le pic ferait payer un engagement inutilisé en dehors des pics.",
+      "Acheter une réservation pour chaque instance du moment ignore les variations et ne couvre ni Fargate ni Lambda.",
+      "Cost Explorer analyse l'historique d'utilisation et recommande un engagement horaire de Savings Plan, avec les économies estimées : on couvre la base stable sans surpayer.",
+      "Trusted Advisor peut signaler des opportunités, mais n'achète jamais de Savings Plan automatiquement."
+    ],
+    "astuce": "Choisir le bon montant de Savings Plan → recommandations de Cost Explorer (couvrir la base stable, pas les pics)."
+  },
+  {
+    "id": "D4-0056", "domaine": 4, "domain": "Coûts", "sujet": "ec2-achat", "services": ["EC2", "Savings Plans"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise doit être certaine de pouvoir lancer 50 instances p4d dans une zone précise chaque mois, pendant la clôture comptable, et parfois à l'improviste. Ces instances sont rares et souvent indisponibles. Elle veut garantir la capacité dans cette zone sans engagement de durée, tout en obtenant une remise sur le prix de son utilisation globale d'EC2.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Utiliser des instances Spot avec un prix maximal élevé pour obtenir la capacité p4d.",
+      "Créer des réservations de capacité à la demande pour 50 instances p4d dans la zone.",
+      "Acheter des instances réservées standard sur 3 ans pour les 50 instances, dans toute la Région.",
+      "Lancer les 50 instances seulement pendant la clôture, en espérant que la capacité soit disponible.",
+      "Couvrir l'utilisation d'EC2, y compris ces réservations, avec un Savings Plan pour obtenir une remise."
+    ],
+    "bonnes": [1, 4],
+    "explications": [
+      "Les instances Spot dépendent de la capacité inutilisée : elles ne garantissent rien, surtout pour des instances rares.",
+      "Les réservations de capacité à la demande garantissent la capacité dans une zone précise, sans engagement de durée ; on peut les créer et les annuler selon les besoins.",
+      "Des instances réservées régionales sur 3 ans ne réservent pas la capacité et imposent un engagement long.",
+      "Lancer les instances sans réservation, c'est précisément le risque d'indisponibilité qu'on veut éviter.",
+      "Les réservations de capacité sont facturées au tarif à la demande ; un Savings Plan (ou des instances réservées régionales) s'applique à cette utilisation et apporte la remise."
+    ],
+    "astuce": "Capacité garantie sans engagement → réservations de capacité à la demande ; remise → Savings Plans (ou RI régionales) qui s'y appliquent."
+  },
+  {
+    "id": "D4-0057", "domaine": 4, "domain": "Coûts", "sujet": "couts", "services": ["Organizations", "S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise possède cinq comptes AWS payés séparément, qui utilisent chacun S3 et le transfert de données. Chaque compte reste dans les premiers paliers de prix, alors que le total des cinq comptes atteindrait des paliers plus avantageux. L'entreprise veut profiter de ces remises de volume.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Acheter des instances réservées dans chaque compte pour obtenir des remises sur S3.",
+      "Fusionner les cinq comptes en un seul et migrer toutes les ressources dans ce compte.",
+      "Demander à AWS d'appliquer manuellement les paliers de volume à chacun des cinq comptes.",
+      "Regrouper les comptes dans AWS Organizations avec la facturation consolidée."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Les instances réservées concernent la capacité de calcul ou de bases de données, pas S3.",
+      "Fusionner les comptes est une migration lourde et inutile pour obtenir les remises de volume.",
+      "AWS n'applique pas manuellement les paliers de volume à des comptes séparés.",
+      "La facturation consolidée additionne l'utilisation de tous les comptes de l'organisation pour atteindre plus vite les paliers de prix dégressifs, comme pour S3 ou le transfert de données."
+    ],
+    "astuce": "Additionner l'utilisation de plusieurs comptes pour les paliers de volume → AWS Organizations avec facturation consolidée."
+  },
+  {
+    "id": "D4-0058", "domaine": 4, "domain": "Coûts", "sujet": "couts", "services": ["CloudFront", "ELB", "EC2", "S3", "Aurora"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe prépare le budget d'une nouvelle application avant de la construire : un ALB, des instances EC2, une base Aurora, du stockage S3 et une distribution CloudFront. La direction veut une estimation du coût mensuel, avec plusieurs scénarios de trafic, avant de valider le projet. Aucune ressource ne doit être créée pour cette estimation.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Utiliser l'AWS Pricing Calculator pour modéliser l'architecture et ses scénarios de trafic.",
+      "Déployer l'architecture pendant un mois et consulter la facture dans Cost Explorer.",
+      "Utiliser AWS Budgets pour prévoir le coût de ressources qui n'existent pas encore.",
+      "Consulter les recommandations d'AWS Compute Optimizer pour cette future architecture."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "L'AWS Pricing Calculator permet de modéliser une architecture service par service, avec différentes hypothèses d'utilisation, et d'obtenir une estimation détaillée, sans créer de ressources.",
+      "Déployer l'architecture pendant un mois coûte de l'argent et contredit l'exigence de ne rien créer.",
+      "AWS Budgets suit et prévoit les dépenses réelles, pas le coût d'une architecture qui n'existe pas encore.",
+      "Compute Optimizer analyse l'utilisation de ressources existantes ; il ne peut rien dire d'une architecture future."
+    ],
+    "astuce": "Estimer le coût d'une architecture AVANT de la construire → AWS Pricing Calculator."
+  },
+  {
+    "id": "D4-0059", "domaine": 4, "domain": "Coûts", "sujet": "couts", "services": ["Cost Explorer"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Plusieurs projets partagent le même compte AWS, et toutes leurs ressources portent une balise Projet activée comme balise de répartition des coûts. Chaque chef de projet doit recevoir un e-mail quand les dépenses prévues de son projet pour le mois dépassent 80 % de son budget. L'entreprise ne veut pas créer de compte par projet.",
+    "question": "Quelle solution répond à ce besoin ?",
+    "choix": [
+      "Créer une alarme CloudWatch sur les frais estimés du compte pour chaque chef de projet.",
+      "Créer un budget par projet, filtré sur la balise, avec une alerte sur la prévision.",
+      "Consulter chaque semaine Cost Explorer et envoyer manuellement un e-mail aux chefs de projet.",
+      "Activer AWS Cost Anomaly Detection, qui envoie un e-mail quand un projet atteint 80 % de son budget."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Les frais estimés de CloudWatch sont globaux au compte : ils ne distinguent pas les projets.",
+      "Un budget peut être filtré sur une balise de répartition des coûts, et ses alertes peuvent porter sur les dépenses prévues : chaque chef de projet est prévenu dès que la prévision de son projet dépasse 80 %.",
+      "Un suivi manuel hebdomadaire est fastidieux et peut prévenir trop tard.",
+      "Cost Anomaly Detection signale les dépenses inhabituelles, pas l'atteinte d'un seuil de budget fixé."
+    ],
+    "astuce": "Alerte par projet dans un compte partagé → AWS Budgets filtré par balise, avec alerte sur la prévision (forecast)."
+  },
+  {
+    "id": "D4-0060", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un studio doit restaurer depuis S3 Glacier Flexible Retrieval 400 To d'anciennes vidéos pour un projet de remastérisation qui ne commencera que dans trois semaines. Le délai de restauration n'a donc aucune importance. Le studio veut le coût de restauration le plus bas possible.",
+    "question": "Quelle option de restauration est la PLUS rentable ?",
+    "choix": [
+      "La restauration accélérée (Expedited), qui rend les objets disponibles en quelques minutes.",
+      "La restauration standard, qui rend les objets disponibles en quelques heures.",
+      "La restauration en masse (Bulk), la moins chère, qui prend de 5 à 12 heures.",
+      "Une copie directe des objets vers S3 Standard, sans passer par une restauration."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "La restauration accélérée est la plus chère ; sa rapidité est inutile quand le projet commence dans trois semaines.",
+      "La restauration standard coûte plus cher que la restauration en masse, sans avantage ici.",
+      "La restauration en masse est l'option la moins chère pour de gros volumes, et son délai de 5 à 12 heures ne pose aucun problème.",
+      "Les objets archivés dans Glacier Flexible Retrieval doivent d'abord être restaurés avant de pouvoir être copiés."
+    ],
+    "astuce": "Restaurer de gros volumes Glacier sans urgence → restauration en masse (Bulk), la moins chère."
+  },
+  {
+    "id": "D4-0061", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["S3"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise stocke 1 Po de données dans S3 Intelligent-Tiering. Une grande partie n'a pas été consultée depuis plus de six mois. Ces données doivent rester dans la même classe de stockage, car leur profil d'accès est imprévisible, mais l'entreprise accepte un délai de quelques heures pour récupérer les objets qui n'ont pas été consultés depuis longtemps. Elle veut réduire encore le coût.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Passer manuellement les objets anciens en S3 Standard-IA avec une règle de cycle de vie.",
+      "Supprimer les objets non consultés depuis six mois, puisqu'ils semblent inutiles.",
+      "Passer tous les objets en S3 Glacier Deep Archive avec une règle de cycle de vie.",
+      "Activer les niveaux Archive Access et Deep Archive Access d'Intelligent-Tiering."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Standard-IA coûte plus cher que les niveaux d'archivage, ajoute des frais de récupération, et sort les objets d'Intelligent-Tiering.",
+      "Supprimer des données dont le profil d'accès est imprévisible risque de perdre des données encore utiles.",
+      "Deep Archive pour tous les objets rendrait aussi les données fréquemment consultées inaccessibles pendant des heures.",
+      "Les niveaux d'archivage d'Intelligent-Tiering, à activer, déplacent automatiquement les objets non consultés depuis longtemps vers des niveaux très peu chers, avec une récupération de quelques heures, tout en restant dans la même classe."
+    ],
+    "astuce": "Intelligent-Tiering + données inactives depuis longtemps + délai de récupération accepté → activer les niveaux Archive Access / Deep Archive Access."
+  },
+  {
+    "id": "D4-0062", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["S3"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application dépose chaque jour dans S3 des fichiers temporaires de calcul de 500 Mo, qui sont lus deux ou trois fois puis supprimés automatiquement après 20 jours. Pour réduire les coûts, un développeur propose de les stocker directement en S3 Glacier Instant Retrieval. Un architecte affirme que cela coûterait plus cher.",
+    "question": "Quelle est la solution la PLUS rentable ?",
+    "choix": [
+      "Garder les fichiers en S3 Standard, puisqu'ils sont supprimés avant la durée minimale facturée des autres classes.",
+      "Stocker les fichiers en S3 Glacier Instant Retrieval, dont le prix de stockage est le plus bas des classes à accès immédiat.",
+      "Stocker les fichiers en S3 Glacier Deep Archive, puis les restaurer chaque fois qu'ils sont lus.",
+      "Stocker les fichiers en S3 Standard-IA, puis les supprimer après 20 jours avec une règle de cycle de vie."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Les classes comme Standard-IA (30 jours) ou Glacier Instant Retrieval (90 jours) facturent une durée minimale de stockage : un objet supprimé après 20 jours est facturé pour la durée complète, avec en plus des frais de récupération. Pour des données de courte durée, S3 Standard est le moins cher.",
+      "Glacier Instant Retrieval facture 90 jours minimum et des frais de récupération à chaque lecture : pour des fichiers gardés 20 jours et lus plusieurs fois, il coûte plus cher que Standard.",
+      "Deep Archive facture 180 jours minimum et demande des heures pour chaque restauration : c'est inadapté et coûteux.",
+      "Standard-IA facture 30 jours minimum et des frais de récupération : supprimer après 20 jours fait payer 10 jours de plus, et chaque lecture est facturée."
+    ],
+    "astuce": "Données de courte durée (< 30 jours) → rester en S3 Standard : durées minimales facturées (IA 30 j, Glacier IR/Flexible 90 j, Deep Archive 180 j)."
+  },
+  {
+    "id": "D4-0063", "domaine": 4, "domain": "Coûts", "sujet": "s3", "services": ["EC2", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Des instances EC2 en eu-central-1 traitent chaque jour 20 To de données stockées dans un bucket S3 situé en us-east-1. La facture montre des frais importants de transfert de données entre Régions. Les données sont produites en us-east-1 par un partenaire, mais rien n'oblige l'entreprise à traiter les données en eu-central-1.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Activer S3 Transfer Acceleration sur le bucket pour réduire le coût du transfert entre Régions.",
+      "Déplacer le traitement sur des instances EC2 dans la Région us-east-1, celle du bucket.",
+      "Répliquer chaque jour le bucket vers eu-central-1 avec la réplication entre Régions.",
+      "Placer une distribution CloudFront devant le bucket pour lire les données depuis le cache."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Transfer Acceleration ajoute des frais par Go en plus du transfert : la facture augmenterait.",
+      "Le transfert de données entre S3 et EC2 dans la même Région n'est pas facturé : traiter les données en us-east-1 supprime les frais de transfert entre Régions.",
+      "La réplication entre Régions facture elle aussi le transfert de 20 To par jour, et ajoute un second stockage.",
+      "Chaque fichier n'est lu qu'une fois : le cache de CloudFront n'apporte rien, et le transfert reste facturé."
+    ],
+    "astuce": "Frais de transfert entre Régions → traiter les données dans la même Région que leur stockage (S3 ↔ EC2 dans la même Région = gratuit)."
+  },
+  {
+    "id": "D4-0064", "domaine": 4, "domain": "Coûts", "sujet": "ebs", "services": ["EBS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une base de données utilise un volume EBS io1 de 500 Go avec 10 000 IOPS provisionnées, facturées chaque mois. La surveillance de l'année écoulée montre qu'elle n'utilise jamais plus de 3 000 IOPS et de 125 Mo/s, même aux heures de pointe. L'entreprise veut réduire le coût du stockage sans interruption ni baisse de performance.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Passer le volume en io2 avec les mêmes 10 000 IOPS provisionnées, pour une meilleure durabilité.",
+      "Passer le volume en st1 de 500 Go, conçu pour les gros débits à faible coût.",
+      "Passer le volume en gp3 de 500 Go, avec ses 3 000 IOPS et 125 Mo/s de base inclus.",
+      "Garder le volume io1 et réduire sa taille à 100 Go pour baisser le coût de stockage."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "io2 garde le même coût des IOPS provisionnées, qui sont inutiles ici.",
+      "st1 est un disque dur pour les accès séquentiels : il ne convient pas aux IOPS aléatoires d'une base de données.",
+      "gp3 inclut 3 000 IOPS et 125 Mo/s de base, ce qui couvre exactement l'utilisation réelle, pour un coût bien inférieur à io1 avec 10 000 IOPS. La modification se fait sans interruption.",
+      "On ne peut pas réduire la taille d'un volume EBS, et les IOPS provisionnées inutiles resteraient facturées."
+    ],
+    "astuce": "Volume io1/io2 surprovisionné (peu d'IOPS réellement utilisées) → gp3 (3 000 IOPS et 125 Mo/s inclus)."
+  },
+  {
+    "id": "D4-0065", "domaine": 4, "domain": "Coûts", "sujet": "ebs", "services": ["EC2", "EBS"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise lance et résilie chaque jour des centaines d'instances EC2 de test. Elle découvre que des milliers de volumes EBS de données sont restés après la résiliation des instances, et qu'ils sont facturés sans servir à rien. Les données de ces volumes sont toujours inutiles après la fin du test.",
+    "question": "Quelle solution évite ce problème à l'avenir ?",
+    "choix": [
+      "Prendre un instantané de chaque volume avant chaque résiliation d'instance de test.",
+      "Passer les volumes de test en type sc1, le moins cher, pour réduire leur coût après le test.",
+      "Arrêter les instances de test au lieu de les résilier pour garder les volumes attachés.",
+      "Activer DeleteOnTermination sur les volumes dans le modèle de lancement."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Des instantanés de données inutiles ajouteraient encore des coûts de stockage.",
+      "Des volumes sc1 restent facturés après le test, même s'ils coûtent moins cher.",
+      "Des instances arrêtées gardent leurs volumes facturés, et les instances s'accumuleraient.",
+      "Avec DeleteOnTermination activé, les volumes sont supprimés automatiquement à la résiliation de l'instance : il ne reste plus de volumes orphelins."
+    ],
+    "astuce": "Volumes EBS qui restent après la résiliation → activer DeleteOnTermination dans le modèle de lancement."
+  },
+  {
+    "id": "D4-0066", "domaine": 4, "domain": "Coûts", "sujet": "efs-fsx", "services": ["S3", "FSx"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un laboratoire lance des calculs HPC de deux jours sur Amazon FSx for Lustre, à partir de données stockées dans S3. Les résultats sont exportés vers S3 à la fin de chaque calcul, puis le système de fichiers est supprimé. Il utilise aujourd'hui un déploiement persistant avec réplication. Le laboratoire veut réduire le coût sans perdre en performance.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Utiliser un déploiement FSx for Lustre de type scratch, lié au bucket S3.",
+      "Remplacer FSx for Lustre par Amazon EFS Standard en mode de débit Elastic.",
+      "Garder un seul système de fichiers persistant en permanence pour tous les calculs.",
+      "Remplacer FSx for Lustre par des volumes EBS io2 attachés à chaque nœud de calcul."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le type scratch coûte moins cher que le type persistant, avec des performances élevées, et convient aux traitements courts dont les données sources et les résultats sont dans S3.",
+      "EFS n'offre pas les performances d'un système de fichiers parallèle pour le HPC.",
+      "Un système de fichiers permanent ferait payer le stockage même entre les calculs.",
+      "Des volumes EBS séparés ne forment pas un système de fichiers partagé parallèle, et io2 est cher."
+    ],
+    "astuce": "FSx for Lustre pour des traitements courts avec les données dans S3 → type scratch (moins cher, non répliqué)."
+  },
+  {
+    "id": "D4-0067", "domaine": 4, "domain": "Coûts", "sujet": "efs-fsx", "services": ["FSx"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise migre vers Amazon FSx for Windows File Server 80 To de partages de fichiers utilisés par ses employés : documents, présentations, nombreuses copies des mêmes fichiers dans différents dossiers. Les accès ne sont pas sensibles à la latence. L'entreprise veut le coût de stockage le plus bas possible.",
+    "question": "Quelles actions sont les PLUS rentables ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Choisir un stockage SSD avec la capacité de débit la plus élevée disponible.",
+      "Choisir un déploiement Multi-AZ avec un stockage SSD pour toutes les données.",
+      "Choisir un stockage HDD pour ces partages de fichiers généraux.",
+      "Remplacer FSx for Windows par Amazon EFS One Zone pour les postes Windows.",
+      "Activer la déduplication des données du système de fichiers FSx."
+    ],
+    "bonnes": [2, 4],
+    "explications": [
+      "Un stockage SSD avec un débit maximal coûte plus cher, alors que les accès ne sont pas sensibles à la latence.",
+      "Un SSD en Multi-AZ augmente le coût de stockage, sans bénéfice pour ce besoin.",
+      "Le stockage HDD de FSx for Windows coûte nettement moins cher que le SSD et convient aux partages de fichiers généraux peu sensibles à la latence.",
+      "EFS ne fournit pas de partages SMB pour les postes Windows.",
+      "La déduplication supprime les données en double (nombreuses copies des mêmes fichiers) et réduit souvent fortement l'espace utilisé, donc le coût."
+    ],
+    "astuce": "FSx for Windows au moindre coût pour des partages généraux → stockage HDD + déduplication des données."
+  },
+  {
+    "id": "D4-0068", "domaine": 4, "domain": "Coûts", "sujet": "vpc-connectivite", "services": ["VPC", "Transit Gateway"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise possède 50 VPC dans la même Région, tous reliés à une Transit Gateway. Chaque VPC a sa propre passerelle NAT dans chaque zone, soit 150 passerelles NAT, alors que le trafic Internet sortant de la plupart des VPC est très faible. L'entreprise veut réduire le nombre de passerelles NAT et leurs frais horaires.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Créer un VPC de sortie centralisé, avec des passerelles NAT dans chaque zone de disponibilité.",
+      "Router le trafic Internet sortant des 50 VPC vers ce VPC de sortie via la Transit Gateway.",
+      "Attribuer une adresse IP publique à chaque instance des 50 VPC et supprimer toutes les passerelles NAT.",
+      "Remplacer chaque passerelle NAT par une instance NAT dans chacun des 50 VPC.",
+      "Créer des points de terminaison d'interface pour Internet dans chacun des 50 VPC."
+    ],
+    "bonnes": [0, 1],
+    "explications": [
+      "Un VPC de sortie centralisé regroupe quelques passerelles NAT (une par zone) utilisées par tous les VPC, au lieu de 150.",
+      "La Transit Gateway achemine le trafic Internet sortant des VPC vers le VPC de sortie ; même avec les frais de traitement de la Transit Gateway, le faible trafic rend l'ensemble moins cher que 150 passerelles NAT.",
+      "Des adresses publiques exposent les instances à Internet et sont elles-mêmes facturées.",
+      "Cinquante instances NAT restent nombreuses, sont à gérer, et ne sont pas hautement disponibles par défaut.",
+      "Il n'existe pas de point de terminaison d'interface pour Internet : ils servent aux services AWS et PrivateLink."
+    ],
+    "astuce": "Beaucoup de VPC avec peu de trafic sortant → sortie Internet centralisée (VPC de sortie + Transit Gateway) pour mutualiser les passerelles NAT."
+  },
+  {
+    "id": "D4-0069", "domaine": 4, "domain": "Coûts", "sujet": "hybride", "services": ["Direct Connect"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise transfère chaque mois environ 300 To de données depuis AWS vers son centre de données, pour des traitements réglementaires, via Internet. Les frais de transfert de données sortantes sur Internet représentent une part importante de sa facture, et ce volume va continuer de croître pendant des années. L'entreprise est prête à investir dans une connexion.",
+    "question": "Quelle solution réduit le PLUS ces frais de transfert ?",
+    "choix": [
+      "Activer S3 Transfer Acceleration pour réduire le prix des transferts vers le centre de données.",
+      "Mettre en place une connexion AWS Direct Connect, dont le tarif de transfert sortant est plus bas.",
+      "Créer un VPN Site-to-Site pour chiffrer les transferts et réduire leur prix par Go.",
+      "Placer une distribution CloudFront devant les données pour réduire le coût des transferts."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Transfer Acceleration ajoute des frais par Go en plus du transfert : la facture augmenterait.",
+      "Le transfert de données sortantes via Direct Connect est facturé à un tarif nettement inférieur à celui d'Internet ; pour des centaines de To par mois, l'économie dépasse largement le coût de la connexion.",
+      "Un VPN Site-to-Site passe par Internet : le transfert sortant reste facturé au tarif Internet, en plus du coût du VPN.",
+      "CloudFront est fait pour diffuser un contenu à de nombreux utilisateurs, pas pour transférer des données vers un seul centre de données."
+    ],
+    "astuce": "Gros volumes réguliers d'AWS vers le site → Direct Connect (tarif de transfert sortant plus bas qu'Internet)."
+  },
+  {
+    "id": "D4-0070", "domaine": 4, "domain": "Coûts", "sujet": "migration", "services": ["Snow Family", "S3", "Direct Connect"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise doit migrer une seule fois 200 To d'archives vers Amazon S3, en moins d'un mois. Elle ne dispose que d'une connexion Internet de 500 Mbit/s, déjà très utilisée. Commander une connexion Direct Connect demanderait des semaines de mise en service et un engagement d'abonnement inutile après la migration.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Commander une connexion Direct Connect de 10 Gbit/s, puis la résilier après la migration.",
+      "Transférer les archives via AWS DataSync sur la connexion Internet existante.",
+      "Utiliser des appareils AWS Snowball Edge pour transférer les archives hors ligne vers S3.",
+      "Activer S3 Transfer Acceleration et envoyer les archives depuis plusieurs serveurs en parallèle."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Direct Connect demande des semaines de mise en service et un coût de connexion, pour un besoin ponctuel.",
+      "À 500 Mbit/s déjà utilisés, 200 To prendraient bien plus d'un mois.",
+      "Snowball Edge transfère les données hors ligne, pour un coût par appareil raisonnable, sans dépendre de la connexion Internet : c'est l'option la plus rentable pour une migration ponctuelle de cette taille.",
+      "Transfer Acceleration ne crée pas de bande passante et ajoute des frais par Go."
+    ],
+    "astuce": "Migration ponctuelle de dizaines ou centaines de To avec une connexion lente → Snowball Edge, plutôt qu'un Direct Connect."
+  },
+  {
+    "id": "D4-0071", "domaine": 4, "domain": "Coûts", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une start-up lance une nouvelle application mobile dont elle ne connaît pas du tout le trafic à venir : il peut rester très faible pendant des mois, ou exploser soudainement après une campagne. Ses données sont stockées dans DynamoDB. Elle veut payer uniquement ce qu'elle utilise, sans prévoir de capacité.",
+    "question": "Quelle configuration de la table est la PLUS adaptée ?",
+    "choix": [
+      "Le mode provisionné avec une capacité élevée, réservée sur un an pour obtenir une remise.",
+      "Le mode provisionné avec une faible capacité fixe, ajustée à la main en cas de besoin.",
+      "Le mode provisionné avec l'auto scaling, et une capacité minimale élevée par sécurité.",
+      "Le mode de capacité à la demande (on-demand), facturé à chaque requête."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une capacité élevée réservée serait payée même si le trafic reste faible pendant des mois.",
+      "Une capacité fixe ajustée à la main ne suivrait pas une explosion soudaine du trafic, et provoquerait des erreurs.",
+      "Une capacité minimale élevée ferait payer de la capacité inutile tant que le trafic reste faible.",
+      "Le mode à la demande facture chaque requête, sans prévision de capacité, et s'adapte automatiquement aux pics : idéal quand le trafic est inconnu."
+    ],
+    "astuce": "Trafic DynamoDB inconnu ou très irrégulier → mode à la demande (payer à la requête, sans prévoir)."
+  },
+  {
+    "id": "D4-0072", "domaine": 4, "domain": "Coûts", "sujet": "dynamodb", "services": ["DynamoDB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une table DynamoDB de 10 To possède un index secondaire global configuré avec la projection ALL, qui copie tous les attributs de chaque élément dans l'index. Les requêtes sur cet index n'ont pourtant besoin que de la clé et de deux attributs. L'index double presque le coût de stockage et ajoute des écritures coûteuses à chaque modification.",
+    "question": "Quelle solution réduit le PLUS ce coût sans casser les requêtes ?",
+    "choix": [
+      "Recréer l'index avec une projection INCLUDE limitée aux deux attributs nécessaires.",
+      "Supprimer l'index et remplacer les requêtes par des opérations Scan avec filtres.",
+      "Passer la table en mode à la demande pour réduire le coût de l'index.",
+      "Ajouter un cluster DAX devant l'index pour réduire le nombre d'écritures."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Avec une projection INCLUDE limitée aux attributs utiles, l'index stocke beaucoup moins de données, et seules les modifications de ces attributs le mettent à jour : stockage et écritures baissent, et les requêtes fonctionnent toujours.",
+      "Des Scan lisent toute la table à chaque requête : ce serait beaucoup plus lent et plus cher.",
+      "Le mode de capacité ne change pas la taille de l'index ni le nombre d'écritures dans l'index.",
+      "DAX met en cache des lectures ; il ne réduit ni le stockage de l'index ni ses écritures."
+    ],
+    "astuce": "GSI trop coûteux → projeter seulement les attributs utiles (KEYS_ONLY ou INCLUDE) plutôt que ALL."
+  },
+  {
+    "id": "D4-0073", "domaine": 4, "domain": "Coûts", "sujet": "rds-aurora", "services": ["ElastiCache", "RDS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une base Amazon RDS for MySQL reçoit des millions de fois par jour les mêmes requêtes de lecture sur des données qui changent rarement (liste des produits, tarifs). Pour absorber la charge, l'équipe envisage d'ajouter quatre réplicas en lecture de même taille que la base principale. Une latence de quelques secondes sur ces données est acceptable.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Ajouter quatre réplicas en lecture de même taille que la base principale.",
+      "Ajouter un petit cluster ElastiCache pour mettre en cache les résultats des requêtes répétées.",
+      "Passer la base principale à la plus grande classe d'instance disponible.",
+      "Passer la base en déploiement Multi-AZ pour répartir les lectures sur deux instances."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Quatre réplicas de même taille multiplient presque par cinq le coût de la base, pour servir des données qui changent rarement.",
+      "Un petit cluster ElastiCache sert les lectures répétées depuis la mémoire, beaucoup plus efficacement : il absorbe la majorité des requêtes pour un coût bien inférieur à quatre réplicas.",
+      "La plus grande classe d'instance coûte très cher et reste une seule instance qui traite toutes les lectures.",
+      "En Multi-AZ classique, l'instance de secours ne sert pas de lectures."
+    ],
+    "astuce": "Lectures répétées sur des données qui changent peu → un cache (ElastiCache) est souvent bien moins cher que des réplicas."
+  },
+  {
+    "id": "D4-0074", "domaine": 4, "domain": "Coûts", "sujet": "rds-aurora", "services": ["Aurora"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Chaque semaine, une équipe crée cinq environnements de test à partir de la base Aurora de production, qui fait 4 To. Aujourd'hui, elle restaure à chaque fois un instantané complet, ce qui prend des heures et multiplie par cinq le coût du stockage, alors que les tests ne modifient que quelques Go de données. L'équipe veut créer ces copies rapidement et à moindre coût.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Exporter la base en fichiers SQL chaque semaine, puis les importer dans cinq nouvelles instances.",
+      "Créer cinq réplicas Aurora du cluster de production et les utiliser comme environnements de test.",
+      "Utiliser le clonage Aurora pour créer cinq clones qui partagent le stockage de la production.",
+      "Utiliser AWS DMS pour copier en continu la base de production vers cinq bases de test."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les exports et imports SQL de 4 To prennent des heures et multiplient le stockage.",
+      "Les réplicas sont en lecture seule et suivent la production : les tests ne pourraient pas modifier les données.",
+      "Le clonage Aurora utilise la copie sur écriture : un clone se crée en quelques minutes, partage les pages de la production, et ne stocke que les pages modifiées par les tests. Le coût de stockage reste très faible.",
+      "Une réplication continue vers cinq bases complètes multiplie le stockage et ajoute des instances de réplication."
+    ],
+    "astuce": "Copies rapides et peu coûteuses d'une base Aurora (tests, analyses) → clonage Aurora (copie sur écriture)."
+  },
+  {
+    "id": "D4-0075", "domaine": 4, "domain": "Coûts", "sujet": "serverless", "services": ["Lambda", "EventBridge", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une instance EC2 t3.medium tourne 24 h/24 uniquement pour exécuter, toutes les heures, un script de synchronisation qui dure environ 2 minutes. Le reste du temps, l'instance ne fait rien. L'équipe veut réduire le coût de ce traitement et ne plus gérer de serveur.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Remplacer l'instance par une instance t3.nano qui tourne en continu.",
+      "Acheter une instance réservée sur 3 ans pour l'instance t3.medium actuelle.",
+      "Exécuter le script sur une instance Spot qui tourne en continu.",
+      "Exécuter le script dans une fonction Lambda planifiée par EventBridge."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une petite instance coûte moins cher, mais tourne toujours 24 h/24 pour 2 minutes d'utilisation par heure, et reste un serveur à gérer.",
+      "Une instance réservée réduit le prix, mais fait toujours payer 24 h/24 un serveur presque inutile.",
+      "Une instance Spot peut être interrompue et reste un serveur à gérer.",
+      "Lambda n'est facturée que pendant les 2 minutes d'exécution par heure, sans serveur à gérer : le coût devient très faible."
+    ],
+    "astuce": "Traitement court et peu fréquent sur un serveur toujours allumé → Lambda planifiée (EventBridge)."
+  },
+  {
+    "id": "D4-0076", "domaine": 4, "domain": "Coûts", "sujet": "analytique", "services": ["Athena"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Des dizaines d'analystes utilisent Amazon Athena. Le mois dernier, un analyste a lancé par erreur une requête qui a lu plusieurs centaines de To, ce qui a fait exploser la facture. L'entreprise veut limiter la quantité de données qu'une requête ou une équipe peut lire, et réduire le coût des requêtes courantes.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Remplacer Athena par un cluster Amazon EMR permanent pour toutes les requêtes des analystes.",
+      "Interdire l'accès à Athena à tous les analystes et centraliser les requêtes dans une équipe.",
+      "Augmenter le nombre de requêtes simultanées autorisées pour terminer les requêtes plus vite.",
+      "Créer des groupes de travail Athena avec des limites de données lues par requête et par groupe.",
+      "Convertir les données en Parquet partitionné pour réduire les données lues par chaque requête."
+    ],
+    "bonnes": [3, 4],
+    "explications": [
+      "Un cluster EMR permanent coûte plus cher et doit être géré.",
+      "Interdire l'accès bloque le travail des analystes au lieu de limiter les excès.",
+      "Plus de requêtes simultanées ne réduit pas les données lues, donc pas le coût.",
+      "Les groupes de travail Athena permettent de fixer des limites de données lues par requête (la requête est annulée au-delà) et des alertes ou limites par groupe sur une période.",
+      "Athena est facturé aux données lues : un format en colonnes partitionné réduit fortement la quantité lue par requête, donc le coût."
+    ],
+    "astuce": "Maîtriser le coût d'Athena → groupes de travail avec limites de données lues + formats en colonnes et partitions."
+  },
+  {
+    "id": "D4-0077", "domaine": 4, "domain": "Coûts", "sujet": "monitoring", "services": ["S3", "Athena", "CloudWatch", "VPC"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise envoie les journaux de flux VPC de tous ses VPC dans CloudWatch Logs pour l'analyse de sécurité. Le volume atteint plusieurs To par mois, et les frais d'ingestion de CloudWatch Logs sont devenus très élevés. Les journaux sont analysés de temps en temps avec des requêtes SQL, et une alerte en temps réel n'est pas nécessaire.",
+    "question": "Quelle solution est la PLUS rentable ?",
+    "choix": [
+      "Publier les journaux de flux directement dans un bucket S3, puis les interroger avec Athena.",
+      "Garder CloudWatch Logs et augmenter la conservation des journaux à 10 ans.",
+      "Désactiver les journaux de flux VPC et activer CloudTrail pour suivre le trafic réseau.",
+      "Envoyer les journaux de flux vers une base Amazon RDS pour les interroger en SQL."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "La publication des journaux de flux dans S3 coûte beaucoup moins cher que l'ingestion dans CloudWatch Logs, et Athena permet de les interroger en SQL quand c'est nécessaire.",
+      "Une conservation plus longue augmente encore le coût de stockage dans CloudWatch Logs.",
+      "CloudTrail enregistre les appels d'API, pas le trafic réseau : l'analyse de sécurité serait impossible.",
+      "Une base RDS pour des To de journaux est coûteuse, à gérer, et mal adaptée à ce volume."
+    ],
+    "astuce": "Gros volumes de journaux (flux VPC, accès) analysés ponctuellement → S3 + Athena, moins cher que CloudWatch Logs."
+  }
+]

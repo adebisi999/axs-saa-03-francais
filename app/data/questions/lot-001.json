@@ -1,0 +1,487 @@
+[
+  {
+    "id": "D1-0004", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["IAM", "S3", "DynamoDB", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application tourne sur des instances EC2 et lit un bucket S3 puis écrit dans une table DynamoDB. Les clés d'accès d'un utilisateur IAM sont aujourd'hui stockées dans un fichier de configuration sur chaque instance. Un audit exige la suppression de tous les identifiants permanents sur les serveurs. L'application utilise le SDK AWS avec la chaîne d'identifiants par défaut.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Créer un rôle IAM avec les droits S3 et DynamoDB nécessaires, l'attacher aux instances via un profil d'instance, puis supprimer les clés du fichier.",
+      "Stocker les clés d'accès dans AWS Secrets Manager avec une rotation automatique, et faire lire le secret par l'application au démarrage.",
+      "Chiffrer le fichier de configuration avec AWS KMS et faire tourner les clés d'accès tous les 90 jours avec une fonction Lambda planifiée.",
+      "Créer un utilisateur IAM par instance et injecter ses clés d'accès dans les données utilisateur (user data) au lancement de l'instance."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le rôle fournit des identifiants temporaires renouvelés automatiquement via les métadonnées de l'instance. Le SDK les trouve tout seul grâce à la chaîne d'identifiants par défaut : il n'y a plus aucune clé permanente sur les serveurs.",
+      "Les clés restent des identifiants permanents d'utilisateur IAM, simplement rangés ailleurs, et il faut modifier le code pour lire le secret : l'exigence d'audit n'est pas respectée.",
+      "Chiffrer le fichier ne supprime pas les clés permanentes, et la rotation par Lambda ajoute du code à maintenir.",
+      "Ce sont toujours des clés permanentes, et les données utilisateur sont lisibles depuis l'instance : c'est même moins sûr qu'aujourd'hui."
+    ],
+    "astuce": "Application sur EC2, Lambda ou ECS qui appelle AWS → toujours un rôle IAM. Toute réponse qui garde des clés d'accès, même chiffrées, est fausse."
+  },
+  {
+    "id": "D1-0005", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["S3", "CloudTrail"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un cabinet d'audit externe, qui travaille pour de nombreux clients, doit lire pendant six mois les journaux CloudTrail stockés dans un bucket S3 de votre compte. Le cabinet possède son propre compte AWS. Aucun identifiant permanent ne doit être créé pour lui. La sécurité veut aussi éviter qu'un autre client du cabinet puisse, par erreur ou par malveillance, utiliser cet accès (problème du « confused deputy »).",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un utilisateur IAM en lecture seule sur le bucket, transmettre ses clés au cabinet, puis supprimer l'utilisateur à la fin des six mois.",
+      "Ajouter au bucket une stratégie qui autorise la lecture publique, mais seulement depuis les plages d'adresses IP du cabinet d'audit.",
+      "Créer un rôle en lecture seule dont la stratégie d'approbation autorise le compte du cabinet avec une condition sts:ExternalId.",
+      "Créer un rôle en lecture seule dont la stratégie d'approbation autorise tout principal (*) qui fournit la bonne valeur sts:ExternalId."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les clés d'un utilisateur IAM sont des identifiants permanents : c'est exactement ce qui est interdit.",
+      "Un accès public filtré par IP n'authentifie personne : toute personne utilisant ces adresses lirait les journaux, et les IP peuvent changer.",
+      "Le cabinet assume le rôle depuis son propre compte et obtient des identifiants temporaires. L'identifiant externe, propre à votre relation avec le cabinet, empêche qu'un autre client de ce cabinet fasse utiliser votre rôle à sa place.",
+      "Autoriser n'importe quel principal revient à dépendre uniquement de la valeur ExternalId, qui n'est pas un secret : le rôle doit être limité au compte du cabinet."
+    ],
+    "astuce": "Tiers qui gère plusieurs clients + accès à votre compte → rôle inter-comptes limité à son compte + condition sts:ExternalId (protection « confused deputy »)."
+  },
+  {
+    "id": "D1-0006", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["IAM", "Lambda"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Des développeurs doivent pouvoir créer eux-mêmes les rôles IAM de leurs fonctions Lambda, sans attendre l'équipe sécurité. Ces rôles ne doivent jamais dépasser un ensemble de droits défini par la sécurité (accès à certains buckets et tables uniquement). L'équipe sécurité ne veut pas relire chaque rôle créé. Un développeur ne doit pas pouvoir contourner le contrôle en modifiant ses propres droits.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Attacher une SCP qui refuse iam:CreateRole aux développeurs, et laisser l'équipe sécurité créer les rôles à la demande via un ticket.",
+      "Donner aux développeurs iam:CreateRole et iam:PutRolePolicy, et ajouter une règle AWS Config qui signale les rôles trop permissifs.",
+      "Donner aux développeurs la stratégie IAMFullAccess, limitée aux rôles dont le chemin commence par /dev/ dans le compte de développement.",
+      "Autoriser iam:CreateRole seulement si une limite d'autorisations précise est attachée, et refuser toute modification ou suppression de cette limite."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "La SCP empêche toute création de rôle : les développeurs dépendent à nouveau de l'équipe sécurité, ce qui contredit l'objectif d'autonomie.",
+      "AWS Config détecte après coup : un rôle trop puissant existe et peut être utilisé avant d'être corrigé, et quelqu'un doit traiter chaque alerte.",
+      "Avec IAMFullAccess, même limité à un chemin, un développeur peut créer un rôle administrateur et l'utiliser : l'escalade de privilèges reste possible.",
+      "La condition iam:PermissionsBoundary oblige chaque nouveau rôle à porter la limite définie par la sécurité, qui plafonne ses droits. Refuser la modification de la limite empêche de la contourner, et aucune relecture n'est nécessaire."
+    ],
+    "astuce": "« Déléguer la création de rôles sans risque d'escalade » → limite d'autorisations (permissions boundary) imposée par condition, et protégée contre la suppression."
+  },
+  {
+    "id": "D1-0007", "domaine": 1, "domain": "Sécurité", "sujet": "iam", "services": ["IAM", "Directory Service", "Organizations"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise possède 30 comptes AWS dans AWS Organizations et 400 employés gérés dans un Active Directory sur site. Les employés doivent se connecter à tous les comptes avec leurs identifiants Active Directory habituels. Les droits doivent dépendre de leur groupe Active Directory. Aucun utilisateur IAM ne doit être créé, et l'administration doit rester centralisée.",
+    "question": "Quelles actions répondent à ces exigences avec le MOINS de charge opérationnelle ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Créer dans chaque compte des utilisateurs IAM synchronisés chaque nuit depuis Active Directory par un script planifié.",
+      "Activer IAM Identity Center et le connecter à l'Active Directory sur site via AD Connector ou une relation d'approbation.",
+      "Configurer séparément une fédération SAML avec ADFS dans chacun des 30 comptes, avec des rôles par groupe Active Directory.",
+      "Créer des ensembles d'autorisations (permission sets) dans IAM Identity Center et les attribuer aux groupes Active Directory.",
+      "Créer un groupe d'utilisateurs Amazon Cognito fédéré avec Active Directory pour donner l'accès à la console de chaque compte."
+    ],
+    "bonnes": [1, 3],
+    "explications": [
+      "Le script crée précisément des utilisateurs IAM, ce qui est interdit, et ajoute une synchronisation fragile à maintenir.",
+      "IAM Identity Center offre une connexion unique à tous les comptes de l'organisation et peut utiliser l'Active Directory existant comme source d'identités.",
+      "Une fédération SAML par compte fonctionne, mais il faut la configurer et la maintenir 30 fois : ce n'est ni centralisé ni économe en efforts.",
+      "Les ensembles d'autorisations définissent les droits une seule fois ; en les attribuant aux groupes Active Directory sur les comptes voulus, les droits suivent automatiquement l'appartenance aux groupes.",
+      "Cognito sert à authentifier les utilisateurs d'applications web et mobiles, pas à donner accès à la console AWS de plusieurs comptes."
+    ],
+    "astuce": "« Plusieurs comptes » + « identifiants de l'annuaire d'entreprise » + « pas d'utilisateurs IAM » → IAM Identity Center + ensembles d'autorisations attribués aux groupes."
+  },
+  {
+    "id": "D1-0008", "domaine": 1, "domain": "Sécurité", "sujet": "secrets", "services": ["Secrets Manager", "RDS", "ECS", "Fargate"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application conteneurisée sur Amazon ECS avec AWS Fargate se connecte à une base Amazon RDS for MySQL. Le mot de passe est aujourd'hui écrit dans le code. L'audit impose une rotation du mot de passe tous les 30 jours, sans interruption de l'application et avec le moins de code personnalisé possible. Les tâches ECS tournent parfois plusieurs semaines sans redémarrer.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Stocker le mot de passe dans un paramètre SecureString de Parameter Store, et le changer chaque mois avec une fonction Lambda planifiée par EventBridge.",
+      "Stocker le mot de passe dans Secrets Manager avec la rotation gérée pour RDS, et le faire lire par l'application via le SDK à chaque nouvelle connexion.",
+      "Stocker le mot de passe dans Secrets Manager avec la rotation gérée pour RDS, et l'injecter comme variable d'environnement dans la définition de tâche.",
+      "Chiffrer le mot de passe avec KMS dans une variable d'environnement, et redéployer chaque mois les tâches avec un nouveau mot de passe via CodePipeline."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Parameter Store n'a pas de rotation intégrée : il faut écrire et maintenir le code qui change le mot de passe dans RDS et dans le paramètre.",
+      "Secrets Manager fait tourner lui-même le mot de passe RDS selon le calendrier choisi. Comme l'application lit le secret au moment de se connecter (avec un petit cache), elle récupère toujours la valeur à jour, même si la tâche tourne depuis des semaines.",
+      "La rotation fonctionne, mais une variable d'environnement n'est lue qu'au démarrage de la tâche : les tâches qui tournent depuis des semaines gardent l'ancien mot de passe et échouent après la rotation.",
+      "Ce processus maison demande un pipeline et des redéploiements mensuels, avec un risque d'interruption : beaucoup de charge opérationnelle pour une rotation."
+    ],
+    "astuce": "« Rotation automatique » d'identifiants RDS → Secrets Manager. Piège : si les tâches tournent longtemps, il faut lire le secret à l'exécution, pas une seule fois au démarrage."
+  },
+  {
+    "id": "D1-0009", "domaine": 1, "domain": "Sécurité", "sujet": "secrets", "services": ["Systems Manager", "KMS", "ECS", "CloudFormation"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une équipe gère 200 paramètres de configuration non sensibles (URL, limites, options) et 5 clés d'API de partenaires qui ne tournent jamais. Les clés d'API doivent être chiffrées au repos. Toutes les valeurs doivent pouvoir être référencées directement dans les modèles CloudFormation et dans les définitions de tâches ECS. Le budget est serré.",
+    "question": "Quelle solution répond à ces exigences de la façon la PLUS rentable ?",
+    "choix": [
+      "Stocker les 205 valeurs comme secrets dans AWS Secrets Manager, pour profiter d'un chiffrement KMS et d'une gestion uniforme.",
+      "Stocker toutes les valeurs dans un fichier JSON sur Amazon S3 chiffré en SSE-KMS, et le faire lire par chaque application au démarrage.",
+      "Stocker les 5 clés d'API dans Secrets Manager et les 200 paramètres dans Parameter Store, au niveau standard, en type String.",
+      "Utiliser Parameter Store au niveau standard : type String pour les paramètres, et type SecureString pour les 5 clés d'API."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Secrets Manager est facturé par secret et par mois : payer 205 secrets, dont 200 ne sont pas sensibles, est loin d'être la solution la plus rentable.",
+      "Un fichier S3 ne peut pas être référencé directement dans une définition de tâche ECS ni comme paramètre dynamique simple, et chaque application doit le lire et l'analyser elle-même.",
+      "Cela fonctionne, mais les 5 secrets sont payants alors qu'aucune rotation n'est nécessaire : SecureString dans Parameter Store offre le même chiffrement sans ce coût.",
+      "Le niveau standard de Parameter Store est gratuit, SecureString chiffre les clés avec KMS, et les deux types se référencent directement dans CloudFormation et ECS."
+    ],
+    "astuce": "Secret sans rotation + « le moins cher » → Parameter Store SecureString. Secrets Manager se justifie quand il faut une rotation automatique (ou une réplication entre Régions)."
+  },
+  {
+    "id": "D1-0010", "domaine": 1, "domain": "Sécurité", "sujet": "waf-shield", "services": ["WAF", "CloudFront", "ELB"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un site marchand est servi par Amazon CloudFront devant un Application Load Balancer. Les journaux montrent de nombreuses tentatives d'injection SQL et des robots qui envoient des milliers de requêtes depuis des adresses IP qui changent sans cesse. La sécurité veut bloquer les injections SQL et limiter chaque IP à 2 000 requêtes par tranche de 5 minutes. L'équipe ne veut pas écrire ni maintenir ses propres signatures d'attaques.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Associer à CloudFront une web ACL AWS WAF avec le groupe de règles géré contre les injections SQL et une règle basée sur le débit.",
+      "Associer à CloudFront une web ACL AWS WAF qui ne contient qu'une règle basée sur le débit, réglée à 2 000 requêtes par 5 minutes.",
+      "Activer AWS Shield Advanced sur la distribution CloudFront et sur l'Application Load Balancer, avec l'aide de l'équipe de réponse DDoS.",
+      "Ajouter chaque nuit, avec un script, les IP suspectes trouvées dans les journaux dans une règle de refus de la NACL des sous-réseaux de l'ALB."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le groupe de règles géré par AWS détecte les injections SQL sans écrire de signatures, et la règle basée sur le débit bloque temporairement chaque IP qui dépasse le seuil, même si les adresses changent.",
+      "La règle basée sur le débit freine les robots, mais une injection SQL tient en une seule requête : elle ne serait pas bloquée.",
+      "Shield Advanced protège contre les attaques DDoS ; il n'inspecte pas le contenu des requêtes pour bloquer des injections SQL.",
+      "Une NACL ne voit pas le contenu HTTP, sa liste est vite obsolète car les IP changent, et le trafic passe par CloudFront : beaucoup de travail pour un résultat faible."
+    ],
+    "astuce": "Injection SQL ou XSS → AWS WAF (groupe de règles géré). IP qui changent + trop de requêtes → règle WAF basée sur le débit. DDoS → Shield."
+  },
+  {
+    "id": "D1-0011", "domaine": 1, "domain": "Sécurité", "sujet": "waf-shield", "services": ["CloudFront", "ELB", "WAF"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application est publiée via Amazon CloudFront, qui applique une web ACL AWS WAF, avec un Application Load Balancer public comme origine. Un test d'intrusion montre que des attaquants contournent le WAF en appelant directement le nom DNS de l'ALB. L'ALB doit donc refuser toute requête qui ne vient pas de cette distribution CloudFront. La solution ne doit pas dépendre de listes d'adresses à mettre à jour à la main.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Associer aussi une copie de la web ACL directement à l'ALB, et laisser son groupe de sécurité ouvert en HTTPS depuis 0.0.0.0/0.",
+      "Ajouter dans la NACL des sous-réseaux de l'ALB des règles qui n'autorisent que les plages d'adresses IP publiées pour CloudFront.",
+      "Faire ajouter par CloudFront un en-tête personnalisé secret, et créer une règle d'écouteur ALB qui renvoie 403 sans cet en-tête.",
+      "Activer AWS Shield Advanced sur l'ALB pour qu'il bloque automatiquement les requêtes qui ne proviennent pas de CloudFront."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Les requêtes directes sont filtrées par le WAF, mais l'ALB reste joignable sans passer par CloudFront : le contournement du cache et des autres contrôles de la distribution continue, et on paie deux web ACL.",
+      "Les plages IP de CloudFront évoluent et sont nombreuses, alors qu'une NACL est limitée en nombre de règles : il faudrait mettre la liste à jour à la main, ce qui est exclu.",
+      "Seule la distribution connaît la valeur de l'en-tête : la règle d'écouteur transmet les requêtes qui le portent et rejette toutes les autres. Aucune liste d'adresses n'est à maintenir.",
+      "Shield Advanced protège contre les attaques DDoS ; il ne sait pas distinguer une requête venant de CloudFront d'une requête directe."
+    ],
+    "astuce": "« Empêcher l'accès direct à l'origine ALB derrière CloudFront » → en-tête personnalisé secret vérifié par une règle d'écouteur (ou liste de préfixes gérée par AWS dans le groupe de sécurité)."
+  },
+  {
+    "id": "D1-0012", "domaine": 1, "domain": "Sécurité", "sujet": "waf-shield", "services": ["WAF", "Shield", "Firewall Manager", "CloudFront", "ELB"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Un groupe de médias possède 50 comptes dans AWS Organizations, et de nouvelles équipes créent régulièrement des Application Load Balancers et des distributions CloudFront. La sécurité exige que chaque ALB reçoive automatiquement un socle de règles AWS WAF, et que chaque distribution CloudFront soit protégée par Shield Advanced. Les équipes ne doivent rien avoir à configurer elles-mêmes, y compris dans les futurs comptes.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Déployer avec CloudFormation StackSets une web ACL dans chaque compte, et demander aux équipes de l'associer à chaque nouvel ALB.",
+      "Utiliser AWS Firewall Manager avec une stratégie AWS WAF et une stratégie Shield Advanced appliquées à toute l'organisation.",
+      "Créer une règle AWS Config qui détecte les ALB sans web ACL et envoie une notification SNS à l'équipe propriétaire du compte.",
+      "Attacher une SCP qui refuse la création d'un ALB s'il ne porte pas une balise indiquant qu'une web ACL lui sera associée."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "La web ACL existe partout, mais l'association reste manuelle : un ALB oublié resterait sans protection, et les équipes doivent intervenir.",
+      "Firewall Manager applique de façon centralisée les règles WAF et la protection Shield Advanced aux ressources de toute l'organisation, y compris aux nouvelles ressources et aux nouveaux comptes, avec correction automatique.",
+      "Config ne fait que détecter et prévenir : il faut ensuite que quelqu'un associe la web ACL, et la ressource reste exposée entre-temps.",
+      "Une balise ne garantit pas qu'une web ACL soit réellement associée, et la SCP ne configure rien : les équipes doivent toujours tout faire elles-mêmes."
+    ],
+    "astuce": "« Toute l'organisation » + « WAF / Shield Advanced / groupes de sécurité appliqués automatiquement » → AWS Firewall Manager."
+  },
+  {
+    "id": "D1-0013", "domaine": 1, "domain": "Sécurité", "sujet": "cognito", "services": ["Cognito", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application mobile de partage de photos vise plusieurs millions d'utilisateurs, qui se connectent avec leur compte Google ou Apple. Chaque utilisateur doit envoyer ses photos directement dans un bucket S3, dans un préfixe qui lui est réservé, sans pouvoir lire celui des autres. L'entreprise ne veut gérer aucun serveur pour l'authentification ni pour les envois.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Créer un utilisateur IAM par client lors de l'inscription, avec une stratégie limitée à son préfixe, et stocker ses clés dans l'application.",
+      "Utiliser un groupe d'utilisateurs Cognito pour la connexion, et une API sur EC2 qui génère des URL présignées pour chaque envoi de photo.",
+      "Utiliser un groupe d'identités Cognito avec un accès invité non authentifié, et un rôle IAM qui autorise l'écriture dans tout le bucket.",
+      "Utiliser un groupe d'utilisateurs Cognito fédéré avec Google et Apple, et un groupe d'identités dont le rôle limite l'accès au préfixe de chaque utilisateur."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Des millions d'utilisateurs IAM, avec des clés stockées dans une application mobile, posent un problème de sécurité et dépassent les quotas IAM.",
+      "Le contrôle d'accès est correct, mais l'API sur EC2 est un serveur à gérer et à faire évoluer, ce qui est exclu par le scénario.",
+      "Un invité non authentifié qui peut écrire partout ne respecte ni l'authentification ni l'isolation des préfixes entre utilisateurs.",
+      "Le groupe d'utilisateurs gère la connexion Google et Apple ; le groupe d'identités échange le jeton contre des identifiants AWS temporaires. Une variable de stratégie sur l'identifiant Cognito limite chaque utilisateur à son propre préfixe, sans aucun serveur."
+    ],
+    "astuce": "Utilisateurs d'application + accès direct à S3 ou DynamoDB → groupe d'identités Cognito, avec une variable de stratégie par utilisateur. Jamais d'utilisateurs IAM pour des clients."
+  },
+  {
+    "id": "D1-0014", "domaine": 1, "domain": "Sécurité", "sujet": "cognito", "services": ["Cognito", "API Gateway"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une API REST publiée avec Amazon API Gateway ne doit répondre qu'aux utilisateurs connectés à l'application web de l'entreprise. Ces utilisateurs sont déjà gérés dans un groupe d'utilisateurs Amazon Cognito, qui leur délivre des jetons JWT. L'équipe veut écrire le moins de code possible. Aucun utilisateur ne doit recevoir d'identifiants AWS.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Configurer sur les méthodes de l'API un mécanisme d'autorisation Cognito qui utilise le groupe d'utilisateurs existant.",
+      "Écrire un mécanisme d'autorisation Lambda qui télécharge les clés publiques de Cognito et vérifie la signature de chaque jeton.",
+      "Activer l'autorisation IAM sur l'API et signer chaque requête du navigateur avec les clés d'un utilisateur IAM partagé.",
+      "Créer une clé d'API par utilisateur dans un plan d'utilisation, et exiger cette clé dans un en-tête de chaque requête."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "API Gateway valide lui-même les jetons du groupe d'utilisateurs Cognito, sans aucune ligne de code : seules les requêtes avec un jeton valide atteignent l'API.",
+      "Cela fonctionne, mais il faut écrire, tester et maintenir le code de validation alors qu'API Gateway le fait nativement.",
+      "Des clés IAM partagées dans un navigateur sont exposées à tous les utilisateurs : c'est une faille de sécurité, et c'est contraire à l'exigence.",
+      "Les clés d'API servent à mesurer et limiter l'usage, pas à authentifier un utilisateur : elles ne remplacent pas une connexion."
+    ],
+    "astuce": "API Gateway + utilisateurs dans un groupe Cognito + « sans code » → mécanisme d'autorisation Cognito (Cognito authorizer). Les clés d'API ne sont pas une méthode d'authentification."
+  },
+  {
+    "id": "D1-0015", "domaine": 1, "domain": "Sécurité", "sujet": "detection", "services": ["GuardDuty", "Lambda", "EventBridge", "VPC", "CloudTrail"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise veut détecter les instances EC2 compromises, par exemple celles qui communiquent avec des adresses malveillantes connues ou minent de la cryptomonnaie. Dès qu'une instance est concernée, elle doit être isolée automatiquement en remplaçant son groupe de sécurité. Aucun agent ne doit être installé sur les instances. L'équipe sécurité ne veut pas maintenir de listes de menaces elle-même.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Activer Amazon Inspector et créer une règle EventBridge qui déclenche une fonction Lambda d'isolement à chaque résultat critique.",
+      "Activer Amazon GuardDuty et créer une règle EventBridge sur ses résultats qui déclenche une fonction Lambda d'isolement de l'instance.",
+      "Envoyer les journaux de flux VPC dans CloudWatch Logs, avec des filtres sur une liste d'IP malveillantes et une alarme qui lance une Lambda.",
+      "Activer Amazon Macie et AWS Security Hub, puis utiliser une action personnalisée de Security Hub pour isoler les instances concernées."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Inspector recherche des vulnérabilités logicielles, pas un comportement malveillant en cours : il ne détecte pas une communication avec une IP malveillante.",
+      "GuardDuty analyse sans agent les journaux CloudTrail, les journaux de flux VPC et le DNS, avec des listes de menaces maintenues par AWS. Ses résultats arrivent dans EventBridge, qui peut lancer la Lambda d'isolement automatiquement.",
+      "Cette solution peut fonctionner, mais l'équipe doit maintenir elle-même la liste des IP malveillantes et les filtres : c'est précisément ce qu'elle veut éviter.",
+      "Macie analyse les données sensibles dans S3, et une action personnalisée Security Hub se déclenche à la main : ni la détection ni l'automatisation ne sont réunies."
+    ],
+    "astuce": "Comportement suspect (IP malveillante, minage, appels anormaux) → GuardDuty. Réponse automatique → EventBridge + Lambda."
+  },
+  {
+    "id": "D1-0016", "domaine": 1, "domain": "Sécurité", "sujet": "detection", "services": ["Macie", "S3"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Une banque possède 300 buckets S3 créés au fil des années par différentes équipes. Le délégué à la protection des données veut savoir, de façon continue, si certains contiennent des numéros de carte bancaire ou de passeport. Il veut un rapport par bucket sans écrire de code d'analyse. Les fichiers sont de formats variés (CSV, JSON, PDF, Parquet).",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Lancer chaque semaine des requêtes Amazon Athena avec des expressions régulières sur le contenu de tous les buckets de la banque.",
+      "Activer la protection S3 d'Amazon GuardDuty sur tous les buckets, et exporter ses résultats vers un bucket central d'analyse.",
+      "Activer la découverte automatique des données sensibles d'Amazon Macie sur les buckets, et consulter ses résultats par bucket.",
+      "Activer Amazon Inspector sur le compte pour qu'il analyse les objets stockés dans les buckets à la recherche de données sensibles."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Athena exige des tables et des schémas pour chaque format, ne lit pas les PDF, et les expressions régulières sont à écrire et à maintenir : beaucoup de travail et de coûts de scan.",
+      "La protection S3 de GuardDuty détecte des accès suspects aux buckets (comportement), pas les données sensibles contenues dans les objets.",
+      "Macie découvre et classe automatiquement les données personnelles et financières dans S3, quel que soit le format courant, et produit des résultats par bucket sans code.",
+      "Inspector analyse les vulnérabilités des instances EC2, des images de conteneurs et des fonctions Lambda ; il n'analyse pas le contenu des objets S3."
+    ],
+    "astuce": "« Données sensibles / personnelles dans S3 » → Amazon Macie."
+  },
+  {
+    "id": "D1-0017", "domaine": 1, "domain": "Sécurité", "sujet": "detection", "services": ["Security Hub", "GuardDuty", "Macie", "Inspector", "Organizations"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une entreprise gère 25 comptes dans AWS Organizations, avec GuardDuty, Inspector et Macie déjà activés. Le RSSI veut une vue unique de tous les résultats de sécurité, ainsi qu'un score de conformité par rapport au référentiel CIS AWS Foundations. Les comptes créés à l'avenir doivent être inclus automatiquement. La solution doit demander le moins d'efforts possible.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Désigner un compte administrateur délégué pour AWS Security Hub et activer l'activation automatique pour les nouveaux comptes.",
+      "Exporter chaque nuit les résultats de chaque service vers S3, puis construire des tableaux de bord avec Amazon Athena et QuickSight.",
+      "Utiliser Amazon Detective comme console centrale, car il calcule un score de conformité à partir des résultats de GuardDuty.",
+      "Créer un agrégateur AWS Config qui collecte les résultats de GuardDuty, d'Inspector et de Macie de tous les comptes de l'organisation.",
+      "Activer dans Security Hub la norme CIS AWS Foundations Benchmark, dont les contrôles produisent un score de conformité."
+    ],
+    "bonnes": [0, 4],
+    "explications": [
+      "Avec un administrateur délégué, Security Hub agrège les résultats de tous les comptes membres, et l'activation automatique inclut les nouveaux comptes sans intervention.",
+      "Cette solution maison demande des exports, des schémas et des tableaux de bord à maintenir, et ne fournit aucun score de conformité CIS.",
+      "Detective sert à enquêter sur un incident en reliant les événements ; il ne calcule pas de score de conformité.",
+      "Un agrégateur Config collecte les données de configuration et de conformité des règles Config, pas les résultats de GuardDuty, d'Inspector ou de Macie.",
+      "La norme CIS dans Security Hub évalue en continu les comptes et donne un score de conformité. GuardDuty, Inspector et Macie envoient déjà leurs résultats à Security Hub de façon native."
+    ],
+    "astuce": "« Vue unique des résultats de sécurité » + « score de conformité (CIS, PCI…) » → AWS Security Hub avec un administrateur délégué dans l'organisation."
+  },
+  {
+    "id": "D1-0018", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["VPC", "ELB", "Auto Scaling", "EC2", "RDS"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une application à trois couches comprend un Application Load Balancer public, des instances EC2 dans un groupe Auto Scaling qui écoutent sur le port 8080, et une base Amazon RDS for MySQL. Les adresses IP des instances changent à chaque mise à l'échelle. La base ne doit être joignable que par les instances de l'application, et les instances seulement par l'ALB. Les règles ne doivent jamais devoir être mises à jour à la main.",
+    "question": "Quelle configuration répond à ces exigences ?",
+    "choix": [
+      "Autoriser dans le groupe de sécurité de la base le port 3306 depuis le bloc CIDR des sous-réseaux privés de la couche application.",
+      "Autoriser dans la NACL des sous-réseaux de la base le port 3306 depuis les sous-réseaux applicatifs, et ouvrir son groupe au VPC.",
+      "Autoriser dans le groupe de sécurité de la base le port 3306 depuis les IP des instances, tenues à jour par un hook de cycle de vie.",
+      "Autoriser le port 8080 depuis le groupe de sécurité de l'ALB, et le port 3306 de la base depuis le groupe de sécurité des instances."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Le bloc CIDR autorise toute ressource placée dans ces sous-réseaux, pas seulement les instances de l'application : l'accès est trop large.",
+      "Ouvrir le groupe de sécurité de la base à tout le VPC et filtrer par sous-réseau reste trop large, et une NACL sans état demande aussi de gérer les ports de retour.",
+      "Les règles par IP fonctionnent, mais elles doivent être mises à jour à chaque lancement ou arrêt d'instance : c'est une maintenance permanente et fragile.",
+      "Un groupe de sécurité peut prendre un autre groupe de sécurité comme source. Toute instance qui porte le groupe applicatif est donc autorisée, quelle que soit son IP, et rien d'autre ne l'est."
+    ],
+    "astuce": "Instances dont les IP changent → référencer le groupe de sécurité source (ALB → application → base) plutôt que des adresses ou des CIDR."
+  },
+  {
+    "id": "D1-0019", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["VPC", "ELB", "EC2"], "difficulte": 1, "type": "unique", "nbReponses": 1,
+    "scenario": "Des instances EC2 placées dans un sous-réseau public servent une API directement sur Internet, sans équilibreur de charge. Une plage d'adresses IP précise mène une attaque contre ces instances. Il faut bloquer immédiatement cette plage pour toutes les instances du sous-réseau, tout en laissant passer le reste d'Internet. La NACL du sous-réseau contient aujourd'hui une règle n° 100 qui autorise tout le trafic entrant.",
+    "question": "Quelle action bloque cette plage d'adresses ?",
+    "choix": [
+      "Ajouter à la NACL du sous-réseau une règle entrante de refus pour cette plage, avec un numéro inférieur à 100, par exemple 90.",
+      "Ajouter une règle de refus pour cette plage dans le groupe de sécurité attaché aux instances, en plus des règles existantes.",
+      "Retirer 0.0.0.0/0 du groupe de sécurité et autoriser une à une toutes les autres plages d'adresses d'Internet.",
+      "Ajouter à la NACL du sous-réseau une règle entrante de refus pour cette plage, avec un numéro supérieur à 100, par exemple 200."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Les règles d'une NACL sont évaluées par numéro croissant, et la première qui correspond s'applique : la règle 90 refuse la plage avant que la règle 100 ne l'autorise.",
+      "Un groupe de sécurité ne contient que des règles d'autorisation : il est impossible d'y écrire une règle de refus.",
+      "Autoriser une à une toutes les plages d'Internet est irréalisable, et les groupes de sécurité ont un nombre de règles limité.",
+      "La règle 100 autorise déjà tout le trafic et elle est évaluée avant la règle 200 : la plage ne serait jamais bloquée."
+    ],
+    "astuce": "Bloquer une IP → NACL (les groupes de sécurité ne savent pas refuser). Attention à l'ordre : le plus petit numéro gagne."
+  },
+  {
+    "id": "D1-0020", "domaine": 1, "domain": "Sécurité", "sujet": "vpc-securite", "services": ["VPC"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Après un durcissement, la NACL d'un sous-réseau privé n'autorise en entrée que le port 443 depuis le bloc CIDR du VPC, et en sortie que le port 443 vers 0.0.0.0/0. Les instances de ce sous-réseau sortent vers Internet par une passerelle NAT, et leur groupe de sécurité autorise tout le trafic sortant. Depuis ce changement, les téléchargements de mises à jour en HTTPS échouent. Il faut corriger avec un changement minimal.",
+    "question": "Quelle modification rétablit les téléchargements ?",
+    "choix": [
+      "Ajouter au groupe de sécurité des instances une règle entrante qui autorise le port 443 depuis 0.0.0.0/0.",
+      "Ajouter à la NACL une règle sortante qui autorise les ports TCP 1024 à 65535 vers 0.0.0.0/0.",
+      "Ajouter à la NACL une règle entrante qui autorise les ports TCP 1024 à 65535 depuis 0.0.0.0/0.",
+      "Remplacer la passerelle NAT par une instance NAT dont la vérification source/destination est désactivée."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "Le groupe de sécurité est avec état : la réponse à une connexion sortante est déjà autorisée. Ouvrir le port 443 en entrée n'aide pas et expose inutilement les instances.",
+      "Les ports éphémères en sortie servent aux réponses des connexions entrantes. Ici, ce sont les réponses des serveurs de mises à jour qui reviennent, donc en entrée.",
+      "La NACL est sans état : les réponses des serveurs HTTPS reviennent vers un port éphémère de l'instance (1024 à 65535). Sans règle entrante pour ces ports depuis Internet, elles sont bloquées.",
+      "Le problème vient de la NACL, pas de la passerelle NAT : une instance NAT serait soumise à la même NACL, avec en plus de la gestion."
+    ],
+    "astuce": "NACL = sans état : pour du trafic sortant, autoriser aussi les ports éphémères (1024-65535) EN ENTRÉE pour les réponses."
+  },
+  {
+    "id": "D1-0021", "domaine": 1, "domain": "Sécurité", "sujet": "kms", "services": ["KMS", "EBS"], "difficulte": 3, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise doit partager une AMI avec le compte AWS d'un partenaire. Les volumes EBS de l'AMI sont chiffrés avec la clé gérée par AWS aws/ebs. Le partenaire doit pouvoir lancer des instances à partir de cette AMI dans son propre compte. Les données ne doivent jamais exister sans chiffrement, à aucune étape.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Modifier les autorisations de lancement de l'AMI existante pour y ajouter l'identifiant du compte AWS du partenaire.",
+      "Copier l'AMI en la rechiffrant avec une clé KMS gérée par le client, autoriser le partenaire dans cette clé, puis partager la copie.",
+      "Autoriser le compte du partenaire dans la stratégie de la clé aws/ebs, puis ajouter ce compte aux autorisations de lancement de l'AMI.",
+      "Créer une copie non chiffrée de l'AMI et la partager, puis laisser le partenaire la rechiffrer avec sa propre clé KMS à la réception."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le partenaire verrait l'AMI, mais ne pourrait pas déchiffrer ses volumes : la clé aws/ebs ne peut pas être utilisée depuis un autre compte.",
+      "Une clé gérée par le client a une stratégie de clé modifiable : on peut y autoriser le compte du partenaire. La copie rechiffrée avec cette clé peut alors être partagée et lancée, sans jamais passer par un état non chiffré.",
+      "La stratégie d'une clé gérée par AWS ne peut pas être modifiée : il est impossible d'y ajouter un autre compte.",
+      "Une copie non chiffrée viole directement l'exigence « jamais sans chiffrement »."
+    ],
+    "astuce": "Partager une ressource chiffrée (AMI, instantané EBS ou RDS) avec un autre compte → elle doit être chiffrée avec une clé gérée par le client partagée, jamais avec une clé gérée par AWS."
+  },
+  {
+    "id": "D1-0022", "domaine": 1, "domain": "Sécurité", "sujet": "kms", "services": ["KMS", "RDS"], "difficulte": 2, "type": "multiple", "nbReponses": 2,
+    "scenario": "Une instance Amazon RDS for PostgreSQL de production a été créée sans chiffrement il y a deux ans. Un nouvel audit exige qu'elle soit chiffrée avec une clé KMS gérée par l'entreprise. Une courte fenêtre de maintenance le dimanche soir est acceptée. L'équipe veut une procédure simple et native.",
+    "question": "Quelles actions permettent d'obtenir une base chiffrée ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Modifier l'instance existante et cocher l'option de chiffrement avec la clé KMS gérée par le client, puis appliquer immédiatement.",
+      "Créer un réplica en lecture chiffré à partir de l'instance non chiffrée, puis promouvoir ce réplica en instance principale.",
+      "Prendre un instantané de l'instance, puis copier cet instantané en activant le chiffrement avec la clé KMS gérée par le client.",
+      "Restaurer une nouvelle instance à partir de l'instantané chiffré, puis faire pointer l'application vers son point de terminaison.",
+      "Activer le chiffrement EBS par défaut dans la Région pour que le stockage de l'instance RDS existante soit chiffré automatiquement."
+    ],
+    "bonnes": [2, 3],
+    "explications": [
+      "Le chiffrement d'une instance RDS se choisit à la création : il est impossible de l'activer sur une instance existante.",
+      "Un réplica en lecture a le même état de chiffrement que sa source : on ne peut pas créer un réplica chiffré à partir d'une instance non chiffrée.",
+      "La copie d'un instantané permet d'activer le chiffrement avec la clé choisie : c'est la première étape de la méthode native.",
+      "L'instance restaurée à partir de l'instantané chiffré est chiffrée. Il reste à basculer l'application vers son point de terminaison pendant la fenêtre de maintenance.",
+      "Le chiffrement EBS par défaut concerne les nouveaux volumes EBS des instances EC2 ; il ne modifie pas une instance RDS existante."
+    ],
+    "astuce": "Chiffrer une base RDS ou un volume EBS existant → instantané → copie chiffrée → restauration. Le chiffrement ne s'active jamais « sur place »."
+  },
+  {
+    "id": "D1-0023", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une société de courtage doit conserver ses relevés d'opérations pendant 7 ans dans Amazon S3, selon une réglementation de type WORM (écriture unique, lectures multiples). Personne, pas même l'utilisateur racine du compte, ne doit pouvoir supprimer ou modifier un relevé avant la fin de la période. Les relevés doivent rester consultables immédiatement pendant toute la durée de conservation.",
+    "question": "Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?",
+    "choix": [
+      "Activer S3 Object Lock en mode gouvernance avec une rétention par défaut de 7 ans sur le bucket, après avoir activé le versioning.",
+      "Ajouter au bucket une stratégie qui refuse s3:DeleteObject à tous les principaux, et activer la suppression avec MFA (MFA Delete).",
+      "Activer S3 Object Lock en mode conformité avec une rétention par défaut de 7 ans sur le bucket, après avoir activé le versioning.",
+      "Transférer les relevés vers S3 Glacier Deep Archive par une règle de cycle de vie, et appliquer une stratégie Vault Lock au coffre."
+    ],
+    "bonnes": [2],
+    "explications": [
+      "En mode gouvernance, un utilisateur disposant de la permission s3:BypassGovernanceRetention peut supprimer les objets avant la fin : l'exigence « personne » n'est pas respectée.",
+      "L'utilisateur racine ou un administrateur peut modifier ou supprimer la stratégie du bucket : la protection n'est pas définitive.",
+      "En mode conformité, aucun utilisateur, pas même l'utilisateur racine, ne peut supprimer ou raccourcir la rétention d'une version d'objet avant son échéance. Les objets restent en S3 Standard, donc lisibles immédiatement.",
+      "Deep Archive demande jusqu'à 48 heures pour récupérer un objet : la consultation immédiate n'est pas respectée."
+    ],
+    "astuce": "« Personne, même le compte racine » → Object Lock en mode CONFORMITÉ. Le mode gouvernance peut être contourné par une permission spéciale."
+  },
+  {
+    "id": "D1-0024", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Un bureau d'études doit transmettre un fichier de plans de 3 Go, stocké dans un bucket S3 privé, à un client qui n'a pas de compte AWS. Le client doit pouvoir le télécharger pendant 24 heures seulement. Le bucket doit rester privé, et le blocage de l'accès public doit rester activé. L'équipe ne veut créer aucune nouvelle identité.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Rendre l'objet public avec une ACL de lecture, envoyer son URL au client, puis retirer l'ACL de lecture après 24 heures.",
+      "Créer un utilisateur IAM pour le client avec une stratégie de lecture sur l'objet, puis supprimer l'utilisateur après 24 heures.",
+      "Créer une distribution CloudFront publique avec un contrôle d'accès d'origine (OAC) vers le bucket, et envoyer l'URL au client.",
+      "Générer une URL présignée valable 24 heures pour cet objet, avec des identifiants valides au moins aussi longtemps, et l'envoyer au client."
+    ],
+    "bonnes": [3],
+    "explications": [
+      "Une ACL publique est interdite par le blocage de l'accès public, qui doit rester activé, et l'objet serait accessible à n'importe qui.",
+      "C'est une nouvelle identité avec des identifiants permanents à transmettre et à supprimer : c'est exclu par le scénario.",
+      "Sans URL signée, la distribution rend le fichier accessible à toute personne qui connaît l'URL, et sans limite de durée.",
+      "L'URL présignée donne un accès temporaire à un seul objet privé, sans compte AWS ni changement de la configuration du bucket. Elle cesse de fonctionner à son expiration, ou plus tôt si les identifiants qui l'ont signée expirent."
+    ],
+    "astuce": "Accès temporaire à un objet privé pour quelqu'un sans compte AWS → URL présignée (en lecture comme en envoi)."
+  },
+  {
+    "id": "D1-0025", "domaine": 1, "domain": "Sécurité", "sujet": "s3-avance", "services": ["KMS", "S3"], "difficulte": 3, "type": "multiple", "nbReponses": 2,
+    "scenario": "Un compte AWS contient 12 buckets S3, et les équipes en créent régulièrement de nouveaux. La sécurité exige deux contrôles préventifs : aucun bucket ni objet ne doit jamais devenir public, et chaque objet envoyé doit être chiffré avec une clé KMS gérée par le client précise. Une simple alerte après coup ne suffit pas.",
+    "question": "Quelles actions répondent à ces exigences ? (Choisissez DEUX réponses.)",
+    "choix": [
+      "Activer Amazon Macie pour détecter les buckets publics et les objets non chiffrés, avec une notification à l'équipe sécurité.",
+      "Activer le blocage de l'accès public S3 (Block Public Access) au niveau du compte, pour tous les buckets actuels et futurs.",
+      "Déployer la règle AWS Config s3-bucket-public-read-prohibited avec une correction automatique qui retire l'accès public.",
+      "Activer le chiffrement par défaut SSE-S3 sur chaque bucket pour que tout objet envoyé soit chiffré automatiquement au repos.",
+      "Ajouter à chaque bucket une stratégie qui refuse s3:PutObject si la requête n'utilise pas SSE-KMS avec l'identifiant de la clé exigée."
+    ],
+    "bonnes": [1, 4],
+    "explications": [
+      "Macie détecte et signale, après coup : ce n'est pas un contrôle préventif.",
+      "Au niveau du compte, le blocage de l'accès public s'applique à tous les buckets, y compris ceux créés plus tard, et l'emporte sur toute stratégie ou ACL qui tenterait de rendre un contenu public.",
+      "La règle Config corrige après la détection : le bucket a été public pendant un moment, ce qui ne respecte pas l'exigence préventive.",
+      "SSE-S3 chiffre avec des clés gérées par S3, pas avec la clé KMS gérée par le client exigée.",
+      "Le refus explicite dans la stratégie du bucket rejette toute écriture qui n'utilise pas la bonne clé KMS : aucun objet ne peut être stocké autrement."
+    ],
+    "astuce": "« Préventif » = bloquer avant (Block Public Access, Deny dans une stratégie, SCP). Macie et Config = détection après coup."
+  },
+  {
+    "id": "D1-0026", "domaine": 1, "domain": "Sécurité", "sujet": "hybride", "services": ["Direct Connect", "VPN", "VPC"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Une entreprise relie son centre de données à son VPC par une connexion AWS Direct Connect de 1 Gbit/s, choisie pour la stabilité de sa latence. Un nouveau régulateur exige que tout le trafic entre le centre de données et AWS soit chiffré en transit. L'entreprise veut conserver les performances prévisibles de Direct Connect. Elle veut aussi limiter les changements.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Établir un VPN Site-to-Site IPsec qui passe par la connexion Direct Connect existante, au-dessus d'une interface virtuelle publique.",
+      "Remplacer la connexion Direct Connect par un VPN Site-to-Site IPsec sur Internet, configuré avec deux tunnels redondants.",
+      "Activer le chiffrement SSE-KMS sur toutes les ressources AWS utilisées par les applications du centre de données.",
+      "Conserver la connexion Direct Connect telle quelle, car le trafic d'une liaison dédiée est chiffré par défaut par AWS."
+    ],
+    "bonnes": [0],
+    "explications": [
+      "Le tunnel IPsec chiffre le trafic de bout en bout, et comme il passe par la liaison Direct Connect, il garde sa bande passante et sa latence stables.",
+      "Le VPN sur Internet chiffre bien le trafic, mais sa latence dépend d'Internet : on perd les performances prévisibles qu'il fallait conserver.",
+      "SSE-KMS chiffre les données au repos, pas le trafic en transit entre le centre de données et AWS.",
+      "Une connexion Direct Connect est privée, mais elle n'est pas chiffrée par défaut : l'exigence du régulateur n'est pas remplie."
+    ],
+    "astuce": "« Direct Connect » + « chiffré » → VPN IPsec par-dessus Direct Connect (ou MACsec sur les liaisons compatibles). Direct Connect seul = privé mais pas chiffré."
+  },
+  {
+    "id": "D1-0027", "domaine": 1, "domain": "Sécurité", "sujet": "monitoring", "services": ["CloudTrail", "S3"], "difficulte": 2, "type": "unique", "nbReponses": 1,
+    "scenario": "Après un incident, une équipe d'enquête doit pouvoir prouver devant un tribunal que les journaux AWS CloudTrail n'ont été ni modifiés ni supprimés après leur livraison. Les journaux de toutes les Régions sont envoyés dans un bucket S3 central. La solution doit permettre de vérifier l'intégrité de chaque fichier journal. Elle doit rester simple à mettre en place.",
+    "question": "Quelle solution répond à ces exigences ?",
+    "choix": [
+      "Activer S3 Object Lock en mode gouvernance sur le bucket des journaux, avec une période de rétention de dix ans.",
+      "Activer la validation de l'intégrité des fichiers journaux sur la piste multi-Régions, et vérifier les fichiers de synthèse.",
+      "Chiffrer les fichiers journaux avec une clé KMS gérée par le client, et limiter l'accès à cette clé à l'équipe sécurité.",
+      "Envoyer aussi les journaux dans CloudWatch Logs, avec une conservation de dix ans, pour disposer d'une seconde copie."
+    ],
+    "bonnes": [1],
+    "explications": [
+      "Le mode gouvernance peut être contourné avec une permission spéciale, et il protège contre la suppression sans prouver qu'un fichier n'a pas été modifié avant ou après.",
+      "CloudTrail livre des fichiers de synthèse (digest) signés, qui contiennent l'empreinte de chaque fichier journal. On peut ainsi démontrer qu'un fichier n'a été ni modifié ni supprimé depuis sa livraison.",
+      "Le chiffrement protège la confidentialité des journaux, mais ne prouve pas leur intégrité : un fichier pourrait être remplacé par un autre fichier chiffré.",
+      "Une seconde copie aide en cas de perte, mais ne permet pas de prouver qu'aucune des deux n'a été altérée."
+    ],
+    "astuce": "« Prouver que les journaux n'ont pas été modifiés » → validation de l'intégrité des fichiers journaux CloudTrail (fichiers de synthèse)."
+  },
+  {
+    "id": "D1-0028", "domaine": 1, "domain": "Sécurité", "sujet": "monitoring", "services": ["CloudTrail", "SNS", "EventBridge", "Config", "VPC"], "difficulte": 3, "type": "multiple", "nbReponses": 3,
+    "scenario": "Le responsable sécurité d'une entreprise a trois besoins. Il veut savoir qui a supprimé un bucket S3 la semaine dernière. Il veut connaître les règles exactes d'un groupe de sécurité telles qu'elles étaient il y a deux mois. Enfin, il veut être alerté en temps quasi réel à chaque connexion avec l'utilisateur racine d'un compte.",
+    "question": "Quelles actions répondent à ces besoins ? (Choisissez TROIS réponses.)",
+    "choix": [
+      "Chercher l'événement DeleteBucket dans l'historique des événements ou la piste AWS CloudTrail pour identifier son auteur.",
+      "Activer les journaux de flux VPC pour retrouver les règles du groupe de sécurité telles qu'elles existaient il y a deux mois.",
+      "Consulter l'historique de configuration du groupe de sécurité enregistré par AWS Config à la date voulue.",
+      "Créer une règle EventBridge sur les événements CloudTrail de l'utilisateur racine, avec une notification par une rubrique SNS.",
+      "Activer AWS Trusted Advisor, qui envoie automatiquement une alerte à chaque utilisation de l'utilisateur racine du compte."
+    ],
+    "bonnes": [0, 2, 3],
+    "explications": [
+      "CloudTrail enregistre chaque appel d'API avec son auteur, sa date et son origine : l'événement DeleteBucket indique qui a supprimé le bucket.",
+      "Les journaux de flux enregistrent le trafic accepté ou rejeté, pas la configuration des règles d'un groupe de sécurité.",
+      "AWS Config conserve l'historique des configurations de chaque ressource : on retrouve les règles exactes du groupe à une date passée.",
+      "Les connexions de l'utilisateur racine apparaissent comme événements CloudTrail. Une règle EventBridge les détecte en temps quasi réel et publie une alerte SNS.",
+      "Trusted Advisor vérifie par exemple que l'utilisateur racine a le MFA activé, mais il n'alerte pas à chaque utilisation de ce compte."
+    ],
+    "astuce": "« Qui a fait quoi ? » → CloudTrail. « Quelle était la configuration à une date donnée ? » → AWS Config. « Alerte en temps réel » → EventBridge + SNS."
+  }
+]
