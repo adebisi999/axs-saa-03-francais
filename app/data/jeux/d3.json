@@ -1,0 +1,2876 @@
+{
+ "domaine": 3,
+ "principes": [
+  {
+   "id": "outil",
+   "nom": "Choisir le bon outil pour le bon besoin"
+  },
+  {
+   "id": "proche",
+   "nom": "Rapprocher les données de l'utilisateur"
+  },
+  {
+   "id": "cache",
+   "nom": "Mettre en cache"
+  },
+  {
+   "id": "horizontal",
+   "nom": "Scaler horizontalement"
+  }
+ ],
+ "A": [
+  {
+   "id": "J3-A01",
+   "groupe": "Accélérer les lectures : DAX ou ElastiCache ?",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s5",
+   "besoin": "Une table DynamoDB très lue doit répondre en microsecondes avec très peu de changements dans le code.",
+   "pourquoi": "DAX parle la même API que DynamoDB et met les lectures en cache.",
+   "choix": [
+    {
+     "nom": "DynamoDB Accelerator (DAX)",
+     "neFaitPas": "mettre en cache autre chose que DynamoDB ni accélérer les écritures lourdes à lui seul."
+    },
+    {
+     "nom": "Amazon ElastiCache",
+     "neFaitPas": "se brancher sans changer le code : l'application doit gérer elle-même le remplissage du cache."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A02",
+   "groupe": "Accélérer les lectures : DAX ou ElastiCache ?",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "besoin": "Les résultats de requêtes coûteuses sur une base relationnelle doivent être gardés en mémoire.",
+   "pourquoi": "ElastiCache sert de cache générique devant n'importe quelle source.",
+   "choix": [
+    {
+     "nom": "DynamoDB Accelerator (DAX)",
+     "neFaitPas": "mettre en cache autre chose que DynamoDB ni accélérer les écritures lourdes à lui seul."
+    },
+    {
+     "nom": "Amazon ElastiCache",
+     "neFaitPas": "se brancher sans changer le code : l'application doit gérer elle-même le remplissage du cache."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A03",
+   "groupe": "Accélérer les lectures : DAX ou ElastiCache ?",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s5",
+   "besoin": "Quelques articles DynamoDB très populaires concentrent les lectures lors d'une vente.",
+   "pourquoi": "DAX absorbe ces lectures répétées avant la table.",
+   "choix": [
+    {
+     "nom": "DynamoDB Accelerator (DAX)",
+     "neFaitPas": "mettre en cache autre chose que DynamoDB ni accélérer les écritures lourdes à lui seul."
+    },
+    {
+     "nom": "Amazon ElastiCache",
+     "neFaitPas": "se brancher sans changer le code : l'application doit gérer elle-même le remplissage du cache."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A04",
+   "groupe": "Accélérer les lectures : DAX ou ElastiCache ?",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "besoin": "Un classement de joueurs doit rester trié en permanence en mémoire.",
+   "pourquoi": "Les ensembles triés de Redis ou Valkey dans ElastiCache le font nativement.",
+   "choix": [
+    {
+     "nom": "DynamoDB Accelerator (DAX)",
+     "neFaitPas": "mettre en cache autre chose que DynamoDB ni accélérer les écritures lourdes à lui seul."
+    },
+    {
+     "nom": "Amazon ElastiCache",
+     "neFaitPas": "se brancher sans changer le code : l'application doit gérer elle-même le remplissage du cache."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A05",
+   "groupe": "Accélérer sur Internet",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s2",
+   "besoin": "Des vidéos et des images demandées dans le monde entier doivent être servies près des spectateurs.",
+   "pourquoi": "CloudFront garde des copies dans les emplacements de périphérie.",
+   "choix": [
+    {
+     "nom": "AWS Global Accelerator",
+     "neFaitPas": "garder du contenu en cache : il achemine la connexion sur le réseau AWS."
+    },
+    {
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "accélérer une application : il ne sert que les transferts vers ou depuis un bucket."
+    },
+    {
+     "nom": "Amazon CloudFront",
+     "neFaitPas": "offrir des adresses IP fixes ni accélérer un protocole UDP quelconque."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A06",
+   "groupe": "Accélérer sur Internet",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s5",
+   "besoin": "Un jeu en UDP doit offrir deux adresses fixes et basculer vite entre régions.",
+   "pourquoi": "Global Accelerator fait entrer le trafic sur le réseau AWS près du joueur.",
+   "choix": [
+    {
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "accélérer une application : il ne sert que les transferts vers ou depuis un bucket."
+    },
+    {
+     "nom": "Amazon CloudFront",
+     "neFaitPas": "offrir des adresses IP fixes ni accélérer un protocole UDP quelconque."
+    },
+    {
+     "nom": "AWS Global Accelerator",
+     "neFaitPas": "garder du contenu en cache : il achemine la connexion sur le réseau AWS."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J3-A07",
+   "groupe": "Accélérer sur Internet",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.5",
+   "section_id": "3.5-s5",
+   "besoin": "Des équipes de plusieurs continents téléversent de gros fichiers vers un unique bucket.",
+   "pourquoi": "Transfer Acceleration fait passer l'envoi par la périphérie puis le réseau AWS.",
+   "choix": [
+    {
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "accélérer une application : il ne sert que les transferts vers ou depuis un bucket."
+    },
+    {
+     "nom": "AWS Global Accelerator",
+     "neFaitPas": "garder du contenu en cache : il achemine la connexion sur le réseau AWS."
+    },
+    {
+     "nom": "Amazon CloudFront",
+     "neFaitPas": "offrir des adresses IP fixes ni accélérer un protocole UDP quelconque."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J3-A08",
+   "groupe": "Accélérer sur Internet",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s2",
+   "besoin": "Un site statique très consulté doit réduire la charge sur son bucket d'origine.",
+   "pourquoi": "Le cache de CloudFront répond sans revenir à l'origine.",
+   "choix": [
+    {
+     "nom": "AWS Global Accelerator",
+     "neFaitPas": "garder du contenu en cache : il achemine la connexion sur le réseau AWS."
+    },
+    {
+     "nom": "Amazon CloudFront",
+     "neFaitPas": "offrir des adresses IP fixes ni accélérer un protocole UDP quelconque."
+    },
+    {
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "accélérer une application : il ne sert que les transferts vers ou depuis un bucket."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J3-A09",
+   "groupe": "Volumes EBS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "besoin": "Une base critique exige plus de 100 000 IOPS soutenues avec une latence très faible.",
+   "pourquoi": "io2 Block Express vise les IOPS les plus élevées et la meilleure durabilité.",
+   "choix": [
+    {
+     "nom": "gp3 (SSD généraliste)",
+     "neFaitPas": "atteindre les niveaux d'IOPS et de durabilité les plus élevés d'io2."
+    },
+    {
+     "nom": "sc1 (HDD froid)",
+     "neFaitPas": "offrir un bon débit pour des données lues souvent."
+    },
+    {
+     "nom": "st1 (HDD optimisé débit)",
+     "neFaitPas": "convenir aux petites lectures aléatoires ni servir de volume de démarrage."
+    },
+    {
+     "nom": "io2 Block Express (SSD à IOPS provisionnées)",
+     "neFaitPas": "être le choix économique pour un usage courant."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J3-A10",
+   "groupe": "Volumes EBS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "besoin": "Des serveurs courants veulent un SSD économique dont on règle les IOPS sans grossir le volume.",
+   "pourquoi": "gp3 sépare la taille, les IOPS et le débit.",
+   "choix": [
+    {
+     "nom": "sc1 (HDD froid)",
+     "neFaitPas": "offrir un bon débit pour des données lues souvent."
+    },
+    {
+     "nom": "io2 Block Express (SSD à IOPS provisionnées)",
+     "neFaitPas": "être le choix économique pour un usage courant."
+    },
+    {
+     "nom": "st1 (HDD optimisé débit)",
+     "neFaitPas": "convenir aux petites lectures aléatoires ni servir de volume de démarrage."
+    },
+    {
+     "nom": "gp3 (SSD généraliste)",
+     "neFaitPas": "atteindre les niveaux d'IOPS et de durabilité les plus élevés d'io2."
+    }
+   ],
+   "bonne": 3,
+   "piege": 1
+  },
+  {
+   "id": "J3-A11",
+   "groupe": "Volumes EBS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "besoin": "De très gros journaux sont lus en séquence par un traitement quotidien, au coût réduit.",
+   "pourquoi": "st1 offre un bon débit séquentiel sur disque magnétique.",
+   "choix": [
+    {
+     "nom": "sc1 (HDD froid)",
+     "neFaitPas": "offrir un bon débit pour des données lues souvent."
+    },
+    {
+     "nom": "gp3 (SSD généraliste)",
+     "neFaitPas": "atteindre les niveaux d'IOPS et de durabilité les plus élevés d'io2."
+    },
+    {
+     "nom": "st1 (HDD optimisé débit)",
+     "neFaitPas": "convenir aux petites lectures aléatoires ni servir de volume de démarrage."
+    },
+    {
+     "nom": "io2 Block Express (SSD à IOPS provisionnées)",
+     "neFaitPas": "être le choix économique pour un usage courant."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J3-A12",
+   "groupe": "Volumes EBS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "besoin": "Un volume de données rarement lues doit coûter le moins possible.",
+   "pourquoi": "sc1 est le volume HDD le moins cher.",
+   "choix": [
+    {
+     "nom": "gp3 (SSD généraliste)",
+     "neFaitPas": "atteindre les niveaux d'IOPS et de durabilité les plus élevés d'io2."
+    },
+    {
+     "nom": "io2 Block Express (SSD à IOPS provisionnées)",
+     "neFaitPas": "être le choix économique pour un usage courant."
+    },
+    {
+     "nom": "st1 (HDD optimisé débit)",
+     "neFaitPas": "convenir aux petites lectures aléatoires ni servir de volume de démarrage."
+    },
+    {
+     "nom": "sc1 (HDD froid)",
+     "neFaitPas": "offrir un bon débit pour des données lues souvent."
+    }
+   ],
+   "bonne": 3,
+   "piege": 2
+  },
+  {
+   "id": "J3-A13",
+   "groupe": "Fichiers partagés",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "besoin": "Des serveurs Windows ont besoin d'un partage SMB avec les droits d'Active Directory.",
+   "pourquoi": "FSx for Windows fournit SMB et les permissions NTFS.",
+   "choix": [
+    {
+     "nom": "FSx for Windows File Server",
+     "neFaitPas": "offrir le débit d'un système de fichiers parallèle pour le calcul intensif."
+    },
+    {
+     "nom": "FSx for Lustre",
+     "neFaitPas": "remplacer un partage Windows ni un NFS bureautique ordinaire."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir un partage Windows SMB avec Active Directory."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J3-A14",
+   "groupe": "Fichiers partagés",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "besoin": "Une simulation sur des centaines de nœuds doit lire des données S3 à très haut débit.",
+   "pourquoi": "Lustre est un système parallèle qui sait se lier à un bucket S3.",
+   "choix": [
+    {
+     "nom": "FSx for Windows File Server",
+     "neFaitPas": "offrir le débit d'un système de fichiers parallèle pour le calcul intensif."
+    },
+    {
+     "nom": "FSx for Lustre",
+     "neFaitPas": "remplacer un partage Windows ni un NFS bureautique ordinaire."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir un partage Windows SMB avec Active Directory."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J3-A15",
+   "groupe": "Fichiers partagés",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s4",
+   "besoin": "Des conteneurs Linux ajoutés et retirés à la demande doivent partager des fichiers qui grandissent seuls.",
+   "pourquoi": "EFS est un NFS élastique partagé entre zones.",
+   "choix": [
+    {
+     "nom": "FSx for Windows File Server",
+     "neFaitPas": "offrir le débit d'un système de fichiers parallèle pour le calcul intensif."
+    },
+    {
+     "nom": "FSx for Lustre",
+     "neFaitPas": "remplacer un partage Windows ni un NFS bureautique ordinaire."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir un partage Windows SMB avec Active Directory."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A16",
+   "groupe": "Fichiers partagés",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "besoin": "Un entraînement de modèles réclame des centaines de gigaoctets par seconde sur des fichiers.",
+   "pourquoi": "FSx for Lustre est conçu pour ce niveau de débit.",
+   "choix": [
+    {
+     "nom": "FSx for Windows File Server",
+     "neFaitPas": "offrir le débit d'un système de fichiers parallèle pour le calcul intensif."
+    },
+    {
+     "nom": "FSx for Lustre",
+     "neFaitPas": "remplacer un partage Windows ni un NFS bureautique ordinaire."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir un partage Windows SMB avec Active Directory."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A17",
+   "groupe": "Caches en mémoire",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "besoin": "Le cache des sessions doit basculer automatiquement vers une copie si un nœud tombe.",
+   "pourquoi": "Redis ou Valkey propose la réplication et le basculement.",
+   "choix": [
+    {
+     "nom": "Redis OSS / Valkey",
+     "neFaitPas": "rester le plus simple possible : il apporte réplication et structures qui demandent plus de réglages."
+    },
+    {
+     "nom": "Memcached",
+     "neFaitPas": "répliquer, persister ou basculer : un nœud perdu emporte ses données."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A18",
+   "groupe": "Caches en mémoire",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "besoin": "Un cache simple de pages, multi-thread, doit s'élargir en ajoutant des nœuds, sans rien conserver.",
+   "pourquoi": "Memcached est multi-thread et se partitionne simplement.",
+   "choix": [
+    {
+     "nom": "Memcached",
+     "neFaitPas": "répliquer, persister ou basculer : un nœud perdu emporte ses données."
+    },
+    {
+     "nom": "Redis OSS / Valkey",
+     "neFaitPas": "rester le plus simple possible : il apporte réplication et structures qui demandent plus de réglages."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A19",
+   "groupe": "Caches en mémoire",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "besoin": "Il faut un système de publication et abonnement avec des listes et des ensembles en mémoire.",
+   "pourquoi": "Ces structures et le pub/sub appartiennent à Redis ou Valkey.",
+   "choix": [
+    {
+     "nom": "Memcached",
+     "neFaitPas": "répliquer, persister ou basculer : un nœud perdu emporte ses données."
+    },
+    {
+     "nom": "Redis OSS / Valkey",
+     "neFaitPas": "rester le plus simple possible : il apporte réplication et structures qui demandent plus de réglages."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A20",
+   "groupe": "Caches en mémoire",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "besoin": "Le contenu du cache doit pouvoir être sauvegardé puis restauré.",
+   "pourquoi": "Redis ou Valkey sait prendre des sauvegardes ; un cluster Memcached ne le fait pas.",
+   "choix": [
+    {
+     "nom": "Memcached",
+     "neFaitPas": "répliquer, persister ou basculer : un nœud perdu emporte ses données."
+    },
+    {
+     "nom": "Redis OSS / Valkey",
+     "neFaitPas": "rester le plus simple possible : il apporte réplication et structures qui demandent plus de réglages."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A21",
+   "groupe": "Analyser des données",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s4",
+   "besoin": "Quelques requêtes SQL par semaine sur des fichiers déjà dans S3, sans serveur à gérer.",
+   "pourquoi": "Athena interroge S3 directement et facture les données lues.",
+   "choix": [
+    {
+     "nom": "Amazon Redshift",
+     "neFaitPas": "être le choix naturel pour chercher du texte libre dans des journaux."
+    },
+    {
+     "nom": "Amazon OpenSearch Service",
+     "neFaitPas": "remplacer un entrepôt pour de grandes jointures SQL."
+    },
+    {
+     "nom": "Amazon Athena",
+     "neFaitPas": "servir d'entrepôt toujours chargé pour des tableaux de bord intensifs : il interroge les fichiers à la demande."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A22",
+   "groupe": "Analyser des données",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s5",
+   "besoin": "Des analystes lancent toute la journée des jointures complexes sur des années de ventes.",
+   "pourquoi": "Redshift est un entrepôt en colonnes fait pour cet usage soutenu.",
+   "choix": [
+    {
+     "nom": "Amazon Athena",
+     "neFaitPas": "servir d'entrepôt toujours chargé pour des tableaux de bord intensifs : il interroge les fichiers à la demande."
+    },
+    {
+     "nom": "Amazon OpenSearch Service",
+     "neFaitPas": "remplacer un entrepôt pour de grandes jointures SQL."
+    },
+    {
+     "nom": "Amazon Redshift",
+     "neFaitPas": "être le choix naturel pour chercher du texte libre dans des journaux."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A23",
+   "groupe": "Analyser des données",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s5",
+   "besoin": "Les équipes cherchent des mots dans des journaux récents avec des tableaux de bord quasi en direct.",
+   "pourquoi": "OpenSearch indexe le texte pour la recherche et la visualisation.",
+   "choix": [
+    {
+     "nom": "Amazon OpenSearch Service",
+     "neFaitPas": "remplacer un entrepôt pour de grandes jointures SQL."
+    },
+    {
+     "nom": "Amazon Athena",
+     "neFaitPas": "servir d'entrepôt toujours chargé pour des tableaux de bord intensifs : il interroge les fichiers à la demande."
+    },
+    {
+     "nom": "Amazon Redshift",
+     "neFaitPas": "être le choix naturel pour chercher du texte libre dans des journaux."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A24",
+   "groupe": "Analyser des données",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s5",
+   "besoin": "L'entrepôt doit répartir des requêtes analytiques sur plusieurs nœuds de calcul.",
+   "pourquoi": "Redshift exécute les requêtes en parallèle sur ses nœuds.",
+   "choix": [
+    {
+     "nom": "Amazon Athena",
+     "neFaitPas": "servir d'entrepôt toujours chargé pour des tableaux de bord intensifs : il interroge les fichiers à la demande."
+    },
+    {
+     "nom": "Amazon OpenSearch Service",
+     "neFaitPas": "remplacer un entrepôt pour de grandes jointures SQL."
+    },
+    {
+     "nom": "Amazon Redshift",
+     "neFaitPas": "être le choix naturel pour chercher du texte libre dans des journaux."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J3-A25",
+   "groupe": "Kinesis : flux ou livraison ?",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "besoin": "Des journaux doivent arriver dans S3, regroupés et compressés, sans écrire de consommateur.",
+   "pourquoi": "Firehose tamponne, transforme au besoin et livre seul.",
+   "choix": [
+    {
+     "nom": "Amazon Data Firehose",
+     "neFaitPas": "permettre de rejouer les données : il livre vers une destination et ne les conserve pas pour relecture."
+    },
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "livrer tout seul les données vers S3 : il faut écrire ou brancher des consommateurs."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A26",
+   "groupe": "Kinesis : flux ou livraison ?",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "besoin": "Plusieurs applications maison doivent lire le même flux en moins d'une seconde et le rejouer.",
+   "pourquoi": "Data Streams conserve les enregistrements pour des consommateurs indépendants.",
+   "choix": [
+    {
+     "nom": "Amazon Data Firehose",
+     "neFaitPas": "permettre de rejouer les données : il livre vers une destination et ne les conserve pas pour relecture."
+    },
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "livrer tout seul les données vers S3 : il faut écrire ou brancher des consommateurs."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A27",
+   "groupe": "Kinesis : flux ou livraison ?",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "besoin": "Le débit d'un flux doit s'augmenter en ajoutant des shards avec un ordre par clé.",
+   "pourquoi": "Les shards sont la notion de capacité de Data Streams.",
+   "choix": [
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "livrer tout seul les données vers S3 : il faut écrire ou brancher des consommateurs."
+    },
+    {
+     "nom": "Amazon Data Firehose",
+     "neFaitPas": "permettre de rejouer les données : il livre vers une destination et ne les conserve pas pour relecture."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A28",
+   "groupe": "Kinesis : flux ou livraison ?",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "besoin": "Des événements doivent être chargés dans Redshift ou OpenSearch quasi en direct avec le moins d'administration.",
+   "pourquoi": "Firehose connaît ces destinations et s'adapte seul.",
+   "choix": [
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "livrer tout seul les données vers S3 : il faut écrire ou brancher des consommateurs."
+    },
+    {
+     "nom": "Amazon Data Firehose",
+     "neFaitPas": "permettre de rejouer les données : il livre vers une destination et ne les conserve pas pour relecture."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A29",
+   "groupe": "Relier le site à AWS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.9",
+   "section_id": "3.9-s2",
+   "besoin": "La liaison chiffrée doit être opérationnelle cet après-midi à faible coût.",
+   "pourquoi": "Un VPN se monte en quelques minutes sur Internet.",
+   "choix": [
+    {
+     "nom": "AWS Direct Connect",
+     "neFaitPas": "être en service demain ni chiffrer par défaut : c'est une liaison dédiée à installer."
+    },
+    {
+     "nom": "Site-to-Site VPN",
+     "neFaitPas": "garantir un débit stable : il passe par Internet."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A30",
+   "groupe": "Relier le site à AWS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.9",
+   "section_id": "3.9-s3",
+   "besoin": "De gros volumes quotidiens exigent un débit et une latence réguliers vers AWS.",
+   "pourquoi": "Direct Connect fournit une liaison privée dédiée.",
+   "choix": [
+    {
+     "nom": "AWS Direct Connect",
+     "neFaitPas": "être en service demain ni chiffrer par défaut : c'est une liaison dédiée à installer."
+    },
+    {
+     "nom": "Site-to-Site VPN",
+     "neFaitPas": "garantir un débit stable : il passe par Internet."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A31",
+   "groupe": "Relier le site à AWS",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.9",
+   "section_id": "3.9-s2",
+   "besoin": "Il faut un secours peu coûteux pour une liaison dédiée existante.",
+   "pourquoi": "Un VPN sur Internet sert de chemin de repli économique.",
+   "choix": [
+    {
+     "nom": "AWS Direct Connect",
+     "neFaitPas": "être en service demain ni chiffrer par défaut : c'est une liaison dédiée à installer."
+    },
+    {
+     "nom": "Site-to-Site VPN",
+     "neFaitPas": "garantir un débit stable : il passe par Internet."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A32",
+   "groupe": "Relier le site à AWS",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.9",
+   "section_id": "3.9-s3",
+   "besoin": "Le trafic entre le centre de données et AWS ne doit pas emprunter l'Internet public.",
+   "pourquoi": "Direct Connect relie les deux par un circuit privé.",
+   "choix": [
+    {
+     "nom": "AWS Direct Connect",
+     "neFaitPas": "être en service demain ni chiffrer par défaut : c'est une liaison dédiée à installer."
+    },
+    {
+     "nom": "Site-to-Site VPN",
+     "neFaitPas": "garantir un débit stable : il passe par Internet."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A33",
+   "groupe": "Placement groups",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.1",
+   "section_id": "3.1-s4",
+   "besoin": "Un calcul fortement couplé demande la plus faible latence réseau entre nœuds.",
+   "pourquoi": "Le groupe cluster rapproche physiquement les instances.",
+   "choix": [
+    {
+     "nom": "Partition",
+     "neFaitPas": "offrir la latence minimale entre toutes les instances."
+    },
+    {
+     "nom": "Spread",
+     "neFaitPas": "réunir des centaines d'instances : il est limité à sept par zone."
+    },
+    {
+     "nom": "Cluster",
+     "neFaitPas": "résister à une panne matérielle commune : les instances sont serrées dans une zone."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A34",
+   "groupe": "Placement groups",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.1",
+   "section_id": "3.1-s4",
+   "besoin": "Cinq serveurs critiques ne doivent partager aucun matériel.",
+   "pourquoi": "Spread place chacun sur un matériel distinct.",
+   "choix": [
+    {
+     "nom": "Partition",
+     "neFaitPas": "offrir la latence minimale entre toutes les instances."
+    },
+    {
+     "nom": "Cluster",
+     "neFaitPas": "résister à une panne matérielle commune : les instances sont serrées dans une zone."
+    },
+    {
+     "nom": "Spread",
+     "neFaitPas": "réunir des centaines d'instances : il est limité à sept par zone."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A35",
+   "groupe": "Placement groups",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.1",
+   "section_id": "3.1-s4",
+   "besoin": "Un cluster Kafka de dizaines de nœuds doit connaître des lots matériels isolés.",
+   "pourquoi": "Partition répartit de grands ensembles en partitions de racks séparés.",
+   "choix": [
+    {
+     "nom": "Cluster",
+     "neFaitPas": "résister à une panne matérielle commune : les instances sont serrées dans une zone."
+    },
+    {
+     "nom": "Spread",
+     "neFaitPas": "réunir des centaines d'instances : il est limité à sept par zone."
+    },
+    {
+     "nom": "Partition",
+     "neFaitPas": "offrir la latence minimale entre toutes les instances."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J3-A36",
+   "groupe": "Placement groups",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.1",
+   "section_id": "3.1-s4",
+   "besoin": "Une base distribuée comme Cassandra doit placer ses répliques sur des racks différents.",
+   "pourquoi": "L'application sait dans quelle partition vit chaque nœud.",
+   "choix": [
+    {
+     "nom": "Cluster",
+     "neFaitPas": "résister à une panne matérielle commune : les instances sont serrées dans une zone."
+    },
+    {
+     "nom": "Spread",
+     "neFaitPas": "réunir des centaines d'instances : il est limité à sept par zone."
+    },
+    {
+     "nom": "Partition",
+     "neFaitPas": "offrir la latence minimale entre toutes les instances."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A37",
+   "groupe": "Lambda, Fargate ou EC2 ?",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.2",
+   "section_id": "3.2-s9",
+   "besoin": "Un redimensionnement de quelques secondes se déclenche à chaque dépôt dans S3, avec des pics soudains.",
+   "pourquoi": "Lambda s'exécute par événement et multiplie les exécutions.",
+   "choix": [
+    {
+     "nom": "AWS Fargate",
+     "neFaitPas": "donner accès au système hôte : on ne gère ni ne voit les serveurs."
+    },
+    {
+     "nom": "Amazon EC2",
+     "neFaitPas": "dispenser de gérer le système : correctifs et capacité restent à faire."
+    },
+    {
+     "nom": "AWS Lambda",
+     "neFaitPas": "dépasser quinze minutes par exécution."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J3-A38",
+   "groupe": "Lambda, Fargate ou EC2 ?",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.2",
+   "section_id": "3.2-s2",
+   "besoin": "Un conteneur doit travailler quarante minutes sans qu'on administre de serveurs.",
+   "pourquoi": "Fargate exécute des conteneurs sans limite de quinze minutes.",
+   "choix": [
+    {
+     "nom": "AWS Fargate",
+     "neFaitPas": "donner accès au système hôte : on ne gère ni ne voit les serveurs."
+    },
+    {
+     "nom": "AWS Lambda",
+     "neFaitPas": "dépasser quinze minutes par exécution."
+    },
+    {
+     "nom": "Amazon EC2",
+     "neFaitPas": "dispenser de gérer le système : correctifs et capacité restent à faire."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J3-A39",
+   "groupe": "Lambda, Fargate ou EC2 ?",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.3",
+   "section_id": "3.3-s3",
+   "besoin": "Un logiciel exige un module noyau et un accès complet au système.",
+   "pourquoi": "EC2 donne la main sur le système d'exploitation.",
+   "choix": [
+    {
+     "nom": "AWS Fargate",
+     "neFaitPas": "donner accès au système hôte : on ne gère ni ne voit les serveurs."
+    },
+    {
+     "nom": "Amazon EC2",
+     "neFaitPas": "dispenser de gérer le système : correctifs et capacité restent à faire."
+    },
+    {
+     "nom": "AWS Lambda",
+     "neFaitPas": "dépasser quinze minutes par exécution."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J3-A40",
+   "groupe": "Lambda, Fargate ou EC2 ?",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.3",
+   "section_id": "3.3-s3",
+   "besoin": "Des microservices conteneurisés doivent grandir en nombre sans choisir de types d'instances.",
+   "pourquoi": "Avec Fargate on demande des tâches, pas des machines.",
+   "choix": [
+    {
+     "nom": "Amazon EC2",
+     "neFaitPas": "dispenser de gérer le système : correctifs et capacité restent à faire."
+    },
+    {
+     "nom": "AWS Fargate",
+     "neFaitPas": "donner accès au système hôte : on ne gère ni ne voit les serveurs."
+    },
+    {
+     "nom": "AWS Lambda",
+     "neFaitPas": "dépasser quinze minutes par exécution."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  }
+ ],
+ "B": [
+  {
+   "id": "J3-B01",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s5",
+   "resume": "Une table DynamoDB très lue doit répondre en microsecondes, avec très peu de changement de code, en production.",
+   "court": [
+    "Une table ",
+    {
+     "k": 0,
+     "t": "DynamoDB"
+    },
+    " très lue doit répondre en ",
+    {
+     "k": 1,
+     "t": "microsecondes"
+    },
+    ", avec ",
+    {
+     "k": 2,
+     "t": "très peu de changement de code"
+    },
+    ", en ",
+    {
+     "k": 3,
+     "t": "production"
+    },
+    "."
+   ],
+   "long": [
+    "Un comparateur de prix, créé il y a quatre ans, subit des pointes pendant les soldes. Sa table ",
+    {
+     "k": 0,
+     "t": "DynamoDB"
+    },
+    ", en ",
+    {
+     "k": 3,
+     "t": "production"
+    },
+    ", reçoit surtout des lectures répétées des mêmes articles. La réponse doit tomber en ",
+    {
+     "k": 1,
+     "t": "microsecondes"
+    },
+    " et l'équipe n'accepte qu'un ",
+    {
+     "k": 2,
+     "t": "très peu de changement de code"
+    },
+    " avant la prochaine campagne."
+   ],
+   "fragments": [
+    {
+     "texte": "dynamodb",
+     "bon": false
+    },
+    {
+     "texte": "microsecondes",
+     "bon": true
+    },
+    {
+     "texte": "très peu de changement de code",
+     "bon": true
+    },
+    {
+     "texte": "production",
+     "bon": false
+    }
+   ],
+   "options": [
+    "DAX",
+    "Davantage de capacité de lecture",
+    "ElastiCache devant la table",
+    "Un index secondaire global"
+   ],
+   "bonne": 0,
+   "regle": "DynamoDB, microsecondes, code presque inchangé : DAX.",
+   "pourquoi": "ElastiCache obligerait à écrire la logique de cache."
+  },
+  {
+   "id": "J3-B02",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s5",
+   "resume": "Un service temps réel en UDP dans deux régions a besoin d'adresses IP fixes mondiales et d'une bascule rapide pour ses joueurs.",
+   "court": [
+    "Un service ",
+    {
+     "k": 0,
+     "t": "temps réel"
+    },
+    " en ",
+    {
+     "k": 1,
+     "t": "UDP"
+    },
+    " dans deux régions a besoin d'",
+    {
+     "k": 2,
+     "t": "adresses IP fixes mondiales"
+    },
+    " et d'une bascule rapide pour ses ",
+    {
+     "k": 3,
+     "t": "joueurs"
+    },
+    "."
+   ],
+   "long": [
+    "Un éditeur prépare le lancement mondial d'une application ",
+    {
+     "k": 0,
+     "t": "temps réel"
+    },
+    " attendue depuis des mois. Les échanges se font en ",
+    {
+     "k": 1,
+     "t": "UDP"
+    },
+    " vers deux régions. Les pare-feu de certains clients réclament des ",
+    {
+     "k": 2,
+     "t": "adresses IP fixes mondiales"
+    },
+    ", et les ",
+    {
+     "k": 3,
+     "t": "joueurs"
+    },
+    " ne doivent pas attendre l'expiration d'un cache DNS en cas de panne."
+   ],
+   "fragments": [
+    {
+     "texte": "temps réel",
+     "bon": false
+    },
+    {
+     "texte": "udp",
+     "bon": true
+    },
+    {
+     "texte": "adresses ip fixes mondiales",
+     "bon": true
+    },
+    {
+     "texte": "joueurs",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Amazon CloudFront",
+    "AWS Global Accelerator",
+    "Route 53 par latence",
+    "Un Network Load Balancer dans une seule région"
+   ],
+   "bonne": 1,
+   "regle": "UDP, IP fixes mondiales, bascule rapide : Global Accelerator.",
+   "pourquoi": "CloudFront ne transporte pas ce trafic UDP applicatif et Route 53 dépend du TTL."
+  },
+  {
+   "id": "J3-B03",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s4",
+   "resume": "Quelques requêtes SQL occasionnelles sur des fichiers déjà dans S3, pour l'équipe marketing.",
+   "court": [
+    {
+     "k": 0,
+     "t": "Quelques requêtes"
+    },
+    " ",
+    {
+     "k": 1,
+     "t": "SQL occasionnelles"
+    },
+    " sur des ",
+    {
+     "k": 2,
+     "t": "fichiers déjà dans S3"
+    },
+    ", pour l'équipe ",
+    {
+     "k": 3,
+     "t": "marketing"
+    },
+    "."
+   ],
+   "long": [
+    "L'équipe ",
+    {
+     "k": 3,
+     "t": "marketing"
+    },
+    " d'une enseigne accumule des exports depuis deux ans et un nouveau directeur arrive. Elle veut lancer ",
+    {
+     "k": 0,
+     "t": "quelques requêtes"
+    },
+    " ",
+    {
+     "k": 1,
+     "t": "SQL occasionnelles"
+    },
+    " sur des ",
+    {
+     "k": 2,
+     "t": "fichiers déjà dans S3"
+    },
+    ", sans installer de serveur ni charger les données ailleurs, et partager le résultat par courriel."
+   ],
+   "fragments": [
+    {
+     "texte": "quelques requêtes",
+     "bon": false
+    },
+    {
+     "texte": "sql occasionnelles",
+     "bon": true
+    },
+    {
+     "texte": "fichiers déjà dans s3",
+     "bon": true
+    },
+    {
+     "texte": "marketing",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Amazon OpenSearch Service",
+    "Une base RDS alimentée chaque nuit",
+    "Amazon Athena",
+    "Amazon Redshift avec chargement"
+   ],
+   "bonne": 2,
+   "regle": "SQL ponctuel directement sur S3 : Athena.",
+   "pourquoi": "Redshift se justifie pour un usage analytique soutenu."
+  },
+  {
+   "id": "J3-B04",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "resume": "Des clics doivent être livrés dans S3 quasi en direct, sans écrire de consommateur, à débit variable.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "clics"
+    },
+    " doivent être ",
+    {
+     "k": 1,
+     "t": "livrés dans S3"
+    },
+    " quasi en direct, ",
+    {
+     "k": 2,
+     "t": "sans écrire de consommateur"
+    },
+    ", à débit ",
+    {
+     "k": 3,
+     "t": "variable"
+    },
+    "."
+   ],
+   "long": [
+    "La boutique veut enfin analyser la navigation de ses visiteurs, un projet repoussé depuis l'an dernier. Les ",
+    {
+     "k": 0,
+     "t": "clics"
+    },
+    ", à débit ",
+    {
+     "k": 3,
+     "t": "variable"
+    },
+    ", doivent être ",
+    {
+     "k": 1,
+     "t": "livrés dans S3"
+    },
+    " avec quelques minutes de délai au plus, ",
+    {
+     "k": 2,
+     "t": "sans écrire de consommateur"
+    },
+    " et sans prévoir de capacité. Les analyses se feront le lendemain."
+   ],
+   "fragments": [
+    {
+     "texte": "clics",
+     "bon": false
+    },
+    {
+     "texte": "livrés dans s3",
+     "bon": true
+    },
+    {
+     "texte": "sans écrire de consommateur",
+     "bon": true
+    },
+    {
+     "texte": "variable",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Kinesis Data Streams avec application maison",
+    "Une file SQS FIFO",
+    "AWS DataSync",
+    "Amazon Data Firehose"
+   ],
+   "bonne": 3,
+   "regle": "Livraison gérée d'un flux vers S3 : Firehose.",
+   "pourquoi": "Data Streams demande un consommateur à écrire et à exploiter."
+  },
+  {
+   "id": "J3-B05",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "resume": "Des serveurs Windows doivent partager des fichiers en SMB avec Active Directory, sur des volumes importants et plusieurs zones.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "serveurs Windows"
+    },
+    " doivent partager des fichiers en ",
+    {
+     "k": 1,
+     "t": "SMB avec Active Directory"
+    },
+    ", sur des ",
+    {
+     "k": 2,
+     "t": "volumes importants"
+    },
+    " et ",
+    {
+     "k": 3,
+     "t": "plusieurs zones"
+    },
+    "."
+   ],
+   "long": [
+    "Le bureau d'études remplace un vieux serveur de fichiers qui tombe souvent. Ses ",
+    {
+     "k": 0,
+     "t": "serveurs Windows"
+    },
+    ", répartis sur ",
+    {
+     "k": 3,
+     "t": "plusieurs zones"
+    },
+    ", doivent partager des plans en ",
+    {
+     "k": 1,
+     "t": "SMB avec Active Directory"
+    },
+    ". Les ",
+    {
+     "k": 2,
+     "t": "volumes importants"
+    },
+    " grossissent chaque mois et les utilisateurs veulent garder leurs habitudes."
+   ],
+   "fragments": [
+    {
+     "texte": "serveurs windows",
+     "bon": true
+    },
+    {
+     "texte": "smb avec active directory",
+     "bon": true
+    },
+    {
+     "texte": "volumes importants",
+     "bon": false
+    },
+    {
+     "texte": "plusieurs zones",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Amazon EFS",
+    "FSx for Windows File Server",
+    "FSx for Lustre",
+    "Un volume EBS attaché à tous"
+   ],
+   "bonne": 1,
+   "regle": "SMB et Active Directory : FSx for Windows File Server.",
+   "pourquoi": "EFS est un système NFS pour Linux."
+  },
+  {
+   "id": "J3-B06",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "resume": "Une base sur EC2 exige des IOPS très élevées et soutenues avec une latence faible chaque nuit comme le jour.",
+   "court": [
+    "Une base sur EC2 exige des ",
+    {
+     "k": 0,
+     "t": "IOPS très élevées"
+    },
+    " et ",
+    {
+     "k": 1,
+     "t": "soutenues"
+    },
+    " avec une ",
+    {
+     "k": 2,
+     "t": "latence faible"
+    },
+    " chaque ",
+    {
+     "k": 3,
+     "t": "nuit"
+    },
+    " comme le jour."
+   ],
+   "long": [
+    "Le système de paiement, installé par choix sur EC2, ralentit depuis la hausse d'activité. Sa base réclame des ",
+    {
+     "k": 0,
+     "t": "IOPS très élevées"
+    },
+    ", au-delà de ce qu'offre un SSD généraliste, et ",
+    {
+     "k": 1,
+     "t": "soutenues"
+    },
+    " la ",
+    {
+     "k": 3,
+     "t": "nuit"
+    },
+    " comme le jour, avec une ",
+    {
+     "k": 2,
+     "t": "latence faible"
+    },
+    ". L'équipe garde le même moteur."
+   ],
+   "fragments": [
+    {
+     "texte": "iops très élevées",
+     "bon": true
+    },
+    {
+     "texte": "soutenues",
+     "bon": true
+    },
+    {
+     "texte": "latence faible",
+     "bon": false
+    },
+    {
+     "texte": "nuit",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Amazon EFS",
+    "Un volume gp3 par défaut",
+    "Un volume st1",
+    "Un volume io2 Block Express"
+   ],
+   "bonne": 3,
+   "regle": "IOPS extrêmes et constantes : io2.",
+   "pourquoi": "st1 vise le débit séquentiel, pas les accès aléatoires."
+  },
+  {
+   "id": "J3-B07",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "3.6",
+   "section_id": "3.6-s10",
+   "resume": "Un trafic imprévisible sur une API sans serveur écrit dans une table DynamoDB, sans planifier de capacité, même pour un lancement.",
+   "court": [
+    "Un trafic ",
+    {
+     "k": 0,
+     "t": "imprévisible"
+    },
+    " sur une ",
+    {
+     "k": 1,
+     "t": "API"
+    },
+    " sans serveur écrit dans une table DynamoDB, ",
+    {
+     "k": 2,
+     "t": "sans planifier de capacité"
+    },
+    ", même pour un ",
+    {
+     "k": 3,
+     "t": "lancement"
+    },
+    "."
+   ],
+   "long": [
+    "Une jeune société prépare le ",
+    {
+     "k": 3,
+     "t": "lancement"
+    },
+    " d'une application dont personne ne connaît le succès. Son ",
+    {
+     "k": 1,
+     "t": "API"
+    },
+    " écrit dans DynamoDB et le trafic sera ",
+    {
+     "k": 0,
+     "t": "imprévisible"
+    },
+    ", nul certaines nuits et massif après un passage à la télévision. Les deux développeurs veulent avancer ",
+    {
+     "k": 2,
+     "t": "sans planifier de capacité"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "imprévisible",
+     "bon": true
+    },
+    {
+     "texte": "api",
+     "bon": false
+    },
+    {
+     "texte": "sans planifier de capacité",
+     "bon": true
+    },
+    {
+     "texte": "lancement",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Capacité provisionnée fixe",
+    "Capacité réservée",
+    "DynamoDB en mode à la demande",
+    "Une base RDS surdimensionnée"
+   ],
+   "bonne": 2,
+   "regle": "Trafic inconnu et irrégulier : mode à la demande.",
+   "pourquoi": "Une capacité fixe est dépassée au pic ou payée pour rien."
+  },
+  {
+   "id": "J3-B08",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s2",
+   "resume": "Une page publique identique pour tous surcharge l'origine ; les visiteurs sont dans le monde entier et le budget serré.",
+   "court": [
+    "Une page ",
+    {
+     "k": 0,
+     "t": "publique"
+    },
+    " identique pour tous ",
+    {
+     "k": 1,
+     "t": "surcharge l'origine"
+    },
+    " ; les visiteurs sont ",
+    {
+     "k": 2,
+     "t": "dans le monde entier"
+    },
+    " et le ",
+    {
+     "k": 3,
+     "t": "budget"
+    },
+    " serré."
+   ],
+   "long": [
+    "Le site d'un festival publie un programme qui change deux fois par jour. Cette page ",
+    {
+     "k": 0,
+     "t": "publique"
+    },
+    ", la même pour tout le monde, ",
+    {
+     "k": 1,
+     "t": "surcharge l'origine"
+    },
+    " à l'approche de l'événement. Les visiteurs sont ",
+    {
+     "k": 2,
+     "t": "dans le monde entier"
+    },
+    ". L'association a un ",
+    {
+     "k": 3,
+     "t": "budget"
+    },
+    " serré et des bénévoles pour l'entretien."
+   ],
+   "fragments": [
+    {
+     "texte": "publique",
+     "bon": false
+    },
+    {
+     "texte": "surcharge l'origine",
+     "bon": true
+    },
+    {
+     "texte": "dans le monde entier",
+     "bon": true
+    },
+    {
+     "texte": "budget",
+     "bon": false
+    }
+   ],
+   "options": [
+    "CloudFront avec une durée de cache adaptée",
+    "Un read replica de la base",
+    "Global Accelerator",
+    "De plus grosses instances"
+   ],
+   "bonne": 0,
+   "regle": "Même contenu, public mondial : le mettre en cache en périphérie.",
+   "pourquoi": "Global Accelerator accélère le chemin mais ne met rien en cache."
+  },
+  {
+   "id": "J3-B09",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "2.4",
+   "section_id": "2.4-s3",
+   "resume": "Des lectures de plus en plus nombreuses sur Aurora doivent être réparties sur un nombre de copies qui s'ajuste pendant la journée.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "lectures"
+    },
+    " de plus en plus nombreuses sur ",
+    {
+     "k": 1,
+     "t": "Aurora"
+    },
+    " doivent être ",
+    {
+     "k": 2,
+     "t": "réparties sur un nombre de copies qui s'ajuste"
+    },
+    " pendant la ",
+    {
+     "k": 3,
+     "t": "journée"
+    },
+    "."
+   ],
+   "long": [
+    "Une plateforme de cours en ligne voit sa fréquentation doubler certains soirs avant les examens. Ses ",
+    {
+     "k": 0,
+     "t": "lectures"
+    },
+    " sur ",
+    {
+     "k": 1,
+     "t": "Aurora"
+    },
+    " saturent alors les copies existantes. Elles doivent être ",
+    {
+     "k": 2,
+     "t": "réparties sur un nombre de copies qui s'ajuste"
+    },
+    " au fil de la ",
+    {
+     "k": 3,
+     "t": "journée"
+    },
+    ", sans modifier l'adresse utilisée pour lire."
+   ],
+   "fragments": [
+    {
+     "texte": "lectures",
+     "bon": false
+    },
+    {
+     "texte": "aurora",
+     "bon": true
+    },
+    {
+     "texte": "réparties sur un nombre de copies qui s'ajuste",
+     "bon": true
+    },
+    {
+     "texte": "journée",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Aurora Auto Scaling avec le reader endpoint",
+    "RDS Multi-AZ",
+    "Une instance d'écriture toujours plus grosse",
+    "Des adresses d'instances codées dans l'application"
+   ],
+   "bonne": 0,
+   "regle": "Lectures Aurora variables : replicas en auto scaling derrière le reader endpoint.",
+   "pourquoi": "Le basculement Multi-AZ n'ajoute pas de capacité de lecture."
+  },
+  {
+   "id": "J3-B10",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.3",
+   "section_id": "3.3-s3",
+   "resume": "Un rapport dure quarante-cinq minutes dans un conteneur et se lance une fois par jour sans serveur à gérer pour la direction.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "rapport"
+    },
+    " dure ",
+    {
+     "k": 1,
+     "t": "quarante-cinq minutes"
+    },
+    " dans un conteneur et se lance une fois par jour ",
+    {
+     "k": 2,
+     "t": "sans serveur à gérer"
+    },
+    " pour la ",
+    {
+     "k": 3,
+     "t": "direction"
+    },
+    "."
+   ],
+   "long": [
+    "Chaque matin, la ",
+    {
+     "k": 3,
+     "t": "direction"
+    },
+    " attend un ",
+    {
+     "k": 0,
+     "t": "rapport"
+    },
+    " que prépare aujourd'hui une vieille machine sous un bureau. Le programme, déjà en conteneur, dure ",
+    {
+     "k": 1,
+     "t": "quarante-cinq minutes"
+    },
+    ". Il doit tourner une fois par jour ",
+    {
+     "k": 2,
+     "t": "sans serveur à gérer"
+    },
+    ", et son résultat sera relu par deux personnes."
+   ],
+   "fragments": [
+    {
+     "texte": "rapport",
+     "bon": false
+    },
+    {
+     "texte": "quarante-cinq minutes",
+     "bon": true
+    },
+    {
+     "texte": "sans serveur à gérer",
+     "bon": true
+    },
+    {
+     "texte": "direction",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Un cluster Redshift",
+    "Une tâche Fargate planifiée",
+    "Une fonction Lambda",
+    "Une instance EC2 allumée en permanence"
+   ],
+   "bonne": 1,
+   "regle": "Conteneur plus long que 15 minutes et sans serveur : Fargate.",
+   "pourquoi": "Lambda est arrêtée au bout de 15 minutes."
+  },
+  {
+   "id": "J3-B11",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.5",
+   "section_id": "3.5-s5",
+   "resume": "Des chercheurs éloignés envoient de gros fichiers vers un seul bucket, par Internet.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "chercheurs"
+    },
+    " éloignés envoient de ",
+    {
+     "k": 1,
+     "t": "gros fichiers"
+    },
+    " vers ",
+    {
+     "k": 2,
+     "t": "un seul bucket"
+    },
+    ", par ",
+    {
+     "k": 3,
+     "t": "Internet"
+    },
+    "."
+   ],
+   "long": [
+    "Un institut centralise ses mesures dans une région européenne depuis ses débuts. Des ",
+    {
+     "k": 0,
+     "t": "chercheurs"
+    },
+    " situés en Asie et en Amérique envoient chaque semaine de ",
+    {
+     "k": 1,
+     "t": "gros fichiers"
+    },
+    " par ",
+    {
+     "k": 3,
+     "t": "Internet"
+    },
+    " vers ",
+    {
+     "k": 2,
+     "t": "un seul bucket"
+    },
+    ", avec des temps de transfert décourageants. Le format des fichiers ne peut pas changer."
+   ],
+   "fragments": [
+    {
+     "texte": "chercheurs",
+     "bon": false
+    },
+    {
+     "texte": "gros fichiers",
+     "bon": true
+    },
+    {
+     "texte": "un seul bucket",
+     "bon": true
+    },
+    {
+     "texte": "internet",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une réplication entre régions",
+    "CloudFront en cache pour la lecture",
+    "Un Snowball Edge chaque semaine",
+    "S3 Transfer Acceleration avec envoi multipart"
+   ],
+   "bonne": 3,
+   "regle": "Envois lointains vers un bucket : Transfer Acceleration et multipart.",
+   "pourquoi": "La réplication copie après l'arrivée ; elle n'accélère pas l'envoi."
+  },
+  {
+   "id": "J3-B12",
+   "principes": [
+    "cache"
+   ],
+   "lesson_id": "3.5",
+   "section_id": "3.5-s2",
+   "resume": "Des millions d'objets dans un bucket doivent être lus à un débit très élevé par une analyse au printemps.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "millions d'objets"
+    },
+    " dans un bucket doivent être ",
+    {
+     "k": 1,
+     "t": "lus à un débit très élevé"
+    },
+    " par une ",
+    {
+     "k": 2,
+     "t": "analyse"
+    },
+    " au ",
+    {
+     "k": 3,
+     "t": "printemps"
+    },
+    "."
+   ],
+   "long": [
+    "Une société de cartographie lance chaque ",
+    {
+     "k": 3,
+     "t": "printemps"
+    },
+    " une grande ",
+    {
+     "k": 2,
+     "t": "analyse"
+    },
+    " sur ses archives. Des ",
+    {
+     "k": 0,
+     "t": "millions d'objets"
+    },
+    " rangés dans un seul bucket doivent être ",
+    {
+     "k": 1,
+     "t": "lus à un débit très élevé"
+    },
+    " en quelques heures. Le premier essai s'est contenté d'un préfixe unique et les résultats ont déçu."
+   ],
+   "fragments": [
+    {
+     "texte": "millions d'objets",
+     "bon": true
+    },
+    {
+     "texte": "lus à un débit très élevé",
+     "bon": true
+    },
+    {
+     "texte": "analyse",
+     "bon": false
+    },
+    {
+     "texte": "printemps",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Passer les objets en Glacier",
+    "Créer un volume EBS plus grand",
+    "Répartir les objets sur plusieurs préfixes et paralléliser",
+    "Activer le versioning"
+   ],
+   "bonne": 2,
+   "regle": "Débit S3 : il se compte par préfixe, donc répartir et paralléliser.",
+   "pourquoi": "Le versioning et Glacier n'apportent aucun débit."
+  },
+  {
+   "id": "J3-B13",
+   "principes": [
+    "horizontal"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s5",
+   "resume": "Des serveurs web doivent ajouter ou retirer des instances pour garder le processeur autour de 50 % sans intervention humaine.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "serveurs web"
+    },
+    " doivent ",
+    {
+     "k": 1,
+     "t": "ajouter ou retirer des instances"
+    },
+    " pour ",
+    {
+     "k": 2,
+     "t": "garder le processeur autour de 50 %"
+    },
+    " sans intervention ",
+    {
+     "k": 3,
+     "t": "humaine"
+    },
+    "."
+   ],
+   "long": [
+    "Le portail des inscriptions connaît des vagues difficiles à prévoir selon les annonces de l'école. Ses ",
+    {
+     "k": 0,
+     "t": "serveurs web"
+    },
+    " doivent ",
+    {
+     "k": 1,
+     "t": "ajouter ou retirer des instances"
+    },
+    " afin de ",
+    {
+     "k": 2,
+     "t": "garder le processeur autour de 50 %"
+    },
+    ". Aucune intervention ",
+    {
+     "k": 3,
+     "t": "humaine"
+    },
+    " n'est souhaitée le soir, et la base de données reste inchangée."
+   ],
+   "fragments": [
+    {
+     "texte": "serveurs web",
+     "bon": false
+    },
+    {
+     "texte": "ajouter ou retirer des instances",
+     "bon": true
+    },
+    {
+     "texte": "garder le processeur autour de 50 %",
+     "bon": true
+    },
+    {
+     "texte": "humaine",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une alarme envoyée par courriel",
+    "Une politique de target tracking",
+    "Un scaling planifié à heures fixes",
+    "Un redimensionnement manuel vers une plus grosse instance"
+   ],
+   "bonne": 1,
+   "regle": "Maintenir une métrique à une cible : target tracking.",
+   "pourquoi": "Un planning fixe ne suit pas des vagues imprévues."
+  },
+  {
+   "id": "J3-B14",
+   "principes": [
+    "outil"
+   ],
+   "lesson_id": "3.1",
+   "section_id": "3.1-s4",
+   "resume": "Des nœuds de simulation échangent sans cesse et exigent la latence réseau la plus faible entre eux, pendant quelques heures.",
+   "court": [
+    "Des nœuds de ",
+    {
+     "k": 0,
+     "t": "simulation"
+    },
+    " échangent sans cesse et exigent la ",
+    {
+     "k": 1,
+     "t": "latence réseau la plus faible"
+    },
+    " ",
+    {
+     "k": 2,
+     "t": "entre eux"
+    },
+    ", pendant quelques ",
+    {
+     "k": 3,
+     "t": "heures"
+    },
+    "."
+   ],
+   "long": [
+    "Un laboratoire loue de la puissance pour une ",
+    {
+     "k": 0,
+     "t": "simulation"
+    },
+    " météorologique pendant quelques ",
+    {
+     "k": 3,
+     "t": "heures"
+    },
+    ". Les nœuds échangent des résultats à chaque pas de calcul et exigent la ",
+    {
+     "k": 1,
+     "t": "latence réseau la plus faible"
+    },
+    " possible ",
+    {
+     "k": 2,
+     "t": "entre eux"
+    },
+    ". En cas de panne, le calcul sera simplement relancé."
+   ],
+   "fragments": [
+    {
+     "texte": "simulation",
+     "bon": false
+    },
+    {
+     "texte": "latence réseau la plus faible",
+     "bon": true
+    },
+    {
+     "texte": "entre eux",
+     "bon": true
+    },
+    {
+     "texte": "heures",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Un spread placement group",
+    "Un partition placement group",
+    "Un cluster placement group avec EFA",
+    "Des instances réparties sur trois zones"
+   ],
+   "bonne": 2,
+   "regle": "Calcul fortement couplé : cluster placement group, EFA.",
+   "pourquoi": "Spread et plusieurs zones éloignent les nœuds."
+  },
+  {
+   "id": "J3-B15",
+   "principes": [
+    "proche"
+   ],
+   "lesson_id": "3.6",
+   "section_id": "3.6-s3",
+   "resume": "Les écritures restent dans une région mais des lecteurs lointains d'une base relationnelle Aurora se plaignent de la lenteur.",
+   "court": [
+    "Les ",
+    {
+     "k": 0,
+     "t": "écritures restent dans une région"
+    },
+    " mais des ",
+    {
+     "k": 1,
+     "t": "lecteurs lointains"
+    },
+    " d'une base ",
+    {
+     "k": 2,
+     "t": "relationnelle"
+    },
+    " Aurora se plaignent de la ",
+    {
+     "k": 3,
+     "t": "lenteur"
+    },
+    "."
+   ],
+   "long": [
+    "Un catalogue de pièces détachées est mis à jour par le siège, en Europe. La base ",
+    {
+     "k": 2,
+     "t": "relationnelle"
+    },
+    " Aurora fonctionne bien là-bas, où les ",
+    {
+     "k": 0,
+     "t": "écritures restent dans une région"
+    },
+    ". Les ",
+    {
+     "k": 1,
+     "t": "lecteurs lointains"
+    },
+    ", en Asie, se plaignent de la ",
+    {
+     "k": 3,
+     "t": "lenteur"
+    },
+    " des recherches, et la direction ne veut pas réécrire l'application."
+   ],
+   "fragments": [
+    {
+     "texte": "écritures restent dans une région",
+     "bon": true
+    },
+    {
+     "texte": "lecteurs lointains",
+     "bon": true
+    },
+    {
+     "texte": "relationnelle",
+     "bon": false
+    },
+    {
+     "texte": "lenteur",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Davantage de replicas en Europe",
+    "Une instance d'écriture plus puissante",
+    "DynamoDB global tables après réécriture",
+    "Aurora Global Database"
+   ],
+   "bonne": 3,
+   "regle": "Lectures Aurora rapides au loin : Global Database.",
+   "pourquoi": "Des replicas en Europe ne rapprochent rien de l'Asie."
+  }
+ ],
+ "C": [
+  {
+   "id": "J3-C01",
+   "principes": [
+    "proche",
+    "cache"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s2",
+   "titre": "Un site rapide partout",
+   "besoin": "Un site statique et son API doivent être rapides pour des visiteurs du monde entier avec peu de serveurs.",
+   "depart": "Visiteurs",
+   "briques": [
+    {
+     "nom": "Une seule instance EC2 lointaine",
+     "texte": "Elle ajoute de la latence et ne grandit pas."
+    },
+    {
+     "nom": "API Gateway",
+     "texte": "Les appels dynamiques sont transmis à l'API."
+    },
+    {
+     "nom": "Fonctions Lambda",
+     "texte": "L'API déclenche le code, qui se multiplie selon la demande."
+    },
+    {
+     "nom": "CloudFront",
+     "texte": "La demande arrive à l'emplacement de périphérie le plus proche, qui répond depuis son cache."
+    },
+    {
+     "nom": "Table DynamoDB",
+     "texte": "Les fonctions lisent et écrivent les données."
+    },
+    {
+     "nom": "Direct Connect pour les visiteurs",
+     "texte": "Cette liaison relie un site d'entreprise, pas le public."
+    }
+   ],
+   "solution": [
+    3,
+    1,
+    2,
+    4
+   ],
+   "schema": {
+    "id": "jeu-J3-C01",
+    "titre": "Un site rapide partout",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Visiteurs",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "CloudFront",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "API Gateway",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Fonctions Lambda",
+      "detail": ""
+     },
+     {
+      "id": "b4",
+      "c": 1.5,
+      "r": 4,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Table DynamoDB",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     },
+     {
+      "de": "b3",
+      "vers": "b4",
+      "nom": "4",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J3-C02",
+   "principes": [
+    "cache",
+    "horizontal"
+   ],
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "titre": "Soulager une base relationnelle",
+   "besoin": "Les mêmes lectures coûteuses saturent la base d'un site dont le nombre de serveurs varie.",
+   "depart": "Requêtes des clients",
+   "briques": [
+    {
+     "nom": "Un cache sur le disque d'un serveur",
+     "texte": "Chaque serveur aurait son cache, perdu à sa suppression."
+    },
+    {
+     "nom": "ElastiCache",
+     "texte": "Le serveur cherche d'abord le résultat en mémoire."
+    },
+    {
+     "nom": "Application Load Balancer",
+     "texte": "Les requêtes sont réparties entre les serveurs."
+    },
+    {
+     "nom": "Aurora avec réplicas",
+     "texte": "En cas d'absence du cache, la lecture va sur un réplica puis remplit le cache."
+    },
+    {
+     "nom": "Auto Scaling de serveurs sans état",
+     "texte": "Le nombre de serveurs suit la charge."
+    },
+    {
+     "nom": "RDS Proxy comme cache",
+     "texte": "Il mutualise les connexions mais réexécute chaque lecture."
+    }
+   ],
+   "solution": [
+    2,
+    4,
+    1,
+    3
+   ],
+   "schema": {
+    "id": "jeu-J3-C02",
+    "titre": "Soulager une base relationnelle",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Requêtes des clients",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Application Load Balancer",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Auto Scaling de serveurs sans état",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "ElastiCache",
+      "detail": ""
+     },
+     {
+      "id": "b4",
+      "c": 1.5,
+      "r": 4,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Aurora avec réplicas",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     },
+     {
+      "de": "b3",
+      "vers": "b4",
+      "nom": "4",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J3-C03",
+   "principes": [
+    "outil",
+    "horizontal"
+   ],
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "titre": "D'un flux de clics au tableau de bord",
+   "besoin": "Des millions de clics doivent être stockés à bas coût puis interrogés en SQL, sans serveur.",
+   "depart": "Application web",
+   "briques": [
+    {
+     "nom": "Base RDS recevant chaque clic",
+     "texte": "Elle serait vite saturée et coûteuse à agrandir."
+    },
+    {
+     "nom": "Bucket S3 en format colonnes",
+     "texte": "Firehose écrit des fichiers compacts, peu coûteux à lire."
+    },
+    {
+     "nom": "Amazon Athena",
+     "texte": "Les requêtes SQL lisent directement ces fichiers."
+    },
+    {
+     "nom": "Amazon Data Firehose",
+     "texte": "Les clics sont envoyés au flux de livraison, qui les regroupe."
+    },
+    {
+     "nom": "Serveur unique qui écrit sur son disque",
+     "texte": "Il limiterait le débit et perdrait les données en cas de panne."
+    },
+    {
+     "nom": "Tableau de bord Quick Sight",
+     "texte": "Les résultats des requêtes sont mis en graphiques."
+    }
+   ],
+   "solution": [
+    3,
+    1,
+    2,
+    5
+   ],
+   "schema": {
+    "id": "jeu-J3-C03",
+    "titre": "D'un flux de clics au tableau de bord",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Application web",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Amazon Data Firehose",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Bucket S3 en format colonnes",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Amazon Athena",
+      "detail": ""
+     },
+     {
+      "id": "b4",
+      "c": 1.5,
+      "r": 4,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Tableau de bord Quick Sight",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     },
+     {
+      "de": "b3",
+      "vers": "b4",
+      "nom": "4",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J3-C04",
+   "principes": [
+    "outil",
+    "horizontal"
+   ],
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "titre": "Un calcul intensif sur des données S3",
+   "besoin": "Des centaines de nœuds doivent traiter à très haut débit des données rangées dans S3, puis y rendre les résultats.",
+   "depart": "Données dans S3",
+   "briques": [
+    {
+     "nom": "Spread placement group",
+     "texte": "Il éloigne les nœuds et se limite à sept par zone."
+    },
+    {
+     "nom": "Un volume EBS copié sur chaque nœud",
+     "texte": "La copie serait lente et difficile à tenir à jour."
+    },
+    {
+     "nom": "Fonctions Lambda de longue durée",
+     "texte": "Elles s'arrêtent à quinze minutes et communiquent mal entre elles."
+    },
+    {
+     "nom": "Nœuds en cluster placement group",
+     "texte": "Les nœuds lisent le système de fichiers et communiquent à faible latence."
+    },
+    {
+     "nom": "FSx for Lustre lié au bucket",
+     "texte": "Les fichiers du bucket apparaissent dans un système parallèle rapide."
+    },
+    {
+     "nom": "Résultats exportés vers S3",
+     "texte": "Les sorties sont rendues au bucket pour une conservation durable."
+    }
+   ],
+   "solution": [
+    4,
+    3,
+    5
+   ],
+   "schema": {
+    "id": "jeu-J3-C04",
+    "titre": "Un calcul intensif sur des données S3",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Données dans S3",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "FSx for Lustre lié au bucket",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Nœuds en cluster placement group",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Résultats exportés vers S3",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J3-C05",
+   "principes": [
+    "proche",
+    "outil"
+   ],
+   "lesson_id": "3.8",
+   "section_id": "3.8-s5",
+   "titre": "Une application mondiale sans HTTP",
+   "besoin": "Un protocole TCP propriétaire doit atteindre la région saine la plus proche avec des adresses fixes.",
+   "depart": "Clients mondiaux",
+   "briques": [
+    {
+     "nom": "Global Accelerator",
+     "texte": "Le client se connecte à une adresse fixe et entre sur le réseau AWS au plus près."
+    },
+    {
+     "nom": "Application Load Balancer",
+     "texte": "Il ne comprend que HTTP et HTTPS."
+    },
+    {
+     "nom": "Serveurs en Auto Scaling",
+     "texte": "Le load balancer répartit les connexions TCP entre eux."
+    },
+    {
+     "nom": "CloudFront en cache",
+     "texte": "Un protocole TCP propriétaire n'est pas du contenu web à mettre en cache."
+    },
+    {
+     "nom": "Une seule instance avec une IP élastique",
+     "texte": "Elle ne couvre ni la proximité ni la panne."
+    },
+    {
+     "nom": "Network Load Balancer régional",
+     "texte": "L'accélérateur envoie la connexion au load balancer d'une région saine."
+    }
+   ],
+   "solution": [
+    0,
+    5,
+    2
+   ],
+   "schema": {
+    "id": "jeu-J3-C05",
+    "titre": "Une application mondiale sans HTTP",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Clients mondiaux",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Global Accelerator",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Network Load Balancer régional",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Serveurs en Auto Scaling",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     }
+    ]
+   }
+  }
+ ]
+}

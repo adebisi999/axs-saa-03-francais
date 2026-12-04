@@ -9,6 +9,17 @@ Application de révision pour la certification **AWS Certified Solutions Archite
 - 32 fiches express (points essentiels + pièges d'examen), statistiques par domaine et par sujet.
 - Bilan de fin de série : score par domaine et par service AWS, « Points forts » (≥ 80 %), « À revoir » (< 60 %, au moins 2 questions), questions ratées avec explication, évolution par domaine sur les 10 dernières sessions, bouton « Réviser mes points faibles ».
 
+## Jeux (onglet « Jeux »)
+
+Trois jeux sur les 4 domaines : « Le bon service » (40 cartes par domaine, 15 s), « Mot-clé éclair » (15 par domaine, version courte ou longue) et « Construis l'architecture » (5 scénarios par domaine). Répétition espacée J+1, J+3, J+7 ; la progression suit l'export et l'import.
+
+Les cartes se modifient dans `tools/jeux_src/`, puis :
+
+```powershell
+python tools/construire_jeux.py
+python tools/verifier_jeux.py
+```
+
 ## Lancer le site
 
 1. Double-clique sur **`lancer.bat`**.

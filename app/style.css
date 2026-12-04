@@ -504,3 +504,51 @@ body.sans-nav .nav { display: none; }
 .sv-pointe { fill: var(--texte-2); }
 .sv-etiquette { fill: var(--accent); font-size: 10px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--carte); stroke-width: 4px; stroke-linejoin: round; }
 .schema-svg .schema-legende { padding: 0 4px; margin-top: 8px; }
+
+/* ---------- Jeux ---------- */
+.puces-jeu { display: flex; gap: 8px; margin: 0 0 10px; }
+.puce-jeu { flex: 1; min-height: var(--tactile); border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--carte); font-weight: 700; padding: 0 6px; }
+.puce-jeu.actif { border-color: var(--accent); color: var(--accent); background: rgba(255, 180, 84, .12); }
+.principes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.principe { font-size: 12px; padding: 4px 9px; border-radius: 20px; border: 1px solid var(--bord); color: var(--texte-2); }
+.principe.actif { border-color: var(--accent); color: var(--accent); background: rgba(255, 180, 84, .12); }
+.jeu-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 10px; }
+.temps-ligne { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.temps { flex: 1; height: 8px; border-radius: 8px; background: var(--carte-2); overflow: hidden; }
+.temps i { display: block; height: 100%; background: var(--accent); }
+.temps-sec { min-width: 36px; text-align: right; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.jeu-besoin { margin-bottom: 12px; }
+.besoin { font-size: 18px; font-weight: 600; }
+.jeu-opts { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 12px; }
+.jeu-opt { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 10px 14px; border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--carte); font-weight: 600; user-select: none; }
+.jeu-opt[data-action="jeu-a"] { touch-action: none; }
+.jeu-opt.glisse { position: relative; z-index: 5; border-color: var(--accent); background: var(--carte-2); }
+.jeu-opt:disabled { cursor: default; opacity: 1; color: var(--texte); }
+.jeu-opt.ok { border-color: var(--vert); background: rgba(61, 220, 151, .12); }
+.jeu-opt.ko { border-color: var(--rouge); background: rgba(255, 107, 122, .12); }
+.correction { margin-bottom: 12px; }
+.correction p + p { margin-top: 8px; }
+.correction.ok { border-color: var(--vert); }
+.correction.ko { border-color: var(--rouge); }
+.etapes { display: flex; gap: 6px; margin-bottom: 10px; }
+.etapes span { flex: 1; text-align: center; font-size: 12px; padding: 6px 2px; border-radius: 8px; background: var(--carte); color: var(--texte-2); border: 1px solid transparent; }
+.etapes span.actif { color: var(--accent); border-color: var(--accent); }
+.bascule { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--bord); border-radius: var(--rayon); overflow: hidden; margin-bottom: 10px; }
+.bascule button { min-height: var(--tactile); border: 0; background: transparent; font-weight: 600; }
+.bascule button.actif { background: var(--carte-2); color: var(--accent); }
+.enonce-jeu { line-height: 2.5; margin-bottom: 10px; }
+.motcle { display: inline; text-align: left; font: inherit; line-height: 1.6; padding: 5px 7px; border-radius: 8px; border: 1px dashed var(--texte-2); background: transparent; }
+.motcle:disabled { cursor: default; color: var(--texte); }
+.motcle.choisi { border: 2px solid var(--accent); background: rgba(255, 180, 84, .18); }
+.motcle.bon { border: 2px solid var(--vert); background: rgba(61, 220, 151, .15); }
+.motcle.faux { border: 2px solid var(--rouge); background: rgba(255, 107, 122, .15); }
+.case-jeu { min-height: 46px; display: flex; align-items: center; padding: 8px 14px; border-radius: var(--rayon); border: 2px dashed var(--bord); color: var(--texte-2); }
+.case-jeu.posee { border-style: solid; border-color: var(--violet); background: var(--carte); color: var(--texte); font-weight: 600; }
+.case-jeu.depart { border-color: var(--bord); }
+.fleche-case { text-align: center; color: var(--texte-2); line-height: 1.2; }
+.briques { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
+.brique { min-height: 60px; border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--carte-2); padding: 8px 10px; font-size: 14px; font-weight: 600; text-align: left; }
+.brique:disabled { opacity: .35; cursor: default; }
+.briques + p { margin-bottom: 8px; }
+.roles { padding-left: 22px; margin: 0 0 14px; }
+.roles li { margin-bottom: 8px; }

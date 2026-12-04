@@ -1,0 +1,254 @@
+@principes
+spof | Supprimer les points uniques de défaillance
+decouple | Découpler
+panne | Concevoir pour la panne
+rpo | Choisir RPO et RTO avant la stratégie
+
+@groupe RDS : quelle copie ?
+s maz | RDS Multi-AZ (une copie en attente) | servir des lectures : la copie en attente ne sert qu'au basculement.
+s rr | Read replica | basculer tout seul et sans perte : sa réplication est asynchrone et la promotion se déclenche.
+s snap | Snapshot manuel | tenir une copie vivante : il faut restaurer une nouvelle base, ce qui prend du temps.
+c spof | 2.3-s2 | maz | rr | La base de production doit basculer automatiquement si sa zone tombe, sans changer l'adresse utilisée par l'application. | Multi-AZ réplique de façon synchrone et bascule tout seul derrière le même endpoint.
+c decouple | 2.3-s3 | rr | maz | Les rapports en lecture ralentissent la base qui enregistre les commandes. | Le read replica reçoit les lectures sur une copie asynchrone et soulage la base principale.
+c rpo | 2.3-s5 | snap | rr | Avant une migration risquée, on veut un point de retour conservé aussi longtemps qu'on le décide. | Le snapshot manuel reste jusqu'à ce qu'on le supprime et se restaure dans une nouvelle base.
+c panne | 2.3-s3 | rr | snap | Si la région tombe, une copie déjà à jour ailleurs doit pouvoir devenir la base principale. | Un read replica dans une autre région peut être promu en base indépendante.
+
+@groupe Aurora : répliquer où ?
+s rep | Aurora Replica | survivre à la perte de la région : il vit dans la même région que le cluster.
+s glob | Aurora Global Database | écrire dans plusieurs régions à la fois en temps normal : une seule région principale écrit.
+s inter | Read replica RDS dans une autre région | partager le stockage d'Aurora ni offrir une bascule régionale aussi rapide que Global Database.
+c spof | 2.4-s3 | rep | glob | Dans une région, si l'instance d'écriture Aurora tombe, une autre doit prendre la relève rapidement. | Un Aurora Replica partage le même volume et peut être promu sans recopier les données.
+c rpo | 2.4-s4 | glob | rep | Une région entière peut disparaître : il faut perdre à peine quelques secondes de données et repartir en quelques minutes. | Global Database réplique vers une autre région avec un retard typique sous la seconde.
+c decouple | 2.3-s3 | inter | rep | Une base RDS MySQL classique doit servir des lectures à des utilisateurs d'un autre continent. | RDS MySQL permet un read replica dans une autre région, près des lecteurs.
+c panne | 2.4-s4 | glob | inter | Un cluster Aurora doit servir des lectures locales rapides sur trois continents et pouvoir changer de région principale. | Global Database place des clusters de lecture dans d'autres régions et gère la promotion.
+
+@groupe Files SQS
+s std | SQS Standard | garantir l'ordre ni une livraison unique : un message peut arriver deux fois.
+s fifo | SQS FIFO | offrir le débit quasi illimité d'une file Standard.
+c decouple | 2.5-s3 | fifo | std | Les ordres d'un même compte bancaire doivent être exécutés dans leur ordre d'envoi, sans doublon. | FIFO préserve l'ordre par groupe de messages et élimine les doublons à l'envoi.
+c decouple | 2.5-s3 | std | fifo | Des millions de miniatures à générer : l'ordre n'importe pas et un doublon est sans effet. | La file Standard absorbe un débit presque illimité pour ce travail idempotent.
+c panne | 2.5-s3 | fifo | std | Les changements d'état d'une commande (créée, payée, expédiée) ne doivent jamais se croiser. | Avec l'identifiant de commande comme groupe, FIFO les livre dans l'ordre.
+c decouple | 2.5-s6 | std | fifo | Un pic imprévisible de très nombreuses demandes indépendantes doit être amorti au meilleur débit. | La file Standard sert d'amortisseur sans plafond de débit à surveiller.
+
+@groupe Messages : file, diffusion, événements ou flux ?
+s sqs | Amazon SQS | diffuser un message à plusieurs services : un message traité est supprimé.
+s sns | Amazon SNS | garder le message pour un consommateur en panne : il pousse et ne stocke pas durablement.
+s eb | Amazon EventBridge | servir de file de travail que des workers vident à leur rythme.
+s kds | Kinesis Data Streams | supprimer chaque message après traitement ni répartir un travail comme une file.
+c decouple | 2.5-s2 | sqs | sns | Les demandes doivent attendre sans perte pendant que les serveurs qui les traitent sont indisponibles. | SQS conserve les messages jusqu'à ce qu'un consommateur les traite.
+c decouple | 2.6-s2 | sns | sqs | Un même avis de commande doit être poussé immédiatement à plusieurs abonnés différents. | SNS publie une fois et chaque abonné reçoit sa copie.
+c decouple | 2.6-s4 | eb | sns | Des événements d'applications SaaS doivent être dirigés vers des cibles différentes selon leur contenu. | EventBridge reçoit des sources AWS et SaaS et route avec des règles sur le contenu.
+c panne | 2.7-s2 | kds | sqs | Un flux de clics doit être lu par deux applications et pouvoir être rejoué après un bug. | Data Streams garde les données et chaque application les relit à sa position.
+
+@groupe Load balancers
+s alb | Application Load Balancer | offrir une adresse IP fixe ni traiter l'UDP.
+s nlb | Network Load Balancer | router selon le chemin ou le nom d'hôte d'une requête HTTP.
+s gwlb | Gateway Load Balancer | répartir le trafic web d'une application : il sert à insérer des appliances réseau.
+c spof | 2.2-s2 | alb | nlb | Les requêtes /images et /api doivent partir vers deux groupes de serveurs différents. | L'ALB comprend HTTP et route selon le chemin.
+c spof | 2.2-s2 | nlb | alb | Un service TCP à très faible latence doit offrir une adresse IP fixe par zone. | Le NLB travaille au niveau 4 et fournit des adresses statiques.
+c panne | 2.2-s2 | gwlb | nlb | Tout le trafic doit traverser une flotte de pare-feu d'un éditeur, remplacés s'ils tombent. | Le GWLB insère les appliances de façon transparente et écarte les défaillantes.
+c spof | 2.2-s2 | alb | gwlb | Des microservices en conteneurs doivent être choisis selon le nom d'hôte demandé. | L'ALB route par hôte vers des groupes de cibles distincts.
+
+@groupe Reprise après sinistre
+s br | Backup and restore | reprendre en minutes : il faut tout reconstruire à partir des sauvegardes.
+s pl | Pilot light | servir du trafic tout de suite : les serveurs de la région de secours ne tournent pas.
+s ws | Warm standby | éviter tout délai ni coûter aussi peu qu'un pilot light.
+s ms | Multi-site actif/actif | rester bon marché : deux environnements complets tournent en permanence.
+c rpo | 2.9-s2 | br | pl | Un outil interne peut revenir en une journée ; le budget de secours doit être minimal. | Sauvegarder et reconstruire est la stratégie la moins chère quand le délai toléré est long.
+c rpo | 2.9-s2 | pl | br | La base doit déjà être répliquée dans l'autre région, mais les serveurs ne doivent être créés qu'au sinistre. | Pilot light garde le cœur des données vivant et allume le reste au besoin.
+c rpo | 2.9-s2 | ws | pl | La région de secours doit faire tourner une version réduite complète, prête à grossir en quelques minutes. | Warm standby exécute toute la pile en petit, ce qui raccourcit la reprise.
+c panne | 2.9-s2 | ms | ws | La perte d'une région doit être presque invisible : les deux servent déjà des clients. | En actif/actif, l'autre région prend la charge sans démarrage.
+
+@groupe Route 53
+s fo | Routage de basculement | répartir la charge : le secondaire n'est servi que si le primaire est malade.
+s lat | Routage par latence | imposer un pourcentage de trafic ni dépendre du pays.
+s pond | Routage pondéré | choisir la région la plus rapide pour chaque utilisateur.
+c panne | 2.11-s3 | fo | pond | Une page de secours doit remplacer le site seulement quand le site principal ne répond plus. | Le basculement actif-passif s'appuie sur un health check.
+c spof | 2.11-s3 | lat | pond | L'application tourne dans deux régions et chaque visiteur doit atteindre celle qui répond le plus vite. | Le routage par latence choisit la région la plus rapide pour le demandeur.
+c panne | 2.11-s3 | pond | fo | Une nouvelle version doit recevoir d'abord 10 % du trafic. | Les poids règlent la part envoyée à chaque version.
+c spof | 2.11-s3 | pond | lat | Le trafic doit être partagé moitié-moitié entre deux environnements, quelle que soit la distance. | Deux poids égaux répartissent les réponses sans tenir compte de la latence.
+
+@groupe Stockage : bloc, fichiers ou objets ?
+s ebs | Amazon EBS | être partagé librement entre plusieurs zones : un volume vit dans une seule zone.
+s efs | Amazon EFS | servir de disque de démarrage ni de stockage d'objets par API.
+s s3 | Amazon S3 | se monter comme un disque POSIX classique avec modification d'un morceau de fichier sur place.
+c spof | 2.10-s4 | efs | ebs | Des serveurs Linux de trois zones doivent lire et écrire les mêmes fichiers. | EFS est un système de fichiers partagé et réparti sur plusieurs zones.
+c panne | 2.10-s3 | ebs | efs | Une base installée sur une instance a besoin d'un disque bloc rapide et sauvegardable par snapshot. | EBS fournit le volume bloc d'une instance, avec des snapshots.
+c spof | 2.10-s2 | s3 | efs | Des photos envoyées par les clients doivent être très durables et accessibles par HTTP. | S3 stocke des objets sur au moins trois zones avec une très haute durabilité.
+c decouple | 2.8-s5 | s3 | ebs | Des serveurs jetables ne doivent plus garder sur leur disque les documents envoyés. | Les objets sortent des serveurs et survivent à leur remplacement.
+
+@groupe Connexions ou lectures ?
+s px | RDS Proxy | exécuter les lectures à la place de la base : il mutualise les connexions.
+s rr | Read replica | réduire le nombre de connexions ouvertes sur l'instance qui écrit.
+c decouple | 2.3-s4 | px | rr | Des centaines de fonctions Lambda épuisent le nombre de connexions de la base. | RDS Proxy mutualise et réutilise un petit nombre de connexions.
+c decouple | 2.3-s3 | rr | px | Des tableaux de bord lancent de lourdes requêtes SELECT qui saturent le processeur. | Le replica exécute ces lectures sur une autre instance.
+c panne | 2.3-s4 | px | rr | Lors d'un basculement, l'application doit retrouver la base plus vite sans rouvrir toutes ses connexions. | Le proxy maintient les connexions côté application et bascule vers la nouvelle instance.
+c spof | 2.3-s3 | rr | px | Il faut une copie lisible qui puisse être promue en base indépendante. | Seul le read replica est une copie des données que l'on peut promouvoir.
+
+@groupe Réplication S3
+s crr | Cross-Region Replication (CRR) | garder les copies dans la même région.
+s srr | Same-Region Replication (SRR) | protéger contre la perte d'une région entière.
+c panne | 2.10-s2 | crr | srr | La réglementation exige une copie des documents à des centaines de kilomètres. | CRR copie les nouveaux objets vers un bucket d'une autre région.
+c spof | 2.10-s2 | srr | crr | Les journaux de plusieurs buckets doivent être regroupés sans quitter la région. | SRR réplique entre buckets d'une même région.
+c rpo | 2.10-s2 | crr | srr | Après un sinistre régional, les objets doivent déjà être disponibles ailleurs. | Seule une réplication entre régions les met à l'abri.
+c decouple | 2.10-s2 | srr | crr | Un compte de test doit recevoir une copie des objets de production, avec des données qui restent dans le même pays et la même région. | SRR peut copier vers un autre compte sans changer de région.
+
+@B decouple | 2.5-s3
+C: Les {{commandes en ligne}} doivent être traitées {{le plus vite possible}}, [[dans l'ordre exact de chaque client]] et [[sans doublon]].
+L: Une boutique ouverte depuis six ans héberge son site sur des serveurs virtuels. L'équipe veut revoir la file des commandes, envoyées après paiement. Elles doivent être traitées {{le plus vite possible}}, [[dans l'ordre exact de chaque client]] et [[sans doublon]]. Le {{catalogue compte 40 000 articles}} et les factures sont archivées chaque soir.
+S: SQS FIFO | SQS Standard | SNS Standard | Kinesis Data Streams
+R: Ordre et aucun doublon : file FIFO, avec un groupe de messages par client.
+E: La file Standard ne garantit ni l'ordre ni l'unicité.
+
+@B decouple | 2.6-s3
+C: Chaque commande du {{site web en HTTPS}} doit [[atteindre trois services]] et [[attendre si l'un est en panne]], avec {{peu de code}}.
+L: Le service de vente a grandi et trois équipes travaillent désormais séparément, chacune avec son calendrier. Chaque commande validée sur le {{site web en HTTPS}} doit [[atteindre trois services]] et [[attendre si l'un est en panne]]. La direction souhaite {{peu de code}} et un point mensuel sur l'avancement.
+S: SNS vers une file SQS par service | Une seule file SQS partagée | SNS vers trois endpoints HTTP | Appels directs entre services
+R: Plusieurs destinataires qui doivent pouvoir attendre : SNS puis une file SQS chacun.
+E: Une file partagée donne chaque message à un seul service.
+
+@B panne | 2.5-s5
+C: Dans une {{file Standard}}, certains messages [[échouent à chaque essai]] et {{arrivent le soir}} : il faut [[les isoler pour analyse]].
+L: L'équipe de facturation consulte ses tableaux chaque matin et a remarqué des traitements bloqués. Dans la file des {{factures en PDF}}, certains messages [[échouent à chaque essai]] et {{arrivent le soir}}. Sans interrompre les autres, il faut [[les isoler pour analyse]] avant correction.
+S: Une Dead Letter Queue | Un visibility timeout plus long | Une file FIFO | Le long polling
+R: Messages en échec répété : Dead Letter Queue avec un nombre maximal de réceptions.
+E: Un délai plus long retarde l'échec sans mettre le message de côté.
+
+@B panne | 2.5-s4
+C: Un {{traitement vidéo}} de [[dix minutes]] est [[repris par un autre worker avant la fin]] dans une file {{Standard}}.
+L: Depuis la mise à jour du logiciel, le service vidéo constate des résultats en double, surtout le week-end. Un traitement de [[dix minutes]] lit une file {{Standard}} et le même travail est [[repris par un autre worker avant la fin]]. Les workers tournent sur {{des instances récentes}} dans deux zones.
+S: Allonger le visibility timeout | Activer le long polling | Ajouter une Dead Letter Queue | Raccourcir la rétention des messages
+R: Message repris trop tôt : le visibility timeout doit dépasser la durée du traitement.
+E: Le long polling réduit les réponses vides, pas les reprises.
+
+@B spof | 2.3-s2
+C: La base {{MySQL}} des {{200 agences}} doit [[basculer automatiquement]] si [[sa zone tombe]].
+L: L'application de réservation, utilisée par {{200 agences}}, repose sur une base {{MySQL}} gérée. Après un incident l'an dernier, la direction exige qu'elle puisse [[basculer automatiquement]] si [[sa zone tombe]]. Les rapports mensuels et la couleur du tableau de bord ne changent pas.
+S: RDS Multi-AZ | Un read replica | Des snapshots quotidiens | RDS Proxy
+R: Basculement automatique entre zones : Multi-AZ.
+E: Le read replica demande une promotion et sa réplication est asynchrone.
+
+@B decouple | 2.3-s3
+C: Les [[lectures de rapports]] [[ralentissent la base]] {{chiffrée avec KMS}} pendant les {{heures de bureau}}.
+L: Le service financier a recruté de nouveaux analystes qui travaillent surtout pendant les {{heures de bureau}}. Leurs [[lectures de rapports]], parfois très longues, [[ralentissent la base]] qui enregistre aussi les ventes. La base est sauvegardée chaque nuit et {{chiffrée avec KMS}}.
+S: Un read replica | RDS Multi-AZ avec une copie en attente | RDS Proxy | Un snapshot avant chaque rapport
+R: Trop de lectures : les envoyer vers un read replica.
+E: La copie en attente d'un Multi-AZ classique n'est pas lisible.
+
+@B decouple | 2.3-s4
+C: Des [[fonctions Lambda]] d'une {{application mobile}} ouvrent [[trop de connexions]] vers la base {{PostgreSQL}}.
+L: Une nouvelle application mobile appelle une API sans serveur, très sollicitée à midi. Les [[fonctions Lambda]] derrière cette API ouvrent [[trop de connexions]] vers la base {{PostgreSQL}}, qui refuse les suivantes. Les images, elles, restent {{dans un bucket}} depuis le lancement, et le logo vient de changer.
+S: RDS Proxy | Un read replica | Une instance Multi-AZ | Plus de mémoire pour les fonctions
+R: Tempête de connexions : RDS Proxy les mutualise.
+E: Un replica ajoute de la capacité de lecture mais ne mutualise rien.
+
+@B rpo | 2.9-s2
+C: Secours dans une {{autre région}} au [[coût minimal]] : une [[reprise en plusieurs heures]] suffit pour cet outil {{interne}}.
+L: Une association utilise depuis des années un outil {{interne}} de suivi, consulté surtout le lundi. Le conseil demande un secours dans une autre région au [[coût minimal]]. Après discussion avec les utilisateurs, une [[reprise en plusieurs heures]] suffit, et l'interface {{sera refaite l'an prochain}}.
+S: Backup and restore | Pilot light | Warm standby | Multi-site actif/actif
+R: Délai long toléré et budget minimal : sauvegarder et restaurer.
+E: Les autres stratégies gardent des ressources actives en permanence.
+
+@B rpo | 2.9-s2
+C: La région de secours doit [[faire tourner une pile réduite]] et [[prendre le relais en minutes]], sans {{double coût complet}} ni {{nouvelle équipe}}.
+L: Un assureur révise son plan de continuité après un audit annuel mené par un cabinet. La région de secours doit [[faire tourner une pile réduite]] en permanence et [[prendre le relais en minutes]]. La direction refuse un {{double coût complet}} et veut conserver {{les mêmes équipes}}.
+S: Warm standby | Pilot light | Multi-site actif/actif | Backup and restore
+R: Pile complète en petit, prête à grossir : warm standby.
+E: En pilot light, les serveurs applicatifs ne tournent pas.
+
+@B spof | 2.4-s4
+C: Une base [[Aurora]] de {{profils joueurs}} doit [[survivre à la perte d'une région]] avec {{très peu de gestion}}.
+L: Un éditeur de jeux sert des joueurs en Europe et en Asie depuis une base [[Aurora]] qui contient les profils. Après une coupure vue chez un concurrent, la base doit [[survivre à la perte d'une région]] avec une perte de données minime. L'équipe veut {{très peu de gestion}} et publie une mise à jour {{chaque mois}}.
+S: Aurora Global Database | Trois Aurora Replicas dans la région | Des snapshots copiés chaque nuit | RDS Multi-AZ
+R: Aurora qui doit survivre à une région : Global Database.
+E: Les réplicas d'une région tombent avec elle.
+
+@B spof | 2.2-s2
+C: Un {{jeu de course}} en [[UDP]] a besoin d'[[adresses IP fixes]] derrière un répartiteur {{très disponible}}.
+L: Un studio lance un jeu de course attendu par ses abonnés depuis deux ans. Le serveur de partie communique en [[UDP]] et les pare-feu de certains clients imposent des [[adresses IP fixes]]. Le répartiteur doit être {{très disponible}} et le site vitrine reste {{en HTML simple}}.
+S: Network Load Balancer | Application Load Balancer | Gateway Load Balancer | Un enregistrement CNAME
+R: UDP ou IP fixes : Network Load Balancer.
+E: L'ALB ne traite que HTTP et HTTPS et n'a pas d'IP fixes.
+
+@B decouple | 2.8-s4
+C: Au moment de {{payer}}, les clients sont [[déconnectés quand un serveur disparaît]] : il faut [[sortir les sessions des serveurs]] derrière le {{load balancer}}.
+L: Le site de billetterie ajoute et retire des serveurs selon la demande, parfois dix fois par jour. Derrière le {{load balancer}}, les clients sont [[déconnectés quand un serveur disparaît]], au moment de payer. L'équipe veut [[sortir les sessions des serveurs]] sans réécrire {{la page d'accueil}}.
+S: ElastiCache ou DynamoDB pour les sessions | Des sticky sessions | De plus grosses instances | Un disque EBS par serveur
+R: Application sans état : les sessions vont dans un magasin externe.
+E: Les sticky sessions gardent la session sur un serveur qui peut disparaître.
+
+@B panne | 2.2-s6
+C: Le nombre de [[workers doit suivre]] la [[longueur de la file]] de {{documents PDF}}, plus que le {{processeur}}.
+L: Un service de conversion reçoit des documents à toute heure, avec de fortes vagues après les réunions de la direction commerciale. Le nombre de [[workers doit suivre]] la [[longueur de la file]], car le {{processeur}} reste modéré même quand le retard grandit. Les fichiers convertis sont gardés {{trente jours}}.
+S: Auto Scaling sur le retard par instance | Scaling sur le processeur moyen | Un nombre fixe de workers | Un scaling planifié chaque heure
+R: Workers sur file : scaler sur le nombre de messages par instance.
+E: Le processeur ne reflète pas le retard accumulé dans la file.
+
+@B panne | 2.7-s4
+C: Un {{remboursement}} en plusieurs étapes doit [[reprendre après erreur]] et [[attendre une validation humaine]] pendant {{des jours}}.
+L: Le service des remboursements enchaîne aujourd'hui des scripts qu'un seul collègue comprend vraiment. Le nouveau processus doit [[reprendre après erreur]], montrer où en est chaque dossier et [[attendre une validation humaine]] pendant {{des jours}}. Les dossiers contiennent {{des pièces jointes}}.
+S: AWS Step Functions | Une fonction Lambda qui patiente | Une file SQS seule | Un topic SNS
+R: Étapes, reprises et attente longue : Step Functions.
+E: Lambda s'arrête au bout de quinze minutes.
+
+@B spof | 2.11-s2
+C: La [[sortie Internet]] des {{serveurs de calcul}} privés doit [[survivre à la panne d'une zone]], avec {{peu d'administration}}.
+L: Les serveurs de calcul téléchargent des mises à jour chez des fournisseurs externes plusieurs fois par jour. Ils sont en sous-réseaux privés sur deux zones et leur [[sortie Internet]] doit [[survivre à la panne d'une zone]]. L'équipe souhaite {{peu d'administration}} et un {{inventaire trimestriel}}.
+S: Une NAT Gateway par zone | Une seule NAT Gateway partagée | Une NAT instance unique | Une Internet Gateway sur les sous-réseaux privés
+R: Sortie privée résiliente : une NAT Gateway dans chaque zone, avec sa propre route.
+E: Une NAT unique tombe avec sa zone.
+
+@C spof,panne | 2.2-s4
+T: Un site qui survit à une zone
+N: Un site web doit rester disponible si une zone tombe et remplacer seul les serveurs en panne.
+D: Utilisateurs
++ reseau | Application Load Balancer | Les requêtes arrivent au load balancer, qui n'envoie qu'aux cibles saines.
++ calcul | Auto Scaling group sur 2 zones | Le groupe reçoit le trafic et remplace les instances déclarées malades.
++ donnees | RDS Multi-AZ | Les serveurs écrivent dans une base qui bascule seule dans l'autre zone.
+- calcul | Une grande instance EC2 | Une seule instance reste un point unique de défaillance.
+- donnees | RDS dans une seule zone | La base tomberait avec sa zone.
+- reseau | NAT Gateway | Elle sert aux sorties des instances privées, pas à recevoir les visiteurs.
+
+@C decouple,panne | 2.6-s3
+T: Une commande, deux services indépendants
+N: Chaque commande doit parvenir à la facturation, sans perte même si la facturation est en panne, et d'autres services s'abonneront plus tard.
+D: Site web
++ reseau | Topic SNS | Le site publie la commande une seule fois.
++ reseau | File SQS de facturation | SNS dépose une copie dans la file propre à la facturation.
++ calcul | Workers de facturation | Les workers lisent la file à leur rythme et suppriment après succès.
++ donnees | Base des factures | Chaque facture traitée est enregistrée durablement.
+- reseau | Appel HTTP direct à la facturation | Si la facturation tombe, la commande est perdue ou le site se bloque.
+- calcul | Instance qui garde les commandes en mémoire | Sa perte effacerait les commandes en attente.
+
+@C decouple,panne | 2.2-s6
+T: Absorber un pic de conversions
+N: Des fichiers déposés par les clients doivent être convertis, même pendant un pic énorme, sans rien perdre.
+D: Dépôt du client
++ donnees | Bucket S3 | Le fichier est stocké de façon durable dès son arrivée.
++ reseau | File SQS | L'arrivée du fichier crée un message qui attend son tour.
++ calcul | Workers en Auto Scaling | Le nombre de workers suit la longueur de la file.
++ donnees | Bucket des résultats | Le fichier converti est écrit dans un stockage durable.
+- calcul | Serveur unique toujours allumé | Il déborde pendant le pic et constitue un point unique.
+- donnees | Disque local du serveur web | Les fichiers disparaîtraient avec le serveur.
+
+@C rpo,panne | 2.9-s7
+T: Pilot light entre deux régions
+N: Après la perte d'une région, repartir en moins d'une heure en ne payant en secours que le strict nécessaire.
+D: Base de la région principale
++ donnees | Réplica de base dans la région de secours | La base est répliquée en continu vers l'autre région.
++ calcul | Serveurs créés par CloudFormation | Au sinistre, la base est promue et l'infrastructure est lancée à partir du modèle.
++ reseau | Bascule Route 53 | Le nom du site pointe vers la région de secours une fois prête.
+- calcul | Copie complète allumée en permanence | C'est plus cher que ce que demande un pilot light.
+- donnees | Snapshot mensuel seul | On perdrait jusqu'à un mois de données.
+- reseau | Enregistrement DNS fixe vers la région principale | Le nom continuerait de désigner la région perdue.
+
+@C spof,decouple | 2.8-s4
+T: Rendre l'application sans état
+N: Les serveurs doivent pouvoir être détruits à tout moment sans déconnecter personne ni perdre de panier.
+D: Utilisateurs
++ reseau | Load balancer sans affinité | Chaque requête peut aller vers n'importe quel serveur sain.
++ calcul | Serveurs sans état en Auto Scaling | Les serveurs traitent la requête sans rien garder chez eux.
++ donnees | Magasin de sessions répliqué | Sessions et paniers sont lus et écrits dans un cache ou une table partagés.
+- reseau | Sticky sessions longues | La session resterait liée à un serveur qui peut disparaître.
+- donnees | Sessions sur le disque de chaque serveur | Elles disparaissent avec le serveur.
+- calcul | Un serveur de sessions unique sur EC2 | Il deviendrait le nouveau point unique de défaillance.

@@ -1,6 +1,6 @@
-"""Fabrique le dossier publication/ : la copie du site à envoyer sur GitHub Pages.
+"""Fabrique le dossier publication/ : la copie du site à mettre en ligne (Netlify : glisser le dossier).
 
-Seuls l'application et les nouvelles leçons (avec leurs questions) sont copiés, d'après
+Seuls l'application, les nouvelles leçons (avec leurs questions) et les jeux sont copiés, d'après
 une liste fermée. L'ancienne banque de questions, les anciens cours et les fiches, qui ont
 été vérifiés ou rédigés à partir de documents tiers, restent sur le PC.
 Le script contrôle ensuite la copie et s'arrête à la moindre trace de ces documents.
@@ -19,7 +19,7 @@ SOURCE = RACINE / "app"
 SORTIE = RACINE / "publication"
 DOCUMENTS = RACINE / "sources"
 
-COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "manifest.json", "icons", "data/lecons"]
+COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "manifest.json", "icons", "data/lecons", "data/jeux"]
 # Fichiers attendus par l'application, publiés vides.
 VIDES = {"data/index.json": {"lots": []}, "data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
 
@@ -101,7 +101,7 @@ def comparer_aux_documents():
         m = mots(f.read_text(encoding="utf-8", errors="ignore"))
         connues.update(tuple(m[i:i + SUITE]) for i in range(len(m) - SUITE + 1))
     communes = []
-    for f in sorted((SORTIE / "data" / "lecons").glob("*.json")):
+    for f in sorted([*(SORTIE / "data" / "lecons").glob("*.json"), *(SORTIE / "data" / "jeux").glob("*.json")]):
         for chaine in chaines(json.loads(f.read_text(encoding="utf-8"))):
             m = mots(chaine)
             trouve = next((m[i:i + SUITE] for i in range(len(m) - SUITE + 1) if tuple(m[i:i + SUITE]) in connues), None)
@@ -119,6 +119,9 @@ def main():
               for n in json.loads((SORTIE / "data/lecons/index.json").read_text(encoding="utf-8"))["lecons"]]
     print(f"{len(fichiers())} fichiers prêts dans {SORTIE}")
     print(f"{len(lecons)} leçons, {sum(len(l['questions']) for l in lecons)} questions publiées")
+    jeux = [json.loads((SORTIE / "data/jeux" / n).read_text(encoding="utf-8"))
+            for n in json.loads((SORTIE / "data/jeux/index.json").read_text(encoding="utf-8"))["fichiers"]]
+    print(f"Jeux : {sum(len(j['A']) + len(j['B']) for j in jeux)} cartes et {sum(len(j['C']) for j in jeux)} scénarios")
     print("Contrôle : aucun nom de PDF, auteur tiers, ancienne question, e-mail ou adresse locale.")
     comparaison = comparer_aux_documents()
     if comparaison is None:

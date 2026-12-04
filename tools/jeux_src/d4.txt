@@ -1,0 +1,256 @@
+@principes
+prix | Payer le bon prix
+taille | Dimensionner juste
+classe | Choisir la bonne classe de stockage
+transfert | Éviter les frais de transfert
+
+@groupe Comment acheter du calcul ?
+s od | On-Demand | donner de remise : on paie le plein tarif en échange d'une liberté totale.
+s ri | Reserved Instances | s'adapter librement à tout service de calcul : on s'engage un ou trois ans sur des attributs.
+s sp | Savings Plans | réserver à lui seul de la capacité : c'est un engagement de dépense horaire.
+s spot | Instances Spot | garantir que l'instance restera : AWS peut la reprendre avec deux minutes de préavis.
+c prix | 4.1-s4 | spot | od | Un rendu d'images découpé en tâches qui reprennent après interruption doit coûter le moins possible. | Spot offre jusqu'à environ 90 % de remise pour un travail qui tolère les coupures.
+c prix | 4.1-s2 | od | sp | Un essai de deux semaines, imprévisible et impossible à interrompre, doit être lancé. | On-Demand n'impose aucun engagement et n'est pas repris.
+c prix | 4.1-s3 | sp | od | Une dépense de calcul stable pendant trois ans doit baisser, avec liberté de changer de famille. | Un Compute Savings Plan échange un engagement horaire contre une remise.
+c prix | 4.5-s2 | ri | sp | Une base RDS tournera en continu pendant un an avec la même classe d'instance. | RDS propose des instances réservées pour cet usage stable.
+
+@groupe Les classes S3
+s std | S3 Standard | être la moins chère pour des données rarement lues.
+s ia | S3 Standard-IA | être gratuite à la lecture : on paie la récupération et au moins 30 jours.
+s oz | S3 One Zone-IA | survivre à la perte de sa zone : les objets n'y sont que dans une seule.
+s gir | S3 Glacier Instant Retrieval | convenir à des données gardées quelques semaines : durée minimale de 90 jours.
+c classe | 4.3-s2 | ia | oz | Des sauvegardes lues quelques fois par an doivent rester immédiates et réparties sur plusieurs zones. | Standard-IA coûte moins à stocker et garde la répartition multi-zones.
+c classe | 4.3-s2 | oz | ia | Des miniatures que l'on peut régénérer sont rarement lues et doivent coûter moins. | One Zone-IA convient aux données reproductibles.
+c classe | 4.3-s2 | gir | ia | Des images médicales consultées une fois par trimestre doivent s'ouvrir en millisecondes pendant des années. | Glacier Instant Retrieval archive à bas coût avec un accès immédiat.
+c classe | 4.3-s2 | std | ia | Les images de la page d'accueil sont lues des milliers de fois par jour. | Standard n'a ni frais de récupération ni durée minimale.
+
+@groupe Sortie des sous-réseaux privés
+s gw | Gateway endpoint | joindre un site Internet quelconque : il ne sert que S3 et DynamoDB.
+s nat | NAT Gateway | être gratuit : on paie chaque heure et chaque gigaoctet traité.
+c transfert | 4.6-s3 | gw | nat | Des serveurs privés envoient des téraoctets vers S3 de la même région et la facture réseau explose. | Le gateway endpoint retire ce trafic de la NAT, sans frais d'endpoint.
+c transfert | 4.6-s3 | nat | gw | Des instances privées doivent télécharger des mises à jour sur le site d'un éditeur externe. | Seule la NAT leur ouvre une sortie vers Internet.
+c transfert | 4.6-s3 | gw | nat | Un traitement privé lit et écrit massivement dans DynamoDB. | Le gateway endpoint DynamoDB évite le coût de traitement de la NAT.
+c prix | 4.6-s3 | nat | gw | Une application privée appelle l'API publique d'un partenaire de paiement. | L'endpoint gateway ne mène pas à un tiers sur Internet.
+
+@groupe Les outils de coût
+s ce | AWS Cost Explorer | prévenir tout seul au franchissement d'un seuil : il sert à analyser et prévoir.
+s bud | AWS Budgets | fournir le détail ligne par ligne de chaque ressource.
+s cur | Cost and Usage Report (CUR) | offrir un graphique prêt à lire : il livre des fichiers très détaillés.
+s co | AWS Compute Optimizer | suivre un budget : il recommande des tailles à partir de l'utilisation.
+c prix | 4.8-s2 | bud | ce | La responsable veut un courriel dès que la dépense prévue dépassera la limite du mois. | Budgets alerte sur le réel et le prévisionnel.
+c prix | 4.8-s2 | ce | bud | On veut comprendre en graphiques quel service a fait monter la facture ces six derniers mois. | Cost Explorer filtre et regroupe l'historique.
+c prix | 4.8-s2 | cur | ce | La finance charge chaque ligne horaire de consommation dans son entrepôt. | Le CUR livre le détail le plus fin dans S3.
+c taille | 4.2-s6 | co | ce | Il faut savoir quelles instances sont surdimensionnées et quel type conviendrait. | Compute Optimizer analyse les métriques et propose des tailles.
+
+@groupe Déplacer des données
+s snow | AWS Snowball Edge | synchroniser chaque nuit par le réseau : c'est un appareil que l'on expédie.
+s ds | AWS DataSync | proposer un serveur SFTP à des partenaires : il copie et synchronise des données.
+s tf | AWS Transfer Family | migrer massivement des partages sur planning à lui seul : il offre des points SFTP, FTPS ou FTP.
+c transfert | 4.7-s3 | snow | ds | Un client déjà équipé doit migrer des centaines de téraoctets avec une liaison très faible. | L'appareil Snowball Edge contourne le réseau ; il n'est plus ouvert aux nouveaux clients depuis novembre 2025.
+c prix | 4.7-s4 | ds | tf | Un partage NFS sur site doit être recopié chaque nuit vers S3 avec vérification. | DataSync planifie, accélère et vérifie la copie.
+c prix | 4.7-s4 | tf | ds | Des partenaires déposent des fichiers en SFTP et ne veulent rien changer ; ils doivent arriver dans S3. | Transfer Family fournit un serveur SFTP géré branché sur S3.
+c transfert | 4.7-s4 | ds | snow | Il reste une bonne liaison et quelques téraoctets d'un serveur de fichiers à transférer cette semaine. | DataSync les envoie par le réseau sans attendre d'appareil.
+
+@groupe Récupérer des archives Glacier
+s exp | Flexible Retrieval, récupération accélérée | être la moins chère ni s'appliquer à Deep Archive.
+s stdf | Flexible Retrieval, récupération standard | rendre les données en quelques minutes : il faut compter des heures.
+s bulk | Flexible Retrieval, récupération en masse | être rapide : c'est l'option sans urgence, la plus économique.
+s deep | Deep Archive, récupération standard | rendre les données en quelques minutes : le délai va jusqu'à environ 12 heures.
+c classe | 4.3-s3 | exp | stdf | Un auditeur réclame un fichier archivé en Flexible Retrieval dans le quart d'heure. | La récupération accélérée prend en général de 1 à 5 minutes.
+c classe | 4.3-s3 | bulk | stdf | Une grande quantité d'archives sera retraitée demain : le coût de récupération doit être minimal. | En masse, le délai est d'environ 5 à 12 heures pour le moindre coût.
+c classe | 4.3-s3 | stdf | exp | Quelques archives sont attendues dans la journée, sans payer l'urgence. | La récupération standard prend environ 3 à 5 heures.
+c classe | 4.3-s3 | deep | bulk | Des dossiers gardés dix ans au prix le plus bas pourront attendre le lendemain matin. | Deep Archive est la classe la moins chère, récupérable en une douzaine d'heures.
+
+@groupe Aurora : provisionné ou Serverless v2 ?
+s sv2 | Aurora Serverless v2 | être toujours le moins cher : sur une charge forte et constante, le provisionné peut coûter moins.
+s prov | Aurora provisionné | ajuster seul sa capacité à la minute : on choisit une classe d'instance.
+c taille | 4.5-s2 | sv2 | prov | Une base d'environnement de test dort la plupart du temps puis travaille par à-coups. | La capacité de Serverless v2 suit la charge réelle.
+c prix | 4.5-s2 | prov | sv2 | La charge est forte, plate jour et nuit, et prévue pour trois ans : on veut réserver. | Une instance provisionnée réservée est avantageuse sur une charge stable.
+c taille | 4.5-s2 | sv2 | prov | Les pics d'une base sont brutaux et impossibles à prévoir, sans coupure pour redimensionner. | Serverless v2 augmente la capacité en continu.
+c prix | 4.5-s2 | prov | sv2 | L'utilisation est connue, élevée et stable ; une classe d'instance précise suffit toujours. | Rien à ajuster : le provisionné évite de payer l'élasticité.
+
+@groupe Quel Savings Plan ?
+s csp | Compute Savings Plan | offrir la remise maximale : sa souplesse se paie par un taux un peu plus faible.
+s isp | EC2 Instance Savings Plan | couvrir Lambda ou Fargate, ni changer de famille ou de région.
+c prix | 4.1-s3 | csp | isp | L'entreprise va déplacer une partie de ses serveurs vers Fargate et Lambda pendant l'engagement. | Le Compute Savings Plan couvre EC2, Fargate et Lambda.
+c prix | 4.1-s3 | isp | csp | Une flotte restera trois ans sur la même famille dans la même région et on veut la plus grosse remise. | L'EC2 Instance Savings Plan va jusqu'à environ 72 % en échange de moins de liberté.
+c prix | 4.1-s3 | csp | isp | La charge changera peut-être de région l'an prochain, la remise doit suivre. | Le Compute Savings Plan s'applique quelle que soit la région.
+c taille | 4.1-s3 | isp | csp | La famille est figée mais la taille et le système peuvent varier ; le meilleur taux prime. | L'EC2 Instance Savings Plan reste souple en taille dans sa famille.
+
+@groupe Intelligent-Tiering ou lifecycle ?
+s it | S3 Intelligent-Tiering | appliquer une règle selon l'âge ni supprimer les objets : il suit les accès.
+s lc | Règle de lifecycle | observer les lectures : elle agit selon l'âge et des filtres.
+c classe | 4.3-s4 | it | lc | Personne ne peut prévoir quels objets seront relus et quand ; on veut optimiser sans frais de récupération. | Intelligent-Tiering déplace chaque objet selon ses accès réels.
+c classe | 4.3-s5 | lc | it | Les factures sont chaudes 30 jours, puis jamais relues, et supprimées après sept ans. | Une règle de lifecycle suit ce calendrier connu et expire les objets.
+c classe | 4.3-s5 | lc | it | Les anciennes versions et les envois multipart inachevés doivent être nettoyés. | Le lifecycle expire les versions et abandonne les envois incomplets.
+c classe | 4.3-s4 | it | lc | Des jeux de données redeviennent soudain populaires après des mois d'oubli. | Intelligent-Tiering les remonte seul au niveau fréquent dès qu'on les relit.
+
+@groupe Frais de transfert de données
+s cf | Servir par CloudFront | héberger les données : il distribue le contenu d'une origine.
+s same | Garder le trafic dans la même zone, en IP privée | protéger contre la perte de la zone.
+s gw | Gateway endpoint vers S3 | réduire les envois vers les visiteurs d'Internet.
+s repl | Placer l'application dans la région des données | rapprocher à lui seul le contenu des visiteurs lointains.
+c transfert | 4.6-s2 | cf | repl | Les téléchargements publics depuis S3 coûtent cher en sortie vers Internet. | Le transfert de S3 vers CloudFront est gratuit et le cache réduit la sortie d'origine.
+c transfert | 4.6-s2 | same | gw | Deux serveurs très bavards de zones différentes génèrent des frais ; leur disponibilité importe peu. | Dans la même zone et en adresses privées, leurs échanges ne sont pas facturés.
+c transfert | 4.6-s2 | repl | cf | Un traitement dans une région relit sans cesse des téraoctets d'un bucket d'une autre région. | Rapprocher le calcul des données supprime le transfert entre régions.
+c transfert | 4.6-s3 | gw | same | Les sauvegardes d'instances privées vers S3 traversent une NAT facturée au gigaoctet. | L'endpoint supprime le traitement par la NAT.
+
+@B prix | 4.1-s4
+C: Un {{calcul}} de nuit [[peut être interrompu et reprendre]] et doit coûter [[le moins possible]], sur des {{instances Linux}}.
+L: Un cabinet d'études relance chaque nuit un {{calcul}} sur des {{instances Linux}} et envoie le résultat à ses clients à midi. Le programme enregistre sa progression : il [[peut être interrompu et reprendre]]. La direction demande qu'il coûte [[le moins possible]] sans le réécrire.
+S: Instances Spot | On-Demand | Reserved Instances de trois ans | Dedicated Hosts
+R: Travail interruptible au moindre coût : Spot.
+E: Réserver trois ans pour quelques heures par nuit paie du temps inutilisé.
+
+@B prix | 4.1-s3
+C: Une dépense [[stable]] mêlant {{EC2}}, Fargate et Lambda doit baisser avec [[liberté de changer]] sur {{trois ans}}.
+L: L'entreprise modernise peu à peu ses applications et son budget est revu par la {{direction financière}}. Sa dépense de calcul reste [[stable]] mais passera d'{{EC2}} vers Fargate et Lambda. Elle accepte un engagement de {{trois ans}} à condition de garder la [[liberté de changer]] de technologie.
+S: Compute Savings Plan | EC2 Instance Savings Plan | Standard Reserved Instances | Instances Spot
+R: Engagement souple sur EC2, Fargate et Lambda : Compute Savings Plan.
+E: L'EC2 Instance Savings Plan reste lié à une famille et ignore Fargate et Lambda.
+
+@B classe | 4.3-s5
+C: Des {{journaux}} sont [[consultés pendant 30 jours]], puis [[archivés puis supprimés après un an]], dans un {{bucket}}.
+L: La plateforme produit chaque jour des {{journaux}} que personne ne trie, et la facture de stockage grimpe depuis des mois. Ils sont [[consultés pendant 30 jours]] pour le dépannage, puis [[archivés puis supprimés après un an]]. Tout arrive déjà dans un seul {{bucket}}. Le support juge la recherche dans ces fichiers peu pratique.
+S: Une règle de lifecycle | S3 Intelligent-Tiering seul | Un script lancé à la main | La réplication entre régions
+R: Calendrier connu selon l'âge : lifecycle avec transition et expiration.
+E: Intelligent-Tiering ne supprime pas les objets à échéance.
+
+@B classe | 4.3-s4
+C: Des {{images}} ont des [[accès imprévisibles]] et l'équipe veut [[optimiser sans gérer de règles]] pour ce {{musée}}.
+L: Un {{musée}} a numérisé ses collections et ne sait pas ce que le public regardera. Certaines {{images}} restent oubliées un an puis deviennent populaires : les [[accès imprévisibles]] défient toute prévision. La petite équipe veut [[optimiser sans gérer de règles]] ni payer de récupération.
+S: S3 Intelligent-Tiering | Standard-IA pour tout | Glacier Deep Archive | One Zone-IA
+R: Accès imprévisibles : Intelligent-Tiering.
+E: Standard-IA ferait payer chaque récupération des objets redevenus populaires.
+
+@B classe | 4.3-s3
+C: Des {{dossiers légaux}} gardés [[sept ans]], relus presque jamais, avec un [[délai de 12 heures accepté]], au {{siège}}.
+L: Une étude notariale libère les armoires du {{siège}} et numérise ses {{dossiers légaux}}. Ils doivent être gardés [[sept ans]] et ne seront presque jamais relus. En cas de demande, un [[délai de 12 heures accepté]] par le client suffit. Le prix de conservation passe avant tout.
+S: S3 Glacier Deep Archive | S3 Glacier Instant Retrieval | S3 Standard-IA | Un volume EBS sc1
+R: Longue conservation, attente de 12 heures : Deep Archive.
+E: Instant Retrieval paie un accès immédiat dont personne n'a besoin.
+
+@B transfert | 4.6-s3
+C: Des instances [[privées]] écrivent [[des téraoctets vers S3]] et la {{NAT Gateway}} coûte cher chaque {{mois}}.
+L: Le responsable du budget découvre chaque {{mois}} une ligne réseau en hausse. Des instances [[privées]] de traitement écrivent [[des téraoctets vers S3]] de la même région en passant par la {{NAT Gateway}}. L'équipe veut réduire la facture sans exposer les serveurs ni changer le programme.
+S: Un gateway endpoint S3 | Un interface endpoint S3 | Une NAT instance plus petite | Des adresses publiques sur les instances
+R: S3 depuis un sous-réseau privé au moindre coût : gateway endpoint.
+E: L'interface endpoint est facturé à l'heure et au volume.
+
+@B transfert | 4.6-s2
+C: Des {{vidéos}} dans S3 sont [[téléchargées par le monde entier]] et la [[sortie de données]] domine la {{facture}}.
+L: Une chaîne éducative publie ses cours depuis un bucket d'une seule région. Le succès est là : les {{vidéos}} sont [[téléchargées par le monde entier]]. La [[sortie de données]] domine désormais la {{facture}}, et les spectateurs lointains se plaignent des coupures. Le même constat revient à chaque réunion mensuelle.
+S: CloudFront devant le bucket | S3 Transfer Acceleration | Un bucket par pays sans cache | Direct Connect
+R: Diffusion publique à grande échelle : CloudFront, qui met en cache et allège la sortie.
+E: Transfer Acceleration vise les gros transferts et ajoute son propre tarif.
+
+@B taille | 4.2-s6
+C: Des instances {{EC2}} tournent à [[très faible utilisation]] et l'on veut une [[recommandation de taille]] avant le {{renouvellement}}.
+L: Avant le {{renouvellement}} des engagements, l'équipe doute des choix faits il y a deux ans. Beaucoup d'instances {{EC2}} tournent à [[très faible utilisation]]. Elle cherche une [[recommandation de taille]] fondée sur les mesures réelles, avant de signer quoi que ce soit. Le délai de signature approche et le service des achats insiste.
+S: AWS Compute Optimizer | AWS Budgets | Cost and Usage Report | Amazon Inspector
+R: Taille conseillée d'après l'utilisation : Compute Optimizer, avant de s'engager.
+E: Budgets alerte sur la dépense mais ne propose pas de taille.
+
+@B prix | 4.8-s2
+C: Chaque {{équipe}} doit être [[alertée avant de dépasser]] son [[montant mensuel]], par {{courriel}}.
+L: L'université répartit ses crédits entre laboratoires et a connu une mauvaise surprise en juin. Chaque {{équipe}} doit désormais être [[alertée avant de dépasser]] son [[montant mensuel]]. Un {{courriel}} au responsable suffit, et les chercheurs gardent leurs droits actuels. Aucun outil maison ne doit être développé pour cela.
+S: AWS Budgets avec alerte prévisionnelle | Cost Explorer consulté en fin de mois | Cost and Usage Report | Une SCP qui interdit tout
+R: Prévenir avant dépassement : Budgets sur le prévisionnel.
+E: Cost Explorer analyse mais ne remplace pas une alerte de budget.
+
+@B prix | 4.8-s3
+C: Les coûts doivent être [[répartis par projet]] dans les rapports grâce aux [[étiquettes des ressources]], pour la {{comptabilité}} de {{l'agence}}.
+L: La {{comptabilité}} de {{l'agence}} reçoit une seule facture AWS pour douze clients et doit la découper chaque trimestre. Les coûts doivent être [[répartis par projet]] dans les rapports, à partir des [[étiquettes des ressources]] que les développeurs posent déjà. Les ressources continuent d'être créées chaque semaine.
+S: Activer les cost allocation tags | Créer un budget unique | Nommer les instances par projet sans étiquette | Activer CloudTrail
+R: Ventiler la facture : activer les étiquettes comme cost allocation tags.
+E: Une étiquette non activée n'apparaît pas comme axe de coût ; CloudTrail ne ventile rien.
+
+@B taille | 4.5-s2
+C: Une base de {{test}} [[inactive la nuit]] puis [[très sollicitée par à-coups]] doit rester compatible {{MySQL}}.
+L: Les développeurs partagent une base de {{test}} qui coûte autant que la production, ce qui étonne la direction. Elle reste [[inactive la nuit]] puis devient [[très sollicitée par à-coups]] lors des campagnes d'essais. Elle doit rester compatible {{MySQL}} sans gestion de capacité.
+S: Aurora Serverless v2 | Une grosse instance Aurora réservée | Une base MySQL sur une grande EC2 | Redshift
+R: Charge intermittente et imprévisible : Aurora Serverless v2.
+E: Réserver une grosse instance fige le coût d'une capacité rarement utile.
+
+@B taille | 4.2-s6
+C: Des serveurs de {{développement}} ne servent qu'aux [[heures de bureau]] : il faut [[ne pas les payer la nuit]] ni le {{week-end}}.
+L: L'équipe de {{développement}} dispose de vingt serveurs qui restent allumés en permanence par habitude. Ils ne servent qu'aux [[heures de bureau]]. Le contrôleur demande de [[ne pas les payer la nuit]] ni le {{week-end}}, sans perdre leurs disques ni les réinstaller. La dépense de la nuit représente une part gênante du total.
+S: Arrêt et démarrage planifiés | Reserved Instances | Instances plus grosses mais moins nombreuses | Suppression puis reconstruction à la main
+R: Usage limité aux heures de travail : planifier l'arrêt.
+E: Une réservation paie les 168 heures de la semaine.
+
+@B prix | 4.7-s4
+C: Des {{partenaires}} envoient leurs fichiers en [[SFTP]] et l'entreprise veut [[les recevoir dans S3 sans gérer de serveur]], chaque {{soir}}.
+L: Depuis dix ans, des {{partenaires}} déposent chaque {{soir}} leurs commandes en [[SFTP]] sur une machine que plus personne n'ose redémarrer. L'entreprise veut [[les recevoir dans S3 sans gérer de serveur]] et sans demander aux partenaires de changer leurs scripts. Aucun incident n'a pourtant encore été signalé.
+S: AWS Transfer Family | AWS DataSync | S3 Transfer Acceleration | Un serveur SFTP sur EC2
+R: Protocole SFTP conservé, sans serveur à gérer : Transfer Family.
+E: DataSync copie des stockages ; il n'offre pas de point SFTP aux partenaires.
+
+@B classe | 4.4-s2
+C: Un volume [[gp2]] a été agrandi {{uniquement}} pour les IOPS : il faut [[payer les IOPS sans payer l'espace]] sur ce {{serveur}}.
+L: Il y a quelques années, un administrateur a agrandi le disque d'un {{serveur}} {{uniquement}} pour gagner des performances. Le volume [[gp2]] est presque vide. L'équipe aimerait [[payer les IOPS sans payer l'espace]] et sait que réduire un volume existant n'est pas direct. Les temps de réponse doivent rester corrects pendant la copie.
+S: Migrer vers gp3 et régler les IOPS | Agrandir encore le volume gp2 | Passer en st1 | Passer en sc1
+R: Performance indépendante de la taille et prix moindre au Go : gp3.
+E: st1 et sc1 sont des disques magnétiques inadaptés aux accès aléatoires.
+
+@B transfert | 4.7-s3
+C: Un site {{industriel}} doit envoyer [[des centaines de téraoctets]] avec une [[liaison Internet très faible]] ; il est déjà {{client}} des appareils.
+L: Un site {{industriel}} isolé ferme sa salle machine à la fin de l'année. Il doit envoyer vers AWS [[des centaines de téraoctets]] d'archives, avec une [[liaison Internet très faible]] qui sert aussi à la production. L'entreprise est déjà {{client}} des appareils de transfert et dispose d'un local sécurisé.
+S: AWS Snowball Edge | AWS DataSync sur la liaison | S3 Transfer Acceleration | Un VPN Site-to-Site
+R: Volume énorme et liaison faible : transport physique, avec Snowball Edge pour les clients existants.
+E: DataSync et le VPN restent limités par la liaison ; Snowball Edge n'est plus proposé aux nouveaux clients depuis novembre 2025.
+
+@C classe,prix | 4.3-s5
+T: Faire vieillir les journaux à moindre coût
+N: Des journaux sont lus un mois, rarement pendant un an, puis conservés sept ans au prix le plus bas.
+D: Journaux de l'application
++ donnees | S3 Standard | Les journaux récents sont écrits et lus souvent.
++ donnees | S3 Standard-IA après 30 jours | Le lifecycle déplace les journaux devenus rares.
++ donnees | Glacier Deep Archive après un an | Une seconde transition les archive au tarif le plus bas.
++ neutre | Expiration après sept ans | La règle supprime les objets arrivés au bout de la durée.
+- donnees | Disque EBS toujours attaché | Il coûte plus cher et ne vieillit pas automatiquement.
+- donnees | S3 One Zone-IA pour l'archive légale | La perte d'une zone effacerait les seules copies.
+
+@C transfert,prix | 4.6-s3
+T: Couper la facture réseau d'un traitement
+N: Des serveurs privés échangent d'énormes volumes avec S3 et publient les résultats au monde entier au moindre coût.
+D: Serveurs privés
++ reseau | Gateway endpoint S3 | Les échanges avec S3 évitent la NAT Gateway.
++ donnees | Bucket S3 dans la même région | Les résultats sont stockés sans transfert entre régions.
++ reseau | CloudFront | Les visiteurs sont servis depuis le cache ; l'origine envoie moins.
+- reseau | NAT Gateway pour tout le trafic S3 | Chaque gigaoctet y serait facturé.
+- donnees | Bucket dans une région lointaine | Le transfert entre régions s'ajouterait.
+- reseau | Direct Connect vers les visiteurs | Il relie un site privé, pas le public.
+
+@C prix,taille | 4.1-s4
+T: Un traitement par lots très peu cher
+N: Des milliers de tâches interruptibles doivent s'exécuter au plus bas coût, avec une capacité nulle quand il n'y a rien à faire.
+D: Dépôt des tâches
++ reseau | File SQS | Chaque tâche attend et revient si un worker disparaît.
++ calcul | Auto Scaling d'instances Spot variées | Le groupe grandit avec la file et pioche dans plusieurs types.
++ donnees | Résultats dans S3 | Chaque résultat est mis à l'abri dès la fin de la tâche.
+- calcul | Instances On-Demand allumées en permanence | On paierait le plein tarif même sans travail.
+- calcul | Un seul type de Spot dans une zone | Une reprise de capacité arrêterait tout.
+- donnees | Résultats sur le disque de l'instance Spot | Ils disparaîtraient avec l'instance.
+
+@C prix,taille | 4.2-s6
+T: Optimiser avant de s'engager
+N: Réduire durablement la facture de calcul sans s'engager sur un gaspillage.
+D: Facture en hausse
++ neutre | Cost Explorer pour repérer les postes | On identifie d'abord les services qui coûtent le plus.
++ calcul | Compute Optimizer pour redimensionner | Les instances surdimensionnées sont réduites.
++ neutre | Savings Plan sur le socle restant | On s'engage seulement sur la consommation stable.
++ neutre | AWS Budgets pour surveiller | Une alerte signale ensuite toute dérive.
+- neutre | Engagement de trois ans dès le premier jour | On figerait le surdimensionnement.
+- calcul | Passer toute la base de données en Spot | Une interruption couperait le service.
+
+@C classe,transfert | 4.7-s4
+T: Migrer un serveur de fichiers sans surpayer
+N: Un partage de fichiers sur site doit être copié vers AWS par une bonne liaison, puis les données anciennes doivent coûter moins.
+D: Serveur de fichiers sur site
++ reseau | AWS DataSync | L'agent copie et vérifie les fichiers par le réseau.
++ donnees | Bucket S3 | Les fichiers arrivent dans un stockage durable.
++ neutre | Règle de lifecycle | Avec l'âge, les objets passent vers des classes moins chères.
+- reseau | Appareil Snowball Edge pour un nouveau client | Il n'est plus proposé aux nouveaux clients depuis novembre 2025.
+- donnees | Volumes io2 pour les archives | Le stockage le plus performant serait payé pour des données froides.
+- reseau | AWS Transfer Family | Il offre un point SFTP aux partenaires, il ne synchronise pas un partage de fichiers.

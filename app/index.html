@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <main id="ecran" aria-live="polite">
@@ -35,6 +35,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="M6 10.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-5.5"/></svg>
       <span>Cours</span>
     </button>
+    <button data-onglet="jeux" class="nav-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 0 10c-2 0-2.5-2-5-2s-3 2-5 2A5 5 0 0 1 7 7Z"/><path d="M8 10v4M6 12h4M16 11h.01M18 13h.01"/></svg>
+      <span>Jeux</span>
+    </button>
   </nav>
 
   <div id="feuille" class="feuille" hidden>
@@ -42,8 +46,9 @@
     <section class="feuille-contenu" role="dialog" aria-modal="true" aria-labelledby="feuille-titre"></section>
   </div>
 
-  <script src="schemas.js?v=4"></script>
-  <script src="lecons.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="schemas.js?v=5"></script>
+  <script src="lecons.js?v=5"></script>
+  <script src="jeux.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

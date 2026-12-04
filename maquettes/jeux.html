@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquettes · Jeux</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../app/style.css">
+<style>
+  body { padding: 16px; display: flex; gap: 20px; align-items: flex-start; }
+  .tel { width: 390px; height: 900px; border: 1px solid var(--bord); border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: var(--fond); }
+  .corps { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .titre-ecran { font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+  .haut { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+  .gris { color: var(--texte-2); font-size: 13px; }
+  .bandeau { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pr { font-size: 12px; padding: 4px 8px; border-radius: 20px; border: 1px solid var(--bord); color: var(--texte-2); }
+  .pr.actif { border-color: var(--accent); color: var(--accent); background: rgba(255,180,84,.12); }
+  .temps { height: 8px; border-radius: 8px; background: var(--carte-2); overflow: hidden; }
+  .temps i { display: block; height: 100%; width: 45%; background: var(--accent); }
+  .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 14px; }
+  .besoin { font-size: 18px; font-weight: 600; }
+  .opt { min-height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte); font-weight: 600; }
+  .ok { border-color: var(--vert); background: rgba(61,220,151,.12); }
+  .ko { border-color: var(--rouge); background: rgba(255,107,122,.12); }
+  .corr { font-size: 14px; }
+  .corr b { color: var(--accent); }
+  .lien-lecon { color: var(--bleu); font-size: 14px; font-weight: 600; }
+  .gros { min-height: 52px; border-radius: 12px; background: var(--accent); color: var(--accent-texte); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .gros.eteint { opacity: .45; }
+  .bascule { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--bord); border-radius: 12px; overflow: hidden; }
+  .bascule span { padding: 10px; text-align: center; font-weight: 600; }
+  .bascule .sel { background: var(--carte-2); color: var(--accent); }
+  .mc { display: inline; padding: 3px 5px; border-radius: 7px; border: 1px dashed var(--texte-2); line-height: 2.2; }
+  .mc.choisi { border: 2px solid var(--accent); background: rgba(255,180,84,.18); }
+  .etapes { display: flex; gap: 6px; }
+  .etapes span { flex: 1; text-align: center; font-size: 12px; padding: 6px; border-radius: 8px; background: var(--carte); color: var(--texte-2); }
+  .etapes .sel { color: var(--accent); border: 1px solid var(--accent); }
+  .case { min-height: 46px; border-radius: 12px; border: 2px dashed var(--bord); display: flex; align-items: center; padding: 0 14px; color: var(--texte-2); }
+  .case.pose { border-style: solid; border-color: var(--violet); color: var(--texte); background: var(--carte); font-weight: 600; }
+  .fl { text-align: center; color: var(--texte-2); line-height: .8; }
+  .briques { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .br { min-height: 56px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte-2); padding: 8px 10px; font-size: 14px; font-weight: 600; display: flex; align-items: center; }
+  .br.prise { opacity: .35; }
+  .br.refus { border-color: var(--rouge); }
+  .menu { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--bord); font-size: 12px; text-align: center; color: var(--texte-2); }
+  .menu span { padding: 14px 0; font-weight: 600; }
+  .menu .sel { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div>
+  <div class="titre-ecran">Jeu A · Le bon service (après la réponse)</div>
+  <div class="tel">
+    <div class="corps">
+      <div class="haut"><span>✕</span><span>Carte 3 / 10</span><span>🔥 4 · 120 pts</span></div>
+      <div class="temps"><i></i></div>
+      <div class="bandeau"><span class="pr">Pas de point unique</span><span class="pr actif">Découpler</span><span class="pr">Prévoir la panne</span><span class="pr">RPO / RTO d'abord</span></div>
+      <div class="bloc"><div class="gris">D2 · RDS : quelle copie ?</div><div class="besoin">Les rapports en lecture ralentissent la base qui enregistre les commandes.</div></div>
+      <div class="opt ko"><span>Déploiement Multi-AZ (instance)</span><span>✗ ton choix</span></div>
+      <div class="opt ok"><span>Read replica</span><span>✓</span></div>
+      <div class="opt"><span>RDS Proxy</span></div>
+      <div class="bloc corr">
+        <p><b>Pourquoi :</b> le read replica sert des lectures sur une copie asynchrone.</p>
+        <p style="margin-top:6px"><b>Multi-AZ ne fait PAS :</b> servir de lectures, son standby sert au basculement.</p>
+        <p class="gris" style="margin-top:8px">Principe : Découpler · la carte reviendra demain</p>
+        <p class="lien-lecon" style="margin-top:6px">Revoir : leçon 2.3, section 3 ›</p>
+      </div>
+      <div class="gros" style="margin-top:auto">Carte suivante</div>
+    </div>
+    <div class="menu"><span>Étude</span><span>Stats</span><span>Cours</span><span class="sel">Jeux</span></div>
+  </div>
+</div>
+
+<div>
+  <div class="titre-ecran">Jeu B · Mot-clé éclair (étape 1)</div>
+  <div class="tel">
+    <div class="corps">
+      <div class="haut"><span>✕</span><span>Carte 2 / 10</span><span>🔥 4 · 100 pts</span></div>
+      <div class="bandeau"><span class="pr">Pas de point unique</span><span class="pr actif">Découpler</span><span class="pr">Prévoir la panne</span><span class="pr">RPO / RTO d'abord</span></div>
+      <div class="etapes"><span class="sel">1 · Mots-clés</span><span>2 · Service</span><span>3 · Règle</span></div>
+      <div class="bascule"><span>Version courte</span><span class="sel">Version longue</span></div>
+      <div class="bloc besoin" style="font-weight:500;font-size:16px">
+        Une boutique en ligne, ouverte depuis six ans, héberge son site sur EC2. L'équipe de quatre personnes veut revoir le traitement des <span class="mc">commandes</span>. Elles doivent être traitées <span class="mc choisi">dans l'ordre exact de chaque client</span>, <span class="mc">le plus vite possible</span> après le paiement, et <span class="mc choisi">sans jamais être traitées deux fois</span>. Le <span class="mc">catalogue compte 40 000 articles</span> et les factures sont déjà archivées dans S3.
+      </div>
+      <p class="gris">Touche les <b>2 mots-clés</b> qui imposent le choix. 2 / 2 sélectionnés.</p>
+      <div class="gros" style="margin-top:auto">Valider les mots-clés</div>
+      <div class="bloc gris">Étape 2, ensuite : SQS FIFO · SQS Standard · SNS Standard · Kinesis Data Streams<br>Étape 3 : « Ordre et aucun doublon : file FIFO, avec un groupe par client. »</div>
+    </div>
+    <div class="menu"><span>Étude</span><span>Stats</span><span>Cours</span><span class="sel">Jeux</span></div>
+  </div>
+</div>
+
+<div>
+  <div class="titre-ecran">Jeu C · Construis l'architecture</div>
+  <div class="tel">
+    <div class="corps">
+      <div class="haut"><span>✕</span><span>Scénario 1 / 5</span><span>🔥 4</span></div>
+      <div class="bandeau"><span class="pr">Pas de point unique</span><span class="pr actif">Découpler</span><span class="pr actif">Prévoir la panne</span><span class="pr">RPO / RTO d'abord</span></div>
+      <div class="bloc"><div class="besoin" style="font-size:16px">Chaque commande doit parvenir à la facturation et à l'entrepôt, sans perte, même si l'un des deux est en panne.</div></div>
+      <div class="case pose">Site web (départ)</div>
+      <div class="fl">↓</div>
+      <div class="case pose">1 · Topic SNS</div>
+      <div class="fl">↓</div>
+      <div class="case">2 · touche la brique suivante</div>
+      <div class="fl">↓</div>
+      <div class="case">3</div>
+      <div class="fl">↓</div>
+      <div class="case">4</div>
+      <div class="briques">
+        <div class="br">Services consommateurs</div>
+        <div class="br prise">Topic SNS</div>
+        <div class="br refus">Une seule file SQS partagée</div>
+        <div class="br">Une file SQS par service</div>
+        <div class="br">Dead Letter Queue</div>
+        <div class="br">Appels HTTP directs</div>
+      </div>
+      <div class="bloc corr ko"><b>Refusée :</b> dans une file partagée, chaque message est pris par un seul des deux services. L'autre ne le verrait jamais.</div>
+    </div>
+    <div class="menu"><span>Étude</span><span>Stats</span><span>Cours</span><span class="sel">Jeux</span></div>
+  </div>
+</div>
+
+</body>
+</html>

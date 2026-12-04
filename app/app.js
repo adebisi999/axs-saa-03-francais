@@ -56,6 +56,7 @@ function etatVide() {
     cours: {},             // id de section -> { meilleur, dernier, tentatives, date }
     lecons: {},            // id de leçon -> { lue, dernier, meilleur, tentatives, date }
     revisions: {},         // id de question -> { etape, base, due }
+    jeux: {},              // { cartes: id -> { serie, due, sortie, vu, ok }, points, record, taille, historique }
     reglages: { dateExamen: "2026-12-17" },
   };
 }
@@ -278,11 +279,12 @@ function afficher(html, { nav = true, garder = false } = {}) {
 }
 function allerOnglet(o, rendu = null) {
   arreterMinuteur();
+  arreterJeu();
   fermerFeuille();
   session = null;
   ongletActif = o;
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === o));
-  (rendu || { etude: rendreAccueil, stats: rendreStats, cours: rendreParcours }[o])();
+  (rendu || { etude: rendreAccueil, stats: rendreStats, cours: rendreParcours, jeux: rendreJeux }[o])();
 }
 const pastille = (d) => `<span class="pastille d${d}">D${d} · ${DOMAINES[d].nom}</span>`;
 const jauge = (v, cls = "") => `<div class="jauge ${cls}"><i style="width:${v ?? 0}%"></i></div>`;
@@ -1069,7 +1071,7 @@ function rendreStats() {
     ${blocSauvegarde()}
     ${confirmerReset ? `
       <div class="confirmation" role="alert">
-        <p><strong>Tout effacer ?</strong> Réponses, erreurs, drapeaux, série, historique des sessions, progression du cours et examens blancs seront supprimés. Cette action est définitive.</p>
+        <p><strong>Tout effacer ?</strong> Réponses, erreurs, drapeaux, série, historique des sessions, progression du cours, des jeux et examens blancs seront supprimés. Cette action est définitive.</p>
         <div class="grille-2">
           <button class="btn" data-action="reset-annuler">Annuler</button>
           <button class="btn btn-danger plein" data-action="reset-confirmer">Oui, effacer</button>
@@ -1082,6 +1084,8 @@ function rendreStats() {
 let importEnAttente = null;   // progression lue dans un fichier, en attente de confirmation
 let messageImport = "";
 
+// Les boutons Exporter et Importer sont dans Stats et dans Jeux.
+const rafraichirSauvegarde = () => (ongletActif === "jeux" ? rendreJeux() : rendreStats());
 function blocSauvegarde() {
   const imp = importEnAttente;
   return `<div class="carte" style="margin-bottom:12px">
@@ -1111,7 +1115,7 @@ function exporterProgression() {
   lien.remove();
   setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
   messageImport = `Fichier « ${lien.download} » envoyé dans tes téléchargements.`;
-  rendreStats();
+  rafraichirSauvegarde();
 }
 // Refuse un fichier qui n'a pas la forme d'une progression : chaque champ connu doit garder son type.
 function lireProgression(texte) {
@@ -1143,7 +1147,7 @@ function confirmerImport() {
   sauver();
   session = null;
   messageImport = "Progression importée.";
-  rendreStats();
+  rafraichirSauvegarde();
 }
 document.addEventListener("change", async (ev) => {
   if (ev.target.id !== "fichier-import") return;
@@ -1156,7 +1160,7 @@ document.addEventListener("change", async (ev) => {
     importEnAttente = null;
     messageImport = "Ce fichier n'est pas une progression exportée par ce site.";
   }
-  rendreStats();
+  rafraichirSauvegarde();
 });
 
 /* ---------- Cours ---------- */
@@ -1351,6 +1355,7 @@ function blocResultatCours(id, res) {
 /* ---------- Actions ---------- */
 const ACTIONS = {
   ...ACTIONS_LECONS,
+  ...ACTIONS_JEUX,
   mode: (d) => ouvrirMode(d.mode),
   reglages: () => rendreReglages(),
   "sauver-reglages": () => {
@@ -1411,7 +1416,7 @@ const ACTIONS = {
   "voir-examen": (d) => rendreResultatExamen(etat.examens[+d.index]),
   exporter: () => exporterProgression(),
   importer: () => $("#fichier-import").click(),
-  "import-annuler": () => { importEnAttente = null; rendreStats(); },
+  "import-annuler": () => { importEnAttente = null; rafraichirSauvegarde(); },
   "import-confirmer": () => confirmerImport(),
   "reset-demande": () => { confirmerReset = true; rendreStats(); },
   "reset-annuler": () => { confirmerReset = false; rendreStats(); },
@@ -1476,6 +1481,7 @@ async function demarrerApp() {
     PAR_ID = Object.fromEntries(Q.map((q) => [q.id, q]));
     COURS = await lireJson("data/cours.json");
     await chargerParcours();
+    await chargerJeux();
   } catch (err) {
     $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Lance le site avec lancer.bat (le fichier ne s'ouvre pas en double-cliquant sur index.html).</p>`;
     return;

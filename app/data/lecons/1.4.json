@@ -167,7 +167,7 @@
     "blocs": [
      {
       "type": "texte",
-      "texte": "Une clé KMS est **régionale**. Les **clés multi-régions** sont des copies liées, avec le même matériel dans plusieurs régions : on chiffre dans une région et on déchiffre dans une autre sans appel entre régions. Utile pour la reprise après sinistre, DynamoDB Global Tables ou le chiffrement côté client répliqué."
+      "texte": "Une clé KMS est **régionale**. Pour copier un snapshot chiffré vers une autre région, on désigne une clé KMS de la **région de destination** : la copie est rechiffrée avec elle. Les **clés multi-régions** sont des copies liées, avec le même matériel dans plusieurs régions : on chiffre dans une région et on déchiffre dans une autre sans appel entre régions. Utile pour la reprise après sinistre, DynamoDB Global Tables ou le chiffrement côté client répliqué."
      },
      {
       "type": "texte",

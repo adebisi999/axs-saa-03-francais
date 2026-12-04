@@ -1,0 +1,2941 @@
+{
+ "domaine": 2,
+ "principes": [
+  {
+   "id": "spof",
+   "nom": "Supprimer les points uniques de défaillance"
+  },
+  {
+   "id": "decouple",
+   "nom": "Découpler"
+  },
+  {
+   "id": "panne",
+   "nom": "Concevoir pour la panne"
+  },
+  {
+   "id": "rpo",
+   "nom": "Choisir RPO et RTO avant la stratégie"
+  }
+ ],
+ "A": [
+  {
+   "id": "J2-A01",
+   "groupe": "RDS : quelle copie ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s2",
+   "besoin": "La base de production doit basculer automatiquement si sa zone tombe, sans changer l'adresse utilisée par l'application.",
+   "pourquoi": "Multi-AZ réplique de façon synchrone et bascule tout seul derrière le même endpoint.",
+   "choix": [
+    {
+     "nom": "RDS Multi-AZ (une copie en attente)",
+     "neFaitPas": "servir des lectures : la copie en attente ne sert qu'au basculement."
+    },
+    {
+     "nom": "Snapshot manuel",
+     "neFaitPas": "tenir une copie vivante : il faut restaurer une nouvelle base, ce qui prend du temps."
+    },
+    {
+     "nom": "Read replica",
+     "neFaitPas": "basculer tout seul et sans perte : sa réplication est asynchrone et la promotion se déclenche."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J2-A02",
+   "groupe": "RDS : quelle copie ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s3",
+   "besoin": "Les rapports en lecture ralentissent la base qui enregistre les commandes.",
+   "pourquoi": "Le read replica reçoit les lectures sur une copie asynchrone et soulage la base principale.",
+   "choix": [
+    {
+     "nom": "Snapshot manuel",
+     "neFaitPas": "tenir une copie vivante : il faut restaurer une nouvelle base, ce qui prend du temps."
+    },
+    {
+     "nom": "Read replica",
+     "neFaitPas": "basculer tout seul et sans perte : sa réplication est asynchrone et la promotion se déclenche."
+    },
+    {
+     "nom": "RDS Multi-AZ (une copie en attente)",
+     "neFaitPas": "servir des lectures : la copie en attente ne sert qu'au basculement."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J2-A03",
+   "groupe": "RDS : quelle copie ?",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s5",
+   "besoin": "Avant une migration risquée, on veut un point de retour conservé aussi longtemps qu'on le décide.",
+   "pourquoi": "Le snapshot manuel reste jusqu'à ce qu'on le supprime et se restaure dans une nouvelle base.",
+   "choix": [
+    {
+     "nom": "RDS Multi-AZ (une copie en attente)",
+     "neFaitPas": "servir des lectures : la copie en attente ne sert qu'au basculement."
+    },
+    {
+     "nom": "Read replica",
+     "neFaitPas": "basculer tout seul et sans perte : sa réplication est asynchrone et la promotion se déclenche."
+    },
+    {
+     "nom": "Snapshot manuel",
+     "neFaitPas": "tenir une copie vivante : il faut restaurer une nouvelle base, ce qui prend du temps."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J2-A04",
+   "groupe": "RDS : quelle copie ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s3",
+   "besoin": "Si la région tombe, une copie déjà à jour ailleurs doit pouvoir devenir la base principale.",
+   "pourquoi": "Un read replica dans une autre région peut être promu en base indépendante.",
+   "choix": [
+    {
+     "nom": "Snapshot manuel",
+     "neFaitPas": "tenir une copie vivante : il faut restaurer une nouvelle base, ce qui prend du temps."
+    },
+    {
+     "nom": "RDS Multi-AZ (une copie en attente)",
+     "neFaitPas": "servir des lectures : la copie en attente ne sert qu'au basculement."
+    },
+    {
+     "nom": "Read replica",
+     "neFaitPas": "basculer tout seul et sans perte : sa réplication est asynchrone et la promotion se déclenche."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A05",
+   "groupe": "Aurora : répliquer où ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.4",
+   "section_id": "2.4-s3",
+   "besoin": "Dans une région, si l'instance d'écriture Aurora tombe, une autre doit prendre la relève rapidement.",
+   "pourquoi": "Un Aurora Replica partage le même volume et peut être promu sans recopier les données.",
+   "choix": [
+    {
+     "nom": "Aurora Replica",
+     "neFaitPas": "survivre à la perte de la région : il vit dans la même région que le cluster."
+    },
+    {
+     "nom": "Aurora Global Database",
+     "neFaitPas": "écrire dans plusieurs régions à la fois en temps normal : une seule région principale écrit."
+    },
+    {
+     "nom": "Read replica RDS dans une autre région",
+     "neFaitPas": "partager le stockage d'Aurora ni offrir une bascule régionale aussi rapide que Global Database."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A06",
+   "groupe": "Aurora : répliquer où ?",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.4",
+   "section_id": "2.4-s4",
+   "besoin": "Une région entière peut disparaître : il faut perdre à peine quelques secondes de données et repartir en quelques minutes.",
+   "pourquoi": "Global Database réplique vers une autre région avec un retard typique sous la seconde.",
+   "choix": [
+    {
+     "nom": "Aurora Replica",
+     "neFaitPas": "survivre à la perte de la région : il vit dans la même région que le cluster."
+    },
+    {
+     "nom": "Aurora Global Database",
+     "neFaitPas": "écrire dans plusieurs régions à la fois en temps normal : une seule région principale écrit."
+    },
+    {
+     "nom": "Read replica RDS dans une autre région",
+     "neFaitPas": "partager le stockage d'Aurora ni offrir une bascule régionale aussi rapide que Global Database."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A07",
+   "groupe": "Aurora : répliquer où ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s3",
+   "besoin": "Une base RDS MySQL classique doit servir des lectures à des utilisateurs d'un autre continent.",
+   "pourquoi": "RDS MySQL permet un read replica dans une autre région, près des lecteurs.",
+   "choix": [
+    {
+     "nom": "Aurora Global Database",
+     "neFaitPas": "écrire dans plusieurs régions à la fois en temps normal : une seule région principale écrit."
+    },
+    {
+     "nom": "Read replica RDS dans une autre région",
+     "neFaitPas": "partager le stockage d'Aurora ni offrir une bascule régionale aussi rapide que Global Database."
+    },
+    {
+     "nom": "Aurora Replica",
+     "neFaitPas": "survivre à la perte de la région : il vit dans la même région que le cluster."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J2-A08",
+   "groupe": "Aurora : répliquer où ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.4",
+   "section_id": "2.4-s4",
+   "besoin": "Un cluster Aurora doit servir des lectures locales rapides sur trois continents et pouvoir changer de région principale.",
+   "pourquoi": "Global Database place des clusters de lecture dans d'autres régions et gère la promotion.",
+   "choix": [
+    {
+     "nom": "Aurora Global Database",
+     "neFaitPas": "écrire dans plusieurs régions à la fois en temps normal : une seule région principale écrit."
+    },
+    {
+     "nom": "Aurora Replica",
+     "neFaitPas": "survivre à la perte de la région : il vit dans la même région que le cluster."
+    },
+    {
+     "nom": "Read replica RDS dans une autre région",
+     "neFaitPas": "partager le stockage d'Aurora ni offrir une bascule régionale aussi rapide que Global Database."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J2-A09",
+   "groupe": "Files SQS",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s3",
+   "besoin": "Les ordres d'un même compte bancaire doivent être exécutés dans leur ordre d'envoi, sans doublon.",
+   "pourquoi": "FIFO préserve l'ordre par groupe de messages et élimine les doublons à l'envoi.",
+   "choix": [
+    {
+     "nom": "SQS Standard",
+     "neFaitPas": "garantir l'ordre ni une livraison unique : un message peut arriver deux fois."
+    },
+    {
+     "nom": "SQS FIFO",
+     "neFaitPas": "offrir le débit quasi illimité d'une file Standard."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A10",
+   "groupe": "Files SQS",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s3",
+   "besoin": "Des millions de miniatures à générer : l'ordre n'importe pas et un doublon est sans effet.",
+   "pourquoi": "La file Standard absorbe un débit presque illimité pour ce travail idempotent.",
+   "choix": [
+    {
+     "nom": "SQS Standard",
+     "neFaitPas": "garantir l'ordre ni une livraison unique : un message peut arriver deux fois."
+    },
+    {
+     "nom": "SQS FIFO",
+     "neFaitPas": "offrir le débit quasi illimité d'une file Standard."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A11",
+   "groupe": "Files SQS",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s3",
+   "besoin": "Les changements d'état d'une commande (créée, payée, expédiée) ne doivent jamais se croiser.",
+   "pourquoi": "Avec l'identifiant de commande comme groupe, FIFO les livre dans l'ordre.",
+   "choix": [
+    {
+     "nom": "SQS FIFO",
+     "neFaitPas": "offrir le débit quasi illimité d'une file Standard."
+    },
+    {
+     "nom": "SQS Standard",
+     "neFaitPas": "garantir l'ordre ni une livraison unique : un message peut arriver deux fois."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A12",
+   "groupe": "Files SQS",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s6",
+   "besoin": "Un pic imprévisible de très nombreuses demandes indépendantes doit être amorti au meilleur débit.",
+   "pourquoi": "La file Standard sert d'amortisseur sans plafond de débit à surveiller.",
+   "choix": [
+    {
+     "nom": "SQS FIFO",
+     "neFaitPas": "offrir le débit quasi illimité d'une file Standard."
+    },
+    {
+     "nom": "SQS Standard",
+     "neFaitPas": "garantir l'ordre ni une livraison unique : un message peut arriver deux fois."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A13",
+   "groupe": "Messages : file, diffusion, événements ou flux ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s2",
+   "besoin": "Les demandes doivent attendre sans perte pendant que les serveurs qui les traitent sont indisponibles.",
+   "pourquoi": "SQS conserve les messages jusqu'à ce qu'un consommateur les traite.",
+   "choix": [
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "supprimer chaque message après traitement ni répartir un travail comme une file."
+    },
+    {
+     "nom": "Amazon EventBridge",
+     "neFaitPas": "servir de file de travail que des workers vident à leur rythme."
+    },
+    {
+     "nom": "Amazon SNS",
+     "neFaitPas": "garder le message pour un consommateur en panne : il pousse et ne stocke pas durablement."
+    },
+    {
+     "nom": "Amazon SQS",
+     "neFaitPas": "diffuser un message à plusieurs services : un message traité est supprimé."
+    }
+   ],
+   "bonne": 3,
+   "piege": 2
+  },
+  {
+   "id": "J2-A14",
+   "groupe": "Messages : file, diffusion, événements ou flux ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.6",
+   "section_id": "2.6-s2",
+   "besoin": "Un même avis de commande doit être poussé immédiatement à plusieurs abonnés différents.",
+   "pourquoi": "SNS publie une fois et chaque abonné reçoit sa copie.",
+   "choix": [
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "supprimer chaque message après traitement ni répartir un travail comme une file."
+    },
+    {
+     "nom": "Amazon SQS",
+     "neFaitPas": "diffuser un message à plusieurs services : un message traité est supprimé."
+    },
+    {
+     "nom": "Amazon EventBridge",
+     "neFaitPas": "servir de file de travail que des workers vident à leur rythme."
+    },
+    {
+     "nom": "Amazon SNS",
+     "neFaitPas": "garder le message pour un consommateur en panne : il pousse et ne stocke pas durablement."
+    }
+   ],
+   "bonne": 3,
+   "piege": 1
+  },
+  {
+   "id": "J2-A15",
+   "groupe": "Messages : file, diffusion, événements ou flux ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.6",
+   "section_id": "2.6-s4",
+   "besoin": "Des événements d'applications SaaS doivent être dirigés vers des cibles différentes selon leur contenu.",
+   "pourquoi": "EventBridge reçoit des sources AWS et SaaS et route avec des règles sur le contenu.",
+   "choix": [
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "supprimer chaque message après traitement ni répartir un travail comme une file."
+    },
+    {
+     "nom": "Amazon SQS",
+     "neFaitPas": "diffuser un message à plusieurs services : un message traité est supprimé."
+    },
+    {
+     "nom": "Amazon EventBridge",
+     "neFaitPas": "servir de file de travail que des workers vident à leur rythme."
+    },
+    {
+     "nom": "Amazon SNS",
+     "neFaitPas": "garder le message pour un consommateur en panne : il pousse et ne stocke pas durablement."
+    }
+   ],
+   "bonne": 2,
+   "piege": 3
+  },
+  {
+   "id": "J2-A16",
+   "groupe": "Messages : file, diffusion, événements ou flux ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.7",
+   "section_id": "2.7-s2",
+   "besoin": "Un flux de clics doit être lu par deux applications et pouvoir être rejoué après un bug.",
+   "pourquoi": "Data Streams garde les données et chaque application les relit à sa position.",
+   "choix": [
+    {
+     "nom": "Amazon SQS",
+     "neFaitPas": "diffuser un message à plusieurs services : un message traité est supprimé."
+    },
+    {
+     "nom": "Amazon SNS",
+     "neFaitPas": "garder le message pour un consommateur en panne : il pousse et ne stocke pas durablement."
+    },
+    {
+     "nom": "Amazon EventBridge",
+     "neFaitPas": "servir de file de travail que des workers vident à leur rythme."
+    },
+    {
+     "nom": "Kinesis Data Streams",
+     "neFaitPas": "supprimer chaque message après traitement ni répartir un travail comme une file."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J2-A17",
+   "groupe": "Load balancers",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "besoin": "Les requêtes /images et /api doivent partir vers deux groupes de serveurs différents.",
+   "pourquoi": "L'ALB comprend HTTP et route selon le chemin.",
+   "choix": [
+    {
+     "nom": "Gateway Load Balancer",
+     "neFaitPas": "répartir le trafic web d'une application : il sert à insérer des appliances réseau."
+    },
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "router selon le chemin ou le nom d'hôte d'une requête HTTP."
+    },
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "offrir une adresse IP fixe ni traiter l'UDP."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J2-A18",
+   "groupe": "Load balancers",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "besoin": "Un service TCP à très faible latence doit offrir une adresse IP fixe par zone.",
+   "pourquoi": "Le NLB travaille au niveau 4 et fournit des adresses statiques.",
+   "choix": [
+    {
+     "nom": "Gateway Load Balancer",
+     "neFaitPas": "répartir le trafic web d'une application : il sert à insérer des appliances réseau."
+    },
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "offrir une adresse IP fixe ni traiter l'UDP."
+    },
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "router selon le chemin ou le nom d'hôte d'une requête HTTP."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J2-A19",
+   "groupe": "Load balancers",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "besoin": "Tout le trafic doit traverser une flotte de pare-feu d'un éditeur, remplacés s'ils tombent.",
+   "pourquoi": "Le GWLB insère les appliances de façon transparente et écarte les défaillantes.",
+   "choix": [
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "offrir une adresse IP fixe ni traiter l'UDP."
+    },
+    {
+     "nom": "Gateway Load Balancer",
+     "neFaitPas": "répartir le trafic web d'une application : il sert à insérer des appliances réseau."
+    },
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "router selon le chemin ou le nom d'hôte d'une requête HTTP."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J2-A20",
+   "groupe": "Load balancers",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "besoin": "Des microservices en conteneurs doivent être choisis selon le nom d'hôte demandé.",
+   "pourquoi": "L'ALB route par hôte vers des groupes de cibles distincts.",
+   "choix": [
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "offrir une adresse IP fixe ni traiter l'UDP."
+    },
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "router selon le chemin ou le nom d'hôte d'une requête HTTP."
+    },
+    {
+     "nom": "Gateway Load Balancer",
+     "neFaitPas": "répartir le trafic web d'une application : il sert à insérer des appliances réseau."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J2-A21",
+   "groupe": "Reprise après sinistre",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "besoin": "Un outil interne peut revenir en une journée ; le budget de secours doit être minimal.",
+   "pourquoi": "Sauvegarder et reconstruire est la stratégie la moins chère quand le délai toléré est long.",
+   "choix": [
+    {
+     "nom": "Pilot light",
+     "neFaitPas": "servir du trafic tout de suite : les serveurs de la région de secours ne tournent pas."
+    },
+    {
+     "nom": "Multi-site actif/actif",
+     "neFaitPas": "rester bon marché : deux environnements complets tournent en permanence."
+    },
+    {
+     "nom": "Warm standby",
+     "neFaitPas": "éviter tout délai ni coûter aussi peu qu'un pilot light."
+    },
+    {
+     "nom": "Backup and restore",
+     "neFaitPas": "reprendre en minutes : il faut tout reconstruire à partir des sauvegardes."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J2-A22",
+   "groupe": "Reprise après sinistre",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "besoin": "La base doit déjà être répliquée dans l'autre région, mais les serveurs ne doivent être créés qu'au sinistre.",
+   "pourquoi": "Pilot light garde le cœur des données vivant et allume le reste au besoin.",
+   "choix": [
+    {
+     "nom": "Multi-site actif/actif",
+     "neFaitPas": "rester bon marché : deux environnements complets tournent en permanence."
+    },
+    {
+     "nom": "Backup and restore",
+     "neFaitPas": "reprendre en minutes : il faut tout reconstruire à partir des sauvegardes."
+    },
+    {
+     "nom": "Warm standby",
+     "neFaitPas": "éviter tout délai ni coûter aussi peu qu'un pilot light."
+    },
+    {
+     "nom": "Pilot light",
+     "neFaitPas": "servir du trafic tout de suite : les serveurs de la région de secours ne tournent pas."
+    }
+   ],
+   "bonne": 3,
+   "piege": 1
+  },
+  {
+   "id": "J2-A23",
+   "groupe": "Reprise après sinistre",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "besoin": "La région de secours doit faire tourner une version réduite complète, prête à grossir en quelques minutes.",
+   "pourquoi": "Warm standby exécute toute la pile en petit, ce qui raccourcit la reprise.",
+   "choix": [
+    {
+     "nom": "Pilot light",
+     "neFaitPas": "servir du trafic tout de suite : les serveurs de la région de secours ne tournent pas."
+    },
+    {
+     "nom": "Backup and restore",
+     "neFaitPas": "reprendre en minutes : il faut tout reconstruire à partir des sauvegardes."
+    },
+    {
+     "nom": "Multi-site actif/actif",
+     "neFaitPas": "rester bon marché : deux environnements complets tournent en permanence."
+    },
+    {
+     "nom": "Warm standby",
+     "neFaitPas": "éviter tout délai ni coûter aussi peu qu'un pilot light."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J2-A24",
+   "groupe": "Reprise après sinistre",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "besoin": "La perte d'une région doit être presque invisible : les deux servent déjà des clients.",
+   "pourquoi": "En actif/actif, l'autre région prend la charge sans démarrage.",
+   "choix": [
+    {
+     "nom": "Backup and restore",
+     "neFaitPas": "reprendre en minutes : il faut tout reconstruire à partir des sauvegardes."
+    },
+    {
+     "nom": "Pilot light",
+     "neFaitPas": "servir du trafic tout de suite : les serveurs de la région de secours ne tournent pas."
+    },
+    {
+     "nom": "Multi-site actif/actif",
+     "neFaitPas": "rester bon marché : deux environnements complets tournent en permanence."
+    },
+    {
+     "nom": "Warm standby",
+     "neFaitPas": "éviter tout délai ni coûter aussi peu qu'un pilot light."
+    }
+   ],
+   "bonne": 2,
+   "piege": 3
+  },
+  {
+   "id": "J2-A25",
+   "groupe": "Route 53",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.11",
+   "section_id": "2.11-s3",
+   "besoin": "Une page de secours doit remplacer le site seulement quand le site principal ne répond plus.",
+   "pourquoi": "Le basculement actif-passif s'appuie sur un health check.",
+   "choix": [
+    {
+     "nom": "Routage par latence",
+     "neFaitPas": "imposer un pourcentage de trafic ni dépendre du pays."
+    },
+    {
+     "nom": "Routage pondéré",
+     "neFaitPas": "choisir la région la plus rapide pour chaque utilisateur."
+    },
+    {
+     "nom": "Routage de basculement",
+     "neFaitPas": "répartir la charge : le secondaire n'est servi que si le primaire est malade."
+    }
+   ],
+   "bonne": 2,
+   "piege": 1
+  },
+  {
+   "id": "J2-A26",
+   "groupe": "Route 53",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.11",
+   "section_id": "2.11-s3",
+   "besoin": "L'application tourne dans deux régions et chaque visiteur doit atteindre celle qui répond le plus vite.",
+   "pourquoi": "Le routage par latence choisit la région la plus rapide pour le demandeur.",
+   "choix": [
+    {
+     "nom": "Routage de basculement",
+     "neFaitPas": "répartir la charge : le secondaire n'est servi que si le primaire est malade."
+    },
+    {
+     "nom": "Routage par latence",
+     "neFaitPas": "imposer un pourcentage de trafic ni dépendre du pays."
+    },
+    {
+     "nom": "Routage pondéré",
+     "neFaitPas": "choisir la région la plus rapide pour chaque utilisateur."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J2-A27",
+   "groupe": "Route 53",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.11",
+   "section_id": "2.11-s3",
+   "besoin": "Une nouvelle version doit recevoir d'abord 10 % du trafic.",
+   "pourquoi": "Les poids règlent la part envoyée à chaque version.",
+   "choix": [
+    {
+     "nom": "Routage pondéré",
+     "neFaitPas": "choisir la région la plus rapide pour chaque utilisateur."
+    },
+    {
+     "nom": "Routage par latence",
+     "neFaitPas": "imposer un pourcentage de trafic ni dépendre du pays."
+    },
+    {
+     "nom": "Routage de basculement",
+     "neFaitPas": "répartir la charge : le secondaire n'est servi que si le primaire est malade."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J2-A28",
+   "groupe": "Route 53",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.11",
+   "section_id": "2.11-s3",
+   "besoin": "Le trafic doit être partagé moitié-moitié entre deux environnements, quelle que soit la distance.",
+   "pourquoi": "Deux poids égaux répartissent les réponses sans tenir compte de la latence.",
+   "choix": [
+    {
+     "nom": "Routage par latence",
+     "neFaitPas": "imposer un pourcentage de trafic ni dépendre du pays."
+    },
+    {
+     "nom": "Routage de basculement",
+     "neFaitPas": "répartir la charge : le secondaire n'est servi que si le primaire est malade."
+    },
+    {
+     "nom": "Routage pondéré",
+     "neFaitPas": "choisir la région la plus rapide pour chaque utilisateur."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A29",
+   "groupe": "Stockage : bloc, fichiers ou objets ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s4",
+   "besoin": "Des serveurs Linux de trois zones doivent lire et écrire les mêmes fichiers.",
+   "pourquoi": "EFS est un système de fichiers partagé et réparti sur plusieurs zones.",
+   "choix": [
+    {
+     "nom": "Amazon S3",
+     "neFaitPas": "se monter comme un disque POSIX classique avec modification d'un morceau de fichier sur place."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir de disque de démarrage ni de stockage d'objets par API."
+    },
+    {
+     "nom": "Amazon EBS",
+     "neFaitPas": "être partagé librement entre plusieurs zones : un volume vit dans une seule zone."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J2-A30",
+   "groupe": "Stockage : bloc, fichiers ou objets ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s3",
+   "besoin": "Une base installée sur une instance a besoin d'un disque bloc rapide et sauvegardable par snapshot.",
+   "pourquoi": "EBS fournit le volume bloc d'une instance, avec des snapshots.",
+   "choix": [
+    {
+     "nom": "Amazon EBS",
+     "neFaitPas": "être partagé librement entre plusieurs zones : un volume vit dans une seule zone."
+    },
+    {
+     "nom": "Amazon S3",
+     "neFaitPas": "se monter comme un disque POSIX classique avec modification d'un morceau de fichier sur place."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir de disque de démarrage ni de stockage d'objets par API."
+    }
+   ],
+   "bonne": 0,
+   "piege": 2
+  },
+  {
+   "id": "J2-A31",
+   "groupe": "Stockage : bloc, fichiers ou objets ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "besoin": "Des photos envoyées par les clients doivent être très durables et accessibles par HTTP.",
+   "pourquoi": "S3 stocke des objets sur au moins trois zones avec une très haute durabilité.",
+   "choix": [
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir de disque de démarrage ni de stockage d'objets par API."
+    },
+    {
+     "nom": "Amazon EBS",
+     "neFaitPas": "être partagé librement entre plusieurs zones : un volume vit dans une seule zone."
+    },
+    {
+     "nom": "Amazon S3",
+     "neFaitPas": "se monter comme un disque POSIX classique avec modification d'un morceau de fichier sur place."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A32",
+   "groupe": "Stockage : bloc, fichiers ou objets ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.8",
+   "section_id": "2.8-s5",
+   "besoin": "Des serveurs jetables ne doivent plus garder sur leur disque les documents envoyés.",
+   "pourquoi": "Les objets sortent des serveurs et survivent à leur remplacement.",
+   "choix": [
+    {
+     "nom": "Amazon S3",
+     "neFaitPas": "se monter comme un disque POSIX classique avec modification d'un morceau de fichier sur place."
+    },
+    {
+     "nom": "Amazon EBS",
+     "neFaitPas": "être partagé librement entre plusieurs zones : un volume vit dans une seule zone."
+    },
+    {
+     "nom": "Amazon EFS",
+     "neFaitPas": "servir de disque de démarrage ni de stockage d'objets par API."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A33",
+   "groupe": "Connexions ou lectures ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s4",
+   "besoin": "Des centaines de fonctions Lambda épuisent le nombre de connexions de la base.",
+   "pourquoi": "RDS Proxy mutualise et réutilise un petit nombre de connexions.",
+   "choix": [
+    {
+     "nom": "Read replica",
+     "neFaitPas": "réduire le nombre de connexions ouvertes sur l'instance qui écrit."
+    },
+    {
+     "nom": "RDS Proxy",
+     "neFaitPas": "exécuter les lectures à la place de la base : il mutualise les connexions."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A34",
+   "groupe": "Connexions ou lectures ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s3",
+   "besoin": "Des tableaux de bord lancent de lourdes requêtes SELECT qui saturent le processeur.",
+   "pourquoi": "Le replica exécute ces lectures sur une autre instance.",
+   "choix": [
+    {
+     "nom": "Read replica",
+     "neFaitPas": "réduire le nombre de connexions ouvertes sur l'instance qui écrit."
+    },
+    {
+     "nom": "RDS Proxy",
+     "neFaitPas": "exécuter les lectures à la place de la base : il mutualise les connexions."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A35",
+   "groupe": "Connexions ou lectures ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s4",
+   "besoin": "Lors d'un basculement, l'application doit retrouver la base plus vite sans rouvrir toutes ses connexions.",
+   "pourquoi": "Le proxy maintient les connexions côté application et bascule vers la nouvelle instance.",
+   "choix": [
+    {
+     "nom": "Read replica",
+     "neFaitPas": "réduire le nombre de connexions ouvertes sur l'instance qui écrit."
+    },
+    {
+     "nom": "RDS Proxy",
+     "neFaitPas": "exécuter les lectures à la place de la base : il mutualise les connexions."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A36",
+   "groupe": "Connexions ou lectures ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s3",
+   "besoin": "Il faut une copie lisible qui puisse être promue en base indépendante.",
+   "pourquoi": "Seul le read replica est une copie des données que l'on peut promouvoir.",
+   "choix": [
+    {
+     "nom": "Read replica",
+     "neFaitPas": "réduire le nombre de connexions ouvertes sur l'instance qui écrit."
+    },
+    {
+     "nom": "RDS Proxy",
+     "neFaitPas": "exécuter les lectures à la place de la base : il mutualise les connexions."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A37",
+   "groupe": "Réplication S3",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "besoin": "La réglementation exige une copie des documents à des centaines de kilomètres.",
+   "pourquoi": "CRR copie les nouveaux objets vers un bucket d'une autre région.",
+   "choix": [
+    {
+     "nom": "Same-Region Replication (SRR)",
+     "neFaitPas": "protéger contre la perte d'une région entière."
+    },
+    {
+     "nom": "Cross-Region Replication (CRR)",
+     "neFaitPas": "garder les copies dans la même région."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A38",
+   "groupe": "Réplication S3",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "besoin": "Les journaux de plusieurs buckets doivent être regroupés sans quitter la région.",
+   "pourquoi": "SRR réplique entre buckets d'une même région.",
+   "choix": [
+    {
+     "nom": "Cross-Region Replication (CRR)",
+     "neFaitPas": "garder les copies dans la même région."
+    },
+    {
+     "nom": "Same-Region Replication (SRR)",
+     "neFaitPas": "protéger contre la perte d'une région entière."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A39",
+   "groupe": "Réplication S3",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "besoin": "Après un sinistre régional, les objets doivent déjà être disponibles ailleurs.",
+   "pourquoi": "Seule une réplication entre régions les met à l'abri.",
+   "choix": [
+    {
+     "nom": "Cross-Region Replication (CRR)",
+     "neFaitPas": "garder les copies dans la même région."
+    },
+    {
+     "nom": "Same-Region Replication (SRR)",
+     "neFaitPas": "protéger contre la perte d'une région entière."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A40",
+   "groupe": "Réplication S3",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "besoin": "Un compte de test doit recevoir une copie des objets de production, avec des données qui restent dans le même pays et la même région.",
+   "pourquoi": "SRR peut copier vers un autre compte sans changer de région.",
+   "choix": [
+    {
+     "nom": "Same-Region Replication (SRR)",
+     "neFaitPas": "protéger contre la perte d'une région entière."
+    },
+    {
+     "nom": "Cross-Region Replication (CRR)",
+     "neFaitPas": "garder les copies dans la même région."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  }
+ ],
+ "B": [
+  {
+   "id": "J2-B01",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s3",
+   "resume": "Les commandes en ligne doivent être traitées le plus vite possible, dans l'ordre exact de chaque client et sans doublon.",
+   "court": [
+    "Les ",
+    {
+     "k": 0,
+     "t": "commandes en ligne"
+    },
+    " doivent être traitées ",
+    {
+     "k": 1,
+     "t": "le plus vite possible"
+    },
+    ", ",
+    {
+     "k": 2,
+     "t": "dans l'ordre exact de chaque client"
+    },
+    " et ",
+    {
+     "k": 3,
+     "t": "sans doublon"
+    },
+    "."
+   ],
+   "long": [
+    "Une boutique ouverte depuis six ans héberge son site sur des serveurs virtuels. L'équipe veut revoir la file des commandes, envoyées après paiement. Elles doivent être traitées ",
+    {
+     "k": 1,
+     "t": "le plus vite possible"
+    },
+    ", ",
+    {
+     "k": 2,
+     "t": "dans l'ordre exact de chaque client"
+    },
+    " et ",
+    {
+     "k": 3,
+     "t": "sans doublon"
+    },
+    ". Le ",
+    {
+     "k": 4,
+     "t": "catalogue compte 40 000 articles"
+    },
+    " et les factures sont archivées chaque soir."
+   ],
+   "fragments": [
+    {
+     "texte": "commandes en ligne",
+     "bon": false
+    },
+    {
+     "texte": "le plus vite possible",
+     "bon": false
+    },
+    {
+     "texte": "dans l'ordre exact de chaque client",
+     "bon": true
+    },
+    {
+     "texte": "sans doublon",
+     "bon": true
+    },
+    {
+     "texte": "catalogue compte 40 000 articles",
+     "bon": false
+    }
+   ],
+   "options": [
+    "SQS Standard",
+    "SQS FIFO",
+    "Kinesis Data Streams",
+    "SNS Standard"
+   ],
+   "bonne": 1,
+   "regle": "Ordre et aucun doublon : file FIFO, avec un groupe de messages par client.",
+   "pourquoi": "La file Standard ne garantit ni l'ordre ni l'unicité."
+  },
+  {
+   "id": "J2-B02",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.6",
+   "section_id": "2.6-s3",
+   "resume": "Chaque commande du site web en HTTPS doit atteindre trois services et attendre si l'un est en panne, avec peu de code.",
+   "court": [
+    "Chaque commande du ",
+    {
+     "k": 0,
+     "t": "site web en HTTPS"
+    },
+    " doit ",
+    {
+     "k": 1,
+     "t": "atteindre trois services"
+    },
+    " et ",
+    {
+     "k": 2,
+     "t": "attendre si l'un est en panne"
+    },
+    ", avec ",
+    {
+     "k": 3,
+     "t": "peu de code"
+    },
+    "."
+   ],
+   "long": [
+    "Le service de vente a grandi et trois équipes travaillent désormais séparément, chacune avec son calendrier. Chaque commande validée sur le ",
+    {
+     "k": 0,
+     "t": "site web en HTTPS"
+    },
+    " doit ",
+    {
+     "k": 1,
+     "t": "atteindre trois services"
+    },
+    " et ",
+    {
+     "k": 2,
+     "t": "attendre si l'un est en panne"
+    },
+    ". La direction souhaite ",
+    {
+     "k": 3,
+     "t": "peu de code"
+    },
+    " et un point mensuel sur l'avancement."
+   ],
+   "fragments": [
+    {
+     "texte": "site web en https",
+     "bon": false
+    },
+    {
+     "texte": "atteindre trois services",
+     "bon": true
+    },
+    {
+     "texte": "attendre si l'un est en panne",
+     "bon": true
+    },
+    {
+     "texte": "peu de code",
+     "bon": false
+    }
+   ],
+   "options": [
+    "SNS vers trois endpoints HTTP",
+    "Une seule file SQS partagée",
+    "SNS vers une file SQS par service",
+    "Appels directs entre services"
+   ],
+   "bonne": 2,
+   "regle": "Plusieurs destinataires qui doivent pouvoir attendre : SNS puis une file SQS chacun.",
+   "pourquoi": "Une file partagée donne chaque message à un seul service."
+  },
+  {
+   "id": "J2-B03",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s5",
+   "resume": "Dans une file Standard, certains messages échouent à chaque essai et arrivent le soir : il faut les isoler pour analyse.",
+   "court": [
+    "Dans une ",
+    {
+     "k": 0,
+     "t": "file Standard"
+    },
+    ", certains messages ",
+    {
+     "k": 1,
+     "t": "échouent à chaque essai"
+    },
+    " et ",
+    {
+     "k": 2,
+     "t": "arrivent le soir"
+    },
+    " : il faut ",
+    {
+     "k": 3,
+     "t": "les isoler pour analyse"
+    },
+    "."
+   ],
+   "long": [
+    "L'équipe de facturation consulte ses tableaux chaque matin et a remarqué des traitements bloqués. Dans la file des ",
+    {
+     "k": 4,
+     "t": "factures en PDF"
+    },
+    ", certains messages ",
+    {
+     "k": 1,
+     "t": "échouent à chaque essai"
+    },
+    " et ",
+    {
+     "k": 2,
+     "t": "arrivent le soir"
+    },
+    ". Sans interrompre les autres, il faut ",
+    {
+     "k": 3,
+     "t": "les isoler pour analyse"
+    },
+    " avant correction."
+   ],
+   "fragments": [
+    {
+     "texte": "file standard",
+     "bon": false
+    },
+    {
+     "texte": "échouent à chaque essai",
+     "bon": true
+    },
+    {
+     "texte": "arrivent le soir",
+     "bon": false
+    },
+    {
+     "texte": "les isoler pour analyse",
+     "bon": true
+    },
+    {
+     "texte": "factures en pdf",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une Dead Letter Queue",
+    "Une file FIFO",
+    "Le long polling",
+    "Un visibility timeout plus long"
+   ],
+   "bonne": 0,
+   "regle": "Messages en échec répété : Dead Letter Queue avec un nombre maximal de réceptions.",
+   "pourquoi": "Un délai plus long retarde l'échec sans mettre le message de côté."
+  },
+  {
+   "id": "J2-B04",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.5",
+   "section_id": "2.5-s4",
+   "resume": "Un traitement vidéo de dix minutes est repris par un autre worker avant la fin dans une file Standard.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "traitement vidéo"
+    },
+    " de ",
+    {
+     "k": 1,
+     "t": "dix minutes"
+    },
+    " est ",
+    {
+     "k": 2,
+     "t": "repris par un autre worker avant la fin"
+    },
+    " dans une file ",
+    {
+     "k": 3,
+     "t": "Standard"
+    },
+    "."
+   ],
+   "long": [
+    "Depuis la mise à jour du logiciel, le service vidéo constate des résultats en double, surtout le week-end. Un traitement de ",
+    {
+     "k": 1,
+     "t": "dix minutes"
+    },
+    " lit une file ",
+    {
+     "k": 3,
+     "t": "Standard"
+    },
+    " et le même travail est ",
+    {
+     "k": 2,
+     "t": "repris par un autre worker avant la fin"
+    },
+    ". Les workers tournent sur ",
+    {
+     "k": 4,
+     "t": "des instances récentes"
+    },
+    " dans deux zones."
+   ],
+   "fragments": [
+    {
+     "texte": "traitement vidéo",
+     "bon": false
+    },
+    {
+     "texte": "dix minutes",
+     "bon": true
+    },
+    {
+     "texte": "repris par un autre worker avant la fin",
+     "bon": true
+    },
+    {
+     "texte": "standard",
+     "bon": false
+    },
+    {
+     "texte": "des instances récentes",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Activer le long polling",
+    "Raccourcir la rétention des messages",
+    "Ajouter une Dead Letter Queue",
+    "Allonger le visibility timeout"
+   ],
+   "bonne": 3,
+   "regle": "Message repris trop tôt : le visibility timeout doit dépasser la durée du traitement.",
+   "pourquoi": "Le long polling réduit les réponses vides, pas les reprises."
+  },
+  {
+   "id": "J2-B05",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s2",
+   "resume": "La base MySQL des 200 agences doit basculer automatiquement si sa zone tombe.",
+   "court": [
+    "La base ",
+    {
+     "k": 0,
+     "t": "MySQL"
+    },
+    " des ",
+    {
+     "k": 1,
+     "t": "200 agences"
+    },
+    " doit ",
+    {
+     "k": 2,
+     "t": "basculer automatiquement"
+    },
+    " si ",
+    {
+     "k": 3,
+     "t": "sa zone tombe"
+    },
+    "."
+   ],
+   "long": [
+    "L'application de réservation, utilisée par ",
+    {
+     "k": 1,
+     "t": "200 agences"
+    },
+    ", repose sur une base ",
+    {
+     "k": 0,
+     "t": "MySQL"
+    },
+    " gérée. Après un incident l'an dernier, la direction exige qu'elle puisse ",
+    {
+     "k": 2,
+     "t": "basculer automatiquement"
+    },
+    " si ",
+    {
+     "k": 3,
+     "t": "sa zone tombe"
+    },
+    ". Les rapports mensuels et la couleur du tableau de bord ne changent pas."
+   ],
+   "fragments": [
+    {
+     "texte": "mysql",
+     "bon": false
+    },
+    {
+     "texte": "200 agences",
+     "bon": false
+    },
+    {
+     "texte": "basculer automatiquement",
+     "bon": true
+    },
+    {
+     "texte": "sa zone tombe",
+     "bon": true
+    }
+   ],
+   "options": [
+    "Un read replica",
+    "Des snapshots quotidiens",
+    "RDS Proxy",
+    "RDS Multi-AZ"
+   ],
+   "bonne": 3,
+   "regle": "Basculement automatique entre zones : Multi-AZ.",
+   "pourquoi": "Le read replica demande une promotion et sa réplication est asynchrone."
+  },
+  {
+   "id": "J2-B06",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s3",
+   "resume": "Les lectures de rapports ralentissent la base chiffrée avec KMS pendant les heures de bureau.",
+   "court": [
+    "Les ",
+    {
+     "k": 0,
+     "t": "lectures de rapports"
+    },
+    " ",
+    {
+     "k": 1,
+     "t": "ralentissent la base"
+    },
+    " ",
+    {
+     "k": 2,
+     "t": "chiffrée avec KMS"
+    },
+    " pendant les ",
+    {
+     "k": 3,
+     "t": "heures de bureau"
+    },
+    "."
+   ],
+   "long": [
+    "Le service financier a recruté de nouveaux analystes qui travaillent surtout pendant les ",
+    {
+     "k": 3,
+     "t": "heures de bureau"
+    },
+    ". Leurs ",
+    {
+     "k": 0,
+     "t": "lectures de rapports"
+    },
+    ", parfois très longues, ",
+    {
+     "k": 1,
+     "t": "ralentissent la base"
+    },
+    " qui enregistre aussi les ventes. La base est sauvegardée chaque nuit et ",
+    {
+     "k": 2,
+     "t": "chiffrée avec KMS"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "lectures de rapports",
+     "bon": true
+    },
+    {
+     "texte": "ralentissent la base",
+     "bon": true
+    },
+    {
+     "texte": "chiffrée avec kms",
+     "bon": false
+    },
+    {
+     "texte": "heures de bureau",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Un read replica",
+    "Un snapshot avant chaque rapport",
+    "RDS Proxy",
+    "RDS Multi-AZ avec une copie en attente"
+   ],
+   "bonne": 0,
+   "regle": "Trop de lectures : les envoyer vers un read replica.",
+   "pourquoi": "La copie en attente d'un Multi-AZ classique n'est pas lisible."
+  },
+  {
+   "id": "J2-B07",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.3",
+   "section_id": "2.3-s4",
+   "resume": "Des fonctions Lambda d'une application mobile ouvrent trop de connexions vers la base PostgreSQL.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "fonctions Lambda"
+    },
+    " d'une ",
+    {
+     "k": 1,
+     "t": "application mobile"
+    },
+    " ouvrent ",
+    {
+     "k": 2,
+     "t": "trop de connexions"
+    },
+    " vers la base ",
+    {
+     "k": 3,
+     "t": "PostgreSQL"
+    },
+    "."
+   ],
+   "long": [
+    "Une nouvelle application mobile appelle une API sans serveur, très sollicitée à midi. Les ",
+    {
+     "k": 0,
+     "t": "fonctions Lambda"
+    },
+    " derrière cette API ouvrent ",
+    {
+     "k": 2,
+     "t": "trop de connexions"
+    },
+    " vers la base ",
+    {
+     "k": 3,
+     "t": "PostgreSQL"
+    },
+    ", qui refuse les suivantes. Les images, elles, restent ",
+    {
+     "k": 4,
+     "t": "dans un bucket"
+    },
+    " depuis le lancement, et le logo vient de changer."
+   ],
+   "fragments": [
+    {
+     "texte": "fonctions lambda",
+     "bon": true
+    },
+    {
+     "texte": "application mobile",
+     "bon": false
+    },
+    {
+     "texte": "trop de connexions",
+     "bon": true
+    },
+    {
+     "texte": "postgresql",
+     "bon": false
+    },
+    {
+     "texte": "dans un bucket",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Plus de mémoire pour les fonctions",
+    "RDS Proxy",
+    "Une instance Multi-AZ",
+    "Un read replica"
+   ],
+   "bonne": 1,
+   "regle": "Tempête de connexions : RDS Proxy les mutualise.",
+   "pourquoi": "Un replica ajoute de la capacité de lecture mais ne mutualise rien."
+  },
+  {
+   "id": "J2-B08",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "resume": "Secours dans une autre région au coût minimal : une reprise en plusieurs heures suffit pour cet outil interne.",
+   "court": [
+    "Secours dans une ",
+    {
+     "k": 0,
+     "t": "autre région"
+    },
+    " au ",
+    {
+     "k": 1,
+     "t": "coût minimal"
+    },
+    " : une ",
+    {
+     "k": 2,
+     "t": "reprise en plusieurs heures"
+    },
+    " suffit pour cet outil ",
+    {
+     "k": 3,
+     "t": "interne"
+    },
+    "."
+   ],
+   "long": [
+    "Une association utilise depuis des années un outil ",
+    {
+     "k": 3,
+     "t": "interne"
+    },
+    " de suivi, consulté surtout le lundi. Le conseil demande un secours dans une autre région au ",
+    {
+     "k": 1,
+     "t": "coût minimal"
+    },
+    ". Après discussion avec les utilisateurs, une ",
+    {
+     "k": 2,
+     "t": "reprise en plusieurs heures"
+    },
+    " suffit, et l'interface ",
+    {
+     "k": 4,
+     "t": "sera refaite l'an prochain"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "autre région",
+     "bon": false
+    },
+    {
+     "texte": "coût minimal",
+     "bon": true
+    },
+    {
+     "texte": "reprise en plusieurs heures",
+     "bon": true
+    },
+    {
+     "texte": "interne",
+     "bon": false
+    },
+    {
+     "texte": "sera refaite l'an prochain",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Pilot light",
+    "Warm standby",
+    "Backup and restore",
+    "Multi-site actif/actif"
+   ],
+   "bonne": 2,
+   "regle": "Délai long toléré et budget minimal : sauvegarder et restaurer.",
+   "pourquoi": "Les autres stratégies gardent des ressources actives en permanence."
+  },
+  {
+   "id": "J2-B09",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "resume": "La région de secours doit faire tourner une pile réduite et prendre le relais en minutes, sans double coût complet ni nouvelle équipe.",
+   "court": [
+    "La région de secours doit ",
+    {
+     "k": 0,
+     "t": "faire tourner une pile réduite"
+    },
+    " et ",
+    {
+     "k": 1,
+     "t": "prendre le relais en minutes"
+    },
+    ", sans ",
+    {
+     "k": 2,
+     "t": "double coût complet"
+    },
+    " ni ",
+    {
+     "k": 3,
+     "t": "nouvelle équipe"
+    },
+    "."
+   ],
+   "long": [
+    "Un assureur révise son plan de continuité après un audit annuel mené par un cabinet. La région de secours doit ",
+    {
+     "k": 0,
+     "t": "faire tourner une pile réduite"
+    },
+    " en permanence et ",
+    {
+     "k": 1,
+     "t": "prendre le relais en minutes"
+    },
+    ". La direction refuse un ",
+    {
+     "k": 2,
+     "t": "double coût complet"
+    },
+    " et veut conserver ",
+    {
+     "k": 4,
+     "t": "les mêmes équipes"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "faire tourner une pile réduite",
+     "bon": true
+    },
+    {
+     "texte": "prendre le relais en minutes",
+     "bon": true
+    },
+    {
+     "texte": "double coût complet",
+     "bon": false
+    },
+    {
+     "texte": "nouvelle équipe",
+     "bon": false
+    },
+    {
+     "texte": "les mêmes équipes",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Multi-site actif/actif",
+    "Warm standby",
+    "Pilot light",
+    "Backup and restore"
+   ],
+   "bonne": 1,
+   "regle": "Pile complète en petit, prête à grossir : warm standby.",
+   "pourquoi": "En pilot light, les serveurs applicatifs ne tournent pas."
+  },
+  {
+   "id": "J2-B10",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.4",
+   "section_id": "2.4-s4",
+   "resume": "Une base Aurora de profils joueurs doit survivre à la perte d'une région avec très peu de gestion.",
+   "court": [
+    "Une base ",
+    {
+     "k": 0,
+     "t": "Aurora"
+    },
+    " de ",
+    {
+     "k": 1,
+     "t": "profils joueurs"
+    },
+    " doit ",
+    {
+     "k": 2,
+     "t": "survivre à la perte d'une région"
+    },
+    " avec ",
+    {
+     "k": 3,
+     "t": "très peu de gestion"
+    },
+    "."
+   ],
+   "long": [
+    "Un éditeur de jeux sert des joueurs en Europe et en Asie depuis une base ",
+    {
+     "k": 0,
+     "t": "Aurora"
+    },
+    " qui contient les profils. Après une coupure vue chez un concurrent, la base doit ",
+    {
+     "k": 2,
+     "t": "survivre à la perte d'une région"
+    },
+    " avec une perte de données minime. L'équipe veut ",
+    {
+     "k": 3,
+     "t": "très peu de gestion"
+    },
+    " et publie une mise à jour ",
+    {
+     "k": 4,
+     "t": "chaque mois"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "aurora",
+     "bon": true
+    },
+    {
+     "texte": "profils joueurs",
+     "bon": false
+    },
+    {
+     "texte": "survivre à la perte d'une région",
+     "bon": true
+    },
+    {
+     "texte": "très peu de gestion",
+     "bon": false
+    },
+    {
+     "texte": "chaque mois",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Trois Aurora Replicas dans la région",
+    "Des snapshots copiés chaque nuit",
+    "RDS Multi-AZ",
+    "Aurora Global Database"
+   ],
+   "bonne": 3,
+   "regle": "Aurora qui doit survivre à une région : Global Database.",
+   "pourquoi": "Les réplicas d'une région tombent avec elle."
+  },
+  {
+   "id": "J2-B11",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "resume": "Un jeu de course en UDP a besoin d'adresses IP fixes derrière un répartiteur très disponible.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "jeu de course"
+    },
+    " en ",
+    {
+     "k": 1,
+     "t": "UDP"
+    },
+    " a besoin d'",
+    {
+     "k": 2,
+     "t": "adresses IP fixes"
+    },
+    " derrière un répartiteur ",
+    {
+     "k": 3,
+     "t": "très disponible"
+    },
+    "."
+   ],
+   "long": [
+    "Un studio lance un jeu de course attendu par ses abonnés depuis deux ans. Le serveur de partie communique en ",
+    {
+     "k": 1,
+     "t": "UDP"
+    },
+    " et les pare-feu de certains clients imposent des ",
+    {
+     "k": 2,
+     "t": "adresses IP fixes"
+    },
+    ". Le répartiteur doit être ",
+    {
+     "k": 3,
+     "t": "très disponible"
+    },
+    " et le site vitrine reste ",
+    {
+     "k": 4,
+     "t": "en HTML simple"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "jeu de course",
+     "bon": false
+    },
+    {
+     "texte": "udp",
+     "bon": true
+    },
+    {
+     "texte": "adresses ip fixes",
+     "bon": true
+    },
+    {
+     "texte": "très disponible",
+     "bon": false
+    },
+    {
+     "texte": "en html simple",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Application Load Balancer",
+    "Gateway Load Balancer",
+    "Network Load Balancer",
+    "Un enregistrement CNAME"
+   ],
+   "bonne": 2,
+   "regle": "UDP ou IP fixes : Network Load Balancer.",
+   "pourquoi": "L'ALB ne traite que HTTP et HTTPS et n'a pas d'IP fixes."
+  },
+  {
+   "id": "J2-B12",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.8",
+   "section_id": "2.8-s4",
+   "resume": "Au moment de payer, les clients sont déconnectés quand un serveur disparaît : il faut sortir les sessions des serveurs derrière le load balancer.",
+   "court": [
+    "Au moment de ",
+    {
+     "k": 0,
+     "t": "payer"
+    },
+    ", les clients sont ",
+    {
+     "k": 1,
+     "t": "déconnectés quand un serveur disparaît"
+    },
+    " : il faut ",
+    {
+     "k": 2,
+     "t": "sortir les sessions des serveurs"
+    },
+    " derrière le ",
+    {
+     "k": 3,
+     "t": "load balancer"
+    },
+    "."
+   ],
+   "long": [
+    "Le site de billetterie ajoute et retire des serveurs selon la demande, parfois dix fois par jour. Derrière le ",
+    {
+     "k": 3,
+     "t": "load balancer"
+    },
+    ", les clients sont ",
+    {
+     "k": 1,
+     "t": "déconnectés quand un serveur disparaît"
+    },
+    ", au moment de payer. L'équipe veut ",
+    {
+     "k": 2,
+     "t": "sortir les sessions des serveurs"
+    },
+    " sans réécrire ",
+    {
+     "k": 4,
+     "t": "la page d'accueil"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "payer",
+     "bon": false
+    },
+    {
+     "texte": "déconnectés quand un serveur disparaît",
+     "bon": true
+    },
+    {
+     "texte": "sortir les sessions des serveurs",
+     "bon": true
+    },
+    {
+     "texte": "load balancer",
+     "bon": false
+    },
+    {
+     "texte": "la page d'accueil",
+     "bon": false
+    }
+   ],
+   "options": [
+    "ElastiCache ou DynamoDB pour les sessions",
+    "De plus grosses instances",
+    "Un disque EBS par serveur",
+    "Des sticky sessions"
+   ],
+   "bonne": 0,
+   "regle": "Application sans état : les sessions vont dans un magasin externe.",
+   "pourquoi": "Les sticky sessions gardent la session sur un serveur qui peut disparaître."
+  },
+  {
+   "id": "J2-B13",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s6",
+   "resume": "Le nombre de workers doit suivre la longueur de la file de documents PDF, plus que le processeur.",
+   "court": [
+    "Le nombre de ",
+    {
+     "k": 0,
+     "t": "workers doit suivre"
+    },
+    " la ",
+    {
+     "k": 1,
+     "t": "longueur de la file"
+    },
+    " de ",
+    {
+     "k": 2,
+     "t": "documents PDF"
+    },
+    ", plus que le ",
+    {
+     "k": 3,
+     "t": "processeur"
+    },
+    "."
+   ],
+   "long": [
+    "Un service de conversion reçoit des documents à toute heure, avec de fortes vagues après les réunions de la direction commerciale. Le nombre de ",
+    {
+     "k": 0,
+     "t": "workers doit suivre"
+    },
+    " la ",
+    {
+     "k": 1,
+     "t": "longueur de la file"
+    },
+    ", car le ",
+    {
+     "k": 3,
+     "t": "processeur"
+    },
+    " reste modéré même quand le retard grandit. Les fichiers convertis sont gardés ",
+    {
+     "k": 4,
+     "t": "trente jours"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "workers doit suivre",
+     "bon": true
+    },
+    {
+     "texte": "longueur de la file",
+     "bon": true
+    },
+    {
+     "texte": "documents pdf",
+     "bon": false
+    },
+    {
+     "texte": "processeur",
+     "bon": false
+    },
+    {
+     "texte": "trente jours",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Scaling sur le processeur moyen",
+    "Un nombre fixe de workers",
+    "Auto Scaling sur le retard par instance",
+    "Un scaling planifié chaque heure"
+   ],
+   "bonne": 2,
+   "regle": "Workers sur file : scaler sur le nombre de messages par instance.",
+   "pourquoi": "Le processeur ne reflète pas le retard accumulé dans la file."
+  },
+  {
+   "id": "J2-B14",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.7",
+   "section_id": "2.7-s4",
+   "resume": "Un remboursement en plusieurs étapes doit reprendre après erreur et attendre une validation humaine pendant des jours.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "remboursement"
+    },
+    " en plusieurs étapes doit ",
+    {
+     "k": 1,
+     "t": "reprendre après erreur"
+    },
+    " et ",
+    {
+     "k": 2,
+     "t": "attendre une validation humaine"
+    },
+    " pendant ",
+    {
+     "k": 3,
+     "t": "des jours"
+    },
+    "."
+   ],
+   "long": [
+    "Le service des remboursements enchaîne aujourd'hui des scripts qu'un seul collègue comprend vraiment. Le nouveau processus doit ",
+    {
+     "k": 1,
+     "t": "reprendre après erreur"
+    },
+    ", montrer où en est chaque dossier et ",
+    {
+     "k": 2,
+     "t": "attendre une validation humaine"
+    },
+    " pendant ",
+    {
+     "k": 3,
+     "t": "des jours"
+    },
+    ". Les dossiers contiennent ",
+    {
+     "k": 4,
+     "t": "des pièces jointes"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "remboursement",
+     "bon": false
+    },
+    {
+     "texte": "reprendre après erreur",
+     "bon": true
+    },
+    {
+     "texte": "attendre une validation humaine",
+     "bon": true
+    },
+    {
+     "texte": "des jours",
+     "bon": false
+    },
+    {
+     "texte": "des pièces jointes",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une file SQS seule",
+    "AWS Step Functions",
+    "Un topic SNS",
+    "Une fonction Lambda qui patiente"
+   ],
+   "bonne": 1,
+   "regle": "Étapes, reprises et attente longue : Step Functions.",
+   "pourquoi": "Lambda s'arrête au bout de quinze minutes."
+  },
+  {
+   "id": "J2-B15",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.11",
+   "section_id": "2.11-s2",
+   "resume": "La sortie Internet des serveurs de calcul privés doit survivre à la panne d'une zone, avec peu d'administration.",
+   "court": [
+    "La ",
+    {
+     "k": 0,
+     "t": "sortie Internet"
+    },
+    " des ",
+    {
+     "k": 1,
+     "t": "serveurs de calcul"
+    },
+    " privés doit ",
+    {
+     "k": 2,
+     "t": "survivre à la panne d'une zone"
+    },
+    ", avec ",
+    {
+     "k": 3,
+     "t": "peu d'administration"
+    },
+    "."
+   ],
+   "long": [
+    "Les serveurs de calcul téléchargent des mises à jour chez des fournisseurs externes plusieurs fois par jour. Ils sont en sous-réseaux privés sur deux zones et leur ",
+    {
+     "k": 0,
+     "t": "sortie Internet"
+    },
+    " doit ",
+    {
+     "k": 2,
+     "t": "survivre à la panne d'une zone"
+    },
+    ". L'équipe souhaite ",
+    {
+     "k": 3,
+     "t": "peu d'administration"
+    },
+    " et un ",
+    {
+     "k": 4,
+     "t": "inventaire trimestriel"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "sortie internet",
+     "bon": true
+    },
+    {
+     "texte": "serveurs de calcul",
+     "bon": false
+    },
+    {
+     "texte": "survivre à la panne d'une zone",
+     "bon": true
+    },
+    {
+     "texte": "peu d'administration",
+     "bon": false
+    },
+    {
+     "texte": "inventaire trimestriel",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une NAT Gateway par zone",
+    "Une Internet Gateway sur les sous-réseaux privés",
+    "Une NAT instance unique",
+    "Une seule NAT Gateway partagée"
+   ],
+   "bonne": 0,
+   "regle": "Sortie privée résiliente : une NAT Gateway dans chaque zone, avec sa propre route.",
+   "pourquoi": "Une NAT unique tombe avec sa zone."
+  }
+ ],
+ "C": [
+  {
+   "id": "J2-C01",
+   "principes": [
+    "spof",
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s4",
+   "titre": "Un site qui survit à une zone",
+   "besoin": "Un site web doit rester disponible si une zone tombe et remplacer seul les serveurs en panne.",
+   "depart": "Utilisateurs",
+   "briques": [
+    {
+     "nom": "Application Load Balancer",
+     "texte": "Les requêtes arrivent au load balancer, qui n'envoie qu'aux cibles saines."
+    },
+    {
+     "nom": "RDS Multi-AZ",
+     "texte": "Les serveurs écrivent dans une base qui bascule seule dans l'autre zone."
+    },
+    {
+     "nom": "Auto Scaling group sur 2 zones",
+     "texte": "Le groupe reçoit le trafic et remplace les instances déclarées malades."
+    },
+    {
+     "nom": "NAT Gateway",
+     "texte": "Elle sert aux sorties des instances privées, pas à recevoir les visiteurs."
+    },
+    {
+     "nom": "Une grande instance EC2",
+     "texte": "Une seule instance reste un point unique de défaillance."
+    },
+    {
+     "nom": "RDS dans une seule zone",
+     "texte": "La base tomberait avec sa zone."
+    }
+   ],
+   "solution": [
+    0,
+    2,
+    1
+   ],
+   "schema": {
+    "id": "jeu-J2-C01",
+    "titre": "Un site qui survit à une zone",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Utilisateurs",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Application Load Balancer",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Auto Scaling group sur 2 zones",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "RDS Multi-AZ",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J2-C02",
+   "principes": [
+    "decouple",
+    "panne"
+   ],
+   "lesson_id": "2.6",
+   "section_id": "2.6-s3",
+   "titre": "Une commande, deux services indépendants",
+   "besoin": "Chaque commande doit parvenir à la facturation, sans perte même si la facturation est en panne, et d'autres services s'abonneront plus tard.",
+   "depart": "Site web",
+   "briques": [
+    {
+     "nom": "Workers de facturation",
+     "texte": "Les workers lisent la file à leur rythme et suppriment après succès."
+    },
+    {
+     "nom": "Instance qui garde les commandes en mémoire",
+     "texte": "Sa perte effacerait les commandes en attente."
+    },
+    {
+     "nom": "Topic SNS",
+     "texte": "Le site publie la commande une seule fois."
+    },
+    {
+     "nom": "File SQS de facturation",
+     "texte": "SNS dépose une copie dans la file propre à la facturation."
+    },
+    {
+     "nom": "Base des factures",
+     "texte": "Chaque facture traitée est enregistrée durablement."
+    },
+    {
+     "nom": "Appel HTTP direct à la facturation",
+     "texte": "Si la facturation tombe, la commande est perdue ou le site se bloque."
+    }
+   ],
+   "solution": [
+    2,
+    3,
+    0,
+    4
+   ],
+   "schema": {
+    "id": "jeu-J2-C02",
+    "titre": "Une commande, deux services indépendants",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Site web",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Topic SNS",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "File SQS de facturation",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Workers de facturation",
+      "detail": ""
+     },
+     {
+      "id": "b4",
+      "c": 1.5,
+      "r": 4,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Base des factures",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     },
+     {
+      "de": "b3",
+      "vers": "b4",
+      "nom": "4",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J2-C03",
+   "principes": [
+    "decouple",
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": "2.2-s6",
+   "titre": "Absorber un pic de conversions",
+   "besoin": "Des fichiers déposés par les clients doivent être convertis, même pendant un pic énorme, sans rien perdre.",
+   "depart": "Dépôt du client",
+   "briques": [
+    {
+     "nom": "Disque local du serveur web",
+     "texte": "Les fichiers disparaîtraient avec le serveur."
+    },
+    {
+     "nom": "Workers en Auto Scaling",
+     "texte": "Le nombre de workers suit la longueur de la file."
+    },
+    {
+     "nom": "File SQS",
+     "texte": "L'arrivée du fichier crée un message qui attend son tour."
+    },
+    {
+     "nom": "Serveur unique toujours allumé",
+     "texte": "Il déborde pendant le pic et constitue un point unique."
+    },
+    {
+     "nom": "Bucket des résultats",
+     "texte": "Le fichier converti est écrit dans un stockage durable."
+    },
+    {
+     "nom": "Bucket S3",
+     "texte": "Le fichier est stocké de façon durable dès son arrivée."
+    }
+   ],
+   "solution": [
+    5,
+    2,
+    1,
+    4
+   ],
+   "schema": {
+    "id": "jeu-J2-C03",
+    "titre": "Absorber un pic de conversions",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Dépôt du client",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Bucket S3",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "File SQS",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Workers en Auto Scaling",
+      "detail": ""
+     },
+     {
+      "id": "b4",
+      "c": 1.5,
+      "r": 4,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Bucket des résultats",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     },
+     {
+      "de": "b3",
+      "vers": "b4",
+      "nom": "4",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J2-C04",
+   "principes": [
+    "rpo",
+    "panne"
+   ],
+   "lesson_id": "2.9",
+   "section_id": "2.9-s7",
+   "titre": "Pilot light entre deux régions",
+   "besoin": "Après la perte d'une région, repartir en moins d'une heure en ne payant en secours que le strict nécessaire.",
+   "depart": "Base de la région principale",
+   "briques": [
+    {
+     "nom": "Enregistrement DNS fixe vers la région principale",
+     "texte": "Le nom continuerait de désigner la région perdue."
+    },
+    {
+     "nom": "Serveurs créés par CloudFormation",
+     "texte": "Au sinistre, la base est promue et l'infrastructure est lancée à partir du modèle."
+    },
+    {
+     "nom": "Copie complète allumée en permanence",
+     "texte": "C'est plus cher que ce que demande un pilot light."
+    },
+    {
+     "nom": "Snapshot mensuel seul",
+     "texte": "On perdrait jusqu'à un mois de données."
+    },
+    {
+     "nom": "Bascule Route 53",
+     "texte": "Le nom du site pointe vers la région de secours une fois prête."
+    },
+    {
+     "nom": "Réplica de base dans la région de secours",
+     "texte": "La base est répliquée en continu vers l'autre région."
+    }
+   ],
+   "solution": [
+    5,
+    1,
+    4
+   ],
+   "schema": {
+    "id": "jeu-J2-C04",
+    "titre": "Pilot light entre deux régions",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Base de la région principale",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Réplica de base dans la région de secours",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Serveurs créés par CloudFormation",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Bascule Route 53",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "J2-C05",
+   "principes": [
+    "spof",
+    "decouple"
+   ],
+   "lesson_id": "2.8",
+   "section_id": "2.8-s4",
+   "titre": "Rendre l'application sans état",
+   "besoin": "Les serveurs doivent pouvoir être détruits à tout moment sans déconnecter personne ni perdre de panier.",
+   "depart": "Utilisateurs",
+   "briques": [
+    {
+     "nom": "Sessions sur le disque de chaque serveur",
+     "texte": "Elles disparaissent avec le serveur."
+    },
+    {
+     "nom": "Serveurs sans état en Auto Scaling",
+     "texte": "Les serveurs traitent la requête sans rien garder chez eux."
+    },
+    {
+     "nom": "Magasin de sessions répliqué",
+     "texte": "Sessions et paniers sont lus et écrits dans un cache ou une table partagés."
+    },
+    {
+     "nom": "Load balancer sans affinité",
+     "texte": "Chaque requête peut aller vers n'importe quel serveur sain."
+    },
+    {
+     "nom": "Sticky sessions longues",
+     "texte": "La session resterait liée à un serveur qui peut disparaître."
+    },
+    {
+     "nom": "Un serveur de sessions unique sur EC2",
+     "texte": "Il deviendrait le nouveau point unique de défaillance."
+    }
+   ],
+   "solution": [
+    3,
+    1,
+    2
+   ],
+   "schema": {
+    "id": "jeu-J2-C05",
+    "titre": "Rendre l'application sans état",
+    "aRegarder": "Suis les flèches numérotées de haut en bas.",
+    "legende": "Chaque numéro est expliqué sous le schéma.",
+    "boites": [
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 0,
+      "w": 3,
+      "famille": "neutre",
+      "titre": "Utilisateurs",
+      "detail": "départ"
+     },
+     {
+      "id": "b1",
+      "c": 1.5,
+      "r": 1,
+      "w": 3,
+      "famille": "reseau",
+      "titre": "Load balancer sans affinité",
+      "detail": ""
+     },
+     {
+      "id": "b2",
+      "c": 1.5,
+      "r": 2,
+      "w": 3,
+      "famille": "calcul",
+      "titre": "Serveurs sans état en Auto Scaling",
+      "detail": ""
+     },
+     {
+      "id": "b3",
+      "c": 1.5,
+      "r": 3,
+      "w": 3,
+      "famille": "donnees",
+      "titre": "Magasin de sessions répliqué",
+      "detail": ""
+     }
+    ],
+    "cadres": [],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "b1",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b1",
+      "vers": "b2",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "b2",
+      "vers": "b3",
+      "nom": "3",
+      "pointille": false
+     }
+    ]
+   }
+  }
+ ]
+}

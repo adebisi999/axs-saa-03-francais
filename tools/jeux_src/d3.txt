@@ -1,0 +1,252 @@
+@principes
+outil | Choisir le bon outil pour le bon besoin
+proche | Rapprocher les données de l'utilisateur
+cache | Mettre en cache
+horizontal | Scaler horizontalement
+
+@groupe Accélérer les lectures : DAX ou ElastiCache ?
+s dax | DynamoDB Accelerator (DAX) | mettre en cache autre chose que DynamoDB ni accélérer les écritures lourdes à lui seul.
+s ec | Amazon ElastiCache | se brancher sans changer le code : l'application doit gérer elle-même le remplissage du cache.
+c cache | 3.7-s5 | dax | ec | Une table DynamoDB très lue doit répondre en microsecondes avec très peu de changements dans le code. | DAX parle la même API que DynamoDB et met les lectures en cache.
+c cache | 3.7-s3 | ec | dax | Les résultats de requêtes coûteuses sur une base relationnelle doivent être gardés en mémoire. | ElastiCache sert de cache générique devant n'importe quelle source.
+c cache | 3.7-s5 | dax | ec | Quelques articles DynamoDB très populaires concentrent les lectures lors d'une vente. | DAX absorbe ces lectures répétées avant la table.
+c outil | 3.7-s3 | ec | dax | Un classement de joueurs doit rester trié en permanence en mémoire. | Les ensembles triés de Redis ou Valkey dans ElastiCache le font nativement.
+
+@groupe Accélérer sur Internet
+s cf | Amazon CloudFront | offrir des adresses IP fixes ni accélérer un protocole UDP quelconque.
+s ga | AWS Global Accelerator | garder du contenu en cache : il achemine la connexion sur le réseau AWS.
+s ta | S3 Transfer Acceleration | accélérer une application : il ne sert que les transferts vers ou depuis un bucket.
+c proche | 3.8-s2 | cf | ga | Des vidéos et des images demandées dans le monde entier doivent être servies près des spectateurs. | CloudFront garde des copies dans les emplacements de périphérie.
+c proche | 3.8-s5 | ga | cf | Un jeu en UDP doit offrir deux adresses fixes et basculer vite entre régions. | Global Accelerator fait entrer le trafic sur le réseau AWS près du joueur.
+c proche | 3.5-s5 | ta | cf | Des équipes de plusieurs continents téléversent de gros fichiers vers un unique bucket. | Transfer Acceleration fait passer l'envoi par la périphérie puis le réseau AWS.
+c cache | 3.8-s2 | cf | ta | Un site statique très consulté doit réduire la charge sur son bucket d'origine. | Le cache de CloudFront répond sans revenir à l'origine.
+
+@groupe Volumes EBS
+s gp3 | gp3 (SSD généraliste) | atteindre les niveaux d'IOPS et de durabilité les plus élevés d'io2.
+s io2 | io2 Block Express (SSD à IOPS provisionnées) | être le choix économique pour un usage courant.
+s st1 | st1 (HDD optimisé débit) | convenir aux petites lectures aléatoires ni servir de volume de démarrage.
+s sc1 | sc1 (HDD froid) | offrir un bon débit pour des données lues souvent.
+c outil | 3.4-s2 | io2 | gp3 | Une base critique exige plus de 100 000 IOPS soutenues avec une latence très faible. | io2 Block Express vise les IOPS les plus élevées et la meilleure durabilité.
+c outil | 3.4-s2 | gp3 | io2 | Des serveurs courants veulent un SSD économique dont on règle les IOPS sans grossir le volume. | gp3 sépare la taille, les IOPS et le débit.
+c outil | 3.4-s2 | st1 | gp3 | De très gros journaux sont lus en séquence par un traitement quotidien, au coût réduit. | st1 offre un bon débit séquentiel sur disque magnétique.
+c outil | 3.4-s2 | sc1 | st1 | Un volume de données rarement lues doit coûter le moins possible. | sc1 est le volume HDD le moins cher.
+
+@groupe Fichiers partagés
+s efs | Amazon EFS | servir un partage Windows SMB avec Active Directory.
+s lus | FSx for Lustre | remplacer un partage Windows ni un NFS bureautique ordinaire.
+s win | FSx for Windows File Server | offrir le débit d'un système de fichiers parallèle pour le calcul intensif.
+c outil | 3.4-s5 | win | efs | Des serveurs Windows ont besoin d'un partage SMB avec les droits d'Active Directory. | FSx for Windows fournit SMB et les permissions NTFS.
+c outil | 3.4-s5 | lus | efs | Une simulation sur des centaines de nœuds doit lire des données S3 à très haut débit. | Lustre est un système parallèle qui sait se lier à un bucket S3.
+c horizontal | 3.4-s4 | efs | win | Des conteneurs Linux ajoutés et retirés à la demande doivent partager des fichiers qui grandissent seuls. | EFS est un NFS élastique partagé entre zones.
+c outil | 3.4-s5 | lus | win | Un entraînement de modèles réclame des centaines de gigaoctets par seconde sur des fichiers. | FSx for Lustre est conçu pour ce niveau de débit.
+
+@groupe Caches en mémoire
+s red | Redis OSS / Valkey | rester le plus simple possible : il apporte réplication et structures qui demandent plus de réglages.
+s mem | Memcached | répliquer, persister ou basculer : un nœud perdu emporte ses données.
+c cache | 3.7-s3 | red | mem | Le cache des sessions doit basculer automatiquement vers une copie si un nœud tombe. | Redis ou Valkey propose la réplication et le basculement.
+c horizontal | 3.7-s3 | mem | red | Un cache simple de pages, multi-thread, doit s'élargir en ajoutant des nœuds, sans rien conserver. | Memcached est multi-thread et se partitionne simplement.
+c outil | 3.7-s3 | red | mem | Il faut un système de publication et abonnement avec des listes et des ensembles en mémoire. | Ces structures et le pub/sub appartiennent à Redis ou Valkey.
+c cache | 3.7-s3 | red | mem | Le contenu du cache doit pouvoir être sauvegardé puis restauré. | Redis ou Valkey sait prendre des sauvegardes ; un cluster Memcached ne le fait pas.
+
+@groupe Analyser des données
+s ath | Amazon Athena | servir d'entrepôt toujours chargé pour des tableaux de bord intensifs : il interroge les fichiers à la demande.
+s rs | Amazon Redshift | être le choix naturel pour chercher du texte libre dans des journaux.
+s os | Amazon OpenSearch Service | remplacer un entrepôt pour de grandes jointures SQL.
+c outil | 3.10-s4 | ath | rs | Quelques requêtes SQL par semaine sur des fichiers déjà dans S3, sans serveur à gérer. | Athena interroge S3 directement et facture les données lues.
+c outil | 3.10-s5 | rs | ath | Des analystes lancent toute la journée des jointures complexes sur des années de ventes. | Redshift est un entrepôt en colonnes fait pour cet usage soutenu.
+c outil | 3.10-s5 | os | ath | Les équipes cherchent des mots dans des journaux récents avec des tableaux de bord quasi en direct. | OpenSearch indexe le texte pour la recherche et la visualisation.
+c horizontal | 3.10-s5 | rs | os | L'entrepôt doit répartir des requêtes analytiques sur plusieurs nœuds de calcul. | Redshift exécute les requêtes en parallèle sur ses nœuds.
+
+@groupe Kinesis : flux ou livraison ?
+s kds | Kinesis Data Streams | livrer tout seul les données vers S3 : il faut écrire ou brancher des consommateurs.
+s fh | Amazon Data Firehose | permettre de rejouer les données : il livre vers une destination et ne les conserve pas pour relecture.
+c outil | 3.10-s2 | fh | kds | Des journaux doivent arriver dans S3, regroupés et compressés, sans écrire de consommateur. | Firehose tamponne, transforme au besoin et livre seul.
+c outil | 3.10-s2 | kds | fh | Plusieurs applications maison doivent lire le même flux en moins d'une seconde et le rejouer. | Data Streams conserve les enregistrements pour des consommateurs indépendants.
+c horizontal | 3.10-s2 | kds | fh | Le débit d'un flux doit s'augmenter en ajoutant des shards avec un ordre par clé. | Les shards sont la notion de capacité de Data Streams.
+c outil | 3.10-s2 | fh | kds | Des événements doivent être chargés dans Redshift ou OpenSearch quasi en direct avec le moins d'administration. | Firehose connaît ces destinations et s'adapte seul.
+
+@groupe Relier le site à AWS
+s vpn | Site-to-Site VPN | garantir un débit stable : il passe par Internet.
+s dx | AWS Direct Connect | être en service demain ni chiffrer par défaut : c'est une liaison dédiée à installer.
+c outil | 3.9-s2 | vpn | dx | La liaison chiffrée doit être opérationnelle cet après-midi à faible coût. | Un VPN se monte en quelques minutes sur Internet.
+c outil | 3.9-s3 | dx | vpn | De gros volumes quotidiens exigent un débit et une latence réguliers vers AWS. | Direct Connect fournit une liaison privée dédiée.
+c outil | 3.9-s2 | vpn | dx | Il faut un secours peu coûteux pour une liaison dédiée existante. | Un VPN sur Internet sert de chemin de repli économique.
+c proche | 3.9-s3 | dx | vpn | Le trafic entre le centre de données et AWS ne doit pas emprunter l'Internet public. | Direct Connect relie les deux par un circuit privé.
+
+@groupe Placement groups
+s clu | Cluster | résister à une panne matérielle commune : les instances sont serrées dans une zone.
+s spr | Spread | réunir des centaines d'instances : il est limité à sept par zone.
+s par | Partition | offrir la latence minimale entre toutes les instances.
+c outil | 3.1-s4 | clu | par | Un calcul fortement couplé demande la plus faible latence réseau entre nœuds. | Le groupe cluster rapproche physiquement les instances.
+c outil | 3.1-s4 | spr | par | Cinq serveurs critiques ne doivent partager aucun matériel. | Spread place chacun sur un matériel distinct.
+c horizontal | 3.1-s4 | par | spr | Un cluster Kafka de dizaines de nœuds doit connaître des lots matériels isolés. | Partition répartit de grands ensembles en partitions de racks séparés.
+c horizontal | 3.1-s4 | par | clu | Une base distribuée comme Cassandra doit placer ses répliques sur des racks différents. | L'application sait dans quelle partition vit chaque nœud.
+
+@groupe Lambda, Fargate ou EC2 ?
+s lam | AWS Lambda | dépasser quinze minutes par exécution.
+s far | AWS Fargate | donner accès au système hôte : on ne gère ni ne voit les serveurs.
+s ec2 | Amazon EC2 | dispenser de gérer le système : correctifs et capacité restent à faire.
+c horizontal | 3.2-s9 | lam | far | Un redimensionnement de quelques secondes se déclenche à chaque dépôt dans S3, avec des pics soudains. | Lambda s'exécute par événement et multiplie les exécutions.
+c outil | 3.2-s2 | far | lam | Un conteneur doit travailler quarante minutes sans qu'on administre de serveurs. | Fargate exécute des conteneurs sans limite de quinze minutes.
+c outil | 3.3-s3 | ec2 | far | Un logiciel exige un module noyau et un accès complet au système. | EC2 donne la main sur le système d'exploitation.
+c horizontal | 3.3-s3 | far | ec2 | Des microservices conteneurisés doivent grandir en nombre sans choisir de types d'instances. | Avec Fargate on demande des tâches, pas des machines.
+
+@B cache | 3.7-s5
+C: Une table {{DynamoDB}} très lue doit répondre en [[microsecondes]], avec [[très peu de changement de code]], en {{production}}.
+L: Un comparateur de prix, créé il y a quatre ans, subit des pointes pendant les soldes. Sa table {{DynamoDB}}, en {{production}}, reçoit surtout des lectures répétées des mêmes articles. La réponse doit tomber en [[microsecondes]] et l'équipe n'accepte qu'un [[très peu de changement de code]] avant la prochaine campagne.
+S: DAX | ElastiCache devant la table | Davantage de capacité de lecture | Un index secondaire global
+R: DynamoDB, microsecondes, code presque inchangé : DAX.
+E: ElastiCache obligerait à écrire la logique de cache.
+
+@B proche | 3.8-s5
+C: Un service {{temps réel}} en [[UDP]] dans deux régions a besoin d'[[adresses IP fixes mondiales]] et d'une bascule rapide pour ses {{joueurs}}.
+L: Un éditeur prépare le lancement mondial d'une application {{temps réel}} attendue depuis des mois. Les échanges se font en [[UDP]] vers deux régions. Les pare-feu de certains clients réclament des [[adresses IP fixes mondiales]], et les {{joueurs}} ne doivent pas attendre l'expiration d'un cache DNS en cas de panne.
+S: AWS Global Accelerator | Amazon CloudFront | Route 53 par latence | Un Network Load Balancer dans une seule région
+R: UDP, IP fixes mondiales, bascule rapide : Global Accelerator.
+E: CloudFront ne transporte pas ce trafic UDP applicatif et Route 53 dépend du TTL.
+
+@B outil | 3.10-s4
+C: {{Quelques requêtes}} [[SQL occasionnelles]] sur des [[fichiers déjà dans S3]], pour l'équipe {{marketing}}.
+L: L'équipe {{marketing}} d'une enseigne accumule des exports depuis deux ans et un nouveau directeur arrive. Elle veut lancer {{quelques requêtes}} [[SQL occasionnelles]] sur des [[fichiers déjà dans S3]], sans installer de serveur ni charger les données ailleurs, et partager le résultat par courriel.
+S: Amazon Athena | Amazon Redshift avec chargement | Amazon OpenSearch Service | Une base RDS alimentée chaque nuit
+R: SQL ponctuel directement sur S3 : Athena.
+E: Redshift se justifie pour un usage analytique soutenu.
+
+@B outil | 3.10-s2
+C: Des {{clics}} doivent être [[livrés dans S3]] quasi en direct, [[sans écrire de consommateur]], à débit {{variable}}.
+L: La boutique veut enfin analyser la navigation de ses visiteurs, un projet repoussé depuis l'an dernier. Les {{clics}}, à débit {{variable}}, doivent être [[livrés dans S3]] avec quelques minutes de délai au plus, [[sans écrire de consommateur]] et sans prévoir de capacité. Les analyses se feront le lendemain.
+S: Amazon Data Firehose | Kinesis Data Streams avec application maison | Une file SQS FIFO | AWS DataSync
+R: Livraison gérée d'un flux vers S3 : Firehose.
+E: Data Streams demande un consommateur à écrire et à exploiter.
+
+@B outil | 3.4-s5
+C: Des [[serveurs Windows]] doivent partager des fichiers en [[SMB avec Active Directory]], sur des {{volumes importants}} et {{plusieurs zones}}.
+L: Le bureau d'études remplace un vieux serveur de fichiers qui tombe souvent. Ses [[serveurs Windows]], répartis sur {{plusieurs zones}}, doivent partager des plans en [[SMB avec Active Directory]]. Les {{volumes importants}} grossissent chaque mois et les utilisateurs veulent garder leurs habitudes.
+S: FSx for Windows File Server | Amazon EFS | FSx for Lustre | Un volume EBS attaché à tous
+R: SMB et Active Directory : FSx for Windows File Server.
+E: EFS est un système NFS pour Linux.
+
+@B outil | 3.4-s2
+C: Une base sur EC2 exige des [[IOPS très élevées]] et [[soutenues]] avec une {{latence faible}} chaque {{nuit}} comme le jour.
+L: Le système de paiement, installé par choix sur EC2, ralentit depuis la hausse d'activité. Sa base réclame des [[IOPS très élevées]], au-delà de ce qu'offre un SSD généraliste, et [[soutenues]] la {{nuit}} comme le jour, avec une {{latence faible}}. L'équipe garde le même moteur.
+S: Un volume io2 Block Express | Un volume gp3 par défaut | Un volume st1 | Amazon EFS
+R: IOPS extrêmes et constantes : io2.
+E: st1 vise le débit séquentiel, pas les accès aléatoires.
+
+@B horizontal | 3.6-s10
+C: Un trafic [[imprévisible]] sur une {{API}} sans serveur écrit dans une table DynamoDB, [[sans planifier de capacité]], même pour un {{lancement}}.
+L: Une jeune société prépare le {{lancement}} d'une application dont personne ne connaît le succès. Son {{API}} écrit dans DynamoDB et le trafic sera [[imprévisible]], nul certaines nuits et massif après un passage à la télévision. Les deux développeurs veulent avancer [[sans planifier de capacité]].
+S: DynamoDB en mode à la demande | Capacité provisionnée fixe | Capacité réservée | Une base RDS surdimensionnée
+R: Trafic inconnu et irrégulier : mode à la demande.
+E: Une capacité fixe est dépassée au pic ou payée pour rien.
+
+@B cache | 3.8-s2
+C: Une page {{publique}} identique pour tous [[surcharge l'origine]] ; les visiteurs sont [[dans le monde entier]] et le {{budget}} serré.
+L: Le site d'un festival publie un programme qui change deux fois par jour. Cette page {{publique}}, la même pour tout le monde, [[surcharge l'origine]] à l'approche de l'événement. Les visiteurs sont [[dans le monde entier]]. L'association a un {{budget}} serré et des bénévoles pour l'entretien.
+S: CloudFront avec une durée de cache adaptée | De plus grosses instances | Global Accelerator | Un read replica de la base
+R: Même contenu, public mondial : le mettre en cache en périphérie.
+E: Global Accelerator accélère le chemin mais ne met rien en cache.
+
+@B horizontal | 2.4-s3
+C: Des {{lectures}} de plus en plus nombreuses sur [[Aurora]] doivent être [[réparties sur un nombre de copies qui s'ajuste]] pendant la {{journée}}.
+L: Une plateforme de cours en ligne voit sa fréquentation doubler certains soirs avant les examens. Ses {{lectures}} sur [[Aurora]] saturent alors les copies existantes. Elles doivent être [[réparties sur un nombre de copies qui s'ajuste]] au fil de la {{journée}}, sans modifier l'adresse utilisée pour lire.
+S: Aurora Auto Scaling avec le reader endpoint | Une instance d'écriture toujours plus grosse | RDS Multi-AZ | Des adresses d'instances codées dans l'application
+R: Lectures Aurora variables : replicas en auto scaling derrière le reader endpoint.
+E: Le basculement Multi-AZ n'ajoute pas de capacité de lecture.
+
+@B outil | 3.3-s3
+C: Un {{rapport}} dure [[quarante-cinq minutes]] dans un conteneur et se lance une fois par jour [[sans serveur à gérer]] pour la {{direction}}.
+L: Chaque matin, la {{direction}} attend un {{rapport}} que prépare aujourd'hui une vieille machine sous un bureau. Le programme, déjà en conteneur, dure [[quarante-cinq minutes]]. Il doit tourner une fois par jour [[sans serveur à gérer]], et son résultat sera relu par deux personnes.
+S: Une tâche Fargate planifiée | Une fonction Lambda | Une instance EC2 allumée en permanence | Un cluster Redshift
+R: Conteneur plus long que 15 minutes et sans serveur : Fargate.
+E: Lambda est arrêtée au bout de 15 minutes.
+
+@B proche | 3.5-s5
+C: Des {{chercheurs}} éloignés envoient de [[gros fichiers]] vers [[un seul bucket]], par {{Internet}}.
+L: Un institut centralise ses mesures dans une région européenne depuis ses débuts. Des {{chercheurs}} situés en Asie et en Amérique envoient chaque semaine de [[gros fichiers]] par {{Internet}} vers [[un seul bucket]], avec des temps de transfert décourageants. Le format des fichiers ne peut pas changer.
+S: S3 Transfer Acceleration avec envoi multipart | CloudFront en cache pour la lecture | Une réplication entre régions | Un Snowball Edge chaque semaine
+R: Envois lointains vers un bucket : Transfer Acceleration et multipart.
+E: La réplication copie après l'arrivée ; elle n'accélère pas l'envoi.
+
+@B cache | 3.5-s2
+C: Des [[millions d'objets]] dans un bucket doivent être [[lus à un débit très élevé]] par une {{analyse}} au {{printemps}}.
+L: Une société de cartographie lance chaque {{printemps}} une grande {{analyse}} sur ses archives. Des [[millions d'objets]] rangés dans un seul bucket doivent être [[lus à un débit très élevé]] en quelques heures. Le premier essai s'est contenté d'un préfixe unique et les résultats ont déçu.
+S: Répartir les objets sur plusieurs préfixes et paralléliser | Créer un volume EBS plus grand | Passer les objets en Glacier | Activer le versioning
+R: Débit S3 : il se compte par préfixe, donc répartir et paralléliser.
+E: Le versioning et Glacier n'apportent aucun débit.
+
+@B horizontal | 2.2-s5
+C: Des {{serveurs web}} doivent [[ajouter ou retirer des instances]] pour [[garder le processeur autour de 50 %]] sans intervention {{humaine}}.
+L: Le portail des inscriptions connaît des vagues difficiles à prévoir selon les annonces de l'école. Ses {{serveurs web}} doivent [[ajouter ou retirer des instances]] afin de [[garder le processeur autour de 50 %]]. Aucune intervention {{humaine}} n'est souhaitée le soir, et la base de données reste inchangée.
+S: Une politique de target tracking | Un scaling planifié à heures fixes | Un redimensionnement manuel vers une plus grosse instance | Une alarme envoyée par courriel
+R: Maintenir une métrique à une cible : target tracking.
+E: Un planning fixe ne suit pas des vagues imprévues.
+
+@B outil | 3.1-s4
+C: Des nœuds de {{simulation}} échangent sans cesse et exigent la [[latence réseau la plus faible]] [[entre eux]], pendant quelques {{heures}}.
+L: Un laboratoire loue de la puissance pour une {{simulation}} météorologique pendant quelques {{heures}}. Les nœuds échangent des résultats à chaque pas de calcul et exigent la [[latence réseau la plus faible]] possible [[entre eux]]. En cas de panne, le calcul sera simplement relancé.
+S: Un cluster placement group avec EFA | Un spread placement group | Des instances réparties sur trois zones | Un partition placement group
+R: Calcul fortement couplé : cluster placement group, EFA.
+E: Spread et plusieurs zones éloignent les nœuds.
+
+@B proche | 3.6-s3
+C: Les [[écritures restent dans une région]] mais des [[lecteurs lointains]] d'une base {{relationnelle}} Aurora se plaignent de la {{lenteur}}.
+L: Un catalogue de pièces détachées est mis à jour par le siège, en Europe. La base {{relationnelle}} Aurora fonctionne bien là-bas, où les [[écritures restent dans une région]]. Les [[lecteurs lointains]], en Asie, se plaignent de la {{lenteur}} des recherches, et la direction ne veut pas réécrire l'application.
+S: Aurora Global Database | Davantage de replicas en Europe | DynamoDB global tables après réécriture | Une instance d'écriture plus puissante
+R: Lectures Aurora rapides au loin : Global Database.
+E: Des replicas en Europe ne rapprochent rien de l'Asie.
+
+@C proche,cache | 3.8-s2
+T: Un site rapide partout
+N: Un site statique et son API doivent être rapides pour des visiteurs du monde entier avec peu de serveurs.
+D: Visiteurs
++ reseau | CloudFront | La demande arrive à l'emplacement de périphérie le plus proche, qui répond depuis son cache.
++ reseau | API Gateway | Les appels dynamiques sont transmis à l'API.
++ calcul | Fonctions Lambda | L'API déclenche le code, qui se multiplie selon la demande.
++ donnees | Table DynamoDB | Les fonctions lisent et écrivent les données.
+- calcul | Une seule instance EC2 lointaine | Elle ajoute de la latence et ne grandit pas.
+- reseau | Direct Connect pour les visiteurs | Cette liaison relie un site d'entreprise, pas le public.
+
+@C cache,horizontal | 3.7-s3
+T: Soulager une base relationnelle
+N: Les mêmes lectures coûteuses saturent la base d'un site dont le nombre de serveurs varie.
+D: Requêtes des clients
++ reseau | Application Load Balancer | Les requêtes sont réparties entre les serveurs.
++ calcul | Auto Scaling de serveurs sans état | Le nombre de serveurs suit la charge.
++ donnees | ElastiCache | Le serveur cherche d'abord le résultat en mémoire.
++ donnees | Aurora avec réplicas | En cas d'absence du cache, la lecture va sur un réplica puis remplit le cache.
+- calcul | Un cache sur le disque d'un serveur | Chaque serveur aurait son cache, perdu à sa suppression.
+- donnees | RDS Proxy comme cache | Il mutualise les connexions mais réexécute chaque lecture.
+
+@C outil,horizontal | 3.10-s2
+T: D'un flux de clics au tableau de bord
+N: Des millions de clics doivent être stockés à bas coût puis interrogés en SQL, sans serveur.
+D: Application web
++ reseau | Amazon Data Firehose | Les clics sont envoyés au flux de livraison, qui les regroupe.
++ donnees | Bucket S3 en format colonnes | Firehose écrit des fichiers compacts, peu coûteux à lire.
++ calcul | Amazon Athena | Les requêtes SQL lisent directement ces fichiers.
++ neutre | Tableau de bord Quick Sight | Les résultats des requêtes sont mis en graphiques.
+- donnees | Base RDS recevant chaque clic | Elle serait vite saturée et coûteuse à agrandir.
+- calcul | Serveur unique qui écrit sur son disque | Il limiterait le débit et perdrait les données en cas de panne.
+
+@C outil,horizontal | 3.4-s5
+T: Un calcul intensif sur des données S3
+N: Des centaines de nœuds doivent traiter à très haut débit des données rangées dans S3, puis y rendre les résultats.
+D: Données dans S3
++ donnees | FSx for Lustre lié au bucket | Les fichiers du bucket apparaissent dans un système parallèle rapide.
++ calcul | Nœuds en cluster placement group | Les nœuds lisent le système de fichiers et communiquent à faible latence.
++ donnees | Résultats exportés vers S3 | Les sorties sont rendues au bucket pour une conservation durable.
+- donnees | Un volume EBS copié sur chaque nœud | La copie serait lente et difficile à tenir à jour.
+- calcul | Fonctions Lambda de longue durée | Elles s'arrêtent à quinze minutes et communiquent mal entre elles.
+- reseau | Spread placement group | Il éloigne les nœuds et se limite à sept par zone.
+
+@C proche,outil | 3.8-s5
+T: Une application mondiale sans HTTP
+N: Un protocole TCP propriétaire doit atteindre la région saine la plus proche avec des adresses fixes.
+D: Clients mondiaux
++ reseau | Global Accelerator | Le client se connecte à une adresse fixe et entre sur le réseau AWS au plus près.
++ reseau | Network Load Balancer régional | L'accélérateur envoie la connexion au load balancer d'une région saine.
++ calcul | Serveurs en Auto Scaling | Le load balancer répartit les connexions TCP entre eux.
+- reseau | CloudFront en cache | Un protocole TCP propriétaire n'est pas du contenu web à mettre en cache.
+- reseau | Application Load Balancer | Il ne comprend que HTTP et HTTPS.
+- calcul | Une seule instance avec une IP élastique | Elle ne couvre ni la proximité ni la panne.

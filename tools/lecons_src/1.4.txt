@@ -43,7 +43,7 @@ KMS ne chiffre directement que de petites données (4 Ko au maximum). Pour les g
 Les grosses données ne voyagent jamais vers KMS : c'est rapide et économique. KMS impose des **quotas de requêtes par seconde** ; un très grand nombre d'appels peut provoquer des erreurs de limitation (throttling).
 
 @section Clés multi-régions et CloudHSM
-Une clé KMS est **régionale**. Les **clés multi-régions** sont des copies liées, avec le même matériel dans plusieurs régions : on chiffre dans une région et on déchiffre dans une autre sans appel entre régions. Utile pour la reprise après sinistre, DynamoDB Global Tables ou le chiffrement côté client répliqué.
+Une clé KMS est **régionale**. Pour copier un snapshot chiffré vers une autre région, on désigne une clé KMS de la **région de destination** : la copie est rechiffrée avec elle. Les **clés multi-régions** sont des copies liées, avec le même matériel dans plusieurs régions : on chiffre dans une région et on déchiffre dans une autre sans appel entre régions. Utile pour la reprise après sinistre, DynamoDB Global Tables ou le chiffrement côté client répliqué.
 
 **AWS CloudHSM** fournit des modules matériels **dédiés à un seul client** (single-tenant) dans ton VPC. Toi seul gères les clés et les utilisateurs du module : AWS ne peut pas y accéder. Il supporte les interfaces standard PKCS#11, JCE et CNG. En contrepartie, tu gères la haute disponibilité (plusieurs HSM sur plusieurs AZ) et le coût est élevé. KMS peut aussi s'appuyer sur CloudHSM grâce à un **custom key store**.
 

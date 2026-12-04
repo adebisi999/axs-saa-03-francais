@@ -1,0 +1,252 @@
+@principes
+privilege | Accorder le moindre privilège
+profondeur | Défendre en profondeur
+chiffrer | Chiffrer partout
+tracer | Tout tracer
+
+@groupe IAM : qui limite, qui accorde ?
+s pol | Policy IAM | plafonner un compte entier : elle s'attache à une identité et lui accorde ou refuse des actions.
+s scp | Service Control Policy (SCP) | accorder le moindre droit : elle fixe seulement le maximum des comptes d'une organisation.
+s pb | Permissions boundary | accorder un droit seule : elle borne le maximum d'un utilisateur ou d'un rôle.
+c privilege | 1.3-s3 | scp | pb | Aucun compte de développement, administrateur compris, ne doit pouvoir désactiver la journalisation. | La SCP s'impose à tous les principaux des comptes membres visés.
+c privilege | 1.3-s4 | pb | scp | Les développeurs peuvent créer des rôles, mais jamais des rôles plus puissants qu'une limite fixée. | La permissions boundary borne ce que le rôle créé pourra obtenir.
+c privilege | 1.1-s3 | pol | scp | Une équipe doit recevoir le droit de lire un bucket précis. | Seule la policy accorde réellement la permission.
+c profondeur | 1.3-s3 | scp | pol | Toute une unité d'organisation doit être empêchée d'utiliser des régions non autorisées. | La SCP appliquée à l'OU couvre ses comptes présents et futurs.
+
+@groupe Filtrage réseau : instance ou sous-réseau ?
+s sg | Security group | écrire une règle de refus : il n'a que des autorisations.
+s nacl | Network ACL | se souvenir des connexions : sans état, le trafic de retour doit être autorisé aussi.
+c profondeur | 1.6-s2 | nacl | sg | Une adresse IP hostile doit être explicitement bloquée à l'entrée d'un sous-réseau. | La NACL accepte des règles de refus et filtre tout le sous-réseau.
+c privilege | 1.6-s2 | sg | nacl | La base ne doit accepter que les connexions venant des serveurs d'application, quelles que soient leurs adresses. | Un security group peut autoriser un autre security group comme source.
+c profondeur | 1.6-s2 | sg | nacl | Autoriser le HTTPS entrant et laisser repartir les réponses sans règle supplémentaire. | Le security group est avec état : la réponse passe automatiquement.
+c profondeur | 1.6-s2 | nacl | sg | Après un test, le retour échoue tant que les ports éphémères ne sont pas ouverts en sortie du sous-réseau. | Ce comportement sans état est celui de la NACL, qu'il faut régler dans les deux sens.
+
+@groupe Secrets, paramètres et clés
+s kms | AWS KMS | conserver le mot de passe d'une base : il gère des clés de chiffrement.
+s sm | AWS Secrets Manager | être l'option gratuite pour de simples réglages : chaque secret est facturé.
+s ps | SSM Parameter Store | faire tourner automatiquement un mot de passe RDS de façon native.
+c chiffrer | 1.5-s2 | sm | ps | Le mot de passe d'une base RDS doit changer automatiquement tous les 30 jours. | Secrets Manager gère la rotation automatique des secrets.
+c privilege | 1.5-s3 | ps | sm | Des centaines de réglages d'application, rangés par chemin, doivent être lus au moindre coût. | Parameter Store organise des paramètres hiérarchiques, avec une offre standard sans frais.
+c chiffrer | 1.4-s2 | kms | sm | Les volumes et les buckets doivent être chiffrés avec une clé dont on contrôle la politique. | KMS crée la clé, contrôle son usage et le journalise.
+c chiffrer | 1.5-s2 | sm | kms | La clé d'une API externe doit sortir du code et être récupérée à l'exécution, avec rotation par une fonction. | Secrets Manager stocke la valeur elle-même et orchestre sa rotation.
+
+@groupe Cognito
+s up | Cognito User Pool | donner des identifiants AWS temporaires pour appeler S3 : il authentifie et délivre des jetons.
+s ip | Cognito Identity Pool | tenir un annuaire avec inscription et mots de passe : il échange une identité contre des identifiants AWS.
+c privilege | 1.2-s5 | ip | up | Une application mobile déjà authentifiée doit téléverser directement dans S3 avec des droits temporaires. | L'Identity Pool fournit des identifiants AWS temporaires liés à un rôle.
+c privilege | 1.2-s5 | up | ip | Les clients d'un site doivent créer un compte, réinitialiser leur mot de passe et activer un second facteur. | Le User Pool est l'annuaire et le service de connexion.
+c profondeur | 1.2-s5 | up | ip | Une API Gateway doit vérifier le jeton présenté par les utilisateurs connectés. | Le User Pool émet les jetons qu'un authorizer d'API Gateway valide.
+c privilege | 1.2-s5 | ip | up | Des visiteurs non connectés doivent obtenir des droits AWS très limités en lecture. | L'Identity Pool peut attribuer un rôle aux identités invitées.
+
+@groupe Protection du périmètre
+s waf | AWS WAF | filtrer tout le trafic d'un VPC : il examine les requêtes web.
+s shield | AWS Shield Advanced | bloquer finement une injection SQL à lui seul : il vise les attaques par déni de service.
+s nfw | AWS Network Firewall | s'attacher à CloudFront pour inspecter les visiteurs : il protège le réseau d'un VPC.
+c profondeur | 1.7-s2 | waf | shield | Des requêtes contenant des injections SQL atteignent un Application Load Balancer. | WAF inspecte le contenu HTTP et bloque selon des règles.
+c profondeur | 1.7-s3 | shield | waf | Une entreprise exposée à de grosses attaques DDoS veut une équipe de réponse et une protection des coûts. | Shield Advanced ajoute l'accès à l'équipe de réponse et la protection de facture.
+c profondeur | 1.6-s5 | nfw | waf | Le trafic sortant de plusieurs sous-réseaux doit être limité à une liste de noms de domaine. | Network Firewall inspecte et filtre le trafic réseau du VPC.
+c profondeur | 1.7-s2 | waf | nfw | Une seule adresse qui envoie des milliers de requêtes web par minute doit être freinée. | Une règle WAF à base de taux limite les requêtes par source.
+
+@groupe Détection : quel service ?
+s gd | Amazon GuardDuty | scanner les logiciels à la recherche de failles connues : il détecte des activités suspectes.
+s insp | Amazon Inspector | surveiller des comportements d'attaque dans les journaux : il cherche des vulnérabilités.
+s mac | Amazon Macie | analyser des instances : il découvre des données sensibles dans S3.
+s det | Amazon Detective | produire la première alerte : il aide à enquêter sur sa cause.
+c tracer | 1.8-s2 | gd | det | Être alerté si des identifiants servent depuis une adresse malveillante ou si une instance mine de la cryptomonnaie. | GuardDuty analyse les journaux et signale les comportements suspects.
+c profondeur | 1.8-s3 | insp | gd | Trouver les CVE présentes sur les instances EC2 et les images de conteneurs. | Inspector scanne les vulnérabilités logicielles et l'exposition réseau.
+c chiffrer | 1.8-s4 | mac | insp | Repérer les buckets qui contiennent des numéros de carte ou des pièces d'identité. | Macie classe le contenu des objets S3 pour trouver les données sensibles.
+c tracer | 1.8-s5 | det | gd | Après une alerte, reconstituer qui a fait quoi et relier les ressources touchées. | Detective construit un graphe d'enquête à partir des journaux.
+
+@groupe CloudTrail, Config ou CloudWatch ?
+s ct | AWS CloudTrail | juger si une ressource respecte une règle : il enregistre les appels d'API.
+s cfg | AWS Config | mesurer le processeur d'une instance : il suit la configuration des ressources.
+s cw | Amazon CloudWatch | dire quel utilisateur a supprimé une ressource : il suit métriques, journaux et alarmes.
+c tracer | 1.9-s2 | ct | cfg | Un bucket a disparu cette nuit : il faut savoir quelle identité a lancé la suppression. | CloudTrail enregistre l'appel d'API, son auteur et son heure.
+c tracer | 1.9-s3 | cfg | ct | Signaler en continu tout volume non chiffré et garder l'historique de sa configuration. | Config évalue les ressources avec des règles et garde leurs états successifs.
+c tracer | 1.9-s4 | cw | ct | Prévenir l'équipe quand le processeur dépasse 80 % pendant dix minutes. | Une alarme CloudWatch surveille la métrique et notifie.
+c tracer | 1.9-s3 | cfg | cw | Savoir à quoi ressemblaient les règles d'un security group la semaine dernière. | L'historique de configuration de Config répond à cette question.
+
+@groupe Endpoints VPC
+s gw | Gateway endpoint | desservir la plupart des services AWS : il ne vise que S3 et DynamoDB.
+s itf | Interface endpoint (PrivateLink) | être gratuit : il crée des interfaces réseau facturées à l'heure et au volume.
+c profondeur | 1.6-s3 | gw | itf | Des instances privées doivent lire S3 sans Internet et sans frais d'endpoint. | Le gateway endpoint s'ajoute à la table de routage, sans surcoût.
+c profondeur | 1.6-s3 | itf | gw | Des instances privées doivent appeler l'API Secrets Manager sans passer par Internet. | Secrets Manager se joint par un interface endpoint.
+c profondeur | 1.6-s3 | itf | gw | Des serveurs sur site reliés par VPN doivent joindre S3 par une adresse IP privée du VPC. | L'interface endpoint offre une adresse privée accessible depuis le site ; le gateway endpoint non.
+c privilege | 1.6-s3 | gw | itf | Des tâches privées écrivent massivement dans DynamoDB ; on veut une route privée gratuite et une politique d'accès. | DynamoDB dispose d'un gateway endpoint avec une policy d'endpoint.
+
+@groupe S3 Object Lock
+s gov | Mode governance | être infranchissable : un principal muni d'une permission spéciale peut passer outre.
+s comp | Mode compliance | être levé ou raccourci avant l'échéance, même par le compte racine.
+c tracer | 1.10-s5 | comp | gov | Le régulateur exige que personne, pas même le compte racine, ne puisse effacer les relevés pendant sept ans. | En compliance, aucune identité ne peut supprimer ni raccourcir la rétention.
+c privilege | 1.10-s5 | gov | comp | Les objets doivent être protégés des utilisateurs, mais quelques administrateurs habilités doivent pouvoir corriger une erreur. | Governance autorise le contournement aux seuls détenteurs de la permission.
+c tracer | 1.10-s5 | comp | gov | Un auditeur demande une preuve d'immuabilité sans aucune exception possible. | Seul compliance ne prévoit aucune dérogation.
+c privilege | 1.10-s5 | gov | comp | On teste une durée de rétention avant de la rendre définitive. | Governance protège tout en restant réversible pour un rôle habilité.
+
+@groupe Certificats et clés matérielles
+s acm | AWS Certificate Manager (ACM) | chiffrer les données au repos : il fournit des certificats TLS.
+s kms | AWS KMS | émettre le certificat d'un site web : il gère des clés de chiffrement.
+s hsm | AWS CloudHSM | décharger l'administration des clés : on gère soi-même les utilisateurs et les clés du matériel dédié.
+c chiffrer | 1.5-s4 | acm | kms | Un load balancer a besoin d'un certificat HTTPS public renouvelé sans intervention. | ACM émet et renouvelle les certificats pour les services intégrés.
+c chiffrer | 1.4-s5 | hsm | kms | Un contrat impose un module matériel dédié à un seul client, dont AWS ne peut pas utiliser les clés. | CloudHSM fournit des HSM dédiés dont le client contrôle seul les clés.
+c chiffrer | 1.4-s2 | kms | hsm | Chiffrer S3, EBS et RDS avec des clés gérées, journalisées et peu d'administration. | KMS s'intègre à ces services sans matériel à exploiter.
+c chiffrer | 1.5-s4 | acm | hsm | Une distribution CloudFront doit servir le domaine de l'entreprise en HTTPS. | ACM fournit le certificat ; pour CloudFront il se crée en us-east-1.
+
+@B privilege | 1.3-s3
+C: Dans toute l'{{organisation}}, [[aucun compte membre]] ne doit pouvoir [[quitter les régions autorisées]], même avec des {{droits administrateur}}.
+L: Un groupe industriel a ouvert une quarantaine de comptes, un par projet, tous rattachés à la même {{organisation}}. Le service juridique impose qu'[[aucun compte membre]] ne puisse [[quitter les régions autorisées]]. Plusieurs chefs de projet disposent de {{droits administrateur}} et les budgets sont revus chaque trimestre.
+S: Une SCP | Une policy IAM dans chaque compte | Une permissions boundary par utilisateur | Une règle AWS Config
+R: Limite valable pour des comptes entiers, administrateurs compris : SCP.
+E: Un administrateur de compte pourrait retirer une policy IAM ; il ne peut pas retirer la SCP.
+
+@B privilege | 1.1-s2
+C: Des serveurs {{EC2}} doivent [[accéder à S3]] [[sans clés enregistrées]] dans le {{code}}.
+L: L'application de gestion de photos tourne sur des instances {{EC2}} renouvelées chaque semaine. Elle doit [[accéder à S3]] pour lire et écrire les images. Après un incident chez un partenaire, la sécurité exige un fonctionnement [[sans clés enregistrées]] ni dans le {{code}}, ni dans les fichiers, avec un déploiement toujours automatisé.
+S: Un rôle IAM attaché à l'instance | Les clés d'un utilisateur IAM en variables d'environnement | Les clés rangées dans l'AMI | Un bucket public
+R: Un service AWS qui agit : un rôle, avec des identifiants temporaires.
+E: Des clés longue durée, même hors du code, restent à protéger et à renouveler.
+
+@B privilege | 1.2-s3
+C: Un {{prestataire}} possède [[son propre compte AWS]] et a besoin d'un [[accès temporaire]] à des {{journaux}}.
+L: La société fait auditer son infrastructure chaque printemps par un {{prestataire}} connu depuis longtemps. Celui-ci travaille depuis [[son propre compte AWS]] et a besoin d'un [[accès temporaire]] en lecture à certains {{journaux}}. La direction refuse de créer de nouveaux mots de passe et veut pouvoir couper l'accès d'un geste.
+S: Un rôle inter-comptes à assumer | Un utilisateur IAM avec clés envoyées par courriel | Le partage du compte racine | Un utilisateur IAM partagé par l'équipe
+R: Accès depuis un autre compte : un rôle que le tiers assume.
+E: Un utilisateur IAM crée des identifiants permanents qu'il faut distribuer et révoquer.
+
+@B privilege | 1.2-s4
+C: Après une {{fusion}}, les [[employés gardent leur annuaire]] d'entreprise et doivent ouvrir [[plusieurs comptes AWS]] avec des {{droits différents}}.
+L: Après une fusion, le service informatique gère huit cents personnes et un {{planning chargé}}. Les [[employés gardent leur annuaire]] d'entreprise et doivent se connecter une seule fois pour ouvrir [[plusieurs comptes AWS]], avec des {{droits différents}} selon le métier. Aucun nouveau mot de passe n'est souhaité.
+S: IAM Identity Center relié à l'annuaire | Un utilisateur IAM par personne et par compte | Un Cognito User Pool | Un compte partagé par métier
+R: Employés et plusieurs comptes : Identity Center, fédéré avec l'annuaire.
+E: Cognito vise les clients d'une application, pas l'accès des employés aux comptes.
+
+@B chiffrer | 1.4-s5
+C: La {{conformité}} exige de [[contrôler la politique de la clé]] et de [[voir chaque utilisation]], avec {{peu d'exploitation}}.
+L: Une mutuelle stocke des dossiers dans S3 depuis plusieurs années et prépare un contrôle de {{conformité}}. Elle doit pouvoir [[contrôler la politique de la clé]], la désactiver au besoin et [[voir chaque utilisation]] dans les journaux. L'équipe réduite demande {{peu d'exploitation}} au quotidien.
+S: SSE-KMS avec une clé gérée par le client | SSE-S3 | La clé gérée par AWS pour S3 | CloudHSM avec chiffrement dans l'application
+R: Maîtriser la politique et auditer l'usage : clé KMS gérée par le client.
+E: Avec SSE-S3 ou la clé gérée par AWS, on ne modifie pas la politique de la clé.
+
+@B chiffrer | 1.4-s5
+C: Un {{snapshot chiffré}} doit être [[copié dans une autre région]], alors que la [[clé reste liée à sa région]] {{d'origine}}.
+L: L'équipe prépare un site de secours demandé depuis longtemps par les assureurs. Elle possède un {{snapshot chiffré}} qui doit être [[copié dans une autre région]]. La clé utilisée est une clé ordinaire : la [[clé reste liée à sa région]] {{d'origine}}. Le transfert aura lieu la nuit pour ne pas gêner les équipes.
+S: Rechiffrer la copie avec une clé KMS de la région de destination | Réutiliser directement la clé d'origine à destination | Désactiver le chiffrement avant la copie | Exporter la clé KMS en fichier
+R: Copie entre régions : on désigne une clé de la région de destination.
+E: Une clé KMS mono-région ne s'utilise que dans sa région.
+
+@B chiffrer | 1.10-s3
+C: Un {{bucket public par erreur}} est le risque : [[bloquer tout accès public]] sur [[tout le compte]], présent et {{futur}}.
+L: Une agence web livre de nombreux sites et chaque stagiaire peut créer des ressources. La direction redoute un {{bucket public par erreur}} contenant des fichiers de clients. Elle veut [[bloquer tout accès public]] à S3 sur [[tout le compte]], y compris pour les buckets {{futurs}}, sans relire chaque policy.
+S: S3 Block Public Access au niveau du compte | Une ACL privée sur chaque bucket existant | Le chiffrement SSE-KMS de tous les objets | Le versioning sur tous les buckets
+R: Interdire le public partout : Block Public Access au niveau du compte.
+E: Le chiffrement n'empêche pas de servir un objet à qui a le droit de le lire.
+
+@B profondeur | 1.6-s7
+C: Des {{administrateurs}} doivent ouvrir un shell sur des instances [[sans port entrant]] et avec des [[sessions journalisées]], sans {{clés SSH}}.
+L: L'équipe d'exploitation, répartie sur trois sites, dépanne des serveurs situés en sous-réseaux privés. Les {{administrateurs}} doivent ouvrir un shell [[sans port entrant]] et chaque action doit venir de [[sessions journalisées]]. La gestion des {{clés SSH}}, jugée pénible, doit disparaître avant l'été.
+S: Systems Manager Session Manager | Un bastion SSH public | Le port 22 ouvert à l'adresse du bureau | Une adresse IP élastique par instance
+R: Shell sans port ouvert ni clé, avec journal : Session Manager.
+E: Un bastion garde un port ouvert, un serveur à maintenir et des clés.
+
+@B profondeur | 1.7-s5
+C: Un bucket S3 de {{photos}} doit rester [[privé]] et n'être lu [[qu'à travers CloudFront]] par les {{visiteurs du site}}.
+L: Le journal en ligne a refait sa maquette et publie ses {{photos}} depuis un seul bucket. Les {{visiteurs du site}}, dans de nombreux pays, doivent les voir rapidement. Le bucket doit rester [[privé]] et n'être lu [[qu'à travers CloudFront]], sans que l'adresse directe fonctionne. La rédaction compte vingt personnes.
+S: Origin Access Control avec une bucket policy | Un bucket public avec une adresse difficile à deviner | Des security groups sur le bucket | Une NACL devant S3
+R: S3 réservé à CloudFront : Origin Access Control et policy limitée à la distribution.
+E: Un security group ou une NACL ne s'attache pas à un bucket.
+
+@B privilege | 1.10-s4
+C: Un {{client externe}} sans compte doit [[télécharger un seul fichier]] pendant [[une durée limitée]] depuis un bucket {{privé}}.
+L: Un cabinet comptable remet chaque année des bilans à des centaines d'entreprises. Un {{client externe}}, sans compte AWS, doit [[télécharger un seul fichier]] pendant [[une durée limitée]]. Le bucket reste {{privé}} et le cabinet ne veut gérer aucun mot de passe supplémentaire.
+S: Une URL présignée | Un utilisateur IAM pour le client | Un objet rendu public | Un accès inter-comptes
+R: Accès ponctuel et temporaire à un objet : URL présignée.
+E: Rendre l'objet public l'ouvre à tous et sans limite de durée.
+
+@B tracer | 1.9-s2
+C: Tous les {{comptes}} doivent envoyer leurs [[appels d'API]] vers un journal [[que les comptes membres ne peuvent pas couper]], pour les {{auditeurs}}.
+L: La banque gère aujourd'hui trente {{comptes}} et en ouvrira d'autres. Les {{auditeurs}} veulent retrouver les [[appels d'API]] de chacun dans un seul endroit, avec une collecte [[que les comptes membres ne peuvent pas couper]]. La conservation prévue est longue et les équipes locales restent autonomes.
+S: Un trail d'organisation CloudTrail | Un trail créé à la main dans chaque compte | Les alarmes CloudWatch | AWS Config dans le compte de gestion seul
+R: Journal d'API pour tous les comptes, non modifiable par eux : trail d'organisation.
+E: Des trails locaux peuvent être oubliés ou arrêtés par leurs administrateurs.
+
+@B tracer | 1.9-s3
+C: Un {{security group}} ouvert au monde doit être [[détecté automatiquement]] puis [[corrigé sans intervention]] dans le {{compte de production}}.
+L: Plusieurs équipes modifient chaque jour le réseau du {{compte de production}}. La semaine dernière, un {{security group}} est resté ouvert au monde tout un week-end. Désormais, ce cas doit être [[détecté automatiquement]] puis [[corrigé sans intervention]] humaine, avec une trace de l'écart.
+S: Une règle AWS Config avec remédiation automatique | Une revue manuelle de CloudTrail | Un tableau de bord CloudWatch | Amazon Macie
+R: Conformité d'une configuration et correction : règle Config avec remédiation.
+E: CloudTrail dit qui a changé, mais n'évalue ni ne corrige.
+
+@B tracer | 1.8-s5
+C: Voir {{au même endroit}} les [[résultats de plusieurs services de sécurité]] et le [[score face aux bonnes pratiques]] de chaque {{compte}}.
+L: Le responsable de la sécurité reçoit chaque matin des messages venus d'outils différents et se perd. Il veut voir {{au même endroit}} les [[résultats de plusieurs services de sécurité]], avec un [[score face aux bonnes pratiques]] pour chaque {{compte}}. Les alertes anciennes seront archivées au bout d'un an.
+S: AWS Security Hub | Amazon Detective | AWS CloudTrail | Amazon Inspector seul
+R: Agréger les constats et noter la posture : Security Hub.
+E: Detective sert à enquêter sur un incident, pas à noter la conformité.
+
+@B profondeur | 1.7-s4
+C: Les mêmes {{règles WAF}} doivent s'appliquer [[à tous les comptes]], y compris aux [[ressources créées plus tard]], depuis une {{équipe centrale}}.
+L: Une chaîne d'hôtels laisse chaque pays gérer son compte et ses sites. L'{{équipe centrale}} veut que les mêmes {{règles WAF}} s'appliquent [[à tous les comptes]], y compris aux [[ressources créées plus tard]], sans courir après chaque ouverture de site ni former les prestataires locaux.
+S: AWS Firewall Manager | Une web ACL copiée à la main | Une SCP contenant les règles WAF | AWS Shield Standard
+R: Politique de pare-feu imposée à toute l'organisation : Firewall Manager.
+E: Une SCP limite des permissions ; elle ne déploie pas de règles WAF.
+
+@B chiffrer | 1.10-s5
+C: Un objet S3 {{modifié chaque jour}} puis [[écrasé ou supprimé par erreur]] doit pouvoir [[revenir à son état précédent]] dans le bucket des {{contrats}}.
+L: Le service commercial dépose chaque jour des {{contrats}}, un contenu {{modifié chaque jour}} par plusieurs personnes. La semaine passée, un document important a été [[écrasé ou supprimé par erreur]]. Chaque objet doit désormais pouvoir [[revenir à son état précédent]], sans changer la façon de travailler ni ajouter un logiciel sur les postes.
+S: Activer le versioning | Activer le chiffrement par défaut | Ajouter Transfer Acceleration | Créer une règle d'expiration
+R: Revenir sur un écrasement ou une suppression : versioning.
+E: Le chiffrement protège la lecture, pas contre l'effacement.
+
+@C profondeur,privilege | 1.7-s5
+T: Un site filtré dès l'entrée
+N: Un site dynamique doit être protégé des attaques web au plus près des visiteurs, et le load balancer ne doit pas être attaqué en direct.
+D: Visiteurs
++ reseau | CloudFront avec AWS WAF | Les requêtes sont filtrées et mises en cache en périphérie.
++ reseau | ALB réservé à CloudFront | Le load balancer n'accepte que le trafic venant de la distribution.
++ calcul | Serveurs en sous-réseaux privés | Seul le security group du load balancer peut les joindre.
++ donnees | Base ouverte aux seuls serveurs | La base n'accepte que le security group applicatif.
+- calcul | Serveurs avec IP publique | Ils offriraient une entrée qui contourne les protections.
+- donnees | Base accessible depuis Internet | Elle exposerait directement les données.
+
+@C chiffrer,privilege | 1.5-s2
+T: Un mot de passe qui ne traîne nulle part
+N: Une fonction doit se connecter à la base sans mot de passe dans le code, avec rotation et droits minimaux.
+D: Fonction Lambda
++ securite | Rôle d'exécution limité au secret | La fonction obtient des identifiants temporaires qui n'autorisent que ce secret.
++ securite | Secrets Manager chiffré par KMS | La fonction lit le mot de passe courant, déchiffré par KMS.
++ donnees | Base RDS chiffrée en connexion TLS | La fonction se connecte à la base avec le secret, sur un canal chiffré.
+- securite | Mot de passe dans le code | Toute personne qui lit le code l'obtient et la rotation exige un redéploiement.
+- securite | Rôle AdministratorAccess | Il viole le moindre privilège.
+- donnees | Mot de passe dans un fichier public sur S3 | N'importe qui pourrait le lire.
+
+@C tracer,profondeur | 1.8-s6
+T: Réagir seul à une menace
+N: Une activité suspecte doit déclencher automatiquement l'isolement de l'instance touchée.
+D: Journaux du compte
++ securite | Amazon GuardDuty | Les journaux sont analysés et un résultat est produit.
++ reseau | Règle EventBridge | Le résultat grave déclenche la règle.
++ calcul | Fonction Lambda d'isolement | La règle appelle la fonction qui agit.
++ securite | Security group de quarantaine | La fonction remplace les groupes de l'instance pour couper son trafic.
+- securite | Amazon Macie | Il cherche des données sensibles dans S3, pas une instance compromise.
+- securite | Règle AWS Config | Elle juge des configurations ; elle ne détecte pas ce comportement suspect.
+
+@C profondeur,chiffrer | 1.6-s3
+T: Lire S3 sans passer par Internet
+N: Des instances privées doivent lire des fichiers chiffrés dans S3 sans aucun chemin Internet.
+D: Instances privées
++ reseau | Gateway endpoint S3 | La table de routage envoie le trafic S3 sur le réseau AWS.
++ securite | Bucket policy limitée à l'endpoint | S3 refuse toute demande qui n'arrive pas par cet endpoint.
++ donnees | Objets chiffrés avec une clé KMS | L'objet autorisé est lu puis déchiffré selon la politique de la clé.
+- reseau | NAT Gateway puis Internet | Le trafic prendrait un chemin public inutile et payant.
+- reseau | Internet Gateway sur le sous-réseau privé | Le sous-réseau deviendrait public.
+- securite | Bucket ouvert à tous | Il supprimerait tout contrôle d'accès.
+
+@C tracer,chiffrer | 1.9-s2
+T: Des journaux que personne ne peut réécrire
+N: Les appels d'API de tous les comptes doivent être conservés de façon inaltérable pour les auditeurs.
+D: Comptes de l'organisation
++ securite | Trail d'organisation CloudTrail | Les appels d'API de chaque compte sont collectés.
++ donnees | Bucket dans un compte d'archivage | Les journaux sont livrés hors de portée des équipes sources.
++ securite | Object Lock en mode compliance | Chaque journal livré devient impossible à effacer avant l'échéance.
+- donnees | Disque EBS d'une instance | Un administrateur pourrait effacer les fichiers.
+- securite | Object Lock en mode governance | Un principal habilité pourrait passer outre.
+- reseau | Alarme CloudWatch envoyée à l'équipe | Elle prévient, mais n'empêche personne d'effacer les journaux.
