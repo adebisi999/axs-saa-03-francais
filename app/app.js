@@ -1118,7 +1118,7 @@ function questionsSection(sec) {
   return Q.filter((q) => ids.has(q.id) || ((c.sujets || []).includes(q.sujet) && (!c.domaines || c.domaines.includes(q.domaine))));
 }
 const sectionValidee = (id) => (etat.cours[id]?.meilleur ?? 0) >= COURS_CFG.seuil;
-const sectionOuverte = (sec) => !sec.precedente || sectionValidee(sec.precedente); // la 1re section de chaque domaine est ouverte
+const sectionOuverte = () => true; // tous les cours sont ouverts, sans score minimum
 function statsParcours() {
   const toutes = Object.values(SECTIONS);
   return { total: toutes.length, validees: toutes.filter((s) => sectionValidee(s.id)).length, prochaine: toutes.find((s) => sectionOuverte(s) && !sectionValidee(s.id)) };
@@ -1159,7 +1159,7 @@ function rendreParcours() {
   };
   afficher(`
     <header class="entete"><div><h1>Cours</h1>
-      <p class="sous-titre">${sp.validees} / ${sp.total} sections validées · ${COURS_CFG.seuil} % au quiz débloque la section suivante</p></div></header>
+      <p class="sous-titre">${sp.validees} / ${sp.total} sections validées · tous les cours sont ouverts</p></div></header>
     ${sp.prochaine ? `<button class="mode" data-action="lecon" data-id="${esc(sp.prochaine.id)}">
         <span class="mode-icone" aria-hidden="true">▶️</span>
         <span class="mode-texte"><strong>Continuer</strong><span>D${sp.prochaine.domaine} · Section ${sp.prochaine.numero} : ${esc(sp.prochaine.titre)}</span></span>
@@ -1225,7 +1225,7 @@ function rendreLecon(id) {
     <h2 class="section-titre">Quiz de la section</h2>
     <div class="carte quiz-section">
       <p>${pluriel(nb, "question")} sur cette section, avec l'explication de chaque réponse.
-        ${COURS_CFG.seuil} % ou plus ${suivante ? "débloque la section suivante" : "valide la section"}.</p>
+        ${COURS_CFG.seuil} % ou plus valide la section.</p>
       ${r ? `<p class="detail">Meilleur score : <strong class="${r.meilleur >= COURS_CFG.seuil ? "score-ok" : "score-ko"}">${r.meilleur} %</strong> · ${pluriel(r.tentatives, "tentative")}</p>` : ""}
       <button class="btn btn-principal btn-bloc" data-action="quiz-section" data-id="${esc(id)}" ${nb ? "" : "disabled"}>${r ? "Refaire le quiz" : "Commencer le quiz"}</button>
     </div>
@@ -1245,7 +1245,7 @@ function blocResultatCours(id, res) {
   return `<div class="carte bilan-cours ${ok ? "ok" : "ko"}" role="status">
     <strong>${ok ? "Section validée ✓" : "Section pas encore validée"}</strong>
     <p>${esc(sec.titre)} · ton score ${res.score} % (${COURS_CFG.seuil} % requis) · meilleur ${etat.cours[id].meilleur} %${res.record && etat.cours[id].tentatives > 1 ? " · nouveau record" : ""}</p>
-    <p>${ok ? (suivante ? `${res.debloque ? "Débloquée" : "Ouverte"} : Section ${suivante.numero} · ${esc(suivante.titre)}` : "C'était la dernière section de ce domaine.")
+    <p>${ok ? (suivante ? `À suivre : Section ${suivante.numero} · ${esc(suivante.titre)}` : "C'était la dernière section de ce domaine.")
       : "Relis la leçon, surtout les pièges, puis refais le quiz."}</p>
     <div class="grille-2" style="margin-top:12px">
       <button class="btn" data-action="lecon" data-id="${esc(id)}">Relire la leçon</button>
