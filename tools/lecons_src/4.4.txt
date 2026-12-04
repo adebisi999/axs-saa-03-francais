@@ -1,0 +1,194 @@
+@lecon 4.4 | Autres stockages économiques : EBS, snapshots, EFS | 12
+@objectifs
+- Migrer de gp2 vers gp3 et supprimer les volumes inutiles
+- Maîtriser le coût des snapshots EBS
+- Utiliser les classes d'EFS et le cycle de vie
+- Choisir le stockage le moins cher qui respecte le besoin
+
+@section Le problème d'abord
+En fouillant la facture, Léa trouve des volumes attachés à rien, des centaines de snapshots dont personne ne connaît l'origine, des disques énormes remplis à 10 % et un partage de fichiers dont 90 % n'a pas été ouvert depuis un an.
+
+Le stockage oublié est une dépense **silencieuse** : elle ne cause aucune panne, donc personne ne la voit.
+
+@section Les volumes EBS
+EBS facture la **capacité provisionnée**, utilisée ou non, tant que le volume existe, même si l'instance est arrêtée.
+
+- **gp2 → gp3** : gp3 coûte environ **20 % moins cher par gigaoctet** et permet de régler IOPS et débit séparément. La modification se fait **sans interruption** avec Elastic Volumes.
+- **IOPS provisionnés** : io2 est cher ; vérifier qu'un gp3 ne suffit pas.
+- **st1 et sc1** : pour de gros volumes séquentiels ou rarement lus, bien moins chers que le SSD.
+- **Volumes non attachés** : les sauvegarder par snapshot si besoin, puis les supprimer. Trusted Advisor et Compute Optimizer les signalent.
+- On peut **agrandir** un volume à chaud, mais **pas le réduire** : pour rétrécir, on crée un volume plus petit et on copie les données.
+
+!piege Arrêter une instance n'arrête pas la facture de ses volumes. Et à la **terminaison**, un volume de données peut survivre si « delete on termination » n'est pas activé.
+
+[schema 1]
+
+@section Les snapshots
+Les **snapshots** sont **incrémentaux** : seuls les blocs modifiés sont ajoutés, et supprimer un ancien snapshot ne casse pas les suivants.
+
+- **Amazon Data Lifecycle Manager** ou **AWS Backup** : création et **suppression automatiques** selon une rétention.
+- **EBS Snapshots Archive** : jusqu'à environ **75 % moins cher** pour des snapshots conservés longtemps et rarement restaurés ; durée minimale de **90 jours**, restauration en **24 à 72 heures**, et le snapshot archivé devient complet.
+- **Recycle Bin** : protège contre la suppression accidentelle, pendant une durée choisie.
+- **Fast Snapshot Restore** est payant à l'heure : à désactiver hors besoin.
+- Les **copies entre régions** se paient aussi : transfert et stockage.
+
+!exemple Une obligation de garder un snapshot mensuel sept ans, sans restauration prévue : Snapshots Archive. Une sauvegarde quotidienne restaurée rapidement : niveau standard avec rétention courte.
+
+@section Amazon EFS
+EFS facture le **volume réellement stocké**. Il propose des classes :
+
+| Classe | Pour quoi |
+| EFS Standard | Fichiers actifs |
+| EFS Infrequent Access (IA) | Fichiers rarement lus, stockage bien moins cher, frais d'accès |
+| EFS Archive | Fichiers lus quelques fois par an, encore moins cher |
+| Systèmes One Zone | Données recréables ou non critiques, dans une seule zone |
+
+La **gestion du cycle de vie** déplace automatiquement les fichiers non consultés depuis un délai choisi (par exemple 30 jours) vers IA, puis Archive, et peut les ramener au premier accès. Les applications ne changent rien.
+
+[schema 2]
+
+@section Comparer les familles de stockage
+| Besoin | Option économique |
+| Objets accédés par API | S3 avec la bonne classe |
+| Fichiers partagés peu consultés | EFS avec cycle de vie vers IA |
+| Disque d'instance courant | gp3 |
+| Données temporaires | Instance store, compris dans le prix de l'instance |
+| Archives | Glacier Deep Archive |
+
+À capacité égale, **S3 est généralement bien moins cher que EBS ou EFS**. Si une application peut stocker ses fichiers dans S3 au lieu d'un disque, c'est souvent la meilleure économie, au prix d'une adaptation du code.
+
+Du côté de **FSx**, on choisit le disque dur plutôt que le SSD quand la latence n'est pas critique, un déploiement **Single-AZ** pour du non critique, et on profite de la **déduplication** sur Windows.
+
+@section Un cas d'examen pas à pas
+« Un partage Linux de 20 To sur EFS : 15 % des fichiers sont actifs, le reste n'est presque jamais ouvert. L'application ne doit pas changer. »
+
+**Fichiers froids, application inchangée** : activer le cycle de vie EFS vers IA et Archive. Migrer vers S3 serait encore moins cher mais demande de changer l'application. Passer tout le système en One Zone réduit le coût mais abaisse la résilience, ce que rien n'autorise ici.
+
+@section Trouver le gaspillage
+La chasse au stockage inutile suit toujours les mêmes étapes : lister les volumes à l'état **available** (non attachés), repérer les snapshots anciens sans propriétaire, comparer la taille provisionnée à l'espace réellement utilisé, et chercher les buckets sans règle de cycle de vie. Des **tags** indiquant le propriétaire et la date de fin évitent que la question « peut-on supprimer ? » reste sans réponse.
+
+**AWS Backup** centralise les durées de conservation : une règle écrite une fois vaut mieux que des scripts oubliés. On automatise la suppression, pas seulement la création.
+
+!retenir Les trois questions : ce stockage **sert-il encore** ? Est-il dans la **bonne classe** ? Sa **rétention** est-elle limitée ?
+
+@section Comment raisonner devant une question
+Repère ce qui est **imposé** : l'application ne change pas (reste en fichiers ou en bloc), la restauration doit être rapide (pas d'archive), les données sont recréables (One Zone possible). Puis choisis l'action la plus **automatique** parmi celles qui restent.
+
+!motscles « réduire le coût des volumes sans interruption » → gp2 vers gp3. « conserver des snapshots des années, rarement » → Snapshots Archive. « automatiser la rétention » → Data Lifecycle Manager ou AWS Backup. « fichiers EFS peu lus » → cycle de vie vers IA. « volumes non attachés » → snapshot puis suppression.
+
+@section Régler les performances sans surpayer
+Avant de payer plus de performance, on lit les métriques CloudWatch du volume : opérations, débit, longueur de la file d'attente. Un volume io2 dont les IOPS utilisées restent très basses peut passer en gp3. À l'inverse, un gp3 saturé reçoit quelques IOPS supplémentaires pour bien moins cher qu'un changement de type.
+
+Sur **EFS**, le mode **Elastic** facture le débit réellement consommé ; le mode **Provisioned** facture un débit réservé, même inutilisé. Une charge faible et irrégulière favorise Elastic ; une charge forte et constante, bien connue, peut favoriser Provisioned.
+
+!exemple Un volume io2 de 500 Go provisionné à 20 000 IOPS n'en utilise jamais plus de 2 500. Un gp3 avec les IOPS de base, légèrement augmentées par prudence, remplit le même service pour une fraction du prix.
+
+@schema 1 | Un volume gp2 devient gp3
+regarder: Le changement se fait en place, sans détacher le volume.
+legende: Le coût baisse et les IOPS se règlent séparément.
+boite a 0 0 2 donnees | Volume gp2 | IOPS liées au Go
+boite m 2.4 0 1.8 neutre | Elastic Volumes
+boite b 4.4 0 1.6 donnees | gp3 | moins cher
+fleche a m
+fleche m b
+
+@schema 2 | EFS range les fichiers selon leur âge
+regarder: Les fichiers froids descendent sans que l'application le voie.
+legende: Un nouvel accès peut les faire remonter.
+boite a 1.5 0 3 calcul | Application | mêmes chemins
+boite s 1.5 1.2 3 donnees | EFS Standard | fichiers actifs
+boite i 1.5 2.2 3 donnees | EFS IA | non lus depuis 30 j
+boite c 1.5 3.2 3 donnees | EFS Archive | très rares
+fleche a s
+fleche s i
+fleche i c
+
+@points
+p1 s2 gp2 vers gp3 et choix du type de volume
+p2 s2 Volumes non attachés, facturation à la capacité provisionnée
+p3 s3 Snapshots incrémentaux et rétention automatisée
+p4 s3 Snapshots Archive et Recycle Bin
+p5 s4 Classes EFS et gestion du cycle de vie
+p6 s5 Comparer S3, EBS, EFS, instance store et FSx
+p7 s7 Méthode pour trouver le gaspillage
+
+@q comprehension s2 p1 d1
+S: Une entreprise veut réduire le coût de ses volumes gp2 sans interrompre les applications.
+Q: Que faire ?
++ Les convertir en gp3 avec Elastic Volumes :: Moins cher par gigaoctet, modification à chaud.
+- Les convertir en io2 pour stabiliser les performances :: Plus cher.
+- Les supprimer puis recréer des volumes gp2 plus petits :: Interruption et risque.
+- Les déplacer sur l'instance store de chaque serveur :: Données non persistantes.
+M: gp2 ; sans interrompre
+V: EBS
+
+@q comprehension s2 p2 d1
+S: Des instances de test sont arrêtées depuis trois mois, mais la facture montre toujours des frais.
+Q: Quelle en est l'explication la plus probable ?
++ Les volumes EBS restent facturés tant qu'ils existent :: La capacité provisionnée se paie.
+- Les instances arrêtées continuent de payer le calcul :: Le calcul n'est plus facturé.
+- Les security groups associés sont facturés à l'heure :: Ils sont gratuits.
+- Les rôles IAM attachés sont facturés chaque mois :: IAM est gratuit.
+M: arrêtées ; toujours des frais
+V: EBS, EC2
+
+@q comprehension s3 p3 d2
+S: Un administrateur veut supprimer le plus ancien d'une série de snapshots incrémentaux.
+Q: Que se passe-t-il pour les suivants ?
++ Ils restent restaurables, les blocs nécessaires étant conservés :: La chaîne est gérée par AWS.
+- Ils deviennent tous inutilisables sans le premier :: Ce n'est pas le fonctionnement d'EBS.
+- Ils sont supprimés automatiquement avec le premier :: Non.
+- Ils passent automatiquement dans le niveau d'archive :: L'archivage est une action distincte.
+M: supprimer le plus ancien ; incrémentaux
+V: EBS
+
+@q scenario s3 p4 d2
+S: Un snapshot de fin d'année doit être conservé sept ans. Il ne sera restauré qu'en cas d'audit, avec plusieurs jours de délai acceptables.
+Q: Quelle option coûte le moins ?
++ L'archiver dans EBS Snapshots Archive :: Stockage bien moins cher pour une longue conservation.
+- Le garder au niveau standard avec Fast Snapshot Restore :: Le supplément est inutile.
+- Garder un volume io2 attaché contenant les données :: Beaucoup plus cher.
+- Copier le snapshot dans trois autres régions :: On multiplie les frais.
+M: sept ans ; audit ; plusieurs jours
+V: EBS
+
+@q scenario s4 p5 d2
+S: Sur un système EFS, la plupart des fichiers ne sont plus consultés après un mois. L'application ne doit subir aucun changement.
+Q: Quelle solution convient ?
++ Activer la gestion du cycle de vie EFS vers Infrequent Access :: Les fichiers froids coûtent moins, mêmes chemins.
+- Réécrire l'application pour lire des objets dans S3 Glacier :: Beaucoup de changements.
+- Supprimer chaque mois les fichiers de plus de trente jours :: Perte de données.
+- Passer au mode de débit provisionné avec une valeur élevée :: Coût en hausse.
+M: plus consultés après un mois ; aucun changement
+V: EFS
+
+@q scenario s3 p3,p4 d2
+S: Des snapshots quotidiens sont créés par un script, jamais supprimés, et certains ont déjà été effacés par erreur.
+Q: Quelle amélioration répond aux deux problèmes avec peu d'effort ?
++ Data Lifecycle Manager pour la rétention et Recycle Bin pour les suppressions accidentelles :: Automatisation et filet de sécurité.
+- Un second script manuel lancé quand la facture semble trop haute :: Fragile.
+- Fast Snapshot Restore activé sur tous les snapshots :: Coût élevé sans protection.
+- La conversion de chaque snapshot en volume io2 :: Très cher.
+M: jamais supprimés ; effacés par erreur
+V: EBS, DLM
+
+@q choix2 s7 p7,p2 d2
+S: Une équipe découvre de nombreux volumes à l'état « available » sans savoir à qui ils appartiennent.
+Q: Quelles mesures sont raisonnables ?
++ Prendre un snapshot des volumes douteux puis les supprimer :: La dépense baisse et les données restent récupérables.
++ Imposer des tags de propriétaire et de date de fin sur les ressources :: La question ne se reposera plus.
+- Attacher tous les volumes à une instance pour les justifier :: La dépense reste.
+- Les convertir en io2 pour garantir leur intégrité :: Plus cher.
+- Ignorer les volumes car ils ne sont pas facturés sans instance :: Ils sont facturés.
+M: available ; à qui
+V: EBS
+
+@q difficile s5 p6,p1,p5,p4 d3
+S: Une société veut réduire quatre postes sans enfreindre les contraintes : disques système gp2, fichiers partagés Linux froids sans changer l'application, snapshots annuels de dix ans, et fichiers temporaires de calcul réécrits en permanence sur io2.
+Q: Quel plan est le plus pertinent ?
++ gp3, cycle de vie EFS vers IA et Archive, Snapshots Archive, instances avec instance store pour le temporaire :: Chaque poste baisse en respectant le besoin.
+- sc1 pour les disques système, S3 imposé à l'application, suppression des snapshots, io2 plus grand :: sc1 ne démarre pas, l'application change et l'obligation est violée.
+- io2 pour les disques système, EFS One Zone sans cycle de vie, Fast Snapshot Restore, st1 temporaire :: Plusieurs coûts montent et la résilience baisse.
+- gp2 plus grands, EFS provisionné, snapshots copiés entre régions, temporaire sur EFS :: Chaque changement coûte davantage.
+M: gp2 ; froids ; dix ans ; temporaires
+V: EBS, EFS

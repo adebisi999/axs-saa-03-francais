@@ -1,0 +1,760 @@
+{
+ "lecon": {
+  "id": "4.6",
+  "domaine": 4,
+  "ordre": 6,
+  "titre": "Réseau économique",
+  "duree": 13,
+  "objectifs": [
+   "Savoir quels transferts de données sont facturés",
+   "Remplacer le trafic NAT par des VPC endpoints quand c'est possible",
+   "Réduire le trafic sortant avec CloudFront",
+   "Arbitrer entre coût et haute disponibilité"
+  ],
+  "pointsCles": [
+   {
+    "id": "4.6-p1",
+    "section": "4.6-s2",
+    "texte": "Trajets gratuits et payants"
+   },
+   {
+    "id": "4.6-p2",
+    "section": "4.6-s2",
+    "texte": "Adresses privées et IPv4 publiques facturées"
+   },
+   {
+    "id": "4.6-p3",
+    "section": "4.6-s3",
+    "texte": "Gateway endpoint contre NAT Gateway et interface endpoint"
+   },
+   {
+    "id": "4.6-p4",
+    "section": "4.6-s4",
+    "texte": "Arbitrage entre une NAT par zone et une NAT unique"
+   },
+   {
+    "id": "4.6-p5",
+    "section": "4.6-s5",
+    "texte": "CloudFront, compression, price classes et Direct Connect"
+   },
+   {
+    "id": "4.6-p6",
+    "section": "4.6-s6",
+    "texte": "Peering, Transit Gateway et partage de VPC"
+   },
+   {
+    "id": "4.6-p7",
+    "section": "4.6-s7",
+    "texte": "Identifier la dépense avec Cost Explorer et Flow Logs"
+   }
+  ],
+  "sections": [
+   {
+    "id": "4.6-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La facture montre une ligne « Data Transfer » plus grosse que prévu, et une autre pour la NAT Gateway. Les serveurs privés envoient chaque nuit des téraoctets vers S3 **à travers la NAT**. Des services bavards s'appellent entre zones. Les images partent directement du bucket vers les internautes."
+     },
+     {
+      "type": "texte",
+      "texte": "Sur AWS, **le chemin que prennent les données** a un prix."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s2",
+    "titre": "Ce qui coûte et ce qui ne coûte pas",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Trajet",
+       "Facturation habituelle"
+      ],
+      "lignes": [
+       [
+        "Entrée depuis Internet vers AWS",
+        "Gratuite"
+       ],
+       [
+        "Sortie d'AWS vers Internet",
+        "Payante, le poste principal"
+       ],
+       [
+        "Même zone, par adresses privées",
+        "Gratuite"
+       ],
+       [
+        "Entre zones d'une même région",
+        "Payante, dans les deux sens"
+       ],
+       [
+        "Entre régions",
+        "Payante, plus chère"
+       ],
+       [
+        "Depuis une origine AWS vers CloudFront",
+        "Gratuite"
+       ],
+       [
+        "EC2 vers S3 dans la même région",
+        "Transfert gratuit"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Passer par une **adresse IP publique** ou Elastic IP entre deux instances, au lieu de l'adresse privée, fait payer un trafic évitable. Depuis 2024, les **adresses IPv4 publiques** sont elles-mêmes facturées à l'heure."
+     },
+     {
+      "type": "retenir",
+      "texte": "**Entrant gratuit, sortant payant.** Rapprocher et rester en privé réduit la facture."
+     },
+     {
+      "type": "schema",
+      "id": "4.6-sch1"
+     }
+    ]
+   },
+   {
+    "id": "4.6-s3",
+    "titre": "NAT Gateway ou VPC endpoints",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une **NAT Gateway** coûte **à l'heure** et **par gigaoctet traité**. Le trafic vers S3 ou DynamoDB peut l'éviter avec un **gateway endpoint**, qui est **gratuit** : on ajoute une route et la NAT n'est plus traversée."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour les autres services AWS, un **interface endpoint** (PrivateLink) coûte à l'heure par zone et par gigaoctet, avec un prix au gigaoctet inférieur à celui de la NAT : intéressant à **fort volume**, moins pour un trafic minuscule vers de nombreux services."
+     },
+     {
+      "type": "piege",
+      "texte": "Le réflexe « S3 depuis un sous-réseau privé au moindre coût » est le **gateway endpoint**, pas l'interface endpoint ni la NAT."
+     },
+     {
+      "type": "texte",
+      "texte": "Une **NAT instance** gérée soi-même peut coûter moins cher pour un tout petit environnement, mais demande de l'administration et n'est pas hautement disponible."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s4",
+    "titre": "Haute disponibilité et coût",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une NAT Gateway **par zone** évite qu'une panne coupe tout et supprime le trafic entre zones vers la NAT. Une **seule NAT** partagée coûte moins à l'heure, mais crée une dépendance à une zone et des frais inter-zones : acceptable en **développement**, pas en production critique."
+     },
+     {
+      "type": "texte",
+      "texte": "De même, regrouper dans une zone des services très bavards réduit le trafic, au détriment de la résilience. Les Network Load Balancers avec équilibrage entre zones activé ajoutent du trafic inter-zones."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s5",
+    "titre": "Réduire la sortie vers Internet",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**CloudFront** sert le contenu depuis son cache : le transfert de l'origine AWS vers CloudFront est gratuit, le tarif de sortie de CloudFront est avantageux, avec des offres par volume ou forfait, et les requêtes vers l'origine baissent. La **compression** réduit encore le volume. On peut limiter les zones tarifaires d'une distribution avec les **price classes**."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour de **gros volumes réguliers vers le site de l'entreprise**, **Direct Connect** offre un tarif sortant plus bas que par Internet ; il faut que le volume compense le coût fixe du port."
+     },
+     {
+      "type": "schema",
+      "id": "4.6-sch2"
+     }
+    ]
+   },
+   {
+    "id": "4.6-s6",
+    "titre": "Relier les VPC sans surpayer",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le **VPC peering** n'a pas de coût fixe : seuls les transferts se paient. **Transit Gateway** ajoute un coût par attachement et par gigaoctet, justifié par la simplicité à grande échelle. **Partager un VPC** avec AWS RAM évite de multiplier NAT Gateways et endpoints entre comptes. Les load balancers inutilisés et les Elastic IP oubliées doivent être supprimés."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Situation",
+       "Réponse économique"
+      ],
+      "lignes": [
+       [
+        "Gros trafic privé vers S3 ou DynamoDB",
+        "Gateway endpoint"
+       ],
+       [
+        "Contenu public très téléchargé",
+        "CloudFront"
+       ],
+       [
+        "Deux VPC qui échangent beaucoup",
+        "Peering"
+       ],
+       [
+        "Dizaines de VPC",
+        "Transit Gateway pour la gestion"
+       ],
+       [
+        "Développement avec NAT",
+        "Une seule NAT Gateway"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "4.6-s7",
+    "titre": "Trouver d'où vient la dépense",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Cost Explorer**, groupé par type d'utilisation, distingue le transfert entre zones, entre régions, sortant et le traitement par NAT. Les **VPC Flow Logs** montrent quelles adresses échangent le plus. On corrige ensuite le plus gros poste d'abord."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s8",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Des instances privées dans trois zones envoient 30 To par mois à S3 via une NAT Gateway. On veut réduire le coût sans diminuer la disponibilité. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Trafic S3 privé** : gateway endpoint, gratuit, ajouté aux tables de routage des trois zones. Les NAT restent seulement si un autre trafic Internet existe. Supprimer deux NAT sur trois économiserait des heures mais **baisserait la disponibilité**. Un interface endpoint S3 serait payant."
+     },
+     {
+      "type": "motscles",
+      "texte": "« NAT très chère à cause de S3 » → gateway endpoint. « réduire le transfert sortant d'un site populaire » → CloudFront. « trafic entre zones élevé » → préférer la même zone quand c'est acceptable. « environnement de test, moins cher » → une seule NAT."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s9",
+    "titre": "Des exemples chiffrés pour fixer les idées",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les prix varient selon la région, mais les ordres de grandeur aident à raisonner. Le trafic entre zones coûte environ un centime de dollar par gigaoctet dans chaque sens. La sortie vers Internet coûte plusieurs fois plus. La NAT Gateway ajoute quelques centimes par gigaoctet traité en plus de ses heures. Vérifie les tarifs actuels sur la page officielle avant un calcul réel."
+     },
+     {
+      "type": "exemple",
+      "texte": "Avec 30 To par mois envoyés vers S3 à travers une NAT, le seul traitement représente un coût de l'ordre de plus d'un millier de dollars. Le gateway endpoint le ramène à zéro."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s10",
+    "titre": "Concevoir pour moins transférer",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Plusieurs habitudes réduisent le volume : compresser les réponses et les fichiers, envoyer des **différences** plutôt que des copies complètes, filtrer à la source, et ne répliquer entre régions que ce qui est nécessaire à la reprise. Mettre en **cache** près du consommateur évite de redemander la même donnée de loin."
+     },
+     {
+      "type": "texte",
+      "texte": "La règle de placement est simple : mettre le **calcul près des données**. Une application d'une région qui lit sans cesse un bucket d'une autre paie à chaque lecture ; une réplication unique ou un déplacement du calcul revient souvent moins cher."
+     }
+    ]
+   },
+   {
+    "id": "4.6-s11",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Dessine mentalement le trajet : d'où part la donnée, où arrive-t-elle, par quel équipement. Chaque étape payante peut être supprimée (endpoint), rapprochée (même zone), mise en cache (CloudFront) ou tarifée autrement (Direct Connect). Vérifie ensuite que la solution n'enlève pas une exigence de disponibilité ou de sécurité."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "4.6-sch1",
+    "titre": "Ce que coûte chaque trajet",
+    "aRegarder": "Le trafic privé dans une zone est gratuit, la sortie ne l'est pas.",
+    "legende": "Les traits pointillés marquent les trajets facturés.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "i",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "neutre",
+      "titre": "Internet",
+      "detail": ""
+     },
+     {
+      "id": "a",
+      "c": 2.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Zone A",
+      "detail": "privé gratuit"
+     },
+     {
+      "id": "b",
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Zone B",
+      "detail": ""
+     },
+     {
+      "id": "r",
+      "c": 2.0,
+      "r": 1.4,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "Autre région",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "i",
+      "vers": "a",
+      "nom": "gratuit",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "",
+      "pointille": true
+     },
+     {
+      "de": "a",
+      "vers": "r",
+      "nom": "",
+      "pointille": true
+     },
+     {
+      "de": "a",
+      "vers": "i",
+      "nom": "",
+      "pointille": true
+     }
+    ]
+   },
+   {
+    "id": "4.6-sch2",
+    "titre": "Contourner la NAT et soulager la sortie",
+    "aRegarder": "S3 est joint directement et le public passe par CloudFront.",
+    "legende": "La NAT ne sert plus que pour le reste d'Internet.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "p",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Instances",
+      "detail": "sous-réseau privé"
+     },
+     {
+      "id": "g",
+      "c": 0.0,
+      "r": 1.2,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Gateway endpoint",
+      "detail": "gratuit"
+     },
+     {
+      "id": "n",
+      "c": 3.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "NAT Gateway",
+      "detail": "reste d'Internet"
+     },
+     {
+      "id": "s",
+      "c": 0.0,
+      "r": 2.4,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Amazon S3",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 3.0,
+      "r": 2.4,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "CloudFront",
+      "detail": "vers le public"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "p",
+      "vers": "g",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "n",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "g",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "s",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L4.6-Q1",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s2",
+   "points": [
+    "4.6-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "VPC"
+   ],
+   "scenario": "Une équipe veut savoir quel trafic est généralement gratuit.",
+   "question": "Lequel l'est ?",
+   "choix": [
+    "Les données sortant d'AWS vers les internautes",
+    "Les données échangées entre deux régions AWS",
+    "Les données échangées entre deux zones",
+    "Les données entrant d'Internet vers AWS"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "C'est le poste principal.",
+    "Elles sont facturées.",
+    "Elles sont facturées.",
+    "L'entrée n'est pas facturée."
+   ],
+   "motsCles": [
+    "généralement gratuit"
+   ]
+  },
+  {
+   "id": "L4.6-Q2",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s3",
+   "points": [
+    "4.6-p3"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "VPC",
+    "S3"
+   ],
+   "scenario": "Des instances privées transfèrent de gros volumes vers S3 à travers une NAT Gateway.",
+   "question": "Quel changement réduit le plus le coût ?",
+   "choix": [
+    "Donner une IP publique à chaque instance",
+    "Ajouter un gateway endpoint pour S3",
+    "Ajouter une seconde NAT Gateway dans la zone",
+    "Ajouter un interface endpoint par instance"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Cela expose et facture les adresses.",
+    "Gratuit, il évite le traitement par la NAT.",
+    "Les frais augmentent.",
+    "Payant et inutile ici."
+   ],
+   "motsCles": [
+    "gros volumes vers S3",
+    "NAT"
+   ]
+  },
+  {
+   "id": "L4.6-Q3",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s2",
+   "points": [
+    "4.6-p2"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "VPC"
+   ],
+   "scenario": "Deux instances d'un même VPC et d'une même zone communiquent à travers leurs adresses IP publiques.",
+   "question": "Que faut-il recommander ?",
+   "choix": [
+    "Les déplacer dans deux régions différentes",
+    "Garder les IP publiques, moins chères que les privées",
+    "Utiliser leurs adresses privées",
+    "Faire passer le trafic par une NAT Gateway"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Le transfert deviendrait plus cher.",
+    "C'est l'inverse.",
+    "Le trafic reste gratuit dans la zone.",
+    "Cela ajoute des frais."
+   ],
+   "motsCles": [
+    "même zone",
+    "IP publiques"
+   ]
+  },
+  {
+   "id": "L4.6-Q4",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s5",
+   "points": [
+    "4.6-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "CloudFront",
+    "S3"
+   ],
+   "scenario": "Un site distribue directement depuis S3 de grosses vidéos populaires. Le transfert sortant domine la facture et les spectateurs sont mondiaux.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Placer une distribution CloudFront devant le bucket",
+    "Servir les vidéos depuis des instances EC2 derrière une NAT",
+    "Activer Transfer Acceleration pour toutes les lectures",
+    "Répliquer le bucket dans toutes les régions disponibles"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Cache proche des spectateurs et sortie moins coûteuse.",
+    "Plus de coûts et de gestion.",
+    "Supplément facturé sans mise en cache.",
+    "Stockage et réplication multipliés."
+   ],
+   "motsCles": [
+    "vidéos populaires",
+    "sortant domine",
+    "mondiaux"
+   ]
+  },
+  {
+   "id": "L4.6-Q5",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s4",
+   "points": [
+    "4.6-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "VPC"
+   ],
+   "scenario": "Un environnement de développement possède une NAT Gateway dans chacune de ses trois zones. Une interruption occasionnelle y est sans conséquence.",
+   "question": "Quelle modification réduit le coût de façon raisonnable ?",
+   "choix": [
+    "Conserver une seule NAT Gateway pour les trois zones",
+    "Ajouter deux NAT instances par zone pour plus de redondance",
+    "Remplacer chaque NAT par une Internet Gateway sur les sous-réseaux privés",
+    "Passer à une Transit Gateway pour remplacer la traduction d'adresses"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Moins d'heures facturées pour un risque accepté.",
+    "Plus de ressources à payer et gérer.",
+    "Les instances seraient exposées et sans IP publique.",
+    "Elle ne remplace pas une NAT et ajoute des frais."
+   ],
+   "motsCles": [
+    "développement",
+    "trois zones",
+    "interruption sans conséquence"
+   ]
+  },
+  {
+   "id": "L4.6-Q6",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s6",
+   "points": [
+    "4.6-p6"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "VPC"
+   ],
+   "scenario": "Deux VPC d'une même région échangent des dizaines de téraoctets par mois. Aucun autre réseau n'est prévu.",
+   "question": "Quelle liaison est la plus économique ?",
+   "choix": [
+    "Un VPN passant par Internet entre les deux VPC",
+    "Un VPC peering entre les deux VPC",
+    "Un NLB public dans chaque VPC avec appels par Internet",
+    "Une Transit Gateway avec deux attachements de VPC"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Plus lent et sortant facturé.",
+    "Pas de coût fixe ni de frais de traitement par attachement.",
+    "Trafic public et coûts en plus.",
+    "Frais par attachement et par gigaoctet."
+   ],
+   "motsCles": [
+    "deux VPC",
+    "dizaines de téraoctets"
+   ]
+  },
+  {
+   "id": "L4.6-Q7",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s7",
+   "points": [
+    "4.6-p7",
+    "4.6-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "Cost Explorer",
+    "VPC",
+    "Direct Connect"
+   ],
+   "scenario": "La ligne de transfert de données a doublé et personne ne sait pourquoi. Le trafic vers le siège est aussi massif et régulier.",
+   "question": "Quelles actions sont pertinentes ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Supprimer immédiatement toutes les NAT Gateways de production",
+    "Étudier Direct Connect pour le trafic massif et régulier vers le siège",
+    "Passer toutes les instances en adresses IP publiques",
+    "Grouper les coûts par type d'utilisation dans Cost Explorer et examiner les Flow Logs",
+    "Activer Transfer Acceleration sur tous les buckets pour payer moins"
+   ],
+   "bonnes": [
+    1,
+    3
+   ],
+   "explications": [
+    "Risque de panne sans diagnostic.",
+    "Tarif sortant plus bas si le volume compense.",
+    "Plus d'exposition et de frais.",
+    "On identifie le trajet responsable.",
+    "Elle ajoute un supplément."
+   ],
+   "motsCles": [
+    "a doublé",
+    "siège",
+    "massif et régulier"
+   ]
+  },
+  {
+   "id": "L4.6-Q8",
+   "lesson_id": "4.6",
+   "section_id": "4.6-s6",
+   "points": [
+    "4.6-p3",
+    "4.6-p4",
+    "4.6-p5",
+    "4.6-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "VPC",
+    "S3",
+    "DynamoDB",
+    "CloudFront"
+   ],
+   "scenario": "Une production sur trois zones écrit beaucoup dans DynamoDB et S3, appelle une API externe, et sert de nombreux fichiers publics. Le coût doit baisser sans perdre de disponibilité.",
+   "question": "Quelle conception est la meilleure ?",
+   "choix": [
+    "Interface endpoints pour S3 et DynamoDB, suppression des NAT, fichiers répliqués dans chaque région",
+    "Transit Gateway pour joindre S3, NAT instances uniques, Transfer Acceleration pour le public",
+    "Gateway endpoints S3 et DynamoDB, une NAT par zone pour l'API externe, CloudFront devant les fichiers",
+    "Une seule NAT pour tout, aucun endpoint, fichiers servis par les instances publiques"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "L'API externe devient injoignable et les coûts montent.",
+    "Frais ajoutés et point unique de panne.",
+    "Les gros flux quittent la NAT et la disponibilité reste.",
+    "Disponibilité réduite et frais élevés."
+   ],
+   "motsCles": [
+    "DynamoDB et S3",
+    "API externe",
+    "fichiers publics",
+    "sans perdre de disponibilité"
+   ]
+  }
+ ]
+}

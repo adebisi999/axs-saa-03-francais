@@ -1,0 +1,750 @@
+{
+ "lecon": {
+  "id": "4.1",
+  "domaine": 4,
+  "ordre": 1,
+  "titre": "Les options d'achat EC2",
+  "duree": 14,
+  "objectifs": [
+   "Comparer On-Demand, Reserved, Savings Plans, Spot et Dedicated",
+   "Choisir l'engagement qui correspond à une charge",
+   "Utiliser Spot sans mettre l'application en danger",
+   "Distinguer remise et réservation de capacité"
+  ],
+  "pointsCles": [
+   {
+    "id": "4.1-p1",
+    "section": "4.1-s2",
+    "texte": "On-Demand : sans engagement, pour l'imprévisible"
+   },
+   {
+    "id": "4.1-p2",
+    "section": "4.1-s3",
+    "texte": "Compute et EC2 Instance Savings Plans, Standard et Convertible RI"
+   },
+   {
+    "id": "4.1-p3",
+    "section": "4.1-s3",
+    "texte": "Remise contre réservation de capacité"
+   },
+   {
+    "id": "4.1-p4",
+    "section": "4.1-s4",
+    "texte": "Spot : remise, préavis de deux minutes, charges tolérantes"
+   },
+   {
+    "id": "4.1-p5",
+    "section": "4.1-s4",
+    "texte": "Réduire les interruptions Spot"
+   },
+   {
+    "id": "4.1-p6",
+    "section": "4.1-s5",
+    "texte": "Dedicated Host pour les licences liées au matériel"
+   },
+   {
+    "id": "4.1-p7",
+    "section": "4.1-s7",
+    "texte": "N'engager que la base ; couverture et utilisation"
+   }
+  ],
+  "sections": [
+   {
+    "id": "4.1-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La facture EC2 de la boutique explose. Tous les serveurs sont au tarif à la demande : le site qui tourne jour et nuit depuis deux ans, le traitement d'images qui peut attendre, et le serveur ajouté pour trois jours de soldes. Pourtant, ces trois charges n'ont **pas le même profil**."
+     },
+     {
+      "type": "texte",
+      "texte": "Dans le domaine des coûts, la question à se poser est toujours la même : **la charge est-elle stable, flexible, interruptible, ou soumise à une licence ?**"
+     }
+    ]
+   },
+   {
+    "id": "4.1-s2",
+    "titre": "On-Demand",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "On paie à la seconde ou à l'heure, **sans engagement**. C'est le tarif le plus cher à l'unité, mais le plus souple. Il convient aux charges **courtes, imprévisibles** ou nouvelles, dont on ne connaît pas encore la taille, et qui **ne peuvent pas être interrompues**."
+     }
+    ]
+   },
+   {
+    "id": "4.1-s3",
+    "titre": "Reserved Instances et Savings Plans",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "En échange d'un **engagement de 1 ou 3 ans**, AWS accorde une remise. Plus l'engagement est long et plus on paie d'avance (tout, une partie ou rien), plus la remise est forte."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Option",
+       "Engagement sur",
+       "Remise maximale annoncée",
+       "Souplesse"
+      ],
+      "lignes": [
+       [
+        "Compute Savings Plans",
+        "Une dépense horaire en dollars",
+        "Environ 66 %",
+        "Famille, taille, région, OS ; aussi Fargate et Lambda"
+       ],
+       [
+        "EC2 Instance Savings Plans",
+        "Une dépense horaire sur une famille dans une région",
+        "Environ 72 %",
+        "Taille, OS et zone libres"
+       ],
+       [
+        "Reserved Instance Standard",
+        "Des attributs d'instance",
+        "Environ 72 %",
+        "Modifications limitées ; revendable sur la Marketplace"
+       ],
+       [
+        "Reserved Instance Convertible",
+        "Des attributs échangeables",
+        "Environ 66 %",
+        "Échange contre une autre famille"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "**Le plus souple** (changer de famille, de région, passer à Fargate ou Lambda) → Compute Savings Plans. **La plus grosse remise** sur une famille connue dans une région → EC2 Instance Savings Plans ou Standard RI."
+     },
+     {
+      "type": "texte",
+      "texte": "Une Reserved Instance **régionale** s'applique à toute zone de la région (avec une souplesse de taille sous Linux) mais **ne réserve pas de capacité**. Une RI **zonale** réserve la capacité dans une zone. Les **On-Demand Capacity Reservations** garantissent aussi la capacité, sans engagement de durée, mais **sans remise** par elles-mêmes ; on les combine avec des Savings Plans."
+     },
+     {
+      "type": "piege",
+      "texte": "Un Savings Plan **ne garantit aucune capacité**. « Il faut être sûr de pouvoir lancer les instances dans cette zone » demande une réservation de capacité."
+     }
+    ]
+   },
+   {
+    "id": "4.1-s4",
+    "titre": "Les instances Spot",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les **instances Spot** utilisent la capacité inoccupée, avec jusqu'à **90 % de remise**. AWS peut les **reprendre avec un préavis de deux minutes**. Une **recommandation de rééquilibrage** peut prévenir un peu plus tôt."
+     },
+     {
+      "type": "texte",
+      "texte": "Elles conviennent aux charges **tolérantes aux pannes** : traitements par lots, calcul relançable, rendu, tests, workers lisant une file, serveurs sans état en complément. Elles ne conviennent pas à une base de données unique ni à un traitement impossible à reprendre."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour limiter les interruptions : **diversifier** les types et les zones, utiliser la stratégie d'allocation **price-capacity-optimized**, enregistrer des **points de reprise**, retirer proprement l'instance pendant les deux minutes."
+     },
+     {
+      "type": "schema",
+      "id": "4.1-sch1"
+     }
+    ]
+   },
+   {
+    "id": "4.1-s5",
+    "titre": "Dedicated Hosts et Dedicated Instances",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un **Dedicated Host** est un **serveur physique entier** pour toi. On voit ses **sockets et cœurs** : c'est la réponse pour des **licences existantes liées au matériel** (BYOL par socket ou par cœur) et certaines exigences de conformité. Une **Dedicated Instance** tourne sur du matériel non partagé avec d'autres clients, mais sans contrôle du placement ni vue des cœurs."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Option"
+      ],
+      "lignes": [
+       [
+        "Charge courte ou imprévisible",
+        "On-Demand"
+       ],
+       [
+        "Charge stable un à trois ans",
+        "Savings Plans ou Reserved"
+       ],
+       [
+        "Charge interruptible",
+        "Spot"
+       ],
+       [
+        "Licences par cœur ou socket",
+        "Dedicated Host"
+       ],
+       [
+        "Capacité garantie pour un événement",
+        "Capacity Reservation"
+       ]
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "4.1-sch2"
+     }
+    ]
+   },
+   {
+    "id": "4.1-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une application tourne en permanence depuis un an. L'équipe prévoit de passer à une autre famille d'instances et de déplacer une partie sur Fargate dans les prochains mois. Elle veut réduire le coût. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Charge permanente** : un engagement est rentable. **Changement de famille et Fargate** : seul le **Compute Savings Plan** suit. Une Standard RI ou un EC2 Instance Savings Plan enfermeraient dans une famille. Spot n'est pas adapté à une application qui doit tourner sans interruption."
+     }
+    ]
+   },
+   {
+    "id": "4.1-s7",
+    "titre": "Raisonner sur la rentabilité",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un engagement se paie **même si l'instance est éteinte**. Pour une machine qui tourne huit heures par jour en semaine, soit environ un quart du temps, un engagement d'un an à 40 % de remise coûte plus cher que le tarif à la demande avec arrêt automatique. Il faut que l'utilisation soit **assez continue** pour que la remise dépasse les heures payées pour rien."
+     },
+     {
+      "type": "texte",
+      "texte": "On engage donc la **base permanente**, celle qui est toujours là, et on couvre le reste avec On-Demand ou Spot. Acheter pour le pic maximal est l'erreur classique : la majorité de l'année, l'engagement dort."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une plateforme utilise au minimum 10 instances et jusqu'à 30 aux heures de pointe : engagement pour 10, On-Demand ou Spot pour le reste."
+     }
+    ]
+   },
+   {
+    "id": "4.1-s8",
+    "titre": "Suivre ses engagements",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Cost Explorer recommande des achats et montre deux mesures. La **couverture** est la part de ta consommation qui bénéficie d'une remise. L'**utilisation** est la part de l'engagement réellement consommée. Une utilisation faible signale un engagement trop grand ; une couverture faible signale des économies encore possibles. Dans une organisation, les remises non utilisées par un compte profitent aux autres, sauf si ce partage est désactivé."
+     },
+     {
+      "type": "motscles",
+      "texte": "« interruptible, tolérant aux pannes, le moins cher » → Spot. « stable 3 ans, flexibilité de famille et région » → Compute Savings Plans. « licences par socket » → Dedicated Host. « garantir la capacité » → réservation zonale ou Capacity Reservation. « courte durée, sans interruption » → On-Demand."
+     }
+    ]
+   },
+   {
+    "id": "4.1-s9",
+    "titre": "Modalités de paiement et revente",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Pour les Reserved Instances comme pour les Savings Plans, trois modes de paiement existent. **All Upfront** : tout d'avance, remise la plus forte. **Partial Upfront** : un acompte puis des mensualités. **No Upfront** : rien au départ, remise la plus faible. La durée de trois ans donne une remise plus forte qu'un an, mais enferme plus longtemps."
+     },
+     {
+      "type": "texte",
+      "texte": "Un engagement ne s'annule pas librement. Seules les **Standard Reserved Instances** peuvent être proposées à la revente sur la **Reserved Instance Marketplace**. Une **Convertible** s'échange mais ne se revend pas. C'est pourquoi on évite de s'engager sur une charge dont l'avenir est incertain."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une jeune entreprise veut une remise sans sortir de trésorerie : un Compute Savings Plan d'un an en No Upfront."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "4.1-sch1",
+    "titre": "Choisir selon le profil de la charge",
+    "aRegarder": "Deux questions suffisent le plus souvent : stable ? interruptible ?",
+    "legende": "Chaque réponse mène à une option d'achat différente.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "q",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Quel profil ?",
+      "detail": ""
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Stable",
+      "detail": "1 à 3 ans"
+     },
+     {
+      "id": "b",
+      "c": 2.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Interruptible",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 4.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Imprévisible",
+      "detail": "ou court"
+     },
+     {
+      "id": "d",
+      "c": 0.0,
+      "r": 2.4,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Savings Plans",
+      "detail": "ou Reserved"
+     },
+     {
+      "id": "e",
+      "c": 2.0,
+      "r": 2.4,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Spot",
+      "detail": "jusqu'à 90 %"
+     },
+     {
+      "id": "f",
+      "c": 4.0,
+      "r": 2.4,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "On-Demand",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "q",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "e",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "f",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "4.1-sch2",
+    "titre": "Empiler les options sur une charge",
+    "aRegarder": "La base est engagée, les pointes restent souples.",
+    "legende": "On lit de bas en haut : du plus stable au plus variable.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Pointes tolérantes",
+      "detail": "Spot"
+     },
+     {
+      "id": "o",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Pointes sensibles",
+      "detail": "On-Demand"
+     },
+     {
+      "id": "b",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Base permanente",
+      "detail": "Savings Plans"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "b",
+      "vers": "o",
+      "nom": "puis",
+      "pointille": false
+     },
+     {
+      "de": "o",
+      "vers": "s",
+      "nom": "puis",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L4.1-Q1",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s4",
+   "points": [
+    "4.1-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Une équipe envisage les instances Spot pour la première fois.",
+   "question": "Que doit-elle prévoir ?",
+   "choix": [
+    "Les instances Spot exigent un engagement d'au moins un an",
+    "Elles ne fonctionnent qu'avec des licences par socket",
+    "AWS peut reprendre une instance avec un préavis de deux minutes",
+    "Elles ne peuvent jamais être interrompues une fois lancées"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Elles sont sans engagement.",
+    "Cela concerne les Dedicated Hosts.",
+    "L'application doit tolérer l'interruption.",
+    "Elles peuvent être reprises."
+   ],
+   "motsCles": [
+    "Spot",
+    "prévoir"
+   ]
+  },
+  {
+   "id": "L4.1-Q2",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s5",
+   "points": [
+    "4.1-p6"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Un éditeur vend des licences liées au nombre de cœurs physiques du serveur, que l'entreprise veut réutiliser dans AWS.",
+   "question": "Quelle option choisir ?",
+   "choix": [
+    "Un EC2 Dedicated Host",
+    "Des instances Spot de grande taille",
+    "Un placement group de type spread",
+    "Un Compute Savings Plan de trois ans"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Il donne la visibilité sur les sockets et les cœurs.",
+    "Aucun contrôle des cœurs physiques.",
+    "Il sépare le matériel sans le dédier.",
+    "Il ne fournit pas de serveur dédié."
+   ],
+   "motsCles": [
+    "licences",
+    "cœurs physiques"
+   ]
+  },
+  {
+   "id": "L4.1-Q3",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s3",
+   "points": [
+    "4.1-p3"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Une entreprise a acheté un Savings Plan et craint tout de même de ne pas pouvoir lancer ses instances dans une zone lors d'un événement critique.",
+   "question": "Que doit-elle ajouter ?",
+   "choix": [
+    "Un second Savings Plan avec un montant horaire plus élevé",
+    "Une On-Demand Capacity Reservation dans la zone visée",
+    "Une Reserved Instance régionale pour la même famille",
+    "Des instances Spot supplémentaires maintenues dans la zone"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Aucun plan ne réserve de capacité.",
+    "Elle garantit la capacité, la remise du plan s'appliquant.",
+    "Une RI régionale ne réserve pas de capacité.",
+    "Elles peuvent justement être reprises."
+   ],
+   "motsCles": [
+    "Savings Plan",
+    "sûr de pouvoir lancer"
+   ]
+  },
+  {
+   "id": "L4.1-Q4",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s3",
+   "points": [
+    "4.1-p2"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "Savings Plans"
+   ],
+   "scenario": "Une charge EC2 permanente changera probablement de famille et de région l'an prochain, et une partie passera sur Lambda.",
+   "question": "Quel engagement offre la réduction la plus adaptée ?",
+   "choix": [
+    "Un EC2 Instance Savings Plan de trois ans",
+    "Des Reserved Instances Standard zonales",
+    "Des instances Spot pour toute la charge",
+    "Un Compute Savings Plan"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il est lié à une famille et une région.",
+    "Les moins souples.",
+    "Interruptions et pas un engagement.",
+    "Il s'applique quels que soient famille, région et service de calcul couvert."
+   ],
+   "motsCles": [
+    "changera de famille et de région",
+    "Lambda"
+   ]
+  },
+  {
+   "id": "L4.1-Q5",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s4",
+   "points": [
+    "4.1-p4",
+    "4.1-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "SQS"
+   ],
+   "scenario": "Un rendu vidéo découpé en milliers de tâches indépendantes, reprises possibles, doit coûter le moins cher possible.",
+   "question": "Quelle configuration convient ?",
+   "choix": [
+    "Des instances Spot de plusieurs types et zones qui lisent les tâches dans une file",
+    "Des Dedicated Hosts allumés en permanence pour le rendu",
+    "Des instances Spot d'un seul type dans une seule zone sans file",
+    "Des Reserved Instances de trois ans dimensionnées au maximum"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Remise maximale et reprise des tâches interrompues.",
+    "L'option la plus chère.",
+    "Interruptions fréquentes et travail perdu.",
+    "Engagement coûteux pour des lots."
+   ],
+   "motsCles": [
+    "indépendantes",
+    "reprises",
+    "moins cher"
+   ]
+  },
+  {
+   "id": "L4.1-Q6",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s7",
+   "points": [
+    "4.1-p7",
+    "4.1-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Un environnement de test fonctionne seulement huit heures par jour ouvré et peut être arrêté le reste du temps. Il ne doit pas être interrompu pendant les tests.",
+   "question": "Quelle approche est la plus économique et la plus sûre ?",
+   "choix": [
+    "Un Savings Plan dimensionné pour fonctionner jour et nuit",
+    "Des Dedicated Hosts partagés entre tous les testeurs",
+    "Des instances On-Demand arrêtées automatiquement hors des heures de travail",
+    "Des Reserved Instances de trois ans laissées allumées en continu"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Trois quarts de l'engagement seraient perdus.",
+    "Bien trop cher.",
+    "On ne paie le calcul que lorsqu'il sert.",
+    "Les heures inutiles sont payées."
+   ],
+   "motsCles": [
+    "huit heures",
+    "arrêté",
+    "pas interrompu"
+   ]
+  },
+  {
+   "id": "L4.1-Q7",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s7",
+   "points": [
+    "4.1-p7",
+    "4.1-p2"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "Savings Plans"
+   ],
+   "scenario": "Une plateforme utilise en permanence au moins 20 instances d'une famille stable dans une région, et monte jusqu'à 60 de façon irrégulière avec des traitements relançables.",
+   "question": "Quels choix réduisent le coût ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Utiliser des instances Spot pour les traitements relançables au-delà de la base",
+    "Couvrir la base de 20 instances par un EC2 Instance Savings Plan",
+    "Acheter un engagement couvrant les 60 instances du pic",
+    "Garder 60 instances On-Demand allumées toute l'année",
+    "Placer la base permanente entière sur des instances Spot"
+   ],
+   "bonnes": [
+    0,
+    1
+   ],
+   "explications": [
+    "Pointes très économiques.",
+    "Forte remise sur une base stable et connue.",
+    "Une grande partie resterait inutilisée.",
+    "L'option la plus coûteuse.",
+    "Risque d'interrompre le service de base."
+   ],
+   "motsCles": [
+    "au moins 20",
+    "jusqu'à 60",
+    "relançables"
+   ]
+  },
+  {
+   "id": "L4.1-Q8",
+   "lesson_id": "4.1",
+   "section_id": "4.1-s3",
+   "points": [
+    "4.1-p2",
+    "4.1-p3",
+    "4.1-p6",
+    "4.1-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "EC2",
+    "Savings Plans"
+   ],
+   "scenario": "Une entreprise a : une base sous licence par socket, des serveurs web stables dont la famille peut changer, un calcul nocturne relançable, et un lancement de produit d'une semaine exigeant une capacité garantie.",
+   "question": "Quelle combinaison est correcte ?",
+   "choix": [
+    "Dedicated Host, Spot, Spot, instances On-Demand sans réservation",
+    "Dedicated Host, Compute Savings Plan, Spot, On-Demand Capacity Reservation",
+    "Dedicated Instance, Reserved Standard zonale, On-Demand, Compute Savings Plan",
+    "Spot, EC2 Instance Savings Plan, Dedicated Host, Reserved Instance de trois ans"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Les serveurs web seraient interruptibles et la capacité non garantie.",
+    "Chaque contrainte reçoit son option.",
+    "Pas de vue des sockets et aucune capacité garantie pour le lancement.",
+    "Base interruptible et engagement long pour une semaine."
+   ],
+   "motsCles": [
+    "licence par socket",
+    "famille peut changer",
+    "relançable",
+    "capacité garantie"
+   ]
+  }
+ ]
+}

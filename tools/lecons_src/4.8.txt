@@ -1,0 +1,201 @@
+@lecon 4.8 | Suivre et maîtriser les coûts | 13
+@objectifs
+- Choisir entre Cost Explorer, Budgets, CUR et Pricing Calculator
+- Attribuer les dépenses avec les tags
+- Utiliser Trusted Advisor et la facturation consolidée
+- Reconnaître les plans de support AWS
+
+@section Le problème d'abord
+À la fin du mois, la facture a doublé. Personne ne sait quelle équipe a lancé quoi, aucune alerte n'a sonné, et la direction demande combien coûtera le prochain projet.
+
+Maîtriser les coûts demande quatre capacités : **estimer** avant, **voir** pendant, **alerter** à temps et **attribuer** à un responsable.
+
+@section Les outils de la facturation
+| Outil | Question à laquelle il répond |
+| AWS Pricing Calculator | Combien coûtera une architecture avant de la construire ? |
+| AWS Cost Explorer | Où est passée la dépense, et que prévoir ? |
+| AWS Budgets | Préviens-moi quand un seuil est atteint ou prévu |
+| Cost and Usage Report | Le détail le plus fin, à analyser soi-même |
+| Cost Anomaly Detection | Signale-moi une dépense inhabituelle |
+
+**Cost Explorer** affiche des graphiques, filtre par service, compte, région ou tag, propose des **prévisions** et des recommandations de Savings Plans et de redimensionnement.
+
+**AWS Budgets** suit un coût, un usage, ou l'utilisation et la couverture d'engagements. Il alerte par courriel ou SNS sur la dépense **réelle ou prévue**, et des **budget actions** peuvent appliquer une restriction ou arrêter certaines instances.
+
+Le **Cost and Usage Report** (aujourd'hui exporté via **Data Exports**) livre dans S3 des lignes très détaillées, interrogeables avec **Athena** et visualisables dans QuickSight.
+
+!piege « **Alerter** quand la dépense prévue dépasse » → Budgets. « **Analyser** les tendances passées » → Cost Explorer. « **Détail** ligne par ligne pour du SQL » → CUR.
+
+!exemple Le responsable veut être prévenu dès que la prévision mensuelle dépasse 5 000 dollars : un budget de coût avec alerte sur le montant prévu.
+
+[schema 1]
+
+@section Attribuer : tags et comptes
+Les **cost allocation tags** permettent de répartir la dépense par projet, équipe ou environnement. Les tags créés par toi doivent être **activés** dans la console de facturation pour apparaître dans les rapports ; certains sont générés par AWS. Pour imposer les tags : **tag policies** d'Organizations, règles **AWS Config**, ou une SCP qui refuse la création sans tag. **Cost Categories** regroupe ensuite les dépenses selon tes règles.
+
+Un **compte par projet ou environnement** est la séparation la plus nette.
+
+@section La facturation consolidée
+Avec **AWS Organizations**, une **seule facture** couvre tous les comptes. L'usage est **cumulé**, ce qui fait atteindre plus vite les paliers de **remises sur volume**, par exemple pour S3 ou le transfert sortant. Les **Reserved Instances et Savings Plans** inutilisés dans un compte profitent aux autres, sauf si le partage est désactivé.
+
+!retenir Organizations : une facture, des volumes additionnés, des engagements partagés.
+
+@section Trusted Advisor et les autres conseillers
+**AWS Trusted Advisor** vérifie le compte selon plusieurs catégories : **optimisation des coûts, performance, sécurité, tolérance aux pannes, limites de service** et excellence opérationnelle. Pour les coûts : instances peu utilisées, load balancers inactifs, volumes non attachés, Elastic IP non associées, engagements recommandés. L'ensemble des vérifications demande un **plan de support payant** de niveau suffisant ; sans lui, on n'a qu'un sous-ensemble.
+
+**Compute Optimizer** se concentre sur le **dimensionnement**. Le **Cost Optimization Hub** rassemble les recommandations d'économies.
+
+[schema 2]
+
+@section Les plans de support
+Les noms classiques, encore fréquents dans les supports d'examen :
+
+| Plan | À retenir |
+| Basic | Inclus, facturation et documentation, vérifications limitées |
+| Developer | Aide technique par courriel aux heures de bureau |
+| Business | Assistance 24 h/24 par téléphone et chat, Trusted Advisor complet |
+| Enterprise On-Ramp | Accès à un pool de Technical Account Managers |
+| Enterprise | Technical Account Manager désigné, délai d'environ 15 minutes pour un système critique arrêté |
+
+AWS a annoncé fin 2025 une nouvelle gamme : **Basic, Business Support+, Enterprise Support et Unified Operations**. Les plans Developer, Business et Enterprise On-Ramp prennent fin au **1er janvier 2027**.
+
+@section Un cas d'examen pas à pas
+« Une entreprise à quinze comptes veut connaître la dépense de chaque projet, être prévenue avant un dépassement et profiter de remises sur volume. »
+
+**Quinze comptes et remises** : Organizations avec facturation consolidée. **Par projet** : cost allocation tags activés, ou un compte par projet. **Prévenir avant** : AWS Budgets avec alerte sur la dépense prévue. Cost Explorer seul montre mais n'alerte pas à un seuil de budget.
+
+@section Une démarche régulière
+La maîtrise des coûts n'est pas une action unique. Chaque mois : regarder les tendances, traiter les anomalies, supprimer l'inutile, ajuster les tailles, puis revoir la couverture et l'utilisation des engagements. Chaque ressource devrait avoir un **propriétaire** identifié par ses tags.
+
+!motscles « estimer avant de migrer » → Pricing Calculator. « alerte sur dépense prévue » → Budgets. « visualiser et prévoir » → Cost Explorer. « données de facturation les plus détaillées » → CUR. « dépense par équipe » → cost allocation tags. « vérifications d'économies automatiques » → Trusted Advisor. « TAM désigné » → Enterprise.
+
+@section Voir les engagements et les prévisions
+Cost Explorer fournit des rapports de **couverture** et d'**utilisation** des Savings Plans et des Reserved Instances. Budgets peut alerter quand l'utilisation descend sous un seuil, signe d'un engagement mal employé. Les données de coûts ne sont pas instantanées : elles sont mises à jour quelques fois par jour, ce qui explique un décalage entre une action et son effet visible.
+
+Les **alarmes de facturation CloudWatch** sont une ancienne méthode sur le montant estimé ; AWS Budgets est plus complet. Le **Billing Conductor** sert aux organisations qui refacturent leurs coûts à des clients ou à des services internes avec leurs propres règles.
+
+!exemple Une équipe active Cost Anomaly Detection avec un envoi vers SNS. Une boucle d'appels fait grimper une facture Lambda un samedi : l'alerte arrive sans attendre la fin du mois.
+
+@section Contrôler avant que la dépense n'arrive
+La surveillance constate ; la prévention bloque. Les **SCP** peuvent interdire des types d'instances très chers ou des régions non utilisées. **Service Catalog** propose aux équipes des produits préapprouvés. Les **Service Quotas** limitent aussi certaines ressources. Combiner prévention, alertes et revue mensuelle évite les mauvaises surprises.
+
+@section Comment raisonner devant une question
+Repère le **verbe** de l'énoncé : estimer, visualiser, alerter, détailler, attribuer, recommander ou empêcher. Chaque verbe désigne un outil différent. Puis regarde l'**échelle** : un compte, ou une organisation entière.
+
+@section Partager la responsabilité des coûts
+Quand chaque équipe voit sa propre dépense, elle corrige d'elle-même une bonne partie du gaspillage. Un tableau mensuel par équipe, issu des tags, vaut souvent mieux qu'une consigne générale d'économie.
+
+@schema 1 | Un outil par moment
+regarder: Avant, pendant et après, la question n'est pas la même.
+legende: De gauche à droite : estimer, alerter, analyser.
+boite a 0 0 2 neutre | Avant
+boite b 2 0 2 neutre | Pendant
+boite c 4 0 2 neutre | Après
+boite p 0 1.2 2 reseau | Pricing | Calculator
+boite u 2 1.2 2 securite | Budgets | alertes
+boite e 4 1.2 2 donnees | Cost Explorer | et CUR
+fleche a p
+fleche b u
+fleche c e
+
+@schema 2 | Du détail de facture au tableau de bord
+regarder: Le rapport détaillé part dans S3 puis devient interrogeable.
+legende: Les tags activés permettent de répartir les lignes.
+boite t 0 0 2 securite | Tags | activés
+boite r 2 0 2 donnees | CUR | export
+boite s 4 0 2 donnees | Bucket S3
+boite a 4 1.2 2 calcul | Athena | SQL
+boite q 2 1.2 2 neutre | QuickSight
+fleche t r
+fleche r s
+fleche s a
+fleche a q
+
+@points
+p1 s2 Pricing Calculator, Cost Explorer et Budgets
+p2 s2 Cost and Usage Report et Cost Anomaly Detection
+p3 s3 Cost allocation tags et séparation par compte
+p4 s4 Facturation consolidée
+p5 s5 Trusted Advisor, Compute Optimizer
+p6 s6 Plans de support et leurs changements
+
+@q comprehension s2 p1 d1
+S: Une équipe veut recevoir une alerte dès que la dépense prévue du mois dépassera un montant.
+Q: Quel outil utiliser ?
++ AWS Budgets :: Il alerte sur la dépense réelle ou prévue.
+- AWS Pricing Calculator :: Il estime avant construction.
+- Cost and Usage Report :: Il fournit des données sans seuil d'alerte.
+- AWS CloudTrail :: Il journalise les appels d'API.
+M: alerte ; dépense prévue
+V: Budgets
+
+@q comprehension s2 p2 d1
+S: Des analystes veulent interroger en SQL le détail le plus fin de la facturation.
+Q: Que mettre en place ?
++ Un Cost and Usage Report exporté dans S3, interrogé avec Athena :: Données ligne par ligne analysables.
+- Un budget mensuel envoyé par courriel aux analystes :: Il ne contient pas le détail.
+- Une estimation sauvegardée dans le Pricing Calculator :: Ce n'est pas la dépense réelle.
+- Des alarmes CloudWatch sur chaque instance :: Elles ne détaillent pas la facture.
+M: SQL ; détail le plus fin
+V: CUR, Athena
+
+@q comprehension s4 p4 d1
+S: Une société regroupe ses comptes dans AWS Organizations.
+Q: Quel avantage financier en tire-t-elle ?
++ Les usages s'additionnent pour les remises sur volume :: La facturation est consolidée.
+- Chaque compte reçoit automatiquement un support Enterprise :: Non.
+- Le transfert sortant devient gratuit pour tous les comptes :: Il reste facturé.
+- Les instances On-Demand deviennent des instances Spot :: Aucun changement de ce type.
+M: Organizations ; avantage financier
+V: Organizations
+
+@q scenario s3 p3 d2
+S: La direction veut ventiler la facture par équipe. Les ressources portent un tag « equipe », mais il n'apparaît pas dans les rapports de coûts.
+Q: Quelle action manque ?
++ Activer ce tag comme cost allocation tag dans la console de facturation :: Sans activation il n'apparaît pas.
+- Créer un budget par équipe pour que le tag apparaisse :: Un budget n'active pas les tags.
+- Remplacer les tags par des security groups nommés par équipe :: Ils ne servent pas à la facturation.
+- Activer CloudTrail dans toutes les régions de chaque compte :: Il ne ventile pas les coûts.
+M: ventiler ; tag n'apparaît pas
+V: Cost Explorer
+
+@q scenario s2 p1 d2
+S: Avant de migrer, une entreprise veut présenter le coût mensuel estimé de sa future architecture, qui n'existe pas encore.
+Q: Quel outil convient ?
++ AWS Pricing Calculator :: Il estime à partir des choix prévus.
+- AWS Cost Explorer sur un compte encore vide :: Il analyse une consommation existante.
+- AWS Trusted Advisor sur la future architecture :: Il vérifie des ressources existantes.
+- AWS Cost Anomaly Detection activée à l'avance :: Elle signale des écarts de dépense réelle.
+M: avant de migrer ; n'existe pas encore
+V: Pricing Calculator
+
+@q scenario s5 p5 d2
+S: Un administrateur veut repérer rapidement les load balancers inactifs, les volumes non attachés et les instances peu utilisées, sans écrire de script.
+Q: Quel service utiliser ?
++ AWS Trusted Advisor avec les vérifications d'optimisation des coûts :: Ces contrôles sont fournis.
+- AWS Pricing Calculator avec la liste des ressources :: Il ne lit pas le compte.
+- AWS Budgets avec une alerte par type de ressource :: Il suit des montants, pas l'inactivité.
+- VPC Flow Logs analysés à la main chaque semaine :: Effort important et incomplet.
+M: inactifs ; non attachés ; sans script
+V: Trusted Advisor
+
+@q choix2 s6 p6,p2 d2
+S: Une entreprise critique veut un Technical Account Manager désigné, et être avertie automatiquement des dépenses anormales sans définir de seuil précis.
+Q: Quels choix répondent à ces besoins ?
++ Le plan AWS Enterprise Support :: Il comprend un TAM désigné.
++ AWS Cost Anomaly Detection :: Elle apprend les habitudes et signale les écarts.
+- Le plan Basic complété par des alarmes CloudWatch sur le CPU :: Aucun TAM ni détection de dépense.
+- AWS Pricing Calculator consulté chaque semaine :: Il n'analyse pas la dépense réelle.
+- Le plan Developer, qui fournit un TAM aux heures de bureau :: Ce plan n'offre pas de TAM.
+M: TAM désigné ; anormales ; sans seuil
+V: Support, Cost Anomaly Detection
+
+@q difficile s4 p3,p4,p1,p2 d3
+S: Un groupe de trente comptes veut des remises cumulées, une dépense par projet fiable à partir de maintenant, des restrictions automatiques quand un budget est dépassé et une analyse SQL détaillée.
+Q: Quelle solution est la plus complète ?
++ Organizations, tags imposés puis activés, Budgets avec actions, CUR dans S3 analysé par Athena :: Les quatre besoins sont couverts.
+- Trente factures séparées, tags libres, Cost Explorer sans alerte et export manuel mensuel :: Ni remises cumulées ni contrôle.
+- Un seul compte pour tout, noms de ressources par projet, alarmes CPU et Pricing Calculator :: Attribution fragile et aucune analyse réelle.
+- Organizations seule avec Trusted Advisor, qui applique les budgets et produit le SQL :: Trusted Advisor ne fait ni l'un ni l'autre.
+M: remises cumulées ; par projet ; restrictions automatiques ; SQL
+V: Organizations, Budgets, CUR, Athena

@@ -1,0 +1,717 @@
+{
+ "lecon": {
+  "id": "4.2",
+  "domaine": 4,
+  "ordre": 2,
+  "titre": "Calcul économique : mélanger, arrêter, ajuster",
+  "duree": 13,
+  "objectifs": [
+   "Mélanger On-Demand et Spot dans un Auto Scaling group",
+   "Réduire le coût des conteneurs et des fonctions",
+   "Éteindre ce qui ne sert pas, automatiquement",
+   "Dimensionner juste avec Compute Optimizer"
+  ],
+  "pointsCles": [
+   {
+    "id": "4.2-p1",
+    "section": "4.2-s2",
+    "texte": "ASG à instances mixtes : base On-Demand et part Spot"
+   },
+   {
+    "id": "4.2-p2",
+    "section": "4.2-s2",
+    "texte": "Allocation price-capacity-optimized et rééquilibrage"
+   },
+   {
+    "id": "4.2-p3",
+    "section": "4.2-s4",
+    "texte": "Fargate Spot et capacity provider strategy"
+   },
+   {
+    "id": "4.2-p4",
+    "section": "4.2-s4",
+    "texte": "Optimiser le coût de Lambda"
+   },
+   {
+    "id": "4.2-p5",
+    "section": "4.2-s5",
+    "texte": "Arrêt planifié et ce qui reste facturé"
+   },
+   {
+    "id": "4.2-p6",
+    "section": "4.2-s6",
+    "texte": "Compute Optimizer et Trusted Advisor"
+   },
+   {
+    "id": "4.2-p7",
+    "section": "4.2-s3",
+    "texte": "Auto scaling adapté à la charge"
+   }
+  ],
+  "sections": [
+   {
+    "id": "4.2-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique a réservé sa base de serveurs, mais la facture reste haute. Les environnements de développement tournent le week-end. Des instances « très grandes au cas où » utilisent 5 % de leur processeur. Et des services en conteneurs paient plein tarif pour des tâches qui pourraient attendre."
+     },
+     {
+      "type": "texte",
+      "texte": "Après l'**option d'achat**, il reste trois leviers : **mélanger**, **éteindre**, **ajuster**."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s2",
+    "titre": "Mélanger les options dans un Auto Scaling group",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un Auto Scaling group avec **mixed instances policy** combine plusieurs **types d'instances** et deux modes d'achat :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "une **base On-Demand** (souvent couverte par un Savings Plan) ;",
+       "au-delà, une **proportion** entre On-Demand et Spot."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Exemple : base de 4 instances On-Demand, puis 25 % On-Demand et 75 % Spot pour le reste. Avec 12 instances : 4 de base, 2 On-Demand et 6 Spot."
+     },
+     {
+      "type": "texte",
+      "texte": "La stratégie **price-capacity-optimized** choisit les réserves Spot à la fois peu chères et peu susceptibles d'être reprises. La **sélection par attributs** (nombre de vCPU, mémoire) élargit automatiquement le choix des types. Le **capacity rebalancing** remplace de façon anticipée les instances signalées à risque."
+     },
+     {
+      "type": "schema",
+      "id": "4.2-sch1"
+     },
+     {
+      "type": "piege",
+      "texte": "« Application sans état derrière un ALB, réduire le coût sans perdre le service » → ASG mixte avec une base On-Demand, pas 100 % Spot dans un seul type."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s3",
+    "titre": "Ajuster le nombre d'instances",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "L'**auto scaling** évite de payer le pic toute l'année. **Target tracking** suit une valeur ; le **scheduled scaling** prépare des horaires connus ; le **predictive scaling** anticipe un cycle appris. Un minimum trop élevé annule l'économie."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s4",
+    "titre": "Conteneurs et fonctions",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Fargate Spot** exécute des tâches ECS sur de la capacité inoccupée, avec une forte remise et un préavis de deux minutes : parfait pour des workers ou des tâches relançables. Une **capacity provider strategy** garde une base sur Fargate et envoie le surplus sur Fargate Spot. Les **Compute Savings Plans** couvrent aussi Fargate et Lambda."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour **Lambda**, on ajuste la **mémoire** : trop peu allonge la durée, trop paie de la mémoire inutile. Le processeur **Graviton (arm64)** coûte moins par durée. On évite de payer une fonction qui attend : Step Functions ou une file font mieux. Les charges très rares coûtent presque rien en Lambda ; les charges **fortes et constantes** peuvent être moins chères en conteneurs."
+     },
+     {
+      "type": "schema",
+      "id": "4.2-sch2"
+     }
+    ]
+   },
+   {
+    "id": "4.2-s5",
+    "titre": "Éteindre ce qui ne sert pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une instance **arrêtée** ne paie plus le calcul, mais ses **volumes EBS restent facturés**, comme une adresse IPv4 publique conservée. Pour planifier : **EventBridge Scheduler** qui déclenche l'arrêt et le démarrage, **Systems Manager** (Quick Setup, automatisations), la solution **Instance Scheduler on AWS**, ou des actions planifiées d'Auto Scaling qui descendent à zéro la nuit."
+     },
+     {
+      "type": "texte",
+      "texte": "L'**hibernation** conserve la mémoire pour reprendre vite ; le calcul n'est pas facturé pendant ce temps."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un environnement de développement utilisé 50 heures par semaine sur 168 : l'arrêter le reste du temps économise environ 70 % de son calcul."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s6",
+    "titre": "Ajuster la taille",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Compute Optimizer** analyse l'historique d'utilisation et recommande des tailles et types pour **EC2, les Auto Scaling groups, les volumes EBS, Lambda, ECS sur Fargate** et certaines bases RDS. **Cost Explorer** propose aussi des recommandations de redimensionnement, et **Trusted Advisor** signale les instances peu utilisées, les load balancers inactifs ou les volumes non attachés."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Constat",
+       "Action"
+      ],
+      "lignes": [
+       [
+        "CPU et mémoire faibles en permanence",
+        "Réduire la taille"
+       ],
+       [
+        "Charge variable avec pics",
+        "Auto scaling"
+       ],
+       [
+        "Usage seulement aux heures de bureau",
+        "Arrêt planifié"
+       ],
+       [
+        "Génération d'instances ancienne",
+        "Passer à une génération récente ou Graviton"
+       ],
+       [
+        "Ressources sans aucun trafic",
+        "Supprimer"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "D'abord **ajuster et éteindre**, ensuite **s'engager**. Un Savings Plan acheté sur des serveurs surdimensionnés fige le gaspillage."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Des workers conteneurisés traitent une file. Les messages peuvent être retraités. L'équipe ne veut gérer aucun serveur et réduire le coût. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Conteneurs sans serveurs** : ECS sur Fargate. **Retraitement possible** : Fargate Spot pour l'essentiel, avec éventuellement une petite base Fargate. **Nombre de tâches** : auto scaling sur la longueur de la file, jusqu'à zéro quand elle est vide si le délai de démarrage est acceptable. Réserver des instances EC2 ajouterait de la gestion."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s8",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les questions de coût ajoutent presque toujours une **contrainte** : ne pas perdre la disponibilité, le moins d'effort, aucune modification de code. Élimine d'abord les réponses qui violent la contrainte, puis compare les prix. La réponse la moins chère qui casse le service est un distracteur classique."
+     },
+     {
+      "type": "texte",
+      "texte": "Préfère les fonctions **gérées** à un script maison quand la question dit « le moins d'effort opérationnel ». Et vérifie ce qui **continue d'être facturé** après l'action proposée : disques, adresses, load balancers, NAT Gateways."
+     },
+     {
+      "type": "motscles",
+      "texte": "« base stable plus pointes économiques » → ASG avec instances mixtes. « tâches conteneurs interruptibles » → Fargate Spot. « dev inutilisé la nuit » → arrêt planifié. « recommandations de taille » → Compute Optimizer. « ressources inactives » → Trusted Advisor."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s9",
+    "titre": "Le coût des licences et des systèmes",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le prix d'une instance dépend aussi de son **système**. Linux évite des frais de licence que Windows ou certaines distributions ajoutent. Les processeurs **AMD** et **Graviton** sont généralement moins chers qu'un équivalent Intel, Graviton demandant un logiciel compatible ARM. Passer à une génération récente offre souvent plus de performance pour un prix égal, donc moins d'instances."
+     },
+     {
+      "type": "texte",
+      "texte": "La facturation Linux se fait à la seconde, avec un minimum d'une minute : lancer 100 instances pendant une heure coûte à peu près autant qu'une instance pendant 100 heures. Pour un traitement découpable, **paralléliser** donne donc le résultat bien plus vite sans surcoût notable."
+     }
+    ]
+   },
+   {
+    "id": "4.2-s10",
+    "titre": "Choisir son modèle de calcul",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Pour une charge **rare et brève**, Lambda évite tout coût au repos. Pour une charge **continue**, une instance ou un conteneur engagé est souvent moins cher. Pour des **lots**, AWS Batch avec Spot. Le coût d'exploitation compte aussi : un service géré un peu plus cher à l'unité peut coûter moins au total qu'un serveur à corriger, surveiller et dépanner."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un rapport généré une fois par jour pendant deux minutes ne justifie pas un serveur allumé 24 heures : une règle EventBridge qui lance une fonction Lambda suffit."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "4.2-sch1",
+    "titre": "Un Auto Scaling group à deux modes d'achat",
+    "aRegarder": "La base reste assurée, le surplus profite du prix Spot.",
+    "legende": "Plusieurs types et zones réduisent le risque d'interruption.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.8,
+      "w": 6.0,
+      "h": 1.0,
+      "nom": "Auto Scaling group"
+     }
+    ],
+    "boites": [
+     {
+      "id": "l",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "ALB",
+      "detail": ""
+     },
+     {
+      "id": "b",
+      "c": 0.2,
+      "r": 1.1,
+      "w": 1.8,
+      "famille": "calcul",
+      "titre": "Base",
+      "detail": "On-Demand"
+     },
+     {
+      "id": "o",
+      "c": 2.2,
+      "r": 1.1,
+      "w": 1.6,
+      "famille": "calcul",
+      "titre": "Part",
+      "detail": "On-Demand"
+     },
+     {
+      "id": "s",
+      "c": 4.0,
+      "r": 1.1,
+      "w": 1.8,
+      "famille": "calcul",
+      "titre": "Part",
+      "detail": "Spot"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "l",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "o",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "4.2-sch2",
+    "titre": "Trois leviers dans l'ordre",
+    "aRegarder": "On réduit le gaspillage avant de signer un engagement.",
+    "legende": "Chaque étape s'appuie sur la précédente.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "neutre",
+      "titre": "Mesurer",
+      "detail": "Compute Optimizer"
+     },
+     {
+      "id": "b",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Ajuster et éteindre",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Mélanger",
+      "detail": "Spot et base"
+     },
+     {
+      "id": "d",
+      "c": 1.0,
+      "r": 3.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "S'engager",
+      "detail": "sur ce qui reste"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L4.2-Q1",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s5",
+   "points": [
+    "4.2-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2",
+    "EBS"
+   ],
+   "scenario": "Une instance EC2 avec des volumes EBS est arrêtée pour le week-end.",
+   "question": "Qu'est-ce qui continue d'être facturé ?",
+   "choix": [
+    "La mémoire vive allouée au type d'instance",
+    "Rien du tout tant que l'instance reste arrêtée",
+    "Les heures de calcul de l'instance arrêtée",
+    "Le stockage des volumes EBS attachés"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Elle n'est pas facturée séparément.",
+    "Le stockage persiste et se paie.",
+    "Elles ne sont plus facturées.",
+    "Le calcul s'arrête, pas le stockage."
+   ],
+   "motsCles": [
+    "arrêtée",
+    "facturé"
+   ]
+  },
+  {
+   "id": "L4.2-Q2",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s6",
+   "points": [
+    "4.2-p6"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Compute Optimizer"
+   ],
+   "scenario": "Une équipe veut des recommandations de taille fondées sur l'utilisation réelle de ses instances et fonctions.",
+   "question": "Quel service utiliser ?",
+   "choix": [
+    "AWS Pricing Calculator",
+    "AWS CloudTrail",
+    "AWS Compute Optimizer",
+    "AWS Budgets"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Il estime un coût avant construction.",
+    "Il journalise les appels d'API.",
+    "Il analyse l'historique et recommande des tailles.",
+    "Il alerte sur des seuils de dépense."
+   ],
+   "motsCles": [
+    "recommandations de taille",
+    "utilisation réelle"
+   ]
+  },
+  {
+   "id": "L4.2-Q3",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s2",
+   "points": [
+    "4.2-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2 Auto Scaling"
+   ],
+   "scenario": "Un Auto Scaling group mixte a une base On-Demand de 4, puis 25 % On-Demand et 75 % Spot au-delà. Il compte 12 instances.",
+   "question": "Combien d'instances Spot a-t-il ?",
+   "choix": [
+    "Six instances Spot",
+    "Trois instances Spot",
+    "Huit instances Spot",
+    "Neuf instances Spot"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Au-delà des 4 de base il en reste 8, dont 75 %.",
+    "C'est 25 % des 12.",
+    "Il faut aussi la part de 25 % On-Demand.",
+    "C'est 75 % du total, base comprise."
+   ],
+   "motsCles": [
+    "base de 4",
+    "75 %",
+    "12 instances"
+   ]
+  },
+  {
+   "id": "L4.2-Q4",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s2",
+   "points": [
+    "4.2-p1",
+    "4.2-p2"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2 Auto Scaling",
+    "ELB"
+   ],
+   "scenario": "Des serveurs web sans état derrière un ALB doivent coûter moins cher sans risquer de perdre tout le service lors d'une reprise Spot.",
+   "question": "Quelle configuration choisir ?",
+   "choix": [
+    "Un ASG entièrement Spot avec un seul type dans une seule zone",
+    "Un ASG mixte avec base On-Demand, plusieurs types et zones, Spot en price-capacity-optimized",
+    "Un ASG entièrement On-Demand avec un minimum égal au pic",
+    "Deux instances Dedicated Host sans Auto Scaling"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Une reprise pourrait tout arrêter.",
+    "Service assuré et surplus économique.",
+    "Aucune économie.",
+    "Plus cher et moins disponible."
+   ],
+   "motsCles": [
+    "sans état",
+    "moins cher",
+    "sans perdre le service"
+   ]
+  },
+  {
+   "id": "L4.2-Q5",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s4",
+   "points": [
+    "4.2-p3"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ECS",
+    "Fargate"
+   ],
+   "scenario": "Des tâches ECS sur Fargate transcodent des fichiers venant d'une file. Une tâche interrompue peut simplement recommencer.",
+   "question": "Quel changement réduit le plus le coût avec peu d'effort ?",
+   "choix": [
+    "Exécuter ces tâches sur Fargate Spot via une capacity provider strategy",
+    "Augmenter le CPU de chaque tâche et en garder le maximum allumé",
+    "Migrer les tâches vers des Dedicated Hosts achetés pour trois ans",
+    "Remplacer la file par une base de données interrogée en boucle"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Forte remise pour du travail relançable.",
+    "On paie davantage.",
+    "Coût et gestion en hausse.",
+    "Aucun gain."
+   ],
+   "motsCles": [
+    "Fargate",
+    "recommencer",
+    "peu d'effort"
+   ]
+  },
+  {
+   "id": "L4.2-Q6",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s5",
+   "points": [
+    "4.2-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EventBridge",
+    "EC2"
+   ],
+   "scenario": "Des instances de développement doivent être arrêtées chaque soir et redémarrées chaque matin, sans serveur de planification à maintenir.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Demander aux développeurs d'arrêter les instances à la main",
+    "Acheter des Reserved Instances pour ces environnements",
+    "EventBridge Scheduler déclenchant l'arrêt et le démarrage des instances",
+    "Une instance allumée en permanence avec une tâche cron"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Oublis fréquents.",
+    "On paierait aussi les nuits.",
+    "Planification gérée et sans serveur.",
+    "Un serveur à payer et maintenir."
+   ],
+   "motsCles": [
+    "chaque soir",
+    "sans serveur de planification"
+   ]
+  },
+  {
+   "id": "L4.2-Q7",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s4",
+   "points": [
+    "4.2-p4",
+    "4.2-p7"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "Lambda",
+    "EC2 Auto Scaling"
+   ],
+   "scenario": "Une fonction Lambda très sollicitée et un groupe d'instances dont la charge suit un cycle quotidien connu coûtent trop cher.",
+   "question": "Quelles actions sont pertinentes ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Garder le groupe à sa taille de pointe jour et nuit",
+    "Utiliser un scheduled ou predictive scaling avec un minimum réduit",
+    "Tester la fonction sur arm64 et régler sa mémoire à partir de mesures",
+    "Fixer la mémoire de la fonction au maximum par précaution",
+    "Ajouter de la provisioned concurrency maximale à la fonction"
+   ],
+   "bonnes": [
+    1,
+    2
+   ],
+   "explications": [
+    "Gaspillage assuré.",
+    "La capacité suit le cycle.",
+    "Moins cher par durée et taille juste.",
+    "On paie de la mémoire inutile.",
+    "Coût supplémentaire sans besoin de latence."
+   ],
+   "motsCles": [
+    "Lambda",
+    "cycle quotidien connu",
+    "trop cher"
+   ]
+  },
+  {
+   "id": "L4.2-Q8",
+   "lesson_id": "4.2",
+   "section_id": "4.2-s6",
+   "points": [
+    "4.2-p6",
+    "4.2-p5",
+    "4.2-p1",
+    "4.2-p3"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "Compute Optimizer",
+    "Fargate",
+    "EC2 Auto Scaling"
+   ],
+   "scenario": "Une entreprise découvre des serveurs surdimensionnés, des environnements de test actifs la nuit, des workers conteneurisés relançables et un site sans état. Elle envisage aussi un engagement de trois ans.",
+   "question": "Quelle démarche est la plus judicieuse ?",
+   "choix": [
+    "Remplacer les workers par des instances réservées plus grandes et supprimer l'auto scaling",
+    "Passer tout, y compris le minimum du site, sur Spot et laisser les tests allumés",
+    "Acheter d'abord un engagement couvrant toute la consommation actuelle, puis redimensionner si le temps le permet",
+    "Redimensionner avec Compute Optimizer, planifier les arrêts, Fargate Spot pour les workers, ASG mixte pour le site, puis s'engager sur la base restante"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Coût et rigidité en hausse.",
+    "Risque sur le service et gaspillage conservé.",
+    "L'engagement fige le surdimensionnement.",
+    "Le gaspillage est supprimé avant l'engagement."
+   ],
+   "motsCles": [
+    "surdimensionnés",
+    "la nuit",
+    "relançables",
+    "engagement"
+   ]
+  }
+ ]
+}
