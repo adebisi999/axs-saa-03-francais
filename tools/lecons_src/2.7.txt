@@ -1,0 +1,196 @@
+@lecon 2.7 | Flux et workflows : Kinesis, Firehose, Step Functions, Amazon MQ | 13
+@objectifs
+- Choisir entre Kinesis Data Streams, Data Firehose et SQS
+- Orchestrer des étapes avec Step Functions Standard ou Express
+- Reconnaître quand Amazon MQ est la bonne migration
+
+@section Le problème d'abord
+La boutique veut analyser en direct des millions de clics, tout en les archivant. Le traitement d'une commande comporte six étapes avec des reprises en cas d'erreur et une validation humaine, codées à la main dans une fonction devenue illisible. Et un ancien logiciel, impossible à modifier, parle à un serveur de messages ActiveMQ.
+
+Trois besoins différents : un **flux de données**, un **chef d'orchestre**, un **courtier de messages compatible**.
+
+@section Kinesis Data Streams
+**Kinesis Data Streams** reçoit un **flux continu** d'enregistrements et les **conserve** pour que plusieurs applications les lisent.
+
+Le flux est découpé en **shards**. Chaque shard accepte 1 Mo ou 1 000 enregistrements par seconde en écriture, et 2 Mo par seconde en lecture. La **partition key** choisit le shard : **l'ordre est garanti à l'intérieur d'un shard**. Le mode **on-demand** ajuste la capacité tout seul ; le mode provisionné demande de gérer le nombre de shards.
+
+La rétention est de **24 heures par défaut**, extensible jusqu'à **365 jours**. Les données ne sont pas supprimées après lecture : on peut les **rejouer**. Plusieurs applications lisent le même flux, et l'option **enhanced fan-out** donne à chacune son propre débit.
+
+!piege Un shard « chaud » : si presque tous les enregistrements ont la même partition key, un seul shard sature. Il faut une clé mieux répartie.
+
+@section Amazon Data Firehose
+**Data Firehose** (ancien Kinesis Data Firehose) **livre** un flux vers une destination, sans serveur ni shard à gérer : **S3, Redshift, OpenSearch**, Splunk, des points de terminaison HTTP.
+
+Il met les données en **tampon** (par taille ou durée), ce qui en fait un service **quasi temps réel**. Il peut les **transformer** avec Lambda, les compresser, les convertir en Parquet. Il ne conserve pas les données pour les relire.
+
+[schema 1]
+
+| Critère | SQS | Kinesis Data Streams | Data Firehose |
+| Rôle | File de tâches | Flux conservé et relisible | Livraison vers une destination |
+| Lecteurs | Un consommateur par message | Plusieurs applications | La destination |
+| Relecture | Non, message supprimé | Oui, selon la rétention | Non |
+| Gestion | Aucune | Shards ou mode on-demand | Aucune |
+
+!retenir « Temps réel, plusieurs consommateurs, rejouer, ordre par clé » → **Data Streams**. « Charger dans S3 ou Redshift avec le moins d'effort » → **Firehose**.
+
+@section AWS Step Functions
+**Step Functions** orchestre des étapes sous forme de **machine à états** visuelle. Elle gère l'enchaînement, les **branches**, les traitements en **parallèle**, les **nouvelles tentatives** (Retry), la **gestion des erreurs** (Catch), les attentes, et l'attente d'une **réponse externe** comme une validation humaine, grâce à un jeton de rappel. Elle appelle directement de nombreux services AWS.
+
+| Type | Durée maximale | Exécution | Usage |
+| Standard | Jusqu'à 1 an | Exactement une fois, historique complet | Commandes, validations, processus longs |
+| Express | 5 minutes | Au moins une fois en mode asynchrone | Très gros volume d'événements courts |
+
+[schema 2]
+
+!exemple Commande : vérifier le stock, débiter, attendre la validation d'un responsable pendant parfois trois jours, expédier, avec remboursement automatique en cas d'échec. Une seule fonction Lambda ne peut pas attendre trois jours (limite de 15 minutes) : workflow **Standard**.
+
+!piege Enchaîner des Lambda qui s'appellent entre elles, ou écrire les reprises dans le code, est rarement la bonne réponse quand Step Functions est proposé.
+
+@section Amazon MQ
+**Amazon MQ** est un courtier de messages **géré** pour **Apache ActiveMQ** et **RabbitMQ**. Il parle les protocoles standard : **JMS, AMQP, MQTT, OpenWire, STOMP**. Il peut être déployé en haute disponibilité sur plusieurs zones.
+
+Son intérêt : **migrer une application existante sans réécrire le code** de messagerie. Pour une **nouvelle** application, on préfère SQS et SNS, plus simples et plus élastiques.
+
+!motscles « sans modifier le code », « JMS », « AMQP », « RabbitMQ » → Amazon MQ. « application nouvelle, serverless » → SQS ou SNS.
+
+@section Un cas d'examen pas à pas
+« Des capteurs envoient des mesures en continu. Une application d'alerte doit réagir en quelques secondes, une autre doit pouvoir recalculer les trois derniers jours, et toutes les données doivent finir dans S3. »
+
+**Plusieurs consommateurs** et **recalcul sur trois jours** : Kinesis Data Streams avec une rétention allongée. **Archivage dans S3 sans code** : Data Firehose branché sur le flux. Une file SQS échoue : le message disparaît après traitement et n'est pas partagé.
+
+@section Quand les messages échouent
+Chaque outil a sa façon de gérer l'erreur. SQS isole les messages dans une DLQ. Avec un flux Kinesis lu par Lambda, un enregistrement fautif **bloque son shard** jusqu'à réussite ou expiration : on configure le découpage du lot, un nombre maximal de tentatives et une destination d'échec. Dans Step Functions, Retry et Catch décrivent la reprise directement dans le workflow, et chaque exécution Standard laisse un historique consultable.
+
+!motscles « clics en temps réel », « rejouer » → Data Streams. « vers S3 avec le moins d'effort » → Firehose. « étapes », « reprises », « approbation humaine » → Step Functions. « millions d'exécutions courtes » → Express.
+
+@section Choisir sans se tromper
+Pose les questions dans cet ordre :
+
+- L'application **existe déjà** avec un courtier standard et ne doit pas changer ? Amazon MQ.
+- S'agit-il d'un **processus** en plusieurs étapes avec un état ? Step Functions.
+- S'agit-il d'un **flux continu** que plusieurs lecteurs analysent ou relisent ? Kinesis Data Streams.
+- Faut-il seulement **déposer ce flux** quelque part ? Data Firehose.
+- S'agit-il de **tâches indépendantes** à traiter chacune une fois ? SQS.
+
+!exemple Des commandes à traiter une par une : SQS, car chaque commande est une tâche. Des positions GPS envoyées chaque seconde et analysées par trois équipes : Data Streams, car c'est un flux partagé.
+
+@section Des combinaisons fréquentes
+Les architectures réelles assemblent ces briques. Un flux Data Streams peut alimenter une fonction Lambda et un Data Firehose en même temps. Une règle EventBridge peut démarrer un workflow Step Functions, lequel dépose des tâches dans une file SQS et attend leur résultat. Firehose peut recevoir directement des données d'applications, sans flux en amont, quand personne n'a besoin de les relire avant l'archivage.
+
+!piege Choisir Data Streams quand il suffit de charger des journaux dans S3 ajoute une capacité à gérer pour rien. Choisir Firehose quand il faut rejouer les données est impossible : il ne les garde pas.
+
+@schema 1 | Un flux lu deux fois et archivé
+regarder: Le même flux alimente une alerte immédiate et une livraison vers S3.
+legende: Data Streams conserve ; Firehose livre.
+boite p 1.5 0 3 neutre | Producteurs | capteurs, clics
+boite k 1.5 1 3 reseau | Data Streams | shards, rétention
+boite a 0 2 3 calcul | Alertes | Lambda
+boite f 3 2 3 reseau | Data Firehose | tampon
+boite s 3 3 3 donnees | Amazon S3 | archive
+fleche p k
+fleche k a
+fleche k f
+fleche f s
+
+@schema 2 | Un workflow Step Functions
+regarder: L'échec d'une étape mène à une branche de compensation.
+legende: L'état du processus est tenu par le service, pas par ton code.
+boite a 1.5 0 3 calcul | Vérifier le stock
+boite b 1.5 1 3 calcul | Débiter | avec nouvelles tentatives
+boite c 0 2 3 neutre | Attendre l'accord | humain
+boite d 3 2 3 securite | Rembourser | si erreur
+boite e 0 3 3 calcul | Expédier
+fleche a b
+fleche b c
+fleche b d | échec | pointille
+fleche c e
+
+@points
+p1 s2 Data Streams : shards, partition key et ordre par shard
+p2 s2 Rétention jusqu'à 365 jours, relecture et plusieurs consommateurs
+p3 s3 Data Firehose livre en quasi temps réel vers S3, Redshift, OpenSearch
+p4 s4 Step Functions orchestre avec reprises, erreurs et validation humaine
+p5 s4 Standard jusqu'à un an ; Express jusqu'à cinq minutes à gros volume
+p6 s5 Amazon MQ pour migrer sans réécrire avec les protocoles standard
+p7 s7 Gestion des erreurs : un enregistrement fautif bloque un shard
+
+@q comprehension s2 p1 d2
+S: Les événements de chaque véhicule d'une flotte doivent être traités dans l'ordre par un flux Kinesis Data Streams.
+Q: Comment garantir cet ordre par véhicule ?
++ Utiliser l'identifiant du véhicule comme partition key :: Les enregistrements d'une même clé vont dans le même shard, où l'ordre est garanti.
+- Utiliser un identifiant aléatoire comme partition key à chaque envoi :: Les événements d'un véhicule se disperseraient entre les shards.
+- Créer un seul consommateur qui lit tous les shards à tour de rôle :: Cela ne rétablit pas l'ordre entre shards.
+- Allonger la rétention du flux à 365 jours pour trier ensuite :: La rétention n'organise pas les enregistrements.
+M: dans l'ordre par véhicule
+V: Kinesis
+
+@q comprehension s3 p3 d1
+S: Des journaux applicatifs doivent arriver dans Amazon S3 en quelques minutes, compressés, sans serveur ni capacité à gérer.
+Q: Quel service choisir ?
++ Amazon Data Firehose avec S3 comme destination :: Livraison gérée avec tampon et compression.
+- Kinesis Data Streams lu par des instances EC2 qui écrivent :: Des instances et des shards à gérer.
+- Une file SQS vidée chaque nuit par un script vers S3 :: Délai d'une journée et script à maintenir.
+- Amazon MQ avec un abonné qui enregistre chaque message :: Un courtier et du code à exploiter.
+M: dans S3 ; sans serveur ni capacité
+V: Data Firehose, S3
+
+@q comprehension s5 p6 d1
+S: Une application Java sur site utilise JMS avec un courtier ActiveMQ. L'entreprise la déplace dans AWS sans pouvoir modifier le code.
+Q: Quel service de messagerie utiliser ?
++ Amazon MQ pour ActiveMQ, déployé sur plusieurs zones :: Il parle les mêmes protocoles : seule la configuration change.
+- Amazon SQS FIFO, qui accepte les appels JMS sans aucun changement :: SQS exige des bibliothèques et des adaptations.
+- Amazon SNS avec des abonnements HTTP vers l'application Java :: Le modèle et l'API sont différents.
+- Kinesis Data Streams avec le même nombre de shards que de files :: L'application devrait être réécrite.
+M: JMS ; ActiveMQ ; sans modifier le code
+V: Amazon MQ
+
+@q scenario s2 p2 d2
+S: Trois applications indépendantes doivent lire les mêmes transactions en continu. L'une d'elles doit pouvoir retraiter les données des sept derniers jours.
+Q: Quelle solution convient ?
++ Kinesis Data Streams avec une rétention portée à au moins sept jours :: Plusieurs lecteurs et relecture possible.
+- Une file SQS standard avec une rétention de sept jours pour les trois :: Chaque message n'est traité que par un lecteur puis supprimé.
+- Data Firehose avec trois destinations configurées sur le même flux :: Firehose livre et ne permet pas la relecture.
+- Un topic SNS avec trois abonnés Lambda recevant chaque transaction :: SNS ne conserve rien pour un retraitement.
+M: trois applications ; retraiter sept jours
+V: Kinesis
+
+@q scenario s4 p4,p5 d2
+S: Un dossier de prêt passe par cinq étapes, avec une validation humaine qui peut prendre dix jours. Chaque exécution doit être auditable.
+Q: Quelle solution demande le MOINS de code d'orchestration ?
++ Un workflow Step Functions Standard avec un jeton de rappel pour la validation :: Il attend jusqu'à un an et conserve l'historique.
+- Un workflow Step Functions Express qui attend la réponse du conseiller :: Express est limité à cinq minutes.
+- Une fonction Lambda qui boucle en attendant la validation du conseiller :: Une fonction est limitée à quinze minutes.
+- Une chaîne de files SQS avec des délais de dix jours entre les étapes :: Le délai maximal d'une file est de quinze minutes.
+M: dix jours ; validation humaine ; auditable
+V: Step Functions
+
+@q scenario s4 p5 d2
+S: Un service doit exécuter des millions de petits workflows par heure, chacun durant quelques secondes. Les étapes sont idempotentes.
+Q: Quel choix est le plus adapté ?
++ Des workflows Step Functions Express :: Conçus pour de très gros volumes d'exécutions courtes.
+- Des workflows Step Functions Standard :: Possibles mais moins adaptés et plus coûteux à ce volume.
+- Une instance EC2 qui exécute les workflows avec un planificateur maison :: Gestion et mise à l'échelle à ta charge.
+- Un déploiement Amazon MQ qui enchaîne les étapes par des files :: L'orchestration resterait à coder.
+M: millions ; quelques secondes ; idempotentes
+V: Step Functions
+
+@q choix2 s7 p7,p1 d3
+S: Une fonction Lambda lit un flux Kinesis. Un enregistrement mal formé fait échouer le lot en boucle et le traitement d'un shard est arrêté. Par ailleurs, un autre shard reçoit presque tout le trafic.
+Q: Quelles corrections apporter ?
++ Limiter les tentatives et envoyer les échecs vers une destination, avec découpage du lot :: Le shard avance et l'enregistrement fautif est conservé à part.
++ Choisir une partition key mieux répartie entre les enregistrements :: Le trafic se partage entre les shards.
+- Augmenter la rétention à 365 jours pour que l'erreur finisse par passer :: Le blocage durerait plus longtemps.
+- Utiliser une seule valeur de partition key pour simplifier le traitement :: Un seul shard recevrait tout.
+- Remplacer la Lambda par un workflow Express lancé une fois par jour :: Cela ne règle ni le blocage ni la répartition.
+M: échoue en boucle ; un shard presque tout
+V: Kinesis, Lambda
+
+@q difficile s6 p2,p3,p4,p6 d3
+S: Une usine envoie des mesures en continu. Il faut des alertes en secondes, un recalcul possible sur trois jours, une archive dans S3 sans code, et un processus de réparation en plusieurs étapes avec approbation d'un technicien.
+Q: Quelle architecture répond à tout ?
++ Data Streams avec rétention allongée, Lambda d'alerte, Firehose vers S3 et Step Functions Standard :: Chaque besoin a l'outil adapté.
+- File SQS unique, Lambda d'alerte, script d'archivage et workflow Express avec approbation :: Pas de relecture, archivage à coder et Express trop court.
+- Data Firehose seul vers S3, requêtes horaires pour alerter et e-mails entre techniciens :: Alertes trop lentes et processus non orchestré.
+- Amazon MQ pour les mesures, instances qui archivent et Lambda qui attend le technicien :: Beaucoup de gestion et Lambda ne peut pas attendre longtemps.
+M: alertes en secondes ; recalcul ; archive sans code ; approbation
+V: Kinesis, Data Firehose, Step Functions, S3

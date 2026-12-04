@@ -1,0 +1,191 @@
+@lecon 2.9 | Reprise après sinistre | 12
+@objectifs
+- Décrire les quatre stratégies de reprise après sinistre
+- Choisir selon le RPO, le RTO et le coût
+- Utiliser AWS Elastic Disaster Recovery
+- Préparer l'automatisation d'une bascule
+
+@section Le problème d'abord
+Une inondation rend indisponible la région où tourne la boutique. Léa a des sauvegardes, mais dans la **même région**. Et personne ne sait en combien de temps on pourrait tout reconstruire ailleurs.
+
+La **reprise après sinistre (disaster recovery, DR)** prépare à l'avance le retour du service dans une **autre région** (ou depuis le site de l'entreprise vers AWS). Tout dépend de deux chiffres vus à la leçon 2.1 : le **RPO** (données perdues) et le **RTO** (durée de coupure).
+
+@section Les quatre stratégies
+**1. Backup and restore (sauvegarde et restauration).** Seules les sauvegardes sont copiées dans la région de secours. En cas de sinistre, on reconstruit l'infrastructure puis on restaure. Le moins cher ; RPO et RTO se comptent en **heures**.
+
+**2. Pilot light (veilleuse).** Les **données sont répliquées en continu** (par exemple un réplica de base), mais les serveurs applicatifs sont **éteints ou non créés**. Au sinistre, on les démarre et on les agrandit. RTO de l'ordre de **dizaines de minutes**.
+
+**3. Warm standby (secours tiède).** Une copie **complète et fonctionnelle** de l'application tourne en **taille réduite**. Elle peut traiter du trafic tout de suite ; on l'agrandit à la bascule. RTO de quelques **minutes**.
+
+**4. Multi-site actif/actif.** Les deux régions servent le trafic en **pleine capacité**. RPO et RTO **proches de zéro**. Le plus cher et le plus complexe.
+
+[schema 1]
+
+| Stratégie | Ce qui tourne en secours | RPO / RTO | Coût |
+| Backup and restore | Rien, des sauvegardes | Heures | Très faible |
+| Pilot light | La base répliquée, le cœur seulement | Minutes / dizaines de minutes | Faible |
+| Warm standby | Toute la pile en petit | Secondes / minutes | Moyen à élevé |
+| Multi-site actif/actif | Toute la pile en grand | Quasi nul | Très élevé |
+
+!retenir La différence entre pilot light et warm standby : en **pilot light**, le secours **ne peut pas servir de requêtes** sans qu'on démarre des composants ; en **warm standby**, il le peut déjà, en petit.
+
+@section Choisir
+La règle d'examen : prendre la solution **la moins chère qui respecte le RPO et le RTO**.
+
+!exemple RTO de 24 heures et RPO de 4 heures : backup and restore avec copies inter-régions toutes les heures. RTO de 30 minutes et RPO de 1 minute, budget limité : pilot light avec réplication continue. RTO de 2 minutes : warm standby. Aucune interruption tolérée : multi-site actif/actif.
+
+!piege Une réponse multi-site satisfait presque toutes les exigences, mais elle est fausse si l'énoncé demande la solution **la plus économique** et tolère des heures de coupure.
+
+@section Les briques de la reprise
+- **Données** : copies de snapshots EBS et RDS vers une autre région, AMI copiées, **AWS Backup** avec copie inter-régions, réplication S3, read replica ou Aurora Global Database, DynamoDB Global Tables.
+- **Infrastructure** : **CloudFormation** (ou un autre outil d'infrastructure as code) recrée le réseau et les serveurs de façon identique et rapide.
+- **Trafic** : **Route 53** avec routage de basculement et health checks, ou Global Accelerator.
+- **Capacité** : vérifier les **quotas** de la région de secours, qui peuvent bloquer l'agrandissement le jour J.
+
+[schema 2]
+
+@section AWS Elastic Disaster Recovery
+**AWS Elastic Disaster Recovery (DRS)** protège des **serveurs entiers**, sur site, chez un autre fournisseur ou dans une autre région AWS. Un agent **réplique en continu, bloc par bloc**, les disques vers une zone de préparation peu coûteuse dans AWS. En cas de sinistre, DRS lance des instances à partir de ces données.
+
+Résultat typique : un **RPO de quelques secondes** et un **RTO de quelques minutes**, sans payer en permanence des serveurs de production en double. On peut lancer des **exercices** sans perturber la production, et revenir en arrière après l'incident.
+
+!exemple Une entreprise veut qu'AWS serve de site de secours à ses 80 serveurs physiques, avec très peu de perte et à moindre coût : Elastic Disaster Recovery. Une simple copie de fichiers ne redémarrerait pas les serveurs.
+
+!piege Ne confonds pas avec **Application Migration Service**, qui utilise une technique proche mais sert à **migrer définitivement**. DRS sert à **se protéger**.
+
+@section Tester et automatiser
+Un plan non testé échoue souvent le jour venu. On organise des **exercices de bascule**, on mesure le RTO réel, on automatise les étapes (documents Systems Manager, Step Functions) et on documente le **retour** vers la région principale. Les sauvegardes doivent aussi être protégées contre la suppression malveillante : copies dans un **compte séparé** et verrouillage (leçon 2.10).
+
+!retenir Décider de basculer, promouvoir la base, agrandir la flotte, rediriger le trafic : chaque étape manuelle allonge le RTO.
+
+@section Un cas d'examen pas à pas
+« Une application métier doit reprendre dans une autre région en moins de quinze minutes, avec moins d'une minute de données perdues. La direction refuse de payer une seconde flotte complète. »
+
+**Moins d'une minute de perte** : la base doit être répliquée en continu, les sauvegardes périodiques ne suffisent pas. **Quinze minutes** : démarrer des serveurs depuis des modèles prêts est possible dans ce délai. **Pas de flotte complète** : on écarte le multi-site et un warm standby surdimensionné. La réponse est le **pilot light** : réplica de base, AMI copiées, CloudFormation et bascule Route 53.
+
+!motscles « le moins coûteux », « quelques heures acceptables » → backup and restore. « base répliquée, serveurs éteints » → pilot light. « version réduite qui tourne » → warm standby. « zéro interruption » → actif/actif. « serveurs sur site répliqués vers AWS en continu » → Elastic Disaster Recovery.
+
+@section Reprendre n'est pas seulement restaurer
+Une reprise complète suit un enchaînement : **détecter** le sinistre, **décider** de basculer, **rendre les données disponibles** (promouvoir un réplica ou restaurer), **mettre en place la capacité**, **rediriger le trafic**, puis **vérifier**. Chaque étape consomme une partie du RTO.
+
+Il faut aussi penser au **retour** : une fois la région principale rétablie, les données écrites pendant la crise doivent y revenir avant de rebasculer, sinon on les perd.
+
+!exemple Avec un pilot light, la base de secours est promue et reçoit les nouvelles commandes. Au retour, on réplique ces commandes vers la région d'origine, on vérifie, puis on rebascule à une heure calme.
+
+!piege Une reprise qui dépend d'un outil, d'un secret ou d'une image disponible uniquement dans la région sinistrée échouera. Copie aussi les AMI, les secrets, les certificats et les modèles d'infrastructure dans la région de secours.
+
+@schema 1 | Quatre stratégies, du moins cher au plus rapide
+regarder: En descendant, la coupure diminue et la facture monte.
+legende: On choisit la première ligne qui respecte le RPO et le RTO demandés.
+boite a 1 0 4 donnees | Backup and restore | RTO en heures
+boite b 1 1 4 donnees | Pilot light | base prête, serveurs éteints
+boite c 1 2 4 calcul | Warm standby | pile réduite active
+boite d 1 3 4 securite | Multi-site actif/actif | quasi sans coupure
+fleche a b
+fleche b c
+fleche c d | plus cher
+
+@schema 2 | Un pilot light entre deux régions
+regarder: Seule la base vit en permanence dans la région de secours.
+legende: Les pointillés : réplication et ressources créées au moment du sinistre.
+cadre 0 0 3 3 | Région principale
+cadre 3 0 3 3 | Région de secours
+boite r 1.5 0 3 reseau | Route 53 | basculement
+boite a 0.2 1 2.6 calcul | Serveurs | en service
+boite b 3.2 1 2.6 calcul | Serveurs | créés au besoin
+boite p 0.2 2 2.6 donnees | Base | principale
+boite q 3.2 2 2.6 donnees | Réplica | toujours à jour
+fleche a p
+fleche b q | | pointille
+fleche p q | | pointille
+
+@points
+p1 s2 Backup and restore : le moins cher, reprise en heures
+p2 s2 Pilot light : données répliquées, serveurs à démarrer
+p3 s2 Warm standby : pile réduite déjà fonctionnelle
+p4 s2 Multi-site actif/actif : quasi aucune coupure, coût maximal
+p5 s3 Choisir la stratégie la moins chère qui respecte RPO et RTO
+p6 s4 Briques : copies inter-régions, CloudFormation, Route 53, quotas
+p7 s5 Elastic Disaster Recovery : réplication continue de serveurs
+p8 s6 Tester, automatiser et protéger les sauvegardes
+
+@q comprehension s2 p2,p3 d1
+S: Dans la région de secours d'une entreprise, la base est répliquée en continu. Les serveurs applicatifs ne sont pas lancés et seront créés lors d'un sinistre.
+Q: De quelle stratégie s'agit-il ?
++ Pilot light :: Seul le cœur, les données, fonctionne en permanence.
+- Warm standby :: Une pile complète réduite tournerait déjà.
+- Backup and restore :: La base ne serait pas répliquée en continu.
+- Multi-site actif/actif :: Les deux régions serviraient du trafic.
+M: base répliquée ; serveurs non lancés
+V: RDS
+
+@q comprehension s2 p1 d1
+S: Un service d'archives peut rester coupé une journée et perdre quelques heures de saisie. Le budget de secours est minimal.
+Q: Quelle stratégie convient ?
++ Backup and restore avec copie des sauvegardes dans une autre région :: La moins chère et compatible avec ces délais.
+- Pilot light avec un réplica de base actif en permanence :: Plus cher que nécessaire.
+- Warm standby avec une pile réduite dans la seconde région :: Dépense injustifiée.
+- Multi-site actif/actif avec réplication entre les deux régions :: La plus coûteuse.
+M: une journée ; quelques heures ; budget minimal
+V: AWS Backup
+
+@q comprehension s5 p7 d1
+S: Une société veut protéger des serveurs physiques de son centre de données, avec AWS comme site de secours et une perte de quelques secondes au plus.
+Q: Quel service est conçu pour cela ?
++ AWS Elastic Disaster Recovery, avec réplication continue des disques :: Réplication bloc par bloc et lancement des instances au sinistre.
+- AWS Backup, avec une sauvegarde des serveurs chaque nuit :: La perte atteindrait une journée.
+- AWS DataSync, avec une copie des fichiers chaque heure :: Il copie des fichiers, sans relancer les serveurs.
+- Amazon S3 Cross-Region Replication des images disques :: Il ne réplique pas des serveurs sur site.
+M: serveurs physiques ; secours dans AWS ; secondes
+V: Elastic Disaster Recovery
+
+@q scenario s3 p5,p3 d2
+S: Une boutique exige un retour du service en moins de cinq minutes dans une autre région. Une capacité réduite est acceptable les premières minutes. Le coût doit rester inférieur à celui d'un doublement complet.
+Q: Quelle stratégie choisir ?
++ Warm standby, agrandi automatiquement après la bascule :: La pile répond déjà et le coût reste contenu.
+- Pilot light, avec création des serveurs et des load balancers au sinistre :: Le délai de cinq minutes serait très difficile à tenir.
+- Multi-site actif/actif à pleine capacité dans les deux régions :: Il coûte le double.
+- Backup and restore avec des modèles CloudFormation prêts :: La restauration des données prend trop de temps.
+M: moins de cinq minutes ; capacité réduite acceptable
+V: Auto Scaling, Route 53
+
+@q scenario s4 p6 d2
+S: Lors d'un exercice, la reconstruction dans la région de secours échoue : seules quelques instances peuvent être lancées et le réseau recréé à la main diffère de l'original.
+Q: Quelles causes faut-il traiter ?
++ Les quotas de la région de secours et l'absence d'infrastructure décrite en code :: Il faut relever les quotas à l'avance et recréer avec CloudFormation.
+- La rétention des sauvegardes et la taille des volumes de la région principale :: Elles n'expliquent ni la limite ni les écarts de réseau.
+- L'absence de Multi-AZ dans la région principale et de réplicas de lecture :: Cela concerne la région d'origine.
+- Le TTL DNS trop long et l'absence de certificat dans la région principale :: Cela n'empêche pas de lancer des instances.
+M: quelques instances seulement ; réseau recréé à la main
+V: CloudFormation
+
+@q scenario s6 p8 d2
+S: Un plan de reprise écrit il y a un an n'a jamais été essayé. La direction veut connaître le RTO réel et réduire les erreurs humaines.
+Q: Quelle démarche convient ?
++ Organiser des exercices de bascule mesurés et automatiser les étapes :: On mesure, on corrige et on réduit le travail manuel.
+- Rédiger une version plus détaillée du document et la faire signer :: Rien n'est vérifié.
+- Augmenter la fréquence des sauvegardes sans toucher aux procédures :: Le RPO change, pas le RTO réel.
+- Attendre le prochain incident pour noter les points à améliorer :: Le risque est maximal.
+M: jamais essayé ; RTO réel
+V: Systems Manager
+
+@q choix2 s4 p6,p2 d2
+S: Une entreprise met en place un pilot light pour une application web avec base RDS. Elle doit pouvoir lancer vite la couche applicative et rediriger les clients.
+Q: Quels éléments préparer ?
++ Un read replica RDS dans la région de secours et des AMI copiées avec un modèle CloudFormation :: Les données sont prêtes et les serveurs recréables vite.
++ Un routage de basculement Route 53 avec des health checks :: Les clients sont redirigés vers la région de secours.
+- Une flotte complète d'instances en pleine taille allumée en permanence :: Ce n'est plus un pilot light.
+- Des snapshots hebdomadaires conservés seulement dans la région principale :: Inutilisables si la région tombe.
+- Un volume EBS partagé entre les deux régions pour la base :: Un volume appartient à une zone.
+M: pilot light ; lancer vite ; rediriger
+V: RDS, CloudFormation, Route 53
+
+@q difficile s7 p5,p4,p2,p7 d3
+S: Trois applications ont des exigences différentes : le paiement ne tolère aucune interruption, la gestion des stocks doit revenir en trente minutes avec une minute de perte, des serveurs hérités sur site doivent revenir en quelques minutes avec quelques secondes de perte. Le coût doit être le plus bas possible pour chacune.
+Q: Quelle répartition est correcte ?
++ Actif/actif pour le paiement, pilot light pour les stocks, Elastic Disaster Recovery pour l'hérité :: Chaque application reçoit la solution la moins chère qui respecte ses chiffres.
+- Warm standby pour le paiement, backup and restore pour les stocks, DataSync pour l'hérité :: Le paiement serait interrompu, la perte des stocks trop grande et DataSync ne relance rien.
+- Actif/actif pour les trois applications, y compris les serveurs hérités restés sur site :: Dépense inutile et irréaliste pour l'hérité.
+- Pilot light pour le paiement, actif/actif pour les stocks, sauvegardes pour l'hérité :: Le paiement subirait une coupure et l'hérité une perte trop grande.
+M: aucune interruption ; trente minutes ; sur site ; coût le plus bas
+V: Route 53, RDS, Elastic Disaster Recovery

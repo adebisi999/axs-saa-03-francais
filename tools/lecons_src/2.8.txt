@@ -1,0 +1,204 @@
+@lecon 2.8 | Applications sans état | 12
+@objectifs
+- Repérer l'état caché dans une application
+- Externaliser les sessions avec ElastiCache ou DynamoDB
+- Expliquer pourquoi les sticky sessions ne suffisent pas
+- Sortir les fichiers et la configuration des serveurs
+
+@section Le problème d'abord
+La boutique ajoute un deuxième serveur derrière un load balancer. Les ennuis commencent : un client met un article dans son panier, recharge la page, le panier est **vide**. Une photo envoyée par un vendeur apparaît une fois sur deux. Et quand l'Auto Scaling retire un serveur la nuit, des utilisateurs sont **déconnectés**.
+
+La cause est unique : chaque serveur garde pour lui des informations. C'est l'**état**.
+
+@section Où se cache l'état
+Avant de corriger, il faut dresser la liste de ce qui vit sur la machine :
+
+- les **sessions** de connexion et les paniers en mémoire
+- les **fichiers envoyés** par les utilisateurs
+- un **cache** local indispensable au fonctionnement
+- une **base de données** installée sur le même serveur
+- la **configuration** modifiée à la main
+- les **journaux** qu'on ne retrouve nulle part ailleurs
+- les **tâches planifiées** qui ne doivent s'exécuter qu'une fois
+
+Une application est **sans état** quand on peut détruire n'importe quel serveur à tout moment sans rien perdre d'important.
+
+!exemple Un bon test mental : « Si ce serveur disparaît maintenant, qu'est-ce que le client remarque ? » La bonne réponse est : rien.
+
+@section Les sticky sessions : une rustine
+Les **sticky sessions** (affinité de session) demandent au load balancer d'envoyer un même utilisateur toujours vers le même serveur, grâce à un **cookie**. Le panier réapparaît. Mais le problème de fond reste :
+
+- si le serveur **tombe** ou est retiré, la session est **perdue**
+- la charge se **répartit mal** : certains serveurs gardent les utilisateurs les plus actifs
+- les nouveaux serveurs restent peu utilisés après un ajout
+- les déploiements deviennent délicats
+
+!piege « Les utilisateurs ne doivent pas perdre leur session quand une instance tombe » : les sticky sessions sont la **mauvaise** réponse. Il faut stocker les sessions à l'extérieur.
+
+@section Externaliser les sessions
+Deux magasins dominent l'examen.
+
+**Amazon ElastiCache** (Valkey ou Redis OSS) garde les sessions **en mémoire**, avec une latence inférieure à la milliseconde. Pour survivre à une panne, on active la **réplication avec bascule automatique sur plusieurs zones**. Memcached ne réplique pas : une panne de nœud fait perdre les données de ce nœud.
+
+**Amazon DynamoDB** stocke chaque session comme un élément. Il est sans serveur, réparti sur 3 zones, s'adapte à la charge, et le **TTL (Time To Live)** supprime automatiquement les sessions expirées.
+
+| Critère | ElastiCache (Valkey, Redis) | DynamoDB |
+| Latence | Inférieure à la milliseconde | Quelques millisecondes |
+| Durabilité | En mémoire, répliquée si configuré | Durable sur 3 zones |
+| Gestion | Nœuds à dimensionner (ou mode serverless) | Aucune |
+| Expiration | TTL natif | TTL natif |
+| Multi-région | Global Datastore | Global Tables |
+
+[schema 1]
+
+Une autre approche consiste à mettre l'identité dans un **jeton signé** (JWT), par exemple délivré par Cognito : le serveur vérifie le jeton sans rien mémoriser. Le panier, lui, reste à stocker quelque part.
+
+@section Les fichiers, la configuration et le reste
+Les **fichiers des utilisateurs** vont dans **Amazon S3** : durabilité très élevée, accessible par tous les serveurs, possibilité d'envoyer directement avec une URL pré-signée. Si l'application a besoin d'un vrai **système de fichiers** partagé qu'on ne peut pas remplacer sans réécrire, c'est **Amazon EFS** (Linux) ou **FSx for Windows File Server**.
+
+| Élément | Où le mettre |
+| Sessions, paniers | ElastiCache ou DynamoDB |
+| Images, documents | S3 |
+| Dossier partagé existant | EFS ou FSx |
+| Données métier | RDS, Aurora ou DynamoDB |
+| Configuration et secrets | Parameter Store, Secrets Manager |
+| Journaux | CloudWatch Logs ou S3 |
+
+Le serveur lui-même se construit à partir d'une **AMI** et d'un **launch template** : il est jetable. On ne le répare pas, on le remplace.
+
+[schema 2]
+
+!retenir Instances jetables + état externe = Auto Scaling, déploiements sans coupure et résistance aux pannes de zone.
+
+@section Un cas d'examen pas à pas
+« Un site PHP sur une seule instance stocke les sessions en mémoire et les images sur son disque. Il doit devenir hautement disponible avec un minimum de changements. »
+
+**Hautement disponible** : plusieurs instances sur plusieurs zones avec ALB et Auto Scaling. **Images sur le disque** avec peu de changements : monter **EFS** à la place du dossier local ; si le code peut évoluer, **S3** est moins cher et plus élastique. **Sessions** : ElastiCache, que PHP sait utiliser par simple configuration. **Base** : la déplacer vers RDS en Multi-AZ.
+
+!piege Un volume EBS ne se partage pas entre zones. « Attacher le même volume à toutes les instances » est faux dès que les serveurs sont répartis sur plusieurs AZ.
+
+@section Découpler le travail long
+Un traitement de plusieurs minutes lancé dans la requête de l'utilisateur est aussi un état : si le serveur disparaît, le travail est perdu. On dépose la demande dans une **file SQS**, des workers la traitent, et le résultat est écrit dans une base ou dans S3. Une **tâche planifiée** se confie à EventBridge plutôt qu'au cron d'un serveur, qui s'exécuterait en double sur plusieurs instances ou pas du tout si la machine est remplacée.
+
+!motscles « conserver la session si une instance échoue » → ElastiCache ou DynamoDB. « latence sous la milliseconde » → ElastiCache. « sans serveur à gérer, expiration automatique » → DynamoDB avec TTL. « fichiers partagés sans modifier le code » → EFS. « images à grande échelle » → S3.
+
+@section Vérifier que l'application est vraiment sans état
+Une fois la refonte faite, on le prouve : on arrête une instance au hasard pendant que des utilisateurs naviguent. Personne ne doit être déconnecté, aucun fichier ne doit manquer, aucun travail ne doit disparaître. On vérifie aussi qu'une instance neuve devient utile sans intervention : elle installe ou contient déjà l'application, lit sa configuration, obtient ses droits par son rôle IAM et s'enregistre auprès du load balancer.
+
+!exemple Après la refonte, Léa remplace tous ses serveurs en pleine journée avec un instance refresh. Le trafic continue, les paniers restent. Avant, la même opération aurait vidé tous les paniers.
+
+Le magasin externe devient à son tour un composant important : il doit lui-même être redondant. Déplacer les sessions vers un cache à nœud unique ne ferait que concentrer le point de défaillance au lieu de le supprimer.
+
+@schema 1 | Les sessions hors des serveurs
+regarder: Quel que soit le serveur choisi, la session se lit au même endroit.
+legende: La perte d'un serveur ne déconnecte personne.
+boite l 1.5 0 3 reseau | Load balancer | sans affinité
+boite a 0 1 3 calcul | Serveur 1 | sans état
+boite b 3 1 3 calcul | Serveur 2 | sans état
+boite s 1.5 2 3 donnees | Magasin de sessions | ElastiCache ou DynamoDB
+fleche l a
+fleche l b
+fleche a s
+fleche b s
+
+@schema 2 | Chaque type d'état à sa place
+regarder: Le serveur ne garde rien : tout part vers un service durable.
+legende: On peut détruire et recréer le serveur à volonté.
+boite w 1.5 0 3 calcul | Serveur jetable | créé depuis une AMI
+boite s 0 1.2 2 donnees | ElastiCache | sessions
+boite f 2 1.2 2 donnees | S3 ou EFS | fichiers
+boite d 4 1.2 2 donnees | RDS | données
+fleche w s
+fleche w f
+fleche w d
+
+@points
+p1 s2 Identifier l'état local : sessions, fichiers, base, configuration
+p2 s3 Les sticky sessions ne protègent pas de la perte d'un serveur et déséquilibrent la charge
+p3 s4 ElastiCache pour les sessions rapides, avec réplication multi-AZ
+p4 s4 DynamoDB avec TTL pour des sessions sans serveur
+p5 s4 Jeton signé vérifié sans mémoire côté serveur
+p6 s5 Fichiers dans S3, ou EFS/FSx sans réécrire
+p7 s6 EBS ne se partage pas entre zones
+p8 s7 Travail long dans une file et planification externalisée
+
+@q comprehension s3 p2 d1
+S: Une application active les sticky sessions sur son ALB. Une instance est arrêtée pour panne.
+Q: Qu'arrive-t-il aux utilisateurs qui lui étaient attachés, si leurs sessions étaient en mémoire ?
++ Leur session est perdue, même s'ils sont redirigés vers une autre instance :: L'affinité ne copie rien : l'état disparaît avec le serveur.
+- Leur session suit automatiquement le cookie vers la nouvelle instance :: Le cookie désigne un serveur, il ne contient pas la session.
+- Le load balancer restaure la session à partir de ses propres journaux :: Un ALB ne conserve pas les sessions applicatives.
+- Les requêtes restent en attente jusqu'au retour de l'instance arrêtée :: Elles sont envoyées à une instance saine.
+M: sticky sessions ; instance en panne
+V: ELB, EC2
+
+@q comprehension s4 p4 d1
+S: Une équipe veut stocker ses sessions sans serveur à dimensionner, avec suppression automatique après expiration.
+Q: Quelle solution convient ?
++ Une table DynamoDB avec le TTL activé sur la date d'expiration :: Sans serveur et nettoyage automatique.
+- Un volume EBS attaché à chaque instance avec un script de nettoyage :: L'état reste local et un script est à maintenir.
+- Une base sur une instance EC2 avec une purge lancée par cron :: Un serveur à gérer et un point unique de défaillance.
+- Une file SQS dans laquelle chaque session reste jusqu'à son expiration :: Une file ne permet pas de retrouver une session précise.
+M: sans serveur ; expiration automatique
+V: DynamoDB
+
+@q comprehension s2 p1 d2
+S: Avant de placer une application derrière un Auto Scaling, une architecte cherche ce qui l'empêche d'être sans état.
+Q: Quel élément pose problème ?
++ Les documents envoyés par les clients, enregistrés sur le disque de l'instance :: Ils disparaissent avec l'instance et manquent aux autres.
+- Le code de l'application, installé à partir de la même AMI sur chaque instance :: Il est identique et reconstructible.
+- Les secrets lus dans Secrets Manager au démarrage de chaque instance :: Ils sont externalisés.
+- Les journaux envoyés en continu vers CloudWatch Logs par un agent :: Ils sont déjà conservés à l'extérieur.
+M: empêche d'être sans état
+V: EC2, S3
+
+@q scenario s4 p3 d2
+S: Un site à fort trafic doit conserver les sessions si une instance ou une zone tombe, avec une latence inférieure à la milliseconde.
+Q: Quelle solution répond à ces exigences ?
++ ElastiCache pour Redis OSS ou Valkey avec réplica et bascule sur plusieurs zones :: Mémoire très rapide et survie à la perte d'un nœud ou d'une zone.
+- ElastiCache pour Memcached avec un seul nœud dans chaque zone :: Aucune réplication : un nœud perdu emporte ses sessions.
+- Les sticky sessions de l'ALB avec des sessions gardées dans chaque instance :: La panne d'une instance perd ses sessions.
+- Un fichier de sessions sur un volume EBS recopié toutes les heures dans S3 :: Latence, perte et gestion inacceptables.
+M: instance ou zone ; sous la milliseconde
+V: ElastiCache
+
+@q scenario s5 p6 d2
+S: Une application Linux ancienne lit et écrit des fichiers dans un dossier local. Elle doit tourner sur plusieurs instances dans plusieurs zones sans modification du code.
+Q: Quelle solution convient ?
++ Monter un système de fichiers Amazon EFS à l'emplacement du dossier :: Un système de fichiers partagé sur plusieurs zones, sans réécriture.
+- Remplacer le dossier par des appels à l'API Amazon S3 dans le code :: Cela exige de modifier le code.
+- Attacher un même volume EBS gp3 aux instances des différentes zones :: Un volume EBS appartient à une seule zone.
+- Copier le dossier entre instances toutes les cinq minutes avec un script :: Les données divergent et se perdent.
+M: dossier local ; plusieurs zones ; sans modification
+V: EFS, EC2
+
+@q scenario s7 p8 d2
+S: Sur chaque serveur d'un groupe, une tâche cron envoie un rapport à minuit. Avec quatre instances, les clients reçoivent quatre rapports.
+Q: Quelle correction est la plus appropriée ?
++ Confier la planification à EventBridge, qui lance une seule exécution :: La tâche ne dépend plus du nombre de serveurs.
+- Ramener le groupe à une instance pour que le rapport ne parte qu'une fois :: On sacrifie la disponibilité.
+- Activer les sticky sessions pour réserver le cron à un seul serveur :: L'affinité concerne les requêtes des utilisateurs.
+- Décaler l'heure du cron sur chaque instance pour étaler les envois :: Les clients recevraient toujours quatre rapports.
+M: quatre instances ; quatre rapports
+V: EventBridge, Auto Scaling
+
+@q choix2 s5 p6,p3 d2
+S: Une boutique garde les paniers en mémoire et les photos produits sur le disque de son unique serveur. Le code peut être adapté. Elle doit monter en charge sur plusieurs zones.
+Q: Quelles modifications faut-il faire ?
++ Placer les paniers dans un magasin externe tel qu'ElastiCache :: Tous les serveurs lisent le même panier.
++ Placer les photos dans Amazon S3 et les servir depuis ce stockage :: Stockage durable, partagé et élastique.
+- Activer les sticky sessions et garder les paniers en mémoire locale :: La perte d'un serveur perd les paniers.
+- Copier les photos dans l'AMI et recréer une image à chaque nouvel envoi :: Impraticable et jamais à jour.
+- Attacher le volume EBS des photos à toutes les nouvelles instances :: Impossible entre zones.
+M: paniers en mémoire ; photos sur disque ; plusieurs zones
+V: ElastiCache, S3
+
+@q difficile s7 p5,p8,p6,p7 d3
+S: Une API génère des rapports vidéo de dix minutes pendant la requête, stocke le résultat sur le disque local et garde l'identité de l'utilisateur en mémoire. Elle doit survivre au remplacement des instances et s'adapter à la charge sur deux zones.
+Q: Quelle refonte convient ?
++ Jeton signé pour l'identité, demandes dans SQS, workers en Auto Scaling et rapports dans S3 :: Plus rien d'important ne dépend d'une instance et chaque partie s'adapte.
+- Sticky sessions de longue durée, instances plus grosses et rapports sur un volume EBS :: Le remplacement d'une instance perd travail, identité et fichiers.
+- Délai d'inactivité de l'ALB allongé, rapports copiés la nuit vers une autre instance :: Le travail en cours reste perdu au remplacement.
+- Volume EBS partagé entre les deux zones pour l'identité et les rapports vidéo :: Un volume ne traverse pas les zones.
+M: dix minutes pendant la requête ; remplacement des instances ; deux zones
+V: SQS, S3, Auto Scaling, Cognito

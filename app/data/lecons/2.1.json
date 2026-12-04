@@ -1,0 +1,713 @@
+{
+ "lecon": {
+  "id": "2.1",
+  "domaine": 2,
+  "ordre": 1,
+  "titre": "Vocabulaire de la résilience",
+  "duree": 11,
+  "objectifs": [
+   "Définir RPO et RTO et les lire dans un énoncé",
+   "Distinguer haute disponibilité et tolérance aux pannes",
+   "Choisir entre plusieurs zones de disponibilité et plusieurs régions",
+   "Reconnaître une application sans état et un point unique de défaillance"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.1-p1",
+    "section": "2.1-s2",
+    "texte": "RPO : perte de données tolérée, qui fixe la fréquence de sauvegarde ou la réplication"
+   },
+   {
+    "id": "2.1-p2",
+    "section": "2.1-s2",
+    "texte": "RTO : durée maximale de la coupure"
+   },
+   {
+    "id": "2.1-p3",
+    "section": "2.1-s3",
+    "texte": "Haute disponibilité contre tolérance aux pannes et calcul de la capacité restante"
+   },
+   {
+    "id": "2.1-p4",
+    "section": "2.1-s4",
+    "texte": "Multi-AZ contre multi-région"
+   },
+   {
+    "id": "2.1-p5",
+    "section": "2.1-s4",
+    "texte": "Services déjà répartis sur plusieurs AZ et ressources liées à une seule AZ"
+   },
+   {
+    "id": "2.1-p6",
+    "section": "2.1-s5",
+    "texte": "Une application sans état externalise ses données"
+   },
+   {
+    "id": "2.1-p7",
+    "section": "2.1-s1",
+    "texte": "Repérer et supprimer les points uniques de défaillance"
+   },
+   {
+    "id": "2.1-p8",
+    "section": "2.1-s6",
+    "texte": "Redondance, découplage et tests des plans de reprise"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.1-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique de Léa tourne sur **un seul serveur**, avec la base installée dessus. Un samedi, le disque tombe en panne. Le site reste coupé neuf heures, et la dernière sauvegarde date de la veille : toutes les commandes de la journée sont perdues."
+     },
+     {
+      "type": "texte",
+      "texte": "Deux dégâts différents se sont produits : **du temps** sans service et **des données** disparues. La résilience consiste à réduire les deux, à un prix acceptable. Un composant dont la panne suffit à tout arrêter s'appelle un **point unique de défaillance (single point of failure)**. La première mission d'un architecte est de les repérer et de les doubler."
+     }
+    ]
+   },
+   {
+    "id": "2.1-s2",
+    "titre": "RPO et RTO",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le **RPO (Recovery Point Objective)** est la quantité de données qu'on accepte de perdre, exprimée en durée. Un RPO d'une heure signifie : après une panne, on peut revenir à un état vieux d'une heure au plus. Le RPO décide de la **fréquence des sauvegardes** ou du type de **réplication**."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **RTO (Recovery Time Objective)** est le temps maximal pour **remettre le service en marche**. Un RTO de 15 minutes interdit de reconstruire une architecture à la main. Le RTO décide de ce qui doit **déjà tourner** et de l'automatisation."
+     },
+     {
+      "type": "schema",
+      "id": "2.1-sch1"
+     },
+     {
+      "type": "exemple",
+      "texte": "La boutique avait une sauvegarde chaque nuit : son RPO réel était donc de 24 heures. La reconstruction a pris neuf heures : son RTO réel était de neuf heures. Si Léa exige un RPO de 5 minutes et un RTO de 30 minutes, il faut changer d'architecture, pas seulement sauvegarder plus souvent."
+     },
+     {
+      "type": "retenir",
+      "texte": "RPO regarde en **arrière** (données perdues). RTO regarde en **avant** (durée de la coupure). Plus ils sont petits, plus la solution coûte cher."
+     }
+    ]
+   },
+   {
+    "id": "2.1-s3",
+    "titre": "Haute disponibilité et tolérance aux pannes",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La **haute disponibilité (high availability)** vise un service presque toujours accessible. Une panne peut provoquer une courte interruption ou une baisse de capacité, puis le système se rétablit **automatiquement**."
+     },
+     {
+      "type": "texte",
+      "texte": "La **tolérance aux pannes (fault tolerance)** va plus loin : le service continue **sans interruption ni perte de capacité utile** pendant la panne. Il faut donc de la capacité déjà active en réserve."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "Haute disponibilité",
+       "Tolérance aux pannes"
+      ],
+      "lignes": [
+       [
+        "Pendant la panne",
+        "Brève coupure ou performance réduite",
+        "Aucun effet visible"
+       ],
+       [
+        "Capacité en réserve",
+        "Limitée, ajoutée au besoin",
+        "Déjà en service"
+       ],
+       [
+        "Coût",
+        "Modéré",
+        "Élevé"
+       ]
+      ]
+     },
+     {
+      "type": "exemple",
+      "texte": "Une application a besoin de **4 instances** pour tenir la charge, dans une région à 3 AZ. En haute disponibilité simple, 2 + 2 sur deux AZ : si une AZ tombe, il ne reste que 2 instances jusqu'à ce que l'Auto Scaling en relance. En tolérance aux pannes, 2 instances dans chacune des 3 AZ (6 au total) : après la perte d'une AZ, il en reste encore 4. Avec deux AZ seulement, il en faudrait 4 dans chacune (8)."
+     },
+     {
+      "type": "piege",
+      "texte": "« Doit conserver sa pleine capacité même si une AZ tombe » : calcule le nombre d'instances **restantes** après la perte d'une AZ. Une réponse qui totalise le bon nombre mais en perd la moitié est fausse."
+     }
+    ]
+   },
+   {
+    "id": "2.1-s4",
+    "titre": "Régions et zones de disponibilité",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une **région** est une zone géographique (Paris, Francfort…). Elle contient au moins trois **zones de disponibilité (AZ)** : des centres de données distincts, avec leur électricité et leur réseau, reliés par des liaisons rapides."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Multi-AZ** protège contre la panne d'un centre de données. La latence entre AZ est faible, la réplication peut être synchrone. C'est le réflexe de base.",
+       "**Multi-région** protège contre la panne d'une région entière, rapproche les utilisateurs lointains ou répond à une obligation légale. La réplication est généralement **asynchrone**, et le coût comme la complexité montent."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Certains services sont **régionaux et déjà répartis sur plusieurs AZ** : S3, DynamoDB, SQS, SNS, Lambda. D'autres vivent dans **une seule AZ** et doivent être doublés par toi : une instance EC2, un volume EBS, une NAT Gateway classique."
+     },
+     {
+      "type": "retenir",
+      "texte": "« Panne d'une AZ » → Multi-AZ. « Panne d'une région », « reprise dans une autre région » → multi-région. Ne propose pas le multi-région quand le Multi-AZ suffit : c'est plus cher."
+     }
+    ]
+   },
+   {
+    "id": "2.1-s5",
+    "titre": "Les applications sans état",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une application est **sans état (stateless)** quand aucun serveur ne garde pour lui des informations indispensables : sessions des utilisateurs, fichiers envoyés, panier. Ces informations sont rangées **à l'extérieur** : base de données, cache, S3, EFS."
+     },
+     {
+      "type": "texte",
+      "texte": "L'intérêt est énorme : n'importe quel serveur peut traiter n'importe quelle requête. On peut en ajouter, en retirer ou en remplacer un sans que personne ne le remarque. C'est la condition pour que l'Auto Scaling fonctionne vraiment."
+     },
+     {
+      "type": "schema",
+      "id": "2.1-sch2"
+     }
+    ]
+   },
+   {
+    "id": "2.1-s6",
+    "titre": "Mesurer et tester",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La disponibilité s'exprime en pourcentage. 99,9 % autorise environ 8 heures 45 d'arrêt par an ; 99,99 % environ 52 minutes. Quand des composants sont **en série** (tous nécessaires), la disponibilité totale baisse. Quand ils sont **redondants** (l'un remplace l'autre), elle monte."
+     },
+     {
+      "type": "texte",
+      "texte": "La résilience repose aussi sur le **découplage** : une file d'attente entre deux composants évite que la panne de l'un entraîne l'autre. Enfin, un plan de reprise jamais testé n'est qu'une hypothèse : il faut restaurer réellement les sauvegardes et simuler les pannes (AWS Fault Injection Service sert à cela)."
+     }
+    ]
+   },
+   {
+    "id": "2.1-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une application interne peut s'arrêter une heure et perdre quinze minutes de données. Elle doit survivre à la panne d'un centre de données, au moindre coût. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**RTO d'une heure** et **RPO de 15 minutes** : pas besoin d'une seconde région active. **Panne d'un centre de données** : Multi-AZ. **Moindre coût** : pas de capacité doublée inutilement. Une réponse proposant deux régions actives est techniquement solide mais trop chère ; une sauvegarde quotidienne est bon marché mais viole le RPO."
+     },
+     {
+      "type": "motscles",
+      "texte": "« perdre au maximum X de données » → RPO. « rétabli en moins de X » → RTO. « sans aucune interruption » → tolérance aux pannes. « point unique de défaillance » → redondance. « n'importe quel serveur peut répondre » → sans état."
+     }
+    ]
+   },
+   {
+    "id": "2.1-s8",
+    "titre": "Quatre questions à poser à chaque énoncé",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Avant de lire les réponses, repère ces quatre points :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Quelle panne** doit être supportée ? Une instance, une zone, une région, ou une erreur humaine. Chaque niveau demande une réponse différente.",
+       "**Combien de temps** de coupure est accepté ? C'est le RTO.",
+       "**Combien de données** peut-on perdre ? C'est le RPO. « Aucune » impose une réplication synchrone ou des écritures confirmées sur plusieurs copies.",
+       "**Quel critère départage** : le coût, la charge opérationnelle, le délai ?"
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Une panne d'instance se règle avec un Auto Scaling. Une panne de zone, avec du Multi-AZ. Une panne de région, avec une copie ailleurs. Une erreur humaine, avec des sauvegardes ou du versioning, car la réplication recopie fidèlement l'erreur."
+     },
+     {
+      "type": "piege",
+      "texte": "« Les données sont répliquées, donc elles sont sauvegardées » est faux. Une suppression accidentelle est répliquée en quelques instants. Seule une copie datée permet de revenir en arrière."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.1-sch1",
+    "titre": "RPO et RTO sur la ligne du temps",
+    "aRegarder": "Le RPO est avant la panne, le RTO après.",
+    "legende": "La distance entre la dernière sauvegarde et la panne représente les données perdues.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Dernière sauvegarde",
+      "detail": "point de retour possible"
+     },
+     {
+      "id": "p",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Panne",
+      "detail": "le service s'arrête"
+     },
+     {
+      "id": "r",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Service rétabli",
+      "detail": "les clients reviennent"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "p",
+      "nom": "RPO : perte",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "r",
+      "nom": "RTO : coupure",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.1-sch2",
+    "titre": "Une application sans état sur deux AZ",
+    "aRegarder": "Les serveurs sont interchangeables car les données sont en dehors.",
+    "legende": "La perte d'une AZ ne fait perdre ni session ni fichier.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "h": 1.0,
+      "nom": "AZ a"
+     },
+     {
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "h": 1.0,
+      "nom": "AZ b"
+     }
+    ],
+    "boites": [
+     {
+      "id": "l",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Load balancer",
+      "detail": "répartit"
+     },
+     {
+      "id": "a",
+      "c": 0.3,
+      "r": 1.0,
+      "w": 2.4,
+      "famille": "calcul",
+      "titre": "Serveur",
+      "detail": "sans état"
+     },
+     {
+      "id": "b",
+      "c": 3.3,
+      "r": 1.0,
+      "w": 2.4,
+      "famille": "calcul",
+      "titre": "Serveur",
+      "detail": "sans état"
+     },
+     {
+      "id": "d",
+      "c": 1.5,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "État externe",
+      "detail": "base, cache, S3"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "l",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.1-Q1",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s2",
+   "points": [
+    "2.1-p1",
+    "2.1-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "AWS"
+   ],
+   "scenario": "Une direction déclare : « Après un incident, nous pouvons perdre au plus dix minutes de commandes, et le site doit revenir en moins de deux heures. »",
+   "question": "Comment traduire ces exigences ?",
+   "choix": [
+    "Un RPO de deux heures et dix minutes, sans RTO particulier",
+    "Un RTO de dix minutes et un RPO de deux heures",
+    "Une disponibilité de dix minutes et une durabilité de deux heures",
+    "Un RPO de dix minutes et un RTO de deux heures"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Les deux durées mesurent des choses différentes et ne s'additionnent pas.",
+    "Les deux notions sont inversées.",
+    "Ces termes ne décrivent pas la reprise après incident.",
+    "La perte de données tolérée est le RPO, la durée de coupure est le RTO."
+   ],
+   "motsCles": [
+    "perdre au plus",
+    "revenir en moins de"
+   ]
+  },
+  {
+   "id": "L2.1-Q2",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s4",
+   "points": [
+    "2.1-p5"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EBS",
+    "S3",
+    "DynamoDB",
+    "SQS"
+   ],
+   "scenario": "Une architecte passe en revue les ressources d'une application pour trouver celles qui ne survivraient pas à la panne d'une zone de disponibilité sans action de sa part.",
+   "question": "Laquelle est liée à une seule zone de disponibilité ?",
+   "choix": [
+    "Un volume Amazon EBS contenant les données de l'application",
+    "Un bucket Amazon S3 en classe Standard contenant les images",
+    "Une file Amazon SQS contenant les commandes à traiter",
+    "Une table Amazon DynamoDB contenant les paniers des clients"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Un volume EBS existe dans une seule AZ.",
+    "S3 Standard répartit les objets sur plusieurs AZ.",
+    "SQS est un service régional réparti sur plusieurs AZ.",
+    "DynamoDB réplique les données sur plusieurs AZ."
+   ],
+   "motsCles": [
+    "une seule zone de disponibilité"
+   ]
+  },
+  {
+   "id": "L2.1-Q3",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s5",
+   "points": [
+    "2.1-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2",
+    "Auto Scaling"
+   ],
+   "scenario": "Les utilisateurs d'un site sont déconnectés chaque fois qu'un serveur est remplacé par l'Auto Scaling. Les sessions sont gardées dans la mémoire de chaque serveur.",
+   "question": "Quel changement rend l'application sans état ?",
+   "choix": [
+    "Interdire à l'Auto Scaling de remplacer les serveurs défaillants du groupe",
+    "Enregistrer les sessions dans un magasin externe partagé par tous les serveurs",
+    "Sauvegarder chaque nuit la mémoire des serveurs dans un snapshot EBS",
+    "Augmenter la mémoire des serveurs pour conserver davantage de sessions"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "On perd la résilience sans supprimer l'état local.",
+    "N'importe quel serveur retrouve alors la session.",
+    "Un snapshot ne capture pas la mémoire et ne serait pas à jour.",
+    "L'état reste local et disparaît avec le serveur."
+   ],
+   "motsCles": [
+    "déconnectés",
+    "serveur remplacé",
+    "sessions en mémoire"
+   ]
+  },
+  {
+   "id": "L2.1-Q4",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s3",
+   "points": [
+    "2.1-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "Auto Scaling"
+   ],
+   "scenario": "Une application a besoin d'au moins 6 instances pour tenir sa charge. La région choisie possède 3 zones de disponibilité. La pleine capacité doit être maintenue immédiatement après la perte d'une zone.",
+   "question": "Quelle répartition répond à l'exigence au moindre coût ?",
+   "choix": [
+    "6 instances dans chacune de 2 zones, soit 12 instances",
+    "2 instances dans chacune des 3 zones, soit 6 instances",
+    "3 instances dans chacune des 3 zones, soit 9 instances",
+    "6 instances dans une zone et un Auto Scaling vers les deux autres"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "L'exigence est respectée mais avec 3 instances de plus.",
+    "La perte d'une zone n'en laisse que 4.",
+    "La perte d'une zone laisse 6 instances actives.",
+    "La capacité tombe à zéro le temps de relancer les instances."
+   ],
+   "motsCles": [
+    "pleine capacité immédiatement",
+    "moindre coût"
+   ]
+  },
+  {
+   "id": "L2.1-Q5",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s7",
+   "points": [
+    "2.1-p4",
+    "2.1-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "S3"
+   ],
+   "scenario": "Un outil de gestion interne doit survivre à la panne d'un centre de données. Il tolère une heure d'arrêt et quinze minutes de données perdues. Le budget est serré.",
+   "question": "Quelle approche convient ?",
+   "choix": [
+    "Placer deux serveurs dans la même zone de disponibilité derrière un répartiteur",
+    "Faire tourner l'application en actif dans deux régions avec réplication permanente",
+    "Garder un seul serveur et copier ses données chaque nuit dans Amazon S3",
+    "Répartir l'application et les données sur plusieurs zones d'une même région"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "La panne de la zone arrête les deux.",
+    "Solide mais bien plus cher que ne l'exige le besoin.",
+    "Le RPO de quinze minutes n'est pas respecté.",
+    "Le Multi-AZ couvre la panne d'un centre de données à coût raisonnable."
+   ],
+   "motsCles": [
+    "panne d'un centre de données",
+    "budget serré"
+   ]
+  },
+  {
+   "id": "L2.1-Q6",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s1",
+   "points": [
+    "2.1-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ELB",
+    "EC2",
+    "RDS"
+   ],
+   "scenario": "Une application utilise un load balancer, des instances réparties sur deux zones et une base MySQL installée à la main sur une seule instance EC2.",
+   "question": "Quel est le point unique de défaillance à traiter en priorité ?",
+   "choix": [
+    "La base de données sur une seule instance, dont la panne arrête toute l'application",
+    "Le load balancer, qui est un seul objet dans la console de gestion",
+    "La région, qui doit toujours être doublée avant toute autre amélioration",
+    "Les instances applicatives, car elles sont réparties sur deux zones seulement"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Rien ne peut la remplacer : elle doit être redondée.",
+    "Un load balancer AWS est lui-même réparti sur les zones activées.",
+    "C'est un risque bien plus rare et coûteux à couvrir.",
+    "Elles sont déjà redondantes."
+   ],
+   "motsCles": [
+    "point unique de défaillance",
+    "priorité"
+   ]
+  },
+  {
+   "id": "L2.1-Q7",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s6",
+   "points": [
+    "2.1-p8",
+    "2.1-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Un service de traitement s'arrête complètement dès que son composant de facturation tombe, car les autres composants l'appellent directement. Le plan de reprise n'a jamais été essayé.",
+   "question": "Quelles actions améliorent la résilience ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Tester régulièrement la restauration et simuler la panne du composant",
+    "Regrouper tous les composants sur un seul grand serveur pour réduire les appels",
+    "Allonger le délai d'attente des appels directs jusqu'à une heure par requête",
+    "Supprimer les sauvegardes puisque la file conservera toutes les données pour toujours",
+    "Placer une file d'attente entre les composants et la facturation"
+   ],
+   "bonnes": [
+    0,
+    4
+   ],
+   "explications": [
+    "Un plan testé révèle les défauts avant le vrai incident.",
+    "On crée un point unique de défaillance plus gros.",
+    "Les composants resteraient bloqués plus longtemps.",
+    "Une file n'est pas une sauvegarde et sa rétention est limitée.",
+    "Les demandes attendent pendant la panne au lieu de tout bloquer."
+   ],
+   "motsCles": [
+    "appellent directement",
+    "jamais essayé"
+   ]
+  },
+  {
+   "id": "L2.1-Q8",
+   "lesson_id": "2.1",
+   "section_id": "2.1-s4",
+   "points": [
+    "2.1-p4",
+    "2.1-p3",
+    "2.1-p2",
+    "2.1-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "S3",
+    "EC2",
+    "Auto Scaling"
+   ],
+   "scenario": "Une plateforme doit rester disponible si une zone tombe, sans baisse de capacité, et pouvoir être relancée dans une autre région en moins de quatre heures en cas de catastrophe. Les fichiers des clients sont aujourd'hui sur les disques locaux des serveurs. Le coût doit rester maîtrisé.",
+   "question": "Quelle architecture convient ?",
+   "choix": [
+    "Fichiers dans S3, un seul grand serveur surveillé, redémarré à la main dans une autre région",
+    "Fichiers copiés entre disques locaux, deux régions actives à pleine capacité en permanence",
+    "Fichiers dans S3, serveurs sans état dimensionnés sur trois zones, copies vers une seconde région",
+    "Fichiers sur EBS, deux serveurs dans une zone, snapshots quotidiens conservés dans la même région"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "La perte d'une zone interrompt le service et rien n'est préparé.",
+    "L'état reste local et le coût dépasse largement le besoin de quatre heures.",
+    "La capacité survit à une zone et la reprise régionale tient en quelques heures sans infrastructure active en double.",
+    "La panne de zone arrête tout et rien ne permet la reprise régionale."
+   ],
+   "motsCles": [
+    "sans baisse de capacité",
+    "autre région",
+    "quatre heures",
+    "coût maîtrisé"
+   ]
+  }
+ ]
+}

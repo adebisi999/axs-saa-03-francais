@@ -1,0 +1,194 @@
+@lecon 2.2 | Load balancers et Auto Scaling | 15
+@objectifs
+- Choisir entre ALB, NLB et GWLB
+- Comprendre cross-zone, health checks et connection draining
+- Configurer un Auto Scaling group et choisir sa politique
+- Dimensionner des workers à partir d'une file SQS
+
+@section Le problème d'abord
+La boutique a désormais quatre serveurs. Mais les clients connaissent l'adresse d'un seul : les trois autres ne servent à rien. Le midi, la charge triple ; la nuit, les serveurs tournent à vide. Et quand l'application plante sur une machine allumée, les clients continuent d'y être envoyés.
+
+Il faut un **répartiteur de charge** devant les serveurs, et un mécanisme qui **ajuste leur nombre** et **remplace les malades**.
+
+@section Les trois load balancers
+**Elastic Load Balancing** propose des répartiteurs gérés, répartis sur plusieurs AZ, qui distribuent le trafic vers des **target groups**.
+
+| Type | Couche | À choisir quand | Particularités |
+| ALB (Application) | 7 : HTTP, HTTPS | Site web, API, microservices | Routage par chemin, nom d'hôte, en-tête ; cibles instances, IP, Lambda ; WAF |
+| NLB (Network) | 4 : TCP, UDP, TLS | Très haut débit, faible latence, protocoles non HTTP | IP statique par AZ, Elastic IP possible, support de PrivateLink |
+| GWLB (Gateway) | 3 : paquets IP | Insérer des appliances de sécurité tierces (pare-feu, IDS) | Protocole GENEVE, trafic transparent |
+
+[schema 1]
+
+!exemple La boutique veut envoyer /api vers un groupe de conteneurs et le reste vers ses serveurs web : **ALB** avec des règles par chemin. Un jeu en ligne en UDP dont les partenaires doivent autoriser des adresses fixes : **NLB** avec Elastic IP.
+
+!piege « Adresse IP statique » ou « UDP » → NLB. Un ALB n'a pas d'adresse IP fixe et ne parle que HTTP. « Appliances de pare-feu d'un éditeur » → GWLB.
+
+@section Health checks, cross-zone et connection draining
+Le load balancer envoie des **health checks** à chaque cible. Une cible qui échoue plusieurs fois ne reçoit plus de trafic.
+
+Le **cross-zone load balancing** répartit les requêtes de façon égale entre **toutes les cibles de toutes les AZ**. Sans lui, chaque nœud du répartiteur ne sert que les cibles de son AZ : avec 2 instances dans une AZ et 8 dans l'autre, les 2 seraient surchargées. Il est **activé par défaut sur l'ALB**, et **désactivé par défaut sur le NLB et le GWLB** (l'activer peut y entraîner des frais de transfert entre AZ).
+
+Le **connection draining**, appelé **deregistration delay**, laisse les requêtes en cours se terminer avant de retirer une cible. Il vaut **300 secondes** par défaut et se règle de 0 à 3600.
+
+!exemple Pendant un déploiement, des téléchargements longs sont coupés. On augmente le deregistration delay. Pour des requêtes très courtes, on le réduit afin d'accélérer les déploiements.
+
+@section L'Auto Scaling group
+Un **Auto Scaling group (ASG)** maintient un nombre d'instances entre un **minimum** et un **maximum**, autour d'une **capacité désirée**. Le **launch template** décrit l'instance à créer (AMI, type, security groups, rôle). L'ASG répartit les instances sur plusieurs AZ.
+
+Par défaut, il ne regarde que les **vérifications d'état EC2** : la machine est-elle allumée et joignable ? Si on active le **health check de type ELB**, l'ASG remplace aussi les instances que le load balancer déclare malades, par exemple quand l'application ne répond plus. Un **délai de grâce** évite de condamner une instance qui démarre encore.
+
+!retenir Instance « running » mais application plantée et jamais remplacée → activer le **health check ELB** sur l'ASG.
+
+Même avec min = max, un ASG a son utilité : un groupe de 1 instance (min 1, max 1) sur plusieurs AZ **relance automatiquement** le serveur en cas de panne.
+
+@section Les politiques de scaling
+| Politique | Principe | Usage |
+| Target tracking | Maintenir une métrique à une valeur cible | Le choix simple : CPU moyen à 50 %, requêtes par cible |
+| Step scaling | Ajouter plus ou moins selon la gravité de l'alarme | Réponse graduée |
+| Simple scaling | Une action puis une pause (cooldown) | Ancien, rarement le meilleur |
+| Scheduled | À une heure prévue | Pic connu : ouverture des bureaux, soldes |
+| Predictive | Prévoit à partir de l'historique | Cycles réguliers avec instances lentes à démarrer |
+
+Si les instances démarrent lentement, on peut prévoir un **warm pool** d'instances préparées à l'avance, ou une AMI déjà configurée. Les **lifecycle hooks** suspendent le lancement ou l'arrêt pour exécuter une action, par exemple envoyer les journaux dans S3 avant la suppression.
+
+@section Scaler sur une file SQS
+Quand des **workers** lisent des messages dans une file, le CPU renseigne mal. La bonne mesure est le **retard** : le nombre de messages visibles (ApproximateNumberOfMessagesVisible), idéalement rapporté au **nombre d'instances** (backlog par instance).
+
+On calcule la valeur acceptable : si un message prend 10 secondes et qu'on tolère 100 secondes d'attente, chaque instance peut avoir 10 messages en retard. Une politique **target tracking** sur cette métrique personnalisée ajoute ou retire des instances.
+
+[schema 2]
+
+!exemple Des vidéos arrivent par vagues. La file absorbe le pic, l'ASG ajoute des workers selon le backlog, puis les retire quand la file se vide. Rien n'est perdu, même si un worker s'arrête.
+
+@section Un cas d'examen pas à pas
+« Un site web sur EC2 doit rester disponible malgré la panne d'une AZ ou le blocage de l'application, et suivre la charge sans intervention. »
+
+**Panne d'une AZ** : ALB et ASG sur au moins deux AZ. **Blocage de l'application** : health checks ELB utilisés par l'ASG. **Suivre la charge** : target tracking. **Sans intervention** : pas de script manuel. La réponse « plus grosse instance » ne règle aucun de ces points.
+
+!motscles « routage par URL » → ALB. « millions de requêtes, latence très faible, IP fixe » → NLB. « appliances virtuelles » → GWLB. « laisser finir les requêtes » → deregistration delay. « maintenir le CPU à X % » → target tracking. « pic chaque lundi à 8 h » → scheduled. « taille de la file » → scaling sur backlog SQS.
+
+@section Détails qui font la différence
+Un ALB peut aussi **rediriger** HTTP vers HTTPS, renvoyer une réponse fixe, authentifier les utilisateurs avec Cognito et répartir le trafic entre deux target groups avec des **poids**, pratique pour tester une nouvelle version. Plusieurs certificats peuvent cohabiter sur un listener grâce à **SNI**.
+
+Comme le client parle au load balancer, l'instance voit l'adresse de celui-ci. L'adresse réelle du visiteur se trouve dans l'en-tête **X-Forwarded-For** sur un ALB.
+
+Côté Auto Scaling, la **politique de terminaison** choisit quelle instance retirer ; par défaut, le groupe cherche d'abord à rééquilibrer les zones. Pour mettre à jour toute la flotte avec un nouveau launch template, on lance un **instance refresh**, qui remplace les instances par vagues en gardant un minimum de capacité saine.
+
+!exemple Pour livrer une nouvelle version sans coupure : on publie une nouvelle version du launch template, puis un instance refresh remplace les serveurs petit à petit, pendant que l'ALB n'envoie du trafic qu'aux instances saines.
+
+!retenir Trois réglages à vérifier quand « le site tombe pendant une panne » : l'ASG couvre-t-il plusieurs AZ ? utilise-t-il les health checks ELB ? son minimum est-il suffisant pour survivre à la perte d'une zone ?
+
+@schema 1 | Un load balancer et son Auto Scaling group
+regarder: L'ALB envoie le trafic seulement aux cibles saines des deux AZ.
+legende: L'ASG remplace une instance déclarée malade par le load balancer.
+boite c 1.5 0 3 neutre | Clients | Internet
+boite l 1.5 1 3 reseau | ALB | health checks
+cadre 0 2 6 1 | Auto Scaling group (2 AZ)
+boite a 0.2 2 2.6 calcul | Instances | AZ a
+boite b 3.2 2 2.6 calcul | Instances | AZ b
+fleche c l
+fleche l a
+fleche l b
+
+@schema 2 | Des workers pilotés par la file
+regarder: C'est la taille de la file qui commande le nombre de workers.
+legende: La file garde les messages tant qu'ils ne sont pas traités et supprimés.
+boite p 0 0 2 calcul | Producteurs | envoient
+boite q 4 0 2 reseau | File SQS | messages en attente
+boite m 4 1 2 neutre | CloudWatch | backlog par instance
+boite w 0 1 2 calcul | ASG workers | lisent la file
+fleche p q
+fleche q m
+fleche m w | scale
+
+@points
+p1 s2 ALB en couche 7 avec routage par chemin et hôte
+p2 s2 NLB en couche 4 : TCP, UDP, IP statique, faible latence
+p3 s2 GWLB pour les appliances de sécurité tierces
+p4 s3 Cross-zone load balancing et ses valeurs par défaut
+p5 s3 Deregistration delay pour terminer les requêtes en cours
+p6 s4 Health check ELB sur l'ASG pour remplacer une application plantée
+p7 s5 Choisir la politique de scaling ; lifecycle hooks et warm pool
+p8 s6 Scaler les workers sur le backlog SQS
+
+@q comprehension s2 p2 d1
+S: Une application de télémétrie reçoit des paquets UDP. Les clients doivent pouvoir autoriser des adresses IP fixes dans leurs pare-feu.
+Q: Quel load balancer choisir ?
++ Un Network Load Balancer avec une adresse Elastic IP par zone :: Il gère l'UDP et offre des adresses statiques.
+- Un Application Load Balancer avec une adresse Elastic IP par zone :: Il ne gère pas l'UDP et n'accepte pas d'Elastic IP.
+- Un Gateway Load Balancer placé devant les instances de collecte :: Il sert à insérer des appliances réseau.
+- Un Application Load Balancer avec un certificat ACM sur le port UDP :: L'ALB ne traite que HTTP et HTTPS.
+M: UDP ; adresses IP fixes
+V: ELB
+
+@q comprehension s2 p3 d1
+S: Une entreprise veut faire passer tout son trafic par des pare-feu virtuels d'un éditeur, déployés en plusieurs exemplaires et mis à l'échelle.
+Q: Quel load balancer est conçu pour cela ?
++ Un Gateway Load Balancer, qui distribue les paquets vers les appliances :: Il insère de façon transparente des appliances tierces.
+- Un Application Load Balancer avec des règles de routage par chemin :: Il ne traite que le trafic HTTP.
+- Un Network Load Balancer avec la répartition entre zones désactivée :: Il répartit des connexions, sans l'insertion transparente voulue.
+- Un Classic Load Balancer en mode TCP devant chaque appliance séparée :: Génération ancienne, qui ne répond pas à ce besoin.
+M: pare-feu virtuels d'un éditeur ; tout le trafic
+V: ELB
+
+@q comprehension s3 p4 d2
+S: Un Network Load Balancer sert 2 instances dans la zone a et 8 instances dans la zone b. Les 2 instances de la zone a sont saturées.
+Q: Quelle est la cause et la correction ?
++ Le cross-zone load balancing est désactivé par défaut sur un NLB : il faut l'activer :: Chaque zone reçoit une part égale tant qu'il est désactivé.
+- Le cross-zone load balancing est toujours actif : il faut changer le type d'instance :: Sur un NLB il est désactivé par défaut.
+- Le deregistration delay est trop long : il faut le ramener à zéro seconde :: Ce délai ne concerne que le retrait des cibles.
+- Les health checks sont trop fréquents : il faut les désactiver dans la zone a :: Ils n'expliquent pas la répartition inégale.
+M: NLB ; zone a saturée ; répartition
+V: ELB
+
+@q scenario s4 p6 d2
+S: Des instances d'un Auto Scaling group restent « running » alors que leur application ne répond plus. L'ALB cesse de leur envoyer du trafic, mais elles ne sont jamais remplacées.
+Q: Quelle modification résout le problème ?
++ Activer les health checks ELB dans la configuration de l'Auto Scaling group :: L'ASG remplace alors les instances jugées malades par le load balancer.
+- Activer le cross-zone load balancing sur l'Application Load Balancer :: Cela change la répartition, pas le remplacement.
+- Augmenter la capacité maximale de l'Auto Scaling group de deux instances :: Les instances malades restent en place.
+- Passer à un Network Load Balancer avec des adresses statiques par zone :: Le type de répartiteur ne déclenche pas le remplacement.
+M: running ; ne répond plus ; jamais remplacées
+V: Auto Scaling, ELB
+
+@q scenario s5 p7 d2
+S: Une application reçoit chaque jour à 9 h une arrivée massive d'utilisateurs. Les instances mettent dix minutes à être prêtes et les premiers utilisateurs subissent des erreurs.
+Q: Quelle solution convient avec le MOINS d'effort ?
++ Une action de scaling planifiée qui augmente la capacité avant 9 h :: Le pic est connu, la capacité est prête à temps.
+- Une politique de target tracking sur le CPU avec une cible abaissée à 5 % :: La réaction reste tardive et la capacité serait gaspillée toute la journée.
+- Une politique simple avec un cooldown allongé à trente minutes après chaque ajout :: Elle réagit encore plus lentement.
+- Un lifecycle hook qui bloque les instances dix minutes avant leur mise en service :: Cela rallonge le délai.
+M: chaque jour à 9 h ; dix minutes pour démarrer
+V: Auto Scaling
+
+@q scenario s3 p5,p1 d2
+S: Un ALB envoie /export vers un groupe qui produit de gros fichiers. Lors des réductions de capacité, certains exports de huit minutes sont interrompus.
+Q: Quel réglage corrige cela ?
++ Augmenter le deregistration delay du target group des exports au-delà de huit minutes :: Les requêtes en cours peuvent finir avant le retrait.
+- Désactiver le cross-zone load balancing pour garder chaque export dans sa zone :: Cela n'empêche pas le retrait d'une cible.
+- Réduire l'intervalle des health checks pour détecter plus vite les cibles retirées :: Les exports seraient toujours coupés.
+- Créer un second ALB réservé à /export avec des règles de routage par hôte :: Le retrait d'une cible couperait toujours les requêtes.
+M: réductions de capacité ; interrompus
+V: ELB, Auto Scaling
+
+@q choix2 s6 p8,p7 d2
+S: Des workers EC2 traitent des images lues dans une file SQS. La charge est imprévisible. Avant de supprimer une instance, ses journaux locaux doivent être copiés dans S3.
+Q: Quelles configurations mettre en place ?
++ Une politique de target tracking sur le nombre de messages en attente par instance :: La capacité suit le retard réel de traitement.
++ Un lifecycle hook de terminaison qui laisse le temps de copier les journaux :: L'arrêt attend la fin de la copie.
+- Une action planifiée qui ajoute des instances à heure fixe chaque matin :: La charge est imprévisible.
+- Un health check ELB sur le groupe pour mesurer la longueur de la file :: Un health check ne mesure pas une file.
+- Une augmentation du deregistration delay pour copier les journaux avant l'arrêt :: Ce délai concerne le trafic d'un load balancer, absent ici.
+M: file SQS ; imprévisible ; journaux avant suppression
+V: Auto Scaling, SQS, S3
+
+@q difficile s4 p6,p1,p7,p4 d3
+S: Une API HTTP et un service d'administration partagent un domaine mais des chemins différents. Les deux tournent sur EC2 dans deux zones aux effectifs inégaux. La charge doit être répartie également, les applications bloquées remplacées, et le CPU maintenu vers 50 %.
+Q: Quelle architecture répond à tout avec le MOINS de gestion ?
++ Un ALB à règles par chemin, deux groupes avec health checks ELB et target tracking CPU :: Le routage, l'équilibrage entre zones, le remplacement et la cible de CPU sont assurés.
+- Deux NLB avec cross-zone désactivé, health checks EC2 et scaling planifié :: Pas de routage par chemin, répartition inégale et application bloquée non remplacée.
+- Un GWLB devant les deux services, avec un simple scaling déclenché à la main :: Le GWLB sert aux appliances et le scaling manuel ne convient pas.
+- Route 53 pondéré vers les instances, avec des scripts qui redémarrent les applications :: Beaucoup de gestion et pas de mise à l'échelle automatique.
+M: chemins différents ; effectifs inégaux ; bloquées remplacées ; CPU 50 %
+V: ELB, Auto Scaling, EC2

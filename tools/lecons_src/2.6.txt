@@ -1,0 +1,207 @@
+@lecon 2.6 | SNS, EventBridge et fan-out | 12
+@objectifs
+- Publier un message vers plusieurs abonnés avec SNS
+- Construire le modèle fan-out SNS + SQS
+- Router des événements avec EventBridge
+- Choisir entre SQS, SNS et EventBridge
+
+@section Le problème d'abord
+À chaque commande, trois équipes doivent être prévenues : la facturation, l'entrepôt et les statistiques. Le site appelle les trois, l'une après l'autre. Quand une quatrième équipe arrive, il faut modifier et redéployer le site. Si l'entrepôt est en panne, la chaîne s'interrompt.
+
+Le site devrait seulement annoncer : « **une commande a été passée** ». Ceux que cela intéresse s'abonnent. C'est le modèle **publication/abonnement (pub/sub)**.
+
+@section Amazon SNS
+**SNS (Simple Notification Service)** repose sur des **topics**. Un producteur publie un message dans un topic, et SNS le **pousse** immédiatement à **tous les abonnés**.
+
+Les abonnés peuvent être des files **SQS**, des fonctions **Lambda**, des adresses **HTTP/HTTPS**, des **e-mails**, des **SMS**, des notifications mobiles ou Data Firehose.
+
+- Une **politique de filtrage** sur un abonnement ne laisse passer que les messages intéressants, par exemple seulement les commandes supérieures à 1 000 euros.
+- En cas d'échec de livraison, SNS réessaie ; on peut associer une **DLQ** à un abonnement.
+- Les **topics FIFO** conservent l'ordre et alimentent des files FIFO.
+
+SNS ne garde pas les messages pour qu'on vienne les lire plus tard : il les distribue.
+
+!exemple Une alarme CloudWatch publie dans un topic : l'astreinte reçoit un SMS, l'équipe un e-mail, et une fonction Lambda ouvre un ticket.
+
+@section Le modèle fan-out SNS + SQS
+On abonne à un topic **une file SQS par consommateur**. Chaque message publié est copié dans toutes les files.
+
+[schema 1]
+
+Les avantages se cumulent : SNS diffuse à tous, et chaque file **conserve** les messages de son équipe, qui traite **à son rythme**. Si l'entrepôt tombe, sa file grossit, sans rien perdre et sans gêner les autres. Ajouter un consommateur revient à ajouter une file et un abonnement : **le producteur ne change pas**.
+
+La file doit avoir une policy qui autorise le topic à y écrire.
+
+!exemple Un dépôt dans S3 doit déclencher trois traitements. Les notifications S3 se prêtent mal à plusieurs destinations pour le même événement : on envoie vers un topic SNS (ou vers EventBridge), qui distribue.
+
+!retenir « Plusieurs systèmes doivent recevoir **chaque** message, sans perte » → **SNS + SQS**. Une seule file SQS partagée ferait que chaque message ne serait traité que par **un seul** des systèmes.
+
+@section Amazon EventBridge
+**EventBridge** est un **bus d'événements**. Il reçoit des événements de **services AWS** (changement d'état d'une instance, résultat GuardDuty…), de tes **applications** et de **partenaires SaaS**.
+
+Une **règle** compare le contenu de chaque événement à un **motif**, puis l'envoie vers des **cibles** : Lambda, Step Functions, SQS, SNS, tâche ECS, API externe, bus d'un autre compte, et bien d'autres.
+
+Autres fonctions :
+
+- **Planification** : EventBridge Scheduler lance une tâche selon une expression cron ou un intervalle, sans serveur à maintenir.
+- **Archive et rejeu** : conserver des événements et les rejouer après correction d'un bug.
+- **Registre de schémas** : décrire la forme des événements.
+- Transformation du contenu avant envoi à la cible.
+
+[schema 2]
+
+!exemple « Arrêter les instances de développement chaque soir à 20 h » : une planification EventBridge. « Quand une instance passe à l'état arrêté, prévenir l'équipe » : une règle sur l'événement EC2 vers SNS.
+
+@section Comment choisir
+| Besoin | Service |
+| Une tâche à traiter par un seul consommateur, à son rythme | SQS |
+| Diffuser immédiatement à de nombreux abonnés, très gros débit | SNS |
+| Router selon le contenu, événements AWS ou SaaS, planification | EventBridge |
+| Plusieurs consommateurs indépendants sans perte | SNS (ou EventBridge) + une file par consommateur |
+
+!piege SNS **pousse** et ne conserve pas : un abonné HTTP indisponible trop longtemps manque le message si aucune DLQ n'est prévue. SQS est **tiré** par le consommateur et conserve. EventBridge est le choix quand la source est un **partenaire SaaS** ou un **changement d'état AWS**.
+
+@section Un cas d'examen pas à pas
+« Un outil SaaS de support émet des événements. Les tickets urgents doivent lancer un workflow, tous doivent être archivés pour pouvoir être rejoués, et l'équipe ne veut pas de serveur. »
+
+**Source SaaS** : bus partenaire EventBridge. **Les urgents seulement** : règle avec motif sur la priorité, cible Step Functions. **Rejeu** : archive EventBridge. SQS seul ne filtre pas selon le contenu et SNS ne rejoue pas les événements passés.
+
+@section Résilience du modèle événementiel
+Dans une architecture événementielle, les composants ne se connaissent pas. Une panne reste **locale**. En contrepartie, la livraison peut être répétée : les consommateurs doivent être **idempotents**. Prévois des **DLQ** sur les abonnements SNS et les cibles EventBridge, avec des alarmes, pour ne rien perdre en silence.
+
+!motscles « prévenir plusieurs systèmes » → SNS. « chacun à son rythme, sans perte » → fan-out SNS + SQS. « filtrer selon le contenu » → politique de filtrage SNS ou règle EventBridge. « événements d'un SaaS », « tous les jours à » → EventBridge. « rejouer les événements » → archive EventBridge.
+
+@section Les limites à connaître
+Une notification S3 peut viser SQS, SNS, Lambda ou EventBridge. Passer par **EventBridge** permet de filtrer plus finement et d'envoyer le même événement à plusieurs cibles par plusieurs règles. Un topic SNS standard peut avoir un très grand nombre d'abonnés ; c'est le service des diffusions massives et immédiates.
+
+Entre comptes, un bus EventBridge peut recevoir les événements d'autres comptes grâce à une policy sur le bus : c'est une façon simple de centraliser la surveillance d'une organisation. De même, une file d'un compte peut s'abonner au topic d'un autre si les deux policies l'autorisent.
+
+!exemple Vingt comptes doivent signaler tout changement de security group à l'équipe sécurité. Chaque compte a une règle qui transfère ces événements vers le bus du compte Sécurité, où une seule règle déclenche le traitement.
+
+@section Ne pas confondre avec Step Functions
+EventBridge et SNS **annoncent** qu'une chose s'est passée, sans suivre la suite. Quand des étapes doivent s'enchaîner dans un ordre précis, avec reprises et retour en arrière, il faut un chef d'orchestre : **Step Functions** (leçon 2.7). On les combine souvent : une règle EventBridge démarre un workflow.
+
+!retenir Annoncer un fait à des intéressés : SNS ou EventBridge. Conserver des tâches : SQS. Piloter un processus : Step Functions.
+
+@schema 1 | Fan-out : SNS vers plusieurs files
+regarder: Un seul message publié devient une copie dans chaque file.
+legende: Chaque équipe a sa réserve : la panne de l'une ne touche pas les autres.
+boite p 1.5 0 3 calcul | Site web | publie la commande
+boite t 1.5 1 3 reseau | Topic SNS | diffuse
+boite a 0 2 2 reseau | File SQS | facturation
+boite b 2 2 2 reseau | File SQS | entrepôt
+boite c 4 2 2 reseau | File SQS | statistiques
+boite d 0 3 2 calcul | Service | facturation
+boite e 2 3 2 calcul | Service | entrepôt
+boite f 4 3 2 calcul | Service | statistiques
+fleche p t
+fleche t a
+fleche t b
+fleche t c
+fleche a d
+fleche b e
+fleche c f
+
+@schema 2 | EventBridge route selon le contenu
+regarder: Chaque règle choisit les événements qui l'intéressent.
+legende: Les sources et les cibles ne se connaissent pas.
+boite s 0 0 3 neutre | Sources | AWS, applis, SaaS
+boite b 3 0 3 reseau | Bus EventBridge | reçoit tout
+boite r 0 1 3 securite | Règle « urgent » | motif
+boite q 3 1 3 securite | Planification | cron
+boite w 0 2 3 calcul | Step Functions | workflow
+boite l 3 2 3 calcul | Lambda | tâche du soir
+fleche s b
+fleche b r
+fleche r w
+fleche q l
+
+@points
+p1 s2 SNS pousse chaque message à tous les abonnés d'un topic
+p2 s2 Filtrage et DLQ sur les abonnements SNS
+p3 s3 Fan-out SNS + SQS : chaque consommateur a sa file, sans perte
+p4 s4 EventBridge route selon un motif, y compris les événements AWS et SaaS
+p5 s4 Planification, archive et rejeu avec EventBridge
+p6 s5 Choisir entre SQS, SNS et EventBridge
+p7 s7 Consommateurs idempotents et DLQ dans les architectures événementielles
+
+@q comprehension s2 p1 d1
+S: Une application doit envoyer au même instant une alerte par SMS, par e-mail et à une fonction Lambda.
+Q: Quel service est le plus adapté ?
++ Un topic Amazon SNS avec les trois abonnements :: SNS pousse le message à tous les abonnés.
+- Une file Amazon SQS lue par les trois destinataires :: Chaque message serait traité par un seul consommateur.
+- Une file SQS FIFO avec un message group ID par destinataire :: SQS n'envoie ni SMS ni e-mail.
+- Une table DynamoDB que chaque destinataire consulte chaque minute :: Interrogation inutile et développement à faire.
+M: au même instant ; SMS, e-mail, Lambda
+V: SNS
+
+@q comprehension s2 p2 d2
+S: Un service ne veut recevoir, parmi tous les messages d'un topic SNS, que ceux dont la région vaut « europe ». Le producteur ne doit pas être modifié et les messages portent déjà cet attribut.
+Q: Quelle solution demande le MOINS d'effort ?
++ Ajouter une politique de filtrage sur l'abonnement de ce service :: SNS ne lui transmet que les messages correspondants.
+- Faire jeter par le service tous les messages des autres régions :: On paie et on traite inutilement chaque message.
+- Demander au producteur de publier dans un topic distinct par région :: Le producteur ne doit pas changer.
+- Placer une file FIFO qui trie les messages selon leur région :: Une file ne filtre pas selon le contenu.
+M: seulement ceux ; producteur non modifié
+V: SNS
+
+@q comprehension s4 p5 d1
+S: Un script de nettoyage doit s'exécuter chaque nuit à 2 h. L'équipe ne veut maintenir aucun serveur.
+Q: Quelle solution convient ?
++ Une planification EventBridge qui invoque une fonction Lambda :: Aucune machine à gérer et déclenchement par cron.
+- Une instance EC2 allumée en permanence avec une tâche cron :: Un serveur à maintenir et à payer.
+- Une file SQS avec un délai de vingt-quatre heures sur chaque message :: Le délai maximal est de quinze minutes.
+- Un topic SNS qui republie chaque nuit le dernier message reçu :: SNS n'a pas de planification.
+M: chaque nuit ; aucun serveur
+V: EventBridge, Lambda
+
+@q scenario s3 p3 d2
+S: Chaque commande doit être traitée par la facturation, l'expédition et la fraude. La fraude est parfois arrêtée plusieurs heures et ne doit rien perdre. D'autres équipes s'ajouteront.
+Q: Quelle architecture répond au besoin ?
++ Publier dans un topic SNS auquel est abonnée une file SQS par équipe :: Chaque équipe reçoit tout, à son rythme, et on ajoute des abonnés sans toucher au producteur.
+- Envoyer les commandes dans une seule file SQS lue par les trois équipes :: Chaque commande n'irait qu'à une seule équipe.
+- Abonner directement les adresses HTTP des trois équipes au topic SNS :: Un arrêt de plusieurs heures risque de faire perdre des messages.
+- Faire appeler les trois services l'un après l'autre par l'application :: Couplage fort et perte en cas de panne.
+M: trois équipes ; arrêtée plusieurs heures ; s'ajouteront
+V: SNS, SQS
+
+@q scenario s4 p4 d2
+S: Quand une instance EC2 de production passe à l'état « terminated », un document d'incident doit être créé automatiquement par une fonction Lambda.
+Q: Quelle solution demande le MOINS de développement ?
++ Une règle EventBridge sur le changement d'état EC2 avec la Lambda en cible :: L'événement est émis nativement par EC2.
+- Une Lambda lancée chaque minute qui liste les instances et compare :: Du code et des appels inutiles.
+- Un abonnement SNS sur le security group de chaque instance de production :: Un security group n'émet pas ces événements.
+- Une file SQS dans laquelle chaque instance écrit avant de s'arrêter :: Une panne brutale n'écrirait rien.
+M: passe à l'état ; automatiquement
+V: EventBridge, EC2, Lambda
+
+@q scenario s6 p5,p4 d2
+S: Après un bug, une équipe veut pouvoir retraiter les événements métier de la semaine précédente. Ses services communiquent par un bus d'événements.
+Q: Quelle fonction prévoir ?
++ Une archive sur le bus EventBridge, permettant de rejouer les événements :: Les événements archivés peuvent être renvoyés vers les règles.
+- La rétention d'un topic SNS réglée sur quatorze jours pour relire :: Un topic standard distribue sans permettre cette relecture.
+- Un visibility timeout d'une semaine sur les files des consommateurs :: Le maximum est de douze heures et ce n'est pas une archive.
+- Des alarmes CloudWatch sur les cibles du bus d'événements :: Elles alertent sans conserver les événements.
+M: retraiter ; semaine précédente ; bus
+V: EventBridge
+
+@q choix2 s7 p7,p3 d2
+S: Un fan-out SNS vers des files SQS alimente un service de paiement. Un message peut être livré deux fois, et certains messages échouent à chaque essai.
+Q: Quelles mesures faut-il prendre ?
++ Rendre le service de paiement idempotent avec un identifiant de transaction :: Une double livraison ne provoque pas un double paiement.
++ Ajouter une Dead Letter Queue à la file, avec une alarme :: Les messages en échec sont isolés et signalés.
+- Remplacer les files par des abonnements e-mail pour éviter les doublons :: Le service ne pourrait plus traiter automatiquement.
+- Réduire la rétention des files pour que les messages en échec disparaissent :: On perdrait des paiements.
+- Supprimer la policy des files pour que seul SNS puisse les lire :: Sans autorisation, le topic ne pourrait plus écrire.
+M: livré deux fois ; échouent à chaque essai
+V: SQS, SNS
+
+@q difficile s5 p6,p3,p4,p2 d3
+S: Un partenaire SaaS émet des événements de vente. Les ventes de plus de 10 000 euros doivent déclencher une validation, et toutes les ventes doivent alimenter deux services qui tombent parfois, sans perte. Aucun serveur ne doit être géré.
+Q: Quelle conception convient ?
++ Bus partenaire EventBridge, règle filtrée vers le workflow, règle générale vers SNS puis deux files :: Le filtrage porte sur le contenu et chaque service garde ses messages.
+- Une file SQS unique alimentée par le partenaire, lue par le workflow et les deux services :: Chaque vente n'irait qu'à un lecteur et rien ne filtre le montant.
+- Un serveur EC2 qui reçoit les ventes et appelle successivement les trois traitements :: Un serveur à gérer et des pertes si un service tombe.
+- Un topic SNS recevant le partenaire, avec les deux services abonnés en HTTP direct :: La panne prolongée d'un service fait perdre des ventes.
+M: SaaS ; plus de 10 000 ; deux services ; sans perte
+V: EventBridge, SNS, SQS, Step Functions

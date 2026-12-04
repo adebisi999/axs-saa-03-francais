@@ -181,7 +181,7 @@ Q: Quelles mesures répondent à ces besoins ?
 + Activer S3 Block Public Access au niveau du compte :: Aucune policy ni ACL publique ne prendra effet.
 + Fournir aux partenaires des URL pré-signées de dépôt à durée courte :: Le dépôt reste authentifié par la signature, sans accès public.
 - Créer un bucket public en écriture réservé aux dépôts des partenaires :: Cela contredit la première exigence et ouvre à tous.
-- Partager avec les partenaires l'access key d'un utilisateur commun : :: Identifiant durable partagé, non traçable.
+- Partager avec les partenaires l'access key d'un utilisateur commun :: Identifiant durable partagé, non traçable.
 - Activer le versioning pour empêcher qu'un bucket devienne public :: Le versioning n'a aucun lien avec l'exposition.
 M: aucun bucket public ; sans compte AWS
 V: S3

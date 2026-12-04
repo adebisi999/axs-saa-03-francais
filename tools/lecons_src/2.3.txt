@@ -1,0 +1,194 @@
+@lecon 2.3 | RDS : disponibilité et lecture | 13
+@objectifs
+- Distinguer Multi-AZ et read replica
+- Choisir entre Multi-AZ instance et Multi-AZ cluster
+- Utiliser RDS Proxy pour les connexions et les bascules
+- Configurer sauvegardes automatiques, snapshots et restauration à un instant donné
+
+@section Le problème d'abord
+La base de la boutique est lente le lundi, quand le service marketing lance ses rapports. Un autre jour, le centre de données qui l'héberge tombe : plus aucune commande. Enfin, un développeur efface par erreur la table des clients à 14 h 12.
+
+Trois problèmes, **trois réponses différentes** : plus de capacité de lecture, une copie prête à prendre le relais, et un retour dans le passé. **Amazon RDS** (MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2) gère l'installation, les correctifs et les sauvegardes ; à toi de choisir la bonne protection.
+
+@section Multi-AZ : survivre à une panne
+En **Multi-AZ instance**, RDS maintient une **copie de secours (standby)** dans une autre AZ, avec une **réplication synchrone** : une écriture n'est confirmée qu'une fois présente des deux côtés. En cas de panne ou de maintenance, RDS **bascule automatiquement**, en général en une à deux minutes. Le **nom DNS ne change pas** : l'application se reconnecte, sans modification.
+
+Point capital : ce standby **ne sert aucune lecture**. Il attend.
+
+En **Multi-AZ DB cluster** (MySQL et PostgreSQL), on a **une instance d'écriture et deux standbys lisibles** dans trois AZ. La bascule est plus rapide, typiquement moins de 35 secondes, et les standbys peuvent servir des lectures par un endpoint de lecture.
+
+!retenir Multi-AZ = **disponibilité**. Réplication synchrone, bascule automatique, même adresse. Le Multi-AZ instance n'améliore pas les lectures.
+
+@section Read replicas : soulager les lectures
+Un **read replica** est une copie **en lecture seule**, alimentée par **réplication asynchrone** : il peut avoir un léger retard. Il a **sa propre adresse** : l'application doit y envoyer elle-même les lectures. Selon le moteur, on peut en créer jusqu'à 15, y compris **dans une autre région**.
+
+Un replica peut être **promu** en base indépendante, à la main. C'est utile pour la reprise après sinistre régionale ou une migration. La promotion rompt la réplication.
+
+[schema 1]
+
+| Critère | Multi-AZ instance | Multi-AZ cluster | Read replica |
+| But | Disponibilité | Disponibilité et lecture | Lecture, reprise régionale |
+| Réplication | Synchrone | Semi-synchrone | Asynchrone |
+| Lisible | Non | Oui, 2 standbys | Oui |
+| Bascule | Automatique | Automatique, rapide | Promotion manuelle |
+| Autre région | Non | Non | Oui |
+
+!piege « Les rapports ralentissent la production » → **read replica**. « La base doit survivre à la panne d'une AZ sans intervention » → **Multi-AZ**. Les deux peuvent se combiner, et un replica peut lui-même être en Multi-AZ.
+
+@section RDS Proxy : gérer les connexions
+Chaque connexion à une base consomme de la mémoire. Des centaines de fonctions **Lambda** qui ouvrent chacune une connexion peuvent saturer la base. **Amazon RDS Proxy** garde un **pool de connexions** et les partage.
+
+Il apporte aussi : une **bascule plus rapide et moins visible** (il garde les connexions des applications et les redirige vers la nouvelle instance), l'**authentification IAM**, et la lecture des identifiants dans **Secrets Manager**. Il fonctionne avec RDS et Aurora, sans changer le code, à part l'adresse de connexion.
+
+!exemple Pendant les soldes, les logs affichent « too many connections » à cause de milliers d'exécutions Lambda. Ajouter RDS Proxy règle le problème, sans agrandir la base.
+
+@section Sauvegardes et restauration
+Les **sauvegardes automatiques** prennent un instantané quotidien et conservent les journaux de transactions. La rétention va de **1 à 35 jours** (0 les désactive). Elles permettent la **restauration à un instant donné (point-in-time recovery)**, jusqu'à environ cinq minutes avant le présent.
+
+Les **snapshots manuels** sont conservés **jusqu'à ce que tu les supprimes**, et se copient vers d'autres régions ou comptes. Pour garder plus de 35 jours : snapshots manuels ou **AWS Backup**.
+
+Une restauration **crée toujours une nouvelle instance**, avec une nouvelle adresse. Elle n'écrase pas la base existante.
+
+[schema 2]
+
+!exemple La table effacée à 14 h 12 : restauration à 14 h 11 dans une nouvelle instance, puis recopie de la table, ou bascule de l'application. Le Multi-AZ n'aurait rien sauvé : la suppression est répliquée immédiatement sur le standby.
+
+!piege Ni le Multi-AZ ni le read replica ne protègent contre une **erreur humaine ou une corruption**. Seules les sauvegardes permettent de revenir en arrière.
+
+@section Autres points utiles
+Le **storage autoscaling** de RDS agrandit le disque automatiquement quand il se remplit. Les mises à niveau se testent avec un déploiement **Blue/Green**, qui prépare une copie synchronisée puis bascule rapidement. La **protection contre la suppression** empêche d'effacer une base par mégarde.
+
+@section Un cas d'examen pas à pas
+« Une base PostgreSQL doit basculer en moins d'une minute, servir des lectures sans payer d'instances inutilisées et permettre de revenir à n'importe quel moment des 30 derniers jours. »
+
+**Bascule rapide et standbys utiles** : Multi-AZ DB cluster. **Revenir à n'importe quel moment** : sauvegardes automatiques avec 30 jours de rétention. Un Multi-AZ instance échoue sur les deux premiers points ; des snapshots quotidiens échouent sur le troisième.
+
+!motscles « bascule automatique » → Multi-AZ. « charge de lecture », « rapports » → read replica. « lecture dans une autre région » → replica inter-régions. « trop de connexions », « Lambda » → RDS Proxy. « erreur humaine », « à 14 h 11 » → point-in-time recovery. « conserver un an » → snapshot manuel ou AWS Backup.
+
+@section Choisir la bonne protection
+Pars toujours du **risque** décrit dans l'énoncé.
+
+- **La machine ou la zone tombe** : Multi-AZ. La bascule est automatique et l'application garde la même adresse. Elle doit seulement savoir se reconnecter et ne pas garder indéfiniment l'ancienne résolution DNS.
+- **La région tombe** : un read replica dans une autre région, que l'on promeut, ou des copies de sauvegardes inter-régions si l'on accepte une reprise plus longue.
+- **Trop de lectures** : un ou plusieurs read replicas, ou un cache devant la base.
+- **Trop de connexions** : RDS Proxy.
+- **Trop d'écritures** : les replicas n'y changent rien. Il faut une instance plus grande, un autre découpage des données ou un autre type de base.
+- **Données effacées ou corrompues** : restauration à un instant donné.
+
+!exemple Une boutique combine Multi-AZ pour les pannes, un read replica pour les rapports et 35 jours de sauvegardes pour les erreurs. Aucun de ces trois mécanismes ne remplace les deux autres.
+
+@section Ce que RDS ne te laisse pas faire
+RDS est un service géré : tu n'as **pas d'accès au système d'exploitation** de la machine. AWS applique les correctifs pendant une fenêtre de maintenance que tu choisis. En Multi-AZ, la maintenance commence par le standby puis bascule, ce qui réduit la coupure. Si un logiciel exige un accès au système, il existe **RDS Custom** (Oracle et SQL Server) ou une base installée soi-même sur EC2, avec toute la charge d'exploitation.
+
+@schema 1 | Multi-AZ et read replica ensemble
+regarder: Le trait plein vers le standby est synchrone ; le pointillé vers le replica est asynchrone.
+legende: L'application écrit sur la principale et envoie ses rapports au replica.
+boite a 0 0 2 calcul | Application | écritures
+boite r 4 0 2 calcul | Rapports | lectures
+boite p 0 1 2 donnees | Base principale | AZ a
+boite c 4 1 2 donnees | Read replica | lecture seule
+boite s 0 2 2 donnees | Standby | AZ b, non lisible
+fleche a p
+fleche r c
+fleche p c | asynchrone | pointille
+fleche p s | synchrone
+
+@schema 2 | Restaurer à un instant donné
+regarder: La restauration fabrique une nouvelle base à côté de l'ancienne.
+legende: On récupère les données perdues sans écraser la production.
+boite e 1 0 4 securite | 14 h 12 : table effacée | base de production
+boite s 1 1 4 donnees | Sauvegardes + journaux | rétention 1 à 35 jours
+boite n 1 2 4 donnees | Nouvelle base | état de 14 h 11
+fleche e s
+fleche s n | restaure
+
+@points
+p1 s2 Multi-AZ instance : standby synchrone non lisible, bascule automatique, même DNS
+p2 s2 Multi-AZ DB cluster : deux standbys lisibles et bascule rapide
+p3 s3 Read replica : asynchrone, lecture, adresse propre, autre région, promotion
+p4 s4 RDS Proxy : pool de connexions et bascule plus rapide
+p5 s5 Sauvegardes automatiques 1 à 35 jours et restauration à un instant donné
+p6 s5 Snapshots manuels conservés et copiables ; AWS Backup pour plus long
+p7 s5 La restauration crée une nouvelle instance ; la réplication ne protège pas des erreurs
+p8 s6 Storage autoscaling, Blue/Green et protection contre la suppression
+
+@q comprehension s2 p1 d1
+S: Une base RDS MySQL est configurée en Multi-AZ avec une seule instance de secours. Une développeuse veut y envoyer des requêtes de lecture.
+Q: Qu'en est-il ?
++ Ce standby ne sert aucune lecture : il ne sert qu'à la bascule :: En Multi-AZ instance, le standby n'est pas accessible.
+- Le standby accepte les lectures par un endpoint de lecture automatique :: C'est le cas du Multi-AZ DB cluster, pas de cette configuration.
+- Le standby accepte lectures et écritures tant que la principale fonctionne :: Il ne reçoit aucune connexion.
+- Le standby accepte les lectures mais avec un retard de réplication :: La réplication est synchrone et le standby reste inaccessible.
+M: une seule instance de secours ; requêtes de lecture
+V: RDS
+
+@q comprehension s3 p3 d1
+S: Une équipe crée un read replica pour ses tableaux de bord. Après sa création, la charge de la base principale ne baisse pas.
+Q: Quelle est la raison la plus probable ?
++ Les tableaux de bord utilisent toujours l'adresse de la base principale :: Le replica a sa propre adresse que l'application doit utiliser.
+- Un read replica n'accepte des lectures qu'après avoir été promu :: Il est lisible dès sa création.
+- La réplication synchrone double le travail de la base principale :: La réplication d'un replica est asynchrone.
+- RDS répartit les lectures seulement quand le Multi-AZ est désactivé :: RDS ne répartit pas automatiquement les lectures vers un replica.
+M: charge ne baisse pas ; read replica créé
+V: RDS
+
+@q comprehension s5 p5 d1
+S: La conformité demande de pouvoir revenir à n'importe quel instant des trois dernières semaines pour une base RDS.
+Q: Quel réglage répond à la demande ?
++ Les sauvegardes automatiques avec une rétention d'au moins 21 jours :: Elles permettent la restauration à un instant donné sur toute la période.
+- Un snapshot manuel pris chaque lundi et conservé pendant trois semaines :: On ne peut revenir qu'aux instants des snapshots.
+- Le déploiement Multi-AZ avec un standby synchrone dans une autre zone :: Le standby reflète l'état présent seulement.
+- Un read replica dont la réplication est suspendue trois semaines :: Ce n'est pas un historique d'instants.
+M: n'importe quel instant ; trois semaines
+V: RDS
+
+@q scenario s4 p4 d2
+S: Une API sans serveur déclenche des milliers de fonctions Lambda qui interrogent une base Aurora. Aux heures de pointe, la base refuse des connexions. Le code doit changer le moins possible.
+Q: Quelle solution convient ?
++ Ajouter RDS Proxy et pointer les fonctions vers son adresse :: Le pool partagé limite les connexions sans réécriture.
+- Ajouter cinq read replicas et répartir les écritures entre eux :: Les replicas sont en lecture seule.
+- Passer la base en Multi-AZ pour doubler le nombre de connexions :: Le standby ne reçoit pas de connexions.
+- Augmenter la mémoire des fonctions Lambda pour accélérer les requêtes :: Le nombre de connexions reste très élevé.
+M: milliers de Lambda ; refuse des connexions ; code change peu
+V: RDS Proxy, Lambda, Aurora
+
+@q scenario s2 p2 d2
+S: Une application PostgreSQL sur RDS exige une bascule en moins d'une minute en cas de panne. La direction veut aussi que les machines de secours servent des lectures.
+Q: Quelle option choisir ?
++ Un déploiement Multi-AZ DB cluster avec deux standbys lisibles :: Bascule typiquement sous 35 secondes et standbys utilisables en lecture.
+- Un déploiement Multi-AZ instance avec un standby synchrone :: La bascule prend une à deux minutes et le standby n'est pas lisible.
+- Deux read replicas dans la même zone, promus à la main en cas de panne :: La promotion manuelle ne garantit pas le délai.
+- Un snapshot toutes les heures restauré automatiquement par une fonction Lambda :: La restauration est longue et perd des données.
+M: moins d'une minute ; secours servant des lectures
+V: RDS
+
+@q scenario s5 p7 d2
+S: Un script a supprimé à 10 h 30 des milliers de lignes d'une base RDS en Multi-AZ. Les sauvegardes automatiques sont activées.
+Q: Comment récupérer les données ?
++ Restaurer à 10 h 29 dans une nouvelle instance puis rapatrier les lignes :: La restauration à un instant donné crée une base dans l'état voulu.
+- Forcer une bascule vers le standby, qui contient encore les lignes :: La suppression a été répliquée de façon synchrone.
+- Restaurer à 10 h 29 par-dessus l'instance existante en gardant son adresse :: Une restauration crée toujours une nouvelle instance.
+- Promouvoir le standby en base indépendante pour lire les anciennes données :: Le standby n'est pas promouvable ainsi et il est à jour.
+M: supprimé à 10 h 30 ; Multi-AZ
+V: RDS
+
+@q choix2 s5 p6,p3 d2
+S: Une base RDS à Paris doit pouvoir être reprise à Francfort. La conformité exige aussi de conserver une copie de fin de mois pendant deux ans.
+Q: Quelles mesures répondent à ces deux besoins ?
++ Créer un read replica à Francfort, promouvable en cas de sinistre :: Il fournit une copie à jour dans l'autre région.
++ Conserver des snapshots de fin de mois gérés par AWS Backup pendant deux ans :: La rétention dépasse la limite des sauvegardes automatiques.
+- Activer le Multi-AZ, qui place le standby dans la région de Francfort :: Le standby reste dans la même région.
+- Porter la rétention des sauvegardes automatiques à 730 jours :: La rétention maximale est de 35 jours.
+- Activer le storage autoscaling pour copier les données vers Francfort :: Il agrandit seulement le stockage.
+M: reprise à Francfort ; deux ans
+V: RDS, AWS Backup
+
+@q difficile s6 p8,p4,p1,p5 d3
+S: Une base RDS MySQL critique grossit sans prévenir, doit changer de version majeure avec un arrêt minimal, ne doit pas pouvoir être effacée par erreur et doit survivre à la panne d'une zone.
+Q: Quelle combinaison répond à ces besoins ?
++ Multi-AZ, storage autoscaling, protection contre la suppression et déploiement Blue/Green :: Chaque besoin est couvert par la fonction prévue, avec une bascule courte.
+- Read replica, snapshots manuels, MFA Delete et mise à niveau directe en production :: Pas de bascule automatique, MFA Delete concerne S3 et l'arrêt serait long.
+- Multi-AZ, instance plus grande, sauvegardes désactivées et restauration de la nouvelle version :: Un disque peut toujours se remplir et rien ne protège de la suppression.
+- RDS Proxy, volume fixe surdimensionné, snapshot avant mise à niveau et coupure de nuit :: RDS Proxy ne protège pas des pannes et l'arrêt n'est pas minimal.
+M: grossit ; version majeure ; effacée par erreur ; panne d'une zone
+V: RDS

@@ -669,7 +669,7 @@
    "choix": [
     "Fournir aux partenaires des URL pré-signées de dépôt à durée courte",
     "Créer un bucket public en écriture réservé aux dépôts des partenaires",
-    "Partager avec les partenaires l'access key d'un utilisateur commun :",
+    "Partager avec les partenaires l'access key d'un utilisateur commun",
     "Activer le versioning pour empêcher qu'un bucket devienne public",
     "Activer S3 Block Public Access au niveau du compte"
    ],

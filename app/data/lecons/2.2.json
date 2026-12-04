@@ -1,0 +1,744 @@
+{
+ "lecon": {
+  "id": "2.2",
+  "domaine": 2,
+  "ordre": 2,
+  "titre": "Load balancers et Auto Scaling",
+  "duree": 15,
+  "objectifs": [
+   "Choisir entre ALB, NLB et GWLB",
+   "Comprendre cross-zone, health checks et connection draining",
+   "Configurer un Auto Scaling group et choisir sa politique",
+   "Dimensionner des workers à partir d'une file SQS"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.2-p1",
+    "section": "2.2-s2",
+    "texte": "ALB en couche 7 avec routage par chemin et hôte"
+   },
+   {
+    "id": "2.2-p2",
+    "section": "2.2-s2",
+    "texte": "NLB en couche 4 : TCP, UDP, IP statique, faible latence"
+   },
+   {
+    "id": "2.2-p3",
+    "section": "2.2-s2",
+    "texte": "GWLB pour les appliances de sécurité tierces"
+   },
+   {
+    "id": "2.2-p4",
+    "section": "2.2-s3",
+    "texte": "Cross-zone load balancing et ses valeurs par défaut"
+   },
+   {
+    "id": "2.2-p5",
+    "section": "2.2-s3",
+    "texte": "Deregistration delay pour terminer les requêtes en cours"
+   },
+   {
+    "id": "2.2-p6",
+    "section": "2.2-s4",
+    "texte": "Health check ELB sur l'ASG pour remplacer une application plantée"
+   },
+   {
+    "id": "2.2-p7",
+    "section": "2.2-s5",
+    "texte": "Choisir la politique de scaling ; lifecycle hooks et warm pool"
+   },
+   {
+    "id": "2.2-p8",
+    "section": "2.2-s6",
+    "texte": "Scaler les workers sur le backlog SQS"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.2-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique a désormais quatre serveurs. Mais les clients connaissent l'adresse d'un seul : les trois autres ne servent à rien. Le midi, la charge triple ; la nuit, les serveurs tournent à vide. Et quand l'application plante sur une machine allumée, les clients continuent d'y être envoyés."
+     },
+     {
+      "type": "texte",
+      "texte": "Il faut un **répartiteur de charge** devant les serveurs, et un mécanisme qui **ajuste leur nombre** et **remplace les malades**."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s2",
+    "titre": "Les trois load balancers",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Elastic Load Balancing** propose des répartiteurs gérés, répartis sur plusieurs AZ, qui distribuent le trafic vers des **target groups**."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Type",
+       "Couche",
+       "À choisir quand",
+       "Particularités"
+      ],
+      "lignes": [
+       [
+        "ALB (Application)",
+        "7 : HTTP, HTTPS",
+        "Site web, API, microservices",
+        "Routage par chemin, nom d'hôte, en-tête ; cibles instances, IP, Lambda ; WAF"
+       ],
+       [
+        "NLB (Network)",
+        "4 : TCP, UDP, TLS",
+        "Très haut débit, faible latence, protocoles non HTTP",
+        "IP statique par AZ, Elastic IP possible, support de PrivateLink"
+       ],
+       [
+        "GWLB (Gateway)",
+        "3 : paquets IP",
+        "Insérer des appliances de sécurité tierces (pare-feu, IDS)",
+        "Protocole GENEVE, trafic transparent"
+       ]
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "2.2-sch1"
+     },
+     {
+      "type": "exemple",
+      "texte": "La boutique veut envoyer /api vers un groupe de conteneurs et le reste vers ses serveurs web : **ALB** avec des règles par chemin. Un jeu en ligne en UDP dont les partenaires doivent autoriser des adresses fixes : **NLB** avec Elastic IP."
+     },
+     {
+      "type": "piege",
+      "texte": "« Adresse IP statique » ou « UDP » → NLB. Un ALB n'a pas d'adresse IP fixe et ne parle que HTTP. « Appliances de pare-feu d'un éditeur » → GWLB."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s3",
+    "titre": "Health checks, cross-zone et connection draining",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le load balancer envoie des **health checks** à chaque cible. Une cible qui échoue plusieurs fois ne reçoit plus de trafic."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **cross-zone load balancing** répartit les requêtes de façon égale entre **toutes les cibles de toutes les AZ**. Sans lui, chaque nœud du répartiteur ne sert que les cibles de son AZ : avec 2 instances dans une AZ et 8 dans l'autre, les 2 seraient surchargées. Il est **activé par défaut sur l'ALB**, et **désactivé par défaut sur le NLB et le GWLB** (l'activer peut y entraîner des frais de transfert entre AZ)."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **connection draining**, appelé **deregistration delay**, laisse les requêtes en cours se terminer avant de retirer une cible. Il vaut **300 secondes** par défaut et se règle de 0 à 3600."
+     },
+     {
+      "type": "exemple",
+      "texte": "Pendant un déploiement, des téléchargements longs sont coupés. On augmente le deregistration delay. Pour des requêtes très courtes, on le réduit afin d'accélérer les déploiements."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s4",
+    "titre": "L'Auto Scaling group",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un **Auto Scaling group (ASG)** maintient un nombre d'instances entre un **minimum** et un **maximum**, autour d'une **capacité désirée**. Le **launch template** décrit l'instance à créer (AMI, type, security groups, rôle). L'ASG répartit les instances sur plusieurs AZ."
+     },
+     {
+      "type": "texte",
+      "texte": "Par défaut, il ne regarde que les **vérifications d'état EC2** : la machine est-elle allumée et joignable ? Si on active le **health check de type ELB**, l'ASG remplace aussi les instances que le load balancer déclare malades, par exemple quand l'application ne répond plus. Un **délai de grâce** évite de condamner une instance qui démarre encore."
+     },
+     {
+      "type": "retenir",
+      "texte": "Instance « running » mais application plantée et jamais remplacée → activer le **health check ELB** sur l'ASG."
+     },
+     {
+      "type": "texte",
+      "texte": "Même avec min = max, un ASG a son utilité : un groupe de 1 instance (min 1, max 1) sur plusieurs AZ **relance automatiquement** le serveur en cas de panne."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s5",
+    "titre": "Les politiques de scaling",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Politique",
+       "Principe",
+       "Usage"
+      ],
+      "lignes": [
+       [
+        "Target tracking",
+        "Maintenir une métrique à une valeur cible",
+        "Le choix simple : CPU moyen à 50 %, requêtes par cible"
+       ],
+       [
+        "Step scaling",
+        "Ajouter plus ou moins selon la gravité de l'alarme",
+        "Réponse graduée"
+       ],
+       [
+        "Simple scaling",
+        "Une action puis une pause (cooldown)",
+        "Ancien, rarement le meilleur"
+       ],
+       [
+        "Scheduled",
+        "À une heure prévue",
+        "Pic connu : ouverture des bureaux, soldes"
+       ],
+       [
+        "Predictive",
+        "Prévoit à partir de l'historique",
+        "Cycles réguliers avec instances lentes à démarrer"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Si les instances démarrent lentement, on peut prévoir un **warm pool** d'instances préparées à l'avance, ou une AMI déjà configurée. Les **lifecycle hooks** suspendent le lancement ou l'arrêt pour exécuter une action, par exemple envoyer les journaux dans S3 avant la suppression."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s6",
+    "titre": "Scaler sur une file SQS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Quand des **workers** lisent des messages dans une file, le CPU renseigne mal. La bonne mesure est le **retard** : le nombre de messages visibles (ApproximateNumberOfMessagesVisible), idéalement rapporté au **nombre d'instances** (backlog par instance)."
+     },
+     {
+      "type": "texte",
+      "texte": "On calcule la valeur acceptable : si un message prend 10 secondes et qu'on tolère 100 secondes d'attente, chaque instance peut avoir 10 messages en retard. Une politique **target tracking** sur cette métrique personnalisée ajoute ou retire des instances."
+     },
+     {
+      "type": "schema",
+      "id": "2.2-sch2"
+     },
+     {
+      "type": "exemple",
+      "texte": "Des vidéos arrivent par vagues. La file absorbe le pic, l'ASG ajoute des workers selon le backlog, puis les retire quand la file se vide. Rien n'est perdu, même si un worker s'arrête."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Un site web sur EC2 doit rester disponible malgré la panne d'une AZ ou le blocage de l'application, et suivre la charge sans intervention. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Panne d'une AZ** : ALB et ASG sur au moins deux AZ. **Blocage de l'application** : health checks ELB utilisés par l'ASG. **Suivre la charge** : target tracking. **Sans intervention** : pas de script manuel. La réponse « plus grosse instance » ne règle aucun de ces points."
+     },
+     {
+      "type": "motscles",
+      "texte": "« routage par URL » → ALB. « millions de requêtes, latence très faible, IP fixe » → NLB. « appliances virtuelles » → GWLB. « laisser finir les requêtes » → deregistration delay. « maintenir le CPU à X % » → target tracking. « pic chaque lundi à 8 h » → scheduled. « taille de la file » → scaling sur backlog SQS."
+     }
+    ]
+   },
+   {
+    "id": "2.2-s8",
+    "titre": "Détails qui font la différence",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un ALB peut aussi **rediriger** HTTP vers HTTPS, renvoyer une réponse fixe, authentifier les utilisateurs avec Cognito et répartir le trafic entre deux target groups avec des **poids**, pratique pour tester une nouvelle version. Plusieurs certificats peuvent cohabiter sur un listener grâce à **SNI**."
+     },
+     {
+      "type": "texte",
+      "texte": "Comme le client parle au load balancer, l'instance voit l'adresse de celui-ci. L'adresse réelle du visiteur se trouve dans l'en-tête **X-Forwarded-For** sur un ALB."
+     },
+     {
+      "type": "texte",
+      "texte": "Côté Auto Scaling, la **politique de terminaison** choisit quelle instance retirer ; par défaut, le groupe cherche d'abord à rééquilibrer les zones. Pour mettre à jour toute la flotte avec un nouveau launch template, on lance un **instance refresh**, qui remplace les instances par vagues en gardant un minimum de capacité saine."
+     },
+     {
+      "type": "exemple",
+      "texte": "Pour livrer une nouvelle version sans coupure : on publie une nouvelle version du launch template, puis un instance refresh remplace les serveurs petit à petit, pendant que l'ALB n'envoie du trafic qu'aux instances saines."
+     },
+     {
+      "type": "retenir",
+      "texte": "Trois réglages à vérifier quand « le site tombe pendant une panne » : l'ASG couvre-t-il plusieurs AZ ? utilise-t-il les health checks ELB ? son minimum est-il suffisant pour survivre à la perte d'une zone ?"
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.2-sch1",
+    "titre": "Un load balancer et son Auto Scaling group",
+    "aRegarder": "L'ALB envoie le trafic seulement aux cibles saines des deux AZ.",
+    "legende": "L'ASG remplace une instance déclarée malade par le load balancer.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 2.0,
+      "w": 6.0,
+      "h": 1.0,
+      "nom": "Auto Scaling group (2 AZ)"
+     }
+    ],
+    "boites": [
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Clients",
+      "detail": "Internet"
+     },
+     {
+      "id": "l",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "ALB",
+      "detail": "health checks"
+     },
+     {
+      "id": "a",
+      "c": 0.2,
+      "r": 2.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Instances",
+      "detail": "AZ a"
+     },
+     {
+      "id": "b",
+      "c": 3.2,
+      "r": 2.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Instances",
+      "detail": "AZ b"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "c",
+      "vers": "l",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.2-sch2",
+    "titre": "Des workers pilotés par la file",
+    "aRegarder": "C'est la taille de la file qui commande le nombre de workers.",
+    "legende": "La file garde les messages tant qu'ils ne sont pas traités et supprimés.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "p",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Producteurs",
+      "detail": "envoient"
+     },
+     {
+      "id": "q",
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "File SQS",
+      "detail": "messages en attente"
+     },
+     {
+      "id": "m",
+      "c": 4.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "neutre",
+      "titre": "CloudWatch",
+      "detail": "backlog par instance"
+     },
+     {
+      "id": "w",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "ASG workers",
+      "detail": "lisent la file"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "p",
+      "vers": "q",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "m",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "m",
+      "vers": "w",
+      "nom": "scale",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.2-Q1",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "points": [
+    "2.2-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "ELB"
+   ],
+   "scenario": "Une application de télémétrie reçoit des paquets UDP. Les clients doivent pouvoir autoriser des adresses IP fixes dans leurs pare-feu.",
+   "question": "Quel load balancer choisir ?",
+   "choix": [
+    "Un Application Load Balancer avec une adresse Elastic IP par zone",
+    "Un Application Load Balancer avec un certificat ACM sur le port UDP",
+    "Un Gateway Load Balancer placé devant les instances de collecte",
+    "Un Network Load Balancer avec une adresse Elastic IP par zone"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il ne gère pas l'UDP et n'accepte pas d'Elastic IP.",
+    "L'ALB ne traite que HTTP et HTTPS.",
+    "Il sert à insérer des appliances réseau.",
+    "Il gère l'UDP et offre des adresses statiques."
+   ],
+   "motsCles": [
+    "UDP",
+    "adresses IP fixes"
+   ]
+  },
+  {
+   "id": "L2.2-Q2",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s2",
+   "points": [
+    "2.2-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "ELB"
+   ],
+   "scenario": "Une entreprise veut faire passer tout son trafic par des pare-feu virtuels d'un éditeur, déployés en plusieurs exemplaires et mis à l'échelle.",
+   "question": "Quel load balancer est conçu pour cela ?",
+   "choix": [
+    "Un Application Load Balancer avec des règles de routage par chemin",
+    "Un Gateway Load Balancer, qui distribue les paquets vers les appliances",
+    "Un Classic Load Balancer en mode TCP devant chaque appliance séparée",
+    "Un Network Load Balancer avec la répartition entre zones désactivée"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Il ne traite que le trafic HTTP.",
+    "Il insère de façon transparente des appliances tierces.",
+    "Génération ancienne, qui ne répond pas à ce besoin.",
+    "Il répartit des connexions, sans l'insertion transparente voulue."
+   ],
+   "motsCles": [
+    "pare-feu virtuels d'un éditeur",
+    "tout le trafic"
+   ]
+  },
+  {
+   "id": "L2.2-Q3",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s3",
+   "points": [
+    "2.2-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ELB"
+   ],
+   "scenario": "Un Network Load Balancer sert 2 instances dans la zone a et 8 instances dans la zone b. Les 2 instances de la zone a sont saturées.",
+   "question": "Quelle est la cause et la correction ?",
+   "choix": [
+    "Le cross-zone load balancing est désactivé par défaut sur un NLB : il faut l'activer",
+    "Le deregistration delay est trop long : il faut le ramener à zéro seconde",
+    "Le cross-zone load balancing est toujours actif : il faut changer le type d'instance",
+    "Les health checks sont trop fréquents : il faut les désactiver dans la zone a"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Chaque zone reçoit une part égale tant qu'il est désactivé.",
+    "Ce délai ne concerne que le retrait des cibles.",
+    "Sur un NLB il est désactivé par défaut.",
+    "Ils n'expliquent pas la répartition inégale."
+   ],
+   "motsCles": [
+    "NLB",
+    "zone a saturée",
+    "répartition"
+   ]
+  },
+  {
+   "id": "L2.2-Q4",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s4",
+   "points": [
+    "2.2-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Auto Scaling",
+    "ELB"
+   ],
+   "scenario": "Des instances d'un Auto Scaling group restent « running » alors que leur application ne répond plus. L'ALB cesse de leur envoyer du trafic, mais elles ne sont jamais remplacées.",
+   "question": "Quelle modification résout le problème ?",
+   "choix": [
+    "Augmenter la capacité maximale de l'Auto Scaling group de deux instances",
+    "Activer les health checks ELB dans la configuration de l'Auto Scaling group",
+    "Passer à un Network Load Balancer avec des adresses statiques par zone",
+    "Activer le cross-zone load balancing sur l'Application Load Balancer"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Les instances malades restent en place.",
+    "L'ASG remplace alors les instances jugées malades par le load balancer.",
+    "Le type de répartiteur ne déclenche pas le remplacement.",
+    "Cela change la répartition, pas le remplacement."
+   ],
+   "motsCles": [
+    "running",
+    "ne répond plus",
+    "jamais remplacées"
+   ]
+  },
+  {
+   "id": "L2.2-Q5",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s5",
+   "points": [
+    "2.2-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Auto Scaling"
+   ],
+   "scenario": "Une application reçoit chaque jour à 9 h une arrivée massive d'utilisateurs. Les instances mettent dix minutes à être prêtes et les premiers utilisateurs subissent des erreurs.",
+   "question": "Quelle solution convient avec le MOINS d'effort ?",
+   "choix": [
+    "Une politique de target tracking sur le CPU avec une cible abaissée à 5 %",
+    "Un lifecycle hook qui bloque les instances dix minutes avant leur mise en service",
+    "Une politique simple avec un cooldown allongé à trente minutes après chaque ajout",
+    "Une action de scaling planifiée qui augmente la capacité avant 9 h"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "La réaction reste tardive et la capacité serait gaspillée toute la journée.",
+    "Cela rallonge le délai.",
+    "Elle réagit encore plus lentement.",
+    "Le pic est connu, la capacité est prête à temps."
+   ],
+   "motsCles": [
+    "chaque jour à 9 h",
+    "dix minutes pour démarrer"
+   ]
+  },
+  {
+   "id": "L2.2-Q6",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s3",
+   "points": [
+    "2.2-p5",
+    "2.2-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ELB",
+    "Auto Scaling"
+   ],
+   "scenario": "Un ALB envoie /export vers un groupe qui produit de gros fichiers. Lors des réductions de capacité, certains exports de huit minutes sont interrompus.",
+   "question": "Quel réglage corrige cela ?",
+   "choix": [
+    "Créer un second ALB réservé à /export avec des règles de routage par hôte",
+    "Désactiver le cross-zone load balancing pour garder chaque export dans sa zone",
+    "Augmenter le deregistration delay du target group des exports au-delà de huit minutes",
+    "Réduire l'intervalle des health checks pour détecter plus vite les cibles retirées"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Le retrait d'une cible couperait toujours les requêtes.",
+    "Cela n'empêche pas le retrait d'une cible.",
+    "Les requêtes en cours peuvent finir avant le retrait.",
+    "Les exports seraient toujours coupés."
+   ],
+   "motsCles": [
+    "réductions de capacité",
+    "interrompus"
+   ]
+  },
+  {
+   "id": "L2.2-Q7",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s6",
+   "points": [
+    "2.2-p8",
+    "2.2-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "Auto Scaling",
+    "SQS",
+    "S3"
+   ],
+   "scenario": "Des workers EC2 traitent des images lues dans une file SQS. La charge est imprévisible. Avant de supprimer une instance, ses journaux locaux doivent être copiés dans S3.",
+   "question": "Quelles configurations mettre en place ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Une augmentation du deregistration delay pour copier les journaux avant l'arrêt",
+    "Un lifecycle hook de terminaison qui laisse le temps de copier les journaux",
+    "Une action planifiée qui ajoute des instances à heure fixe chaque matin",
+    "Une politique de target tracking sur le nombre de messages en attente par instance",
+    "Un health check ELB sur le groupe pour mesurer la longueur de la file"
+   ],
+   "bonnes": [
+    1,
+    3
+   ],
+   "explications": [
+    "Ce délai concerne le trafic d'un load balancer, absent ici.",
+    "L'arrêt attend la fin de la copie.",
+    "La charge est imprévisible.",
+    "La capacité suit le retard réel de traitement.",
+    "Un health check ne mesure pas une file."
+   ],
+   "motsCles": [
+    "file SQS",
+    "imprévisible",
+    "journaux avant suppression"
+   ]
+  },
+  {
+   "id": "L2.2-Q8",
+   "lesson_id": "2.2",
+   "section_id": "2.2-s4",
+   "points": [
+    "2.2-p6",
+    "2.2-p1",
+    "2.2-p7",
+    "2.2-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "ELB",
+    "Auto Scaling",
+    "EC2"
+   ],
+   "scenario": "Une API HTTP et un service d'administration partagent un domaine mais des chemins différents. Les deux tournent sur EC2 dans deux zones aux effectifs inégaux. La charge doit être répartie également, les applications bloquées remplacées, et le CPU maintenu vers 50 %.",
+   "question": "Quelle architecture répond à tout avec le MOINS de gestion ?",
+   "choix": [
+    "Un ALB à règles par chemin, deux groupes avec health checks ELB et target tracking CPU",
+    "Un GWLB devant les deux services, avec un simple scaling déclenché à la main",
+    "Route 53 pondéré vers les instances, avec des scripts qui redémarrent les applications",
+    "Deux NLB avec cross-zone désactivé, health checks EC2 et scaling planifié"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Le routage, l'équilibrage entre zones, le remplacement et la cible de CPU sont assurés.",
+    "Le GWLB sert aux appliances et le scaling manuel ne convient pas.",
+    "Beaucoup de gestion et pas de mise à l'échelle automatique.",
+    "Pas de routage par chemin, répartition inégale et application bloquée non remplacée."
+   ],
+   "motsCles": [
+    "chemins différents",
+    "effectifs inégaux",
+    "bloquées remplacées",
+    "CPU 50 %"
+   ]
+  }
+ ]
+}
