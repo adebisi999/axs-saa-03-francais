@@ -1,0 +1,712 @@
+{
+ "lecon": {
+  "id": "1.3",
+  "domaine": 1,
+  "ordre": 3,
+  "titre": "Organizations et garde-fous",
+  "duree": 12,
+  "objectifs": [
+   "Organiser plusieurs comptes avec AWS Organizations et la facturation consolidée",
+   "Dire ce qu'une SCP fait et ne fait pas",
+   "Utiliser une permission boundary pour déléguer sans risque",
+   "Savoir quand utiliser Control Tower et Resource Access Manager (RAM)"
+  ],
+  "pointsCles": [
+   {
+    "id": "1.3-p1",
+    "section": "1.3-s2",
+    "texte": "Facturation consolidée : une facture, paliers de volume et remises partagées"
+   },
+   {
+    "id": "1.3-p2",
+    "section": "1.3-s3",
+    "texte": "Une SCP n'accorde rien ; elle plafonne"
+   },
+   {
+    "id": "1.3-p3",
+    "section": "1.3-s3",
+    "texte": "Elle touche le root des comptes membres mais pas le compte de gestion"
+   },
+   {
+    "id": "1.3-p4",
+    "section": "1.3-s4",
+    "texte": "La permission boundary permet de déléguer sans escalade de privilèges"
+   },
+   {
+    "id": "1.3-p5",
+    "section": "1.3-s5",
+    "texte": "Control Tower met en place une landing zone avec des contrôles"
+   },
+   {
+    "id": "1.3-p6",
+    "section": "1.3-s6",
+    "texte": "RAM partage des ressources comme des sous-réseaux ou une Transit Gateway"
+   }
+  ],
+  "sections": [
+   {
+    "id": "1.3-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "NovaShop grandit : douze équipes partagent un seul compte AWS. Un test de charge d'une équipe épuise un quota et bloque la production. La facture est impossible à répartir. Un stagiaire lance une énorme instance dans une région interdite par le contrat client."
+     },
+     {
+      "type": "texte",
+      "texte": "La réponse d'AWS est d'utiliser **plusieurs comptes**. Un compte est la frontière la plus solide : droits, quotas et coûts y sont séparés. Encore faut-il les gouverner ensemble."
+     }
+    ]
+   },
+   {
+    "id": "1.3-s2",
+    "titre": "AWS Organizations",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Organizations** regroupe des comptes dans une organisation. Un **compte de gestion** (management account) la crée et paie ; les autres sont des **comptes membres**. On les classe dans des **unités d'organisation (OU)**, par exemple « Production », « Développement » ou « Sécurité »."
+     },
+     {
+      "type": "texte",
+      "texte": "La **facturation consolidée** donne une seule facture. La consommation de tous les comptes est additionnée, ce qui fait atteindre plus vite les **paliers de remise** (par exemple sur le stockage S3). Les remises des **Reserved Instances** et des **Savings Plans** achetés par un compte peuvent profiter aux autres comptes de l'organisation."
+     },
+     {
+      "type": "exemple",
+      "texte": "Le compte Analytics a acheté des instances réservées mais les éteint la nuit. Grâce au partage des remises, une instance identique d'un autre compte profite du tarif réservé pendant ce temps."
+     }
+    ]
+   },
+   {
+    "id": "1.3-s3",
+    "titre": "Les Service Control Policies (SCP)",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une **SCP** est un garde-fou appliqué à la racine de l'organisation, à une OU ou à un compte. Elle définit le **maximum** de ce qui peut être fait dans les comptes concernés."
+     },
+     {
+      "type": "texte",
+      "texte": "Ses règles sont à connaître par cœur :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Une SCP **n'accorde aucun droit**. Il faut toujours une policy IAM qui autorise.",
+       "Elle s'applique à tous les utilisateurs et rôles des comptes membres, **y compris le root** de ces comptes.",
+       "Elle **ne s'applique pas au compte de gestion**.",
+       "Elle ne restreint pas les **rôles liés à un service** (service-linked roles).",
+       "Elle limite les identités des comptes de l'organisation, pas les principals d'un compte externe qui accèdent à une ressource.",
+       "Les SCP s'héritent : une action doit être permise à chaque niveau, et un Deny placé plus haut s'impose à tout ce qui est en dessous."
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "1.3-sch1"
+     },
+     {
+      "type": "texte",
+      "texte": "Il existe deux styles. La **liste de refus** (deny list) garde la policy FullAWSAccess et ajoute des Deny : c'est le plus courant. La **liste d'autorisation** (allow list) retire FullAWSAccess et n'autorise que certains services."
+     },
+     {
+      "type": "exemple",
+      "texte": "Pour interdire à tous les comptes de désactiver CloudTrail, on attache à la racine une SCP avec un Deny sur cloudtrail:StopLogging et cloudtrail:DeleteTrail. Même un administrateur ou le root d'un compte membre ne peut plus le faire. Autre classique : refuser toute action hors des régions européennes avec la condition aws:RequestedRegion, en laissant une exception pour les services globaux comme IAM."
+     },
+     {
+      "type": "piege",
+      "texte": "« Attacher une SCP qui autorise S3 pour donner l'accès à une équipe » est faux : la SCP ne donne rien. Et une SCP posée sur le compte de gestion n'a aucun effet sur lui. C'est pourquoi on n'y fait tourner aucune charge de travail."
+     }
+    ]
+   },
+   {
+    "id": "1.3-s4",
+    "titre": "La permission boundary",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une **permission boundary** (limite d'autorisations) est une policy gérée qu'on attache à **un utilisateur ou un rôle** précis (pas à un groupe). Elle fixe ses droits maximaux. Les droits réels sont **l'intersection** entre les policies d'identité et la boundary. Comme la SCP, elle n'accorde rien."
+     },
+     {
+      "type": "texte",
+      "texte": "Son grand usage est la **délégation sans escalade**. On veut que les développeurs créent eux-mêmes des rôles pour leurs fonctions Lambda, sans qu'ils puissent se fabriquer un rôle administrateur. On leur donne le droit iam:CreateRole **à la condition** que le rôle créé porte une boundary définie par la sécurité."
+     },
+     {
+      "type": "schema",
+      "id": "1.3-sch2"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Garde-fou",
+       "S'applique à",
+       "Posé par",
+       "Usage typique"
+      ],
+      "lignes": [
+       [
+        "SCP",
+        "Comptes, OU, organisation entière",
+        "Administrateurs de l'organisation",
+        "Interdire des régions ou protéger les journaux partout"
+       ],
+       [
+        "Permission boundary",
+        "Un utilisateur ou un rôle",
+        "Administrateurs IAM d'un compte",
+        "Déléguer la création de rôles sans escalade"
+       ],
+       [
+        "Policy IAM",
+        "Une identité",
+        "Administrateurs IAM",
+        "Accorder les droits"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "Droit effectif = ce que la policy IAM **accorde**, limité par la **SCP** et par la **boundary**. Un Deny explicite n'importe où l'emporte."
+     }
+    ]
+   },
+   {
+    "id": "1.3-s5",
+    "titre": "Control Tower : le multi-comptes clé en main",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Control Tower** met en place automatiquement un environnement multi-comptes conforme aux bonnes pratiques, appelé **landing zone**. Il s'appuie sur Organizations, IAM Identity Center, CloudTrail et AWS Config, avec des comptes dédiés à l'archivage des journaux et à l'audit."
+     },
+     {
+      "type": "texte",
+      "texte": "Il applique des **contrôles** (guardrails) de trois types : **préventifs** (réalisés par des SCP, ils empêchent), **détectifs** (règles AWS Config, ils signalent) et **proactifs** (ils vérifient les ressources avant leur création par CloudFormation). **Account Factory** crée de nouveaux comptes déjà configurés. Un tableau de bord montre la conformité."
+     },
+     {
+      "type": "piege",
+      "texte": "Organizations seul ne construit pas de landing zone : il fournit comptes, OU et SCP. Si l'énoncé demande de **mettre en place rapidement** un environnement multi-comptes gouverné avec le moins d'effort, pense Control Tower."
+     }
+    ]
+   },
+   {
+    "id": "1.3-s6",
+    "titre": "Partager des ressources : AWS RAM",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Resource Access Manager (RAM)** partage certaines ressources avec d'autres comptes ou avec toute l'organisation, sans les dupliquer. Exemples fréquents : des **sous-réseaux** d'un VPC central, une **Transit Gateway**, des règles Route 53 Resolver, des listes de préfixes."
+     },
+     {
+      "type": "texte",
+      "texte": "Avec le partage de sous-réseaux (VPC sharing), l'équipe réseau reste propriétaire du VPC, et chaque équipe lance ses propres instances dedans depuis son compte. Moins de VPC, moins de NAT Gateways, moins de liaisons à entretenir. Le partage lui-même est gratuit."
+     },
+     {
+      "type": "motscles",
+      "texte": "« empêcher tous les comptes de… même les administrateurs » → SCP. « les développeurs créent des rôles sans dépasser leurs droits » → permission boundary. « mettre en place un environnement multi-comptes avec garde-fous » → Control Tower. « partager des sous-réseaux ou une Transit Gateway » → RAM. « une seule facture et remises de volume » → facturation consolidée."
+     }
+    ]
+   },
+   {
+    "id": "1.3-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une société veut que chaque équipe soit autonome dans son compte, qu'aucun compte ne puisse quitter les régions autorisées, et que les nouveaux comptes soient conformes dès leur création. »"
+     },
+     {
+      "type": "texte",
+      "texte": "Découpe l'énoncé. **Autonomie** : un compte par équipe, rangé dans une OU. **Aucun compte ne peut** : c'est un interdit général, donc une SCP sur l'OU, que les administrateurs locaux ne peuvent pas retirer. **Dès leur création** : un compte placé dans l'OU hérite aussitôt de la SCP ; avec Control Tower, Account Factory ajoute en plus la journalisation et l'accès."
+     },
+     {
+      "type": "texte",
+      "texte": "Les mauvaises réponses typiques demandent une policy IAM copiée dans chaque compte (retirable et à entretenir), une règle AWS Config (elle constate après coup) ou un budget (il alerte sur les coûts, il n'interdit rien)."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "1.3-sch1",
+    "titre": "Les SCP descendent dans l'arbre",
+    "aRegarder": "La SCP posée sur une OU s'impose à tous les comptes situés dessous.",
+    "legende": "Le compte de gestion reste hors de portée des SCP : on n'y héberge pas d'applications.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "m",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "Compte de gestion",
+      "detail": "non soumis aux SCP"
+     },
+     {
+      "id": "r",
+      "c": 3.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Racine",
+      "detail": "SCP pour tous"
+     },
+     {
+      "id": "p",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "OU Production",
+      "detail": "SCP : pas d'arrêt des journaux"
+     },
+     {
+      "id": "d",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "OU Développement",
+      "detail": "SCP : régions limitées"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Comptes Prod",
+      "detail": "limités par racine + OU"
+     },
+     {
+      "id": "b",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Comptes Dev",
+      "detail": "limités par racine + OU"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "r",
+      "vers": "p",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "a",
+      "nom": "héritage",
+      "pointille": false
+     },
+     {
+      "de": "d",
+      "vers": "b",
+      "nom": "héritage",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "1.3-sch2",
+    "titre": "Le droit effectif est une intersection",
+    "aRegarder": "Les trois étages doivent permettre l'action ; un seul suffit à la bloquer.",
+    "legende": "SCP et permission boundary plafonnent ; seule la policy IAM accorde.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "SCP",
+      "detail": "plafond du compte"
+     },
+     {
+      "id": "b",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Permission boundary",
+      "detail": "plafond de l'identité"
+     },
+     {
+      "id": "i",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Policy IAM",
+      "detail": "accorde les droits"
+     },
+     {
+      "id": "e",
+      "c": 1.0,
+      "r": 3.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Droit effectif",
+      "detail": "ce que les trois permettent"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "i",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "i",
+      "vers": "e",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L1.3-Q1",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s3",
+   "points": [
+    "1.3-p2"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Organizations",
+    "IAM",
+    "S3"
+   ],
+   "scenario": "Un administrateur attache à une OU une SCP qui autorise toutes les actions Amazon S3. Un nouvel utilisateur IAM d'un compte de cette OU n'a aucune policy.",
+   "question": "Que peut faire cet utilisateur sur S3 ?",
+   "choix": [
+    "Tout, car la SCP transmet ses autorisations aux utilisateurs de l'OU",
+    "Tout, mais uniquement après avoir activé la MFA sur son utilisateur",
+    "Rien, car une SCP fixe un plafond mais n'accorde aucun droit",
+    "Lire seulement, car les écritures exigent une policy IAM en plus"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Une SCP ne transmet jamais de droits.",
+    "La MFA ne change pas le rôle d'une SCP.",
+    "Il faut une policy IAM ou de ressource qui autorise l'action.",
+    "La SCP n'accorde pas davantage la lecture."
+   ],
+   "motsCles": [
+    "SCP qui autorise",
+    "aucune policy"
+   ]
+  },
+  {
+   "id": "L1.3-Q2",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s3",
+   "points": [
+    "1.3-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Organizations",
+    "CloudTrail"
+   ],
+   "scenario": "Une SCP attachée à la racine de l'organisation refuse la suppression des trails CloudTrail.",
+   "question": "Qui peut encore supprimer un trail, s'il en a la permission IAM ?",
+   "choix": [
+    "Tout administrateur IAM disposant de la policy AdministratorAccess",
+    "Les identités du compte de gestion, car les SCP ne s'y appliquent pas",
+    "L'utilisateur root de n'importe quel compte membre de l'organisation concernée",
+    "Toute identité qui active la MFA avant de lancer la suppression"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Dans un compte membre, le Deny de la SCP l'emporte sur cette policy.",
+    "C'est l'exception majeure : le compte de gestion n'est pas limité par les SCP.",
+    "Le root des comptes membres est bien soumis aux SCP.",
+    "Sans condition prévue dans la SCP, la MFA ne contourne rien."
+   ],
+   "motsCles": [
+    "SCP à la racine",
+    "encore supprimer"
+   ]
+  },
+  {
+   "id": "L1.3-Q3",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s6",
+   "points": [
+    "1.3-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "RAM",
+    "VPC"
+   ],
+   "scenario": "Une équipe réseau gère un VPC central. Les équipes produit, chacune dans son compte, veulent lancer leurs instances dans ses sous-réseaux sans créer d'autres VPC.",
+   "question": "Quel service permet cela ?",
+   "choix": [
+    "AWS Resource Access Manager, en partageant les sous-réseaux avec les comptes",
+    "La facturation consolidée, qui rend les ressources visibles entre comptes",
+    "Une permission boundary, en ajoutant le VPC central aux droits des équipes de chacune",
+    "Une SCP, en autorisant les comptes produit à utiliser le VPC central"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "RAM partage les sous-réseaux ; chaque compte y lance ses propres ressources.",
+    "Elle regroupe la facture, pas les ressources.",
+    "Une boundary plafonne des droits, elle ne partage rien.",
+    "Une SCP ne partage aucune ressource."
+   ],
+   "motsCles": [
+    "partager des sous-réseaux",
+    "autres comptes"
+   ]
+  },
+  {
+   "id": "L1.3-Q4",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s5",
+   "points": [
+    "1.3-p5"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Control Tower",
+    "Organizations",
+    "IAM Identity Center"
+   ],
+   "scenario": "Une entreprise démarre sur AWS et prévoit trente comptes. Elle veut très vite une structure conforme, avec journalisation centralisée, connexion unique et garde-fous. L'équipe cloud ne compte que deux personnes.",
+   "question": "Quelle solution demande le MOINS d'effort ?",
+   "choix": [
+    "Écrire des scripts qui créent des comptes indépendants et copient les mêmes utilisateurs IAM",
+    "Garder un seul compte et séparer les équipes avec des tags et des policies IAM détaillées",
+    "Déployer une landing zone avec AWS Control Tower et créer les comptes par Account Factory",
+    "Créer l'organisation avec AWS Organizations puis écrire à la main chaque SCP et chaque rôle"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Beaucoup de développement, sans garde-fous centraux.",
+    "L'isolation est faible et les quotas restent partagés.",
+    "Control Tower automatise comptes, journaux, accès et contrôles.",
+    "Faisable, mais tout est à construire et à entretenir."
+   ],
+   "motsCles": [
+    "rapidement",
+    "conforme",
+    "deux personnes"
+   ]
+  },
+  {
+   "id": "L1.3-Q5",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s4",
+   "points": [
+    "1.3-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "IAM",
+    "Lambda",
+    "S3",
+    "DynamoDB"
+   ],
+   "scenario": "Les développeurs doivent pouvoir créer des rôles IAM pour leurs fonctions Lambda. La sécurité exige qu'aucun de ces rôles ne dépasse les droits sur S3 et DynamoDB, sans devoir valider chaque rôle.",
+   "question": "Quelle solution répond au besoin ?",
+   "choix": [
+    "Attacher une permission boundary au groupe des développeurs avec les droits voulus",
+    "Donner AdministratorAccess aux développeurs et vérifier les rôles une fois par mois avec CloudTrail",
+    "Attacher une SCP qui accorde S3 et DynamoDB aux rôles créés par les développeurs",
+    "Autoriser la création de rôles seulement si une permission boundary imposée y est attachée"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Une boundary ne s'attache pas à un groupe et ne plafonnerait pas les nouveaux rôles.",
+    "L'escalade est possible pendant un mois entier.",
+    "Une SCP n'accorde rien et ne vise pas les rôles d'une seule équipe.",
+    "La boundary plafonne tout rôle créé, ce qui permet de déléguer sans escalade."
+   ],
+   "motsCles": [
+    "déléguer la création de rôles",
+    "ne pas dépasser"
+   ]
+  },
+  {
+   "id": "L1.3-Q6",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s2",
+   "points": [
+    "1.3-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Organizations"
+   ],
+   "scenario": "Une société paie séparément huit comptes AWS. La direction veut une facture unique et profiter ensemble des remises liées au volume et aux instances réservées déjà achetées.",
+   "question": "Que faut-il faire ?",
+   "choix": [
+    "Migrer toutes les ressources dans un seul compte et fermer les sept autres",
+    "Réunir les comptes dans AWS Organizations avec la facturation consolidée",
+    "Créer dans chaque compte un budget identique et additionner les rapports à la main",
+    "Partager les instances réservées entre comptes avec AWS Resource Access Manager"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Migration lourde et perte de l'isolation, sans nécessité.",
+    "La consommation est cumulée et les remises peuvent être partagées.",
+    "Les budgets surveillent mais ne regroupent ni la facture ni les remises.",
+    "Le partage des remises passe par la facturation consolidée, pas par RAM."
+   ],
+   "motsCles": [
+    "facture unique",
+    "remises ensemble"
+   ]
+  },
+  {
+   "id": "L1.3-Q7",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s3",
+   "points": [
+    "1.3-p2",
+    "1.3-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "Organizations",
+    "IAM"
+   ],
+   "scenario": "Un client impose que toutes les données restent dans les régions européennes. L'entreprise possède de nombreux comptes membres, et leurs administrateurs ne doivent pas pouvoir contourner la règle.",
+   "question": "Quelles actions mettre en place ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Attacher la même interdiction au compte de gestion pour protéger toute l'organisation",
+    "Attacher une SCP qui autorise les régions européennes, en gardant FullAWSAccess intacte",
+    "Attacher à l'OU des comptes une SCP refusant les actions hors des régions autorisées",
+    "Exclure de ce refus les services globaux, comme IAM, dans la condition de la SCP",
+    "Ajouter dans chaque compte une policy IAM de refus que les administrateurs gèrent eux-mêmes"
+   ],
+   "bonnes": [
+    2,
+    3
+   ],
+   "explications": [
+    "Les SCP n'agissent pas sur le compte de gestion et celles-ci ne protègent pas les autres par ce biais.",
+    "Un Allow supplémentaire ne retire aucune région.",
+    "La SCP s'impose à tous, administrateurs et root des comptes membres compris.",
+    "Sans exception, les services globaux seraient bloqués par la condition de région.",
+    "Les administrateurs pourraient la retirer."
+   ],
+   "motsCles": [
+    "régions européennes",
+    "ne pas contourner",
+    "comptes membres"
+   ]
+  },
+  {
+   "id": "L1.3-Q8",
+   "lesson_id": "1.3",
+   "section_id": "1.3-s4",
+   "points": [
+    "1.3-p4",
+    "1.3-p2",
+    "1.3-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "IAM",
+    "Organizations",
+    "EC2",
+    "RAM"
+   ],
+   "scenario": "Dans un compte membre, un rôle possède AdministratorAccess. Il porte une permission boundary qui autorise seulement EC2, S3 et CloudWatch. La SCP de son OU refuse toutes les actions EC2 hors de Paris. Un sous-réseau partagé par RAM depuis le compte réseau est disponible à Paris.",
+   "question": "Quelle action ce rôle peut-il réaliser ?",
+   "choix": [
+    "Créer une table DynamoDB à Paris pour stocker les sessions",
+    "Lancer une instance EC2 à Paris dans le sous-réseau partagé",
+    "Retirer sa propre boundary pour ajouter les services manquants",
+    "Lancer une instance EC2 en Irlande avec un sous-réseau du compte"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "DynamoDB n'est pas dans la boundary : l'action est refusée malgré AdministratorAccess.",
+    "EC2 est permis par la policy et la boundary, la région respecte la SCP et le sous-réseau est partagé.",
+    "La boundary n'autorise aucune action IAM, la suppression est donc refusée.",
+    "La SCP refuse EC2 hors de Paris."
+   ],
+   "motsCles": [
+    "AdministratorAccess",
+    "boundary",
+    "SCP",
+    "partagé"
+   ]
+  }
+ ]
+}

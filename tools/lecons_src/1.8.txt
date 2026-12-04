@@ -1,0 +1,199 @@
+@lecon 1.8 | Détection : GuardDuty, Inspector, Macie, Detective, Security Hub | 12
+@objectifs
+- Associer chaque service de détection à sa mission exacte
+- Dire ce que chacun ne fait pas
+- Automatiser une réaction avec EventBridge
+- Centraliser la sécurité de plusieurs comptes
+
+@section Le problème d'abord
+Trois nouvelles arrivent le même matin à l'équipe sécurité de la boutique. Une instance EC2 contacte un serveur connu pour miner de la cryptomonnaie. Un scan révèle qu'une bibliothèque installée sur les serveurs a une faille publique. Et un fichier contenant des numéros de carte bancaire dort dans un bucket partagé.
+
+Trois problèmes différents : un **comportement suspect**, une **vulnérabilité** et une **donnée sensible**. AWS a un service pour chacun. L'examen vérifie surtout que tu ne les confonds pas.
+
+@section Amazon GuardDuty : détecter les menaces
+**GuardDuty** détecte les **comportements malveillants ou anormaux** par apprentissage automatique et listes de menaces. Il analyse en continu les **événements CloudTrail**, les **VPC Flow Logs** et les **journaux DNS**. Des protections optionnelles couvrent S3, EKS, les connexions RDS, Lambda, l'exécution sur les instances et conteneurs, et la recherche de logiciels malveillants sur les volumes EBS.
+
+Pour l'analyse de base, il s'active en quelques clics, **sans agent**, et tu n'as pas besoin d'activer toi-même les Flow Logs.
+
+Exemples de résultats : instance qui communique avec un serveur de commande, minage de cryptomonnaie, identifiants utilisés depuis un lieu inhabituel, tentative d'exfiltration de données.
+
+Ce qu'il **ne fait pas** : il ne **bloque** rien et ne cherche pas les failles logicielles.
+
+@section Amazon Inspector : trouver les vulnérabilités
+**Inspector** analyse en continu les **vulnérabilités logicielles (CVE)** et l'**exposition réseau non voulue** des charges de travail :
+
+- instances **EC2** (avec l'agent Systems Manager, ou en analyse sans agent des volumes)
+- images de conteneurs dans **ECR**
+- fonctions **Lambda** et leurs dépendances
+
+Les résultats sont notés par niveau de risque, et un nouveau scan se déclenche quand un paquet change ou qu'une nouvelle faille est publiée. Il **ne détecte pas une attaque en cours** et n'applique pas les correctifs : pour cela, il y a **Systems Manager Patch Manager**.
+
+!exemple « Savoir quelles images de conteneurs contiennent une faille connue avant le déploiement » → Inspector sur ECR. « Une instance communique avec une adresse malveillante » → GuardDuty.
+
+@section Amazon Macie : trouver les données sensibles
+**Macie** découvre et classe les **données sensibles dans Amazon S3** : informations personnelles (PII), numéros de carte, identifiants, clés secrètes, formats personnalisés. Il signale aussi les buckets **publics, non chiffrés ou partagés** à l'extérieur.
+
+Il travaille **sur S3 seulement**. Si des données sensibles sont dans RDS ou DynamoDB, il faut d'abord les exporter vers S3. Il ne supprime ni ne chiffre rien tout seul.
+
+@section Detective et Security Hub : enquêter et centraliser
+**Amazon Detective** sert **après** l'alerte. Il collecte les journaux, construit un graphe des relations entre utilisateurs, adresses et ressources, et aide à trouver la **cause racine** et l'étendue d'un incident.
+
+**AWS Security Hub** donne une **vue centrale**. Il **rassemble les résultats** de GuardDuty, Inspector, Macie, Firewall Manager, Access Analyzer et d'outils partenaires dans un format commun. Il vérifie aussi des **référentiels de bonnes pratiques** (AWS Foundational Security Best Practices, CIS, PCI DSS), ce qui nécessite AWS Config. AWS a réorganisé ce service en 2025 et appelle la partie contrôles de conformité « Security Hub CSPM » ; l'examen parle de Security Hub.
+
+| Service | Question à laquelle il répond | Ce qu'il ne fait pas |
+| GuardDuty | Quelqu'un est-il en train de m'attaquer ou d'abuser du compte ? | Bloquer, chercher des CVE |
+| Inspector | Quelles failles connues ont mes serveurs, images, fonctions ? | Détecter une attaque en cours |
+| Macie | Où sont mes données personnelles dans S3 ? | Analyser des bases ou des disques |
+| Detective | Que s'est-il passé, et jusqu'où ? | Produire la première alerte |
+| Security Hub | Quel est mon état de sécurité global ? | Analyser lui-même le trafic ou les données |
+
+!piege GuardDuty et Inspector sont le piège préféré. **Menace, activité, comportement** → GuardDuty. **Vulnérabilité, CVE, correctif manquant** → Inspector.
+
+@section Réagir automatiquement
+Les résultats de ces services sont envoyés à **Amazon EventBridge**. Une règle filtre par type ou gravité et déclenche une action :
+
+- notifier l'équipe par **SNS**
+- lancer une fonction **Lambda** qui remplace le security group d'une instance suspecte par un groupe d'**isolement**
+- exécuter un **workflow Step Functions** ou un document Systems Manager
+
+[schema 1]
+
+!exemple GuardDuty signale un minage sur une instance. EventBridge appelle une Lambda qui prend un snapshot du volume pour l'enquête, isole l'instance et prévient l'équipe. Tout cela sans intervention humaine, la nuit.
+
+@section Plusieurs comptes
+Avec **AWS Organizations**, on désigne un compte **administrateur délégué** (souvent le compte Sécurité). Il active GuardDuty, Inspector, Macie ou Security Hub sur tous les comptes, y compris les nouveaux, et voit tous les résultats au même endroit. Ces services sont **régionaux** : il faut les activer dans chaque région utilisée, et Security Hub sait agréger plusieurs régions.
+
+[schema 2]
+
+!retenir Détecter (GuardDuty), vérifier les failles (Inspector), classer les données (Macie), enquêter (Detective), centraliser (Security Hub), réagir (EventBridge + Lambda).
+
+!motscles « activité malveillante », « cryptomining », « identifiants compromis » → GuardDuty. « CVE », « vulnérabilités EC2 ou ECR » → Inspector. « PII dans S3 » → Macie. « cause racine d'un incident » → Detective. « tableau de bord unique », « score de conformité CIS » → Security Hub.
+
+@section Un cas d'examen pas à pas
+« Une entreprise veut être alertée si une instance exfiltre des données, savoir si ses serveurs ont des correctifs manquants, et vérifier qu'aucun fichier partagé ne contient de données personnelles. »
+
+Traite une demande à la fois. **Exfiltration en cours** : c'est un comportement, donc GuardDuty. **Correctifs manquants** : ce sont des vulnérabilités, donc Inspector ; pour les installer ensuite, Systems Manager Patch Manager. **Données personnelles dans des fichiers** : Macie, à condition que les fichiers soient dans S3.
+
+L'erreur classique consiste à choisir un seul service « qui fait tout ». Security Hub donne l'impression de tout faire, mais il ne fait que rassembler ce que les autres trouvent : sans GuardDuty, Inspector ou Macie activés, ses résultats restent limités aux contrôles de bonnes pratiques.
+
+@section Ne pas confondre avec les voisins
+D'autres services apparaissent dans les mêmes réponses. **AWS Config** juge la configuration (un volume est-il chiffré ?). **CloudTrail** liste les appels d'API (qui a fait quoi ?). **Trusted Advisor** donne des recommandations générales de coût, de sécurité et de quotas. **IAM Access Analyzer** signale les ressources partagées avec l'extérieur. **AWS WAF** et **Network Firewall** sont ceux qui bloquent réellement le trafic.
+
+!retenir Détecter n'est pas bloquer. Si l'énoncé exige d'**empêcher**, la réponse contient une action : règle de pare-feu, policy, ou automatisation déclenchée par l'alerte.
+
+@schema 1 | Détecter puis réagir automatiquement
+regarder: GuardDuty ne bloque pas : c'est la fonction Lambda qui agit.
+legende: EventBridge fait le lien entre l'alerte et la correction.
+boite l 1 0 4 neutre | Journaux | CloudTrail, Flow Logs, DNS
+boite g 1 1 4 securite | GuardDuty | produit un résultat
+boite e 1 2 4 reseau | EventBridge | règle selon la gravité
+boite f 0 3 3 calcul | Lambda | isole l'instance
+boite s 3 3 3 reseau | SNS | alerte l'équipe
+fleche l g
+fleche g e
+fleche e f
+fleche e s
+
+@schema 2 | La vue centrale de la sécurité
+regarder: Les trois détecteurs envoient leurs résultats vers un seul tableau de bord.
+legende: Detective prend le relais pour comprendre un incident.
+boite a 0 0 2 securite | GuardDuty | menaces
+boite b 2 0 2 securite | Inspector | failles
+boite c 4 0 2 securite | Macie | données S3
+boite h 1 1 4 securite | Security Hub | compte Sécurité
+boite d 1 2 4 neutre | Detective | enquête
+fleche a h
+fleche b h
+fleche c h
+fleche h d | creuser
+
+@points
+p1 s2 GuardDuty détecte les menaces à partir de CloudTrail, Flow Logs et DNS
+p2 s2 GuardDuty ne bloque rien et ne cherche pas les failles
+p3 s3 Inspector trouve les vulnérabilités sur EC2, ECR et Lambda
+p4 s4 Macie découvre les données sensibles dans S3 seulement
+p5 s5 Detective enquête sur la cause racine
+p6 s5 Security Hub centralise les résultats et vérifie des référentiels
+p7 s6 Réaction automatique avec EventBridge, Lambda et SNS
+p8 s7 Administrateur délégué pour tous les comptes
+
+@q comprehension s2 p1 d1
+S: Une équipe veut être prévenue si des identifiants AWS sont utilisés depuis un lieu inhabituel ou si une instance contacte un serveur de minage. Elle ne veut installer aucun agent.
+Q: Quel service activer ?
++ Amazon GuardDuty, qui analyse les événements, les flux réseau et les requêtes DNS :: Il détecte ces comportements sans agent pour l'analyse de base.
+- Amazon Inspector, qui recherche les failles connues dans les paquets installés sur les serveurs :: Il cherche des vulnérabilités, pas des comportements.
+- Amazon Macie, qui classe les données sensibles présentes dans les buckets S3 :: Il ne surveille pas les connexions des instances.
+- AWS Trusted Advisor, qui vérifie des bonnes pratiques de coût et de sécurité :: Il ne détecte pas d'activité malveillante.
+M: lieu inhabituel ; minage ; aucun agent
+V: GuardDuty
+
+@q comprehension s3 p3 d1
+S: Avant chaque mise en production, une équipe veut connaître les failles publiques présentes dans ses images de conteneurs stockées dans Amazon ECR.
+Q: Quel service répond à ce besoin ?
++ Amazon Inspector, qui analyse les images à la recherche de CVE :: Il couvre ECR, EC2 et Lambda de façon continue.
+- Amazon GuardDuty, qui analyse les journaux à la recherche d'attaques :: Il détecte des menaces actives, pas les failles d'une image.
+- Amazon Detective, qui reconstitue le déroulement d'un incident passé :: Il sert à enquêter après une alerte.
+- Amazon Macie, qui inspecte les objets pour trouver des données personnelles :: Il ne cherche pas de vulnérabilités logicielles.
+M: failles publiques ; images ECR
+V: Inspector, ECR
+
+@q comprehension s4 p4 d1
+S: Une société d'assurance veut savoir quels buckets contiennent des numéros de carte ou des informations personnelles de clients.
+Q: Quel service utiliser ?
++ Amazon Macie, qui découvre et classe les données sensibles dans S3 :: C'est exactement sa mission.
+- Amazon Inspector, qui examine le contenu de chaque bucket de l'organisation :: Inspector ne lit pas les données S3.
+- AWS Config, qui lit les objets et signale ceux contenant des cartes :: Config suit la configuration des ressources, pas le contenu.
+- Amazon GuardDuty, qui classe les fichiers selon leur sensibilité :: GuardDuty détecte des menaces et ne classe pas les données.
+M: informations personnelles ; buckets
+V: Macie, S3
+
+@q scenario s6 p7,p2 d2
+S: Quand une instance est signalée comme compromise, elle doit être isolée en quelques minutes, même la nuit, et l'équipe doit être avertie.
+Q: Quelle solution répond à ce besoin ?
++ Une règle EventBridge sur les résultats GuardDuty, avec une Lambda d'isolement et un topic SNS :: La détection déclenche l'action et l'alerte sans humain.
+- L'option de blocage automatique de GuardDuty, activée sur toutes les instances :: GuardDuty ne bloque rien par lui-même.
+- Un rapport Amazon Inspector envoyé chaque matin à l'équipe de sécurité :: Il ne détecte pas la compromission et la réaction serait tardive.
+- Un tableau de bord Security Hub consulté par l'astreinte à chaque début de journée pour décider quoi isoler :: Aucune isolation automatique.
+M: isolée en quelques minutes ; la nuit ; avertie
+V: GuardDuty, EventBridge, Lambda, SNS
+
+@q scenario s5 p6,p8 d2
+S: Une organisation de 20 comptes veut voir au même endroit les résultats de ses outils de sécurité et mesurer sa conformité au référentiel CIS.
+Q: Quelle solution convient ?
++ Activer Security Hub avec un administrateur délégué pour toute l'organisation :: Il agrège les résultats et évalue les référentiels sur tous les comptes.
+- Activer Amazon Detective dans chaque compte et comparer les graphes obtenus :: Detective sert à enquêter, pas à mesurer la conformité.
+- Envoyer tous les journaux CloudTrail dans un bucket et les lire à la main :: Aucune agrégation de résultats ni évaluation CIS.
+- Activer AWS Shield Advanced dans le compte de gestion de l'organisation :: Shield protège contre le DDoS.
+M: au même endroit ; référentiel CIS ; 20 comptes
+V: Security Hub, Organizations
+
+@q scenario s5 p5 d2
+S: GuardDuty a signalé des appels d'API suspects par un rôle. L'analyste doit comprendre d'où vient l'attaque, quelles ressources ont été touchées et sur quelle période.
+Q: Quel service facilite le plus cette enquête ?
++ Amazon Detective, qui relie les événements dans un graphe d'investigation :: Il aide à trouver la cause racine et l'étendue.
+- Amazon Inspector, qui liste les failles des instances du compte :: Les failles ne retracent pas les actions du rôle.
+- Amazon Macie, qui indique les données sensibles de chaque bucket :: Cela ne reconstitue pas l'attaque.
+- AWS Artifact, qui fournit les rapports de conformité d'AWS :: Ce sont des documents d'audit sur AWS.
+M: comprendre d'où vient l'attaque ; étendue
+V: Detective, GuardDuty
+
+@q choix2 s7 p8,p1 d2
+S: Le compte Sécurité d'une organisation doit détecter les menaces dans tous les comptes actuels et futurs, dans les deux régions utilisées.
+Q: Quelles actions sont nécessaires ?
++ Désigner le compte Sécurité comme administrateur délégué de GuardDuty :: Il gère l'activation et voit les résultats de tous les comptes.
++ Activer GuardDuty avec l'activation automatique des comptes dans chacune des deux régions :: Le service est régional et les nouveaux comptes doivent être couverts.
+- Activer GuardDuty dans une seule région, qui surveille alors toutes les autres de l'organisation :: GuardDuty doit être activé dans chaque région.
+- Installer un agent GuardDuty à la main sur chaque instance de chaque compte :: L'analyse de base n'a pas besoin d'agent.
+- Créer dans chaque compte un utilisateur IAM partagé pour lire les résultats :: Inutile et risqué.
+M: tous les comptes futurs ; deux régions
+V: GuardDuty, Organizations
+
+@q difficile s3 p3,p4,p6,p1 d3
+S: Une entreprise doit repérer les failles logicielles de ses fonctions Lambda et instances, trouver les données personnelles dans ses buckets, détecter les identifiants compromis et suivre tout cela dans une vue unique.
+Q: Quelle combinaison couvre ces besoins sans confusion de rôles ?
++ Inspector pour les failles, Macie pour les données, GuardDuty pour les menaces, Security Hub pour la vue :: Chaque service assure sa mission et Security Hub agrège.
+- GuardDuty pour les failles, Inspector pour les données, Macie pour les menaces, Detective pour la vue d'ensemble :: Les rôles sont inversés.
+- Inspector pour les failles et les menaces, Config pour les données, CloudTrail pour la vue :: Config ne lit pas les données et CloudTrail n'est pas un tableau de bord de résultats.
+- Macie pour les failles et les données, GuardDuty pour les menaces, Artifact pour la vue :: Macie ne cherche pas de failles et Artifact fournit des documents.
+M: failles ; données personnelles ; identifiants compromis ; vue unique
+V: Inspector, Macie, GuardDuty, Security Hub

@@ -1,0 +1,711 @@
+{
+ "lecon": {
+  "id": "1.2",
+  "domaine": 1,
+  "ordre": 2,
+  "titre": "Accès entre comptes et identités externes",
+  "duree": 13,
+  "objectifs": [
+   "Donner un accès à un autre compte avec STS AssumeRole et une trust policy",
+   "Expliquer à quoi sert l'External ID",
+   "Choisir entre IAM Identity Center, Cognito et Directory Service",
+   "Distinguer Cognito User Pool et Identity Pool"
+  ],
+  "pointsCles": [
+   {
+    "id": "1.2-p1",
+    "section": "1.2-s2",
+    "texte": "La trust policy dit qui peut endosser le rôle ; STS délivre des identifiants temporaires"
+   },
+   {
+    "id": "1.2-p2",
+    "section": "1.2-s2",
+    "texte": "Entre comptes : trust policy côté ressource et droit sts:AssumeRole côté appelant"
+   },
+   {
+    "id": "1.2-p3",
+    "section": "1.2-s3",
+    "texte": "External ID contre le problème de l'adjoint trompé avec un tiers"
+   },
+   {
+    "id": "1.2-p4",
+    "section": "1.2-s4",
+    "texte": "IAM Identity Center pour une connexion unique à plusieurs comptes"
+   },
+   {
+    "id": "1.2-p5",
+    "section": "1.2-s5",
+    "texte": "User Pool : annuaire et authentification avec jetons"
+   },
+   {
+    "id": "1.2-p6",
+    "section": "1.2-s5",
+    "texte": "Identity Pool : identifiants AWS temporaires"
+   },
+   {
+    "id": "1.2-p7",
+    "section": "1.2-s6",
+    "texte": "AWS Managed Microsoft AD, AD Connector et Simple AD"
+   }
+  ],
+  "sections": [
+   {
+    "id": "1.2-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La société NovaShop a maintenant un compte « Dev », un compte « Prod » et un compte « Sécurité ». Un prestataire de supervision doit lire des métriques. Les 200 salariés ont déjà un identifiant dans l'annuaire de l'entreprise. Et les clients de l'application mobile veulent se connecter avec leur compte Google."
+     },
+     {
+      "type": "texte",
+      "texte": "Créer un utilisateur IAM pour chacun serait ingérable : des centaines de mots de passe, des clés qui ne tournent jamais, des comptes oubliés après un départ. La bonne idée est toujours la même : **faire confiance à une identité existante** et lui délivrer des **identifiants temporaires**."
+     }
+    ]
+   },
+   {
+    "id": "1.2-s2",
+    "titre": "STS et AssumeRole",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS STS (Security Token Service)** fabrique des identifiants temporaires : une clé d'accès, une clé secrète et un **jeton de session**. Ils expirent, par défaut après une heure pour un rôle endossé, et la durée maximale se règle jusqu'à 12 heures."
+     },
+     {
+      "type": "texte",
+      "texte": "Un rôle possède **deux** documents différents :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "La **trust policy** (policy de confiance) : **qui a le droit d'endosser** ce rôle. Elle désigne un Principal : un compte, un rôle, un service AWS ou un fournisseur d'identité.",
+       "La **permissions policy** : **ce que le rôle peut faire** une fois endossé."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Pour un accès entre comptes, on procède ainsi. Dans le compte qui possède les ressources (Prod), on crée un rôle dont la trust policy désigne le compte Dev. Dans le compte Dev, on autorise les bonnes personnes à appeler sts:AssumeRole sur l'ARN de ce rôle. Il faut donc un accord des deux côtés."
+     },
+     {
+      "type": "schema",
+      "id": "1.2-sch1"
+     },
+     {
+      "type": "exemple",
+      "texte": "Un développeur du compte Dev doit consulter les journaux de Prod. Il endosse le rôle « LectureLogs » de Prod. Pendant la session, il agit avec les droits de ce rôle, et **abandonne ses droits d'origine**. Quand la session expire, l'accès disparaît sans rien à nettoyer."
+     },
+     {
+      "type": "retenir",
+      "texte": "Trust policy = qui peut entrer. Permissions policy = ce qu'on peut faire une fois entré. Aucune clé durable n'est partagée entre les comptes."
+     }
+    ]
+   },
+   {
+    "id": "1.2-s3",
+    "titre": "Le prestataire externe et l'External ID",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un éditeur de supervision gère des centaines de clients avec un seul compte AWS. Chaque client crée un rôle qui fait confiance à ce compte. Un client malveillant pourrait donner à l'éditeur l'ARN du rôle **d'un autre client** : l'éditeur, de bonne foi, accéderait à des données qui ne sont pas celles du demandeur. C'est le problème de l'**adjoint trompé** (confused deputy)."
+     },
+     {
+      "type": "texte",
+      "texte": "La solution est l'**External ID** : une valeur propre à chaque client, ajoutée en **condition** dans la trust policy (sts:ExternalId). L'éditeur doit la présenter à chaque AssumeRole. L'ARN seul ne suffit plus."
+     },
+     {
+      "type": "piege",
+      "texte": "L'External ID n'est pas un mot de passe ni un remplacement de la MFA. Sa seule mission est d'empêcher l'adjoint trompé quand un **tiers** endosse un rôle chez toi. Entre tes propres comptes, il n'est généralement pas utile."
+     }
+    ]
+   },
+   {
+    "id": "1.2-s4",
+    "titre": "Les salariés : fédération et IAM Identity Center",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La **fédération** permet de se connecter à AWS avec un identifiant géré ailleurs (fournisseur d'identité SAML 2.0 ou OIDC). On peut la configurer compte par compte dans IAM, mais avec plusieurs comptes la solution recommandée est **IAM Identity Center** (ancien AWS SSO)."
+     },
+     {
+      "type": "texte",
+      "texte": "IAM Identity Center offre un **point de connexion unique** à tous les comptes d'AWS Organizations et à de nombreuses applications. La source des identités peut être son annuaire intégré, **Active Directory**, ou un fournisseur externe comme Okta ou Microsoft Entra ID. On définit des **permission sets**, c'est-à-dire des modèles de droits, puis on les attribue à des groupes sur des comptes. Identity Center crée les rôles correspondants dans chaque compte."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une nouvelle recrue est ajoutée au groupe « Data » de l'annuaire. Elle voit immédiatement les comptes Dev et Analytics dans son portail, avec le bon niveau de droits. À son départ, désactiver son compte dans l'annuaire coupe tous les accès."
+     }
+    ]
+   },
+   {
+    "id": "1.2-s5",
+    "titre": "Les clients d'une application : Amazon Cognito",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Cognito** gère les utilisateurs de **tes applications** web et mobiles, qui peuvent être des millions. Il a deux briques à ne pas confondre."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **User Pool** est un annuaire : inscription, connexion, mot de passe oublié, MFA, connexion par Google, Apple, Facebook ou SAML. Après connexion, il délivre des **jetons JWT**. API Gateway et un Application Load Balancer savent vérifier ces utilisateurs."
+     },
+     {
+      "type": "texte",
+      "texte": "L'**Identity Pool** échange un jeton (d'un User Pool, de Google, d'un fournisseur SAML…) contre des **identifiants AWS temporaires** liés à un rôle IAM. L'application peut alors appeler directement S3 ou DynamoDB. Il peut aussi accorder un rôle limité aux invités non connectés."
+     },
+     {
+      "type": "schema",
+      "id": "1.2-sch2"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Brique Cognito"
+      ],
+      "lignes": [
+       [
+        "Inscrire et connecter les utilisateurs d'une application",
+        "User Pool"
+       ],
+       [
+        "Protéger une API avec un jeton de connexion",
+        "User Pool"
+       ],
+       [
+        "Donner un accès direct et temporaire à S3 ou DynamoDB",
+        "Identity Pool"
+       ],
+       [
+        "Autoriser des invités à lire quelques fichiers",
+        "Identity Pool"
+       ]
+      ]
+     },
+     {
+      "type": "piege",
+      "texte": "« Les utilisateurs de l'application mobile doivent envoyer leurs photos directement dans S3 » demande un **Identity Pool**. Un User Pool seul authentifie, mais ne donne pas d'identifiants AWS. Et des millions de clients ne deviennent jamais des utilisateurs IAM."
+     }
+    ]
+   },
+   {
+    "id": "1.2-s6",
+    "titre": "L'annuaire Active Directory : AWS Directory Service",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Beaucoup d'entreprises utilisent **Microsoft Active Directory (AD)**. AWS propose trois options :"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Option",
+       "Ce que c'est",
+       "Quand la choisir"
+      ],
+      "lignes": [
+       [
+        "AWS Managed Microsoft AD",
+        "Un vrai Active Directory géré par AWS, sur plusieurs AZ",
+        "Charges Windows qui ont besoin d'un AD dans AWS, relation d'approbation (trust) avec l'AD sur site"
+       ],
+       [
+        "AD Connector",
+        "Un relais qui renvoie les demandes vers l'AD sur site",
+        "Utiliser les comptes existants sans copier l'annuaire dans le cloud"
+       ],
+       [
+        "Simple AD",
+        "Un petit annuaire compatible AD, basé sur Samba",
+        "Besoins basiques et peu coûteux, sans trust"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "AD Connector dépend de la liaison avec le site (VPN ou Direct Connect) : si elle tombe, plus d'authentification. AWS Managed Microsoft AD continue de fonctionner dans AWS."
+     },
+     {
+      "type": "motscles",
+      "texte": "« accès temporaire à un autre compte » → rôle et AssumeRole. « fournisseur tiers » + « empêcher un accès non voulu » → External ID. « connexion unique à plusieurs comptes AWS » → IAM Identity Center. « inscription des utilisateurs d'une application mobile » → Cognito User Pool. « identifiants AWS temporaires pour l'application » → Identity Pool. « conserver les identités sur site, sans réplication » → AD Connector."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "1.2-sch1",
+    "titre": "Accès entre comptes avec AssumeRole",
+    "aRegarder": "Deux autorisations sont nécessaires : le droit d'appeler AssumeRole côté Dev, la trust policy côté Prod.",
+    "legende": "STS répond avec des identifiants temporaires ; ils servent ensuite à lire les ressources de Prod.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "h": 3.0,
+      "nom": "Compte Dev"
+     },
+     {
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "h": 3.0,
+      "nom": "Compte Prod"
+     }
+    ],
+    "boites": [
+     {
+      "id": "d",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "Développeur",
+      "detail": "droit AssumeRole"
+     },
+     {
+      "id": "r",
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "Rôle LectureLogs",
+      "detail": "trust policy : Dev"
+     },
+     {
+      "id": "s",
+      "c": 4.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Journaux",
+      "detail": "ressources Prod"
+     },
+     {
+      "id": "t",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "Session STS",
+      "detail": "identifiants temporaires"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "d",
+      "vers": "r",
+      "nom": "1. assume",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "t",
+      "nom": "2. jetons",
+      "pointille": true
+     },
+     {
+      "de": "t",
+      "vers": "s",
+      "nom": "3. lecture",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "1.2-sch2",
+    "titre": "Cognito : se connecter puis accéder à AWS",
+    "aRegarder": "Le User Pool authentifie ; l'Identity Pool transforme le jeton en identifiants AWS.",
+    "legende": "Sans Identity Pool, l'application a un jeton mais aucun droit direct sur S3.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Application mobile",
+      "detail": "utilisateur final"
+     },
+     {
+      "id": "u",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "User Pool",
+      "detail": "annuaire, jeton JWT"
+     },
+     {
+      "id": "i",
+      "c": 4.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "Identity Pool",
+      "detail": "rôle IAM"
+     },
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Amazon S3",
+      "detail": "envoi direct des photos"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "u",
+      "nom": "1. login",
+      "pointille": false
+     },
+     {
+      "de": "u",
+      "vers": "i",
+      "nom": "2. jeton",
+      "pointille": false
+     },
+     {
+      "de": "i",
+      "vers": "s",
+      "nom": "3. accès",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L1.2-Q1",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s2",
+   "points": [
+    "1.2-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "IAM",
+    "STS"
+   ],
+   "scenario": "Un administrateur crée un rôle que des instances d'un autre compte devront endosser. Il a défini les actions autorisées sur les ressources.",
+   "question": "Quel document indique QUI a le droit d'endosser ce rôle ?",
+   "choix": [
+    "Le Credential report du compte, qui liste les identités autorisées",
+    "La permissions policy du rôle, qui liste les actions et les ressources",
+    "La permission boundary du rôle, qui fixe le plafond de ses droits",
+    "La trust policy du rôle, qui désigne les principals de confiance"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Ce rapport décrit les utilisateurs IAM et leurs identifiants, il n'accorde rien.",
+    "Elle décrit ce que le rôle peut faire, pas qui peut l'endosser.",
+    "Elle limite les droits maximaux, sans désigner qui peut entrer.",
+    "C'est elle qui contient le Principal autorisé à appeler AssumeRole."
+   ],
+   "motsCles": [
+    "qui a le droit d'endosser"
+   ]
+  },
+  {
+   "id": "L1.2-Q2",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s5",
+   "points": [
+    "1.2-p5",
+    "1.2-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Cognito",
+    "S3",
+    "IAM"
+   ],
+   "scenario": "Une application mobile permet à ses clients de créer un compte et de se connecter avec Google. Une fois connectés, ils doivent déposer des photos directement dans un bucket S3.",
+   "question": "Quelle brique de Cognito fournit les identifiants AWS temporaires pour ce dépôt ?",
+   "choix": [
+    "Le User Pool, qui stocke les comptes et délivre des jetons de connexion à chaque client",
+    "Un utilisateur IAM créé automatiquement pour chaque nouveau client",
+    "La trust policy du bucket, qui désigne chaque client comme principal",
+    "L'Identity Pool, qui échange le jeton de connexion contre un rôle IAM temporaire"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il authentifie, mais les jetons JWT ne sont pas des identifiants AWS.",
+    "Les clients d'une application ne deviennent pas des utilisateurs IAM.",
+    "Un bucket n'a pas de trust policy et on ne liste pas chaque client.",
+    "Seul l'Identity Pool transforme un jeton en identifiants AWS."
+   ],
+   "motsCles": [
+    "identifiants AWS temporaires",
+    "application mobile",
+    "directement dans S3"
+   ]
+  },
+  {
+   "id": "L1.2-Q3",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s3",
+   "points": [
+    "1.2-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "IAM",
+    "STS"
+   ],
+   "scenario": "Un éditeur SaaS demande à ses clients de créer un rôle faisant confiance à son compte AWS. Un client craint qu'un autre abonné de l'éditeur puisse faire utiliser ce rôle à sa place.",
+   "question": "Quelle mesure répond précisément à ce risque ?",
+   "choix": [
+    "Exiger dans la trust policy un External ID propre au client",
+    "Réduire la durée de session du rôle à la valeur la plus courte",
+    "Remplacer le rôle par un utilisateur IAM et envoyer ses clés à l'éditeur",
+    "Autoriser dans la trust policy tous les comptes en limitant les actions"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "L'éditeur doit présenter la valeur liée à ce client : l'ARN du rôle ne suffit plus.",
+    "Une session courte limite l'exposition mais n'empêche pas l'adjoint trompé.",
+    "Des clés durables aggravent le risque.",
+    "Ouvrir la confiance à tous augmente fortement le risque."
+   ],
+   "motsCles": [
+    "tiers",
+    "autre abonné",
+    "à sa place"
+   ]
+  },
+  {
+   "id": "L1.2-Q4",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s4",
+   "points": [
+    "1.2-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "IAM Identity Center",
+    "Organizations"
+   ],
+   "scenario": "Une entreprise gère 25 comptes dans AWS Organizations. Les salariés sont déjà dans Microsoft Entra ID. La direction veut une seule connexion et des droits gérés par groupe sur chaque compte.",
+   "question": "Quelle solution demande le MOINS de charge opérationnelle ?",
+   "choix": [
+    "Configurer à la main un fournisseur SAML et des rôles IAM dans chacun des 25 comptes",
+    "Relier Entra ID à IAM Identity Center et attribuer des permission sets aux groupes",
+    "Créer un Cognito User Pool par compte et y importer la liste des salariés chaque semaine",
+    "Créer dans chaque compte des utilisateurs IAM portant les mêmes noms que dans Entra ID"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Cela fonctionne mais oblige à répéter et maintenir la configuration 25 fois.",
+    "Identity Center centralise la connexion et crée les rôles dans tous les comptes.",
+    "Cognito vise les utilisateurs d'applications et l'import crée du travail et des décalages.",
+    "Il faudrait maintenir des centaines d'identités et de mots de passe."
+   ],
+   "motsCles": [
+    "une seule connexion",
+    "25 comptes",
+    "groupes"
+   ]
+  },
+  {
+   "id": "L1.2-Q5",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s6",
+   "points": [
+    "1.2-p7"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Directory Service"
+   ],
+   "scenario": "Une banque veut que ses employés utilisent leurs identifiants Active Directory sur site pour accéder à la console AWS. La politique interne interdit de répliquer ou de stocker l'annuaire dans le cloud. Une liaison Direct Connect redondante existe déjà.",
+   "question": "Quelle option Directory Service convient ?",
+   "choix": [
+    "AWS Managed Microsoft AD, qui héberge un annuaire complet géré dans AWS",
+    "Simple AD, qui fournit un annuaire compatible basé sur Samba dans AWS",
+    "AD Connector, qui relaie les authentifications vers l'annuaire sur site",
+    "Un Cognito User Pool alimenté par une exportation nocturne de l'annuaire"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Cela place un annuaire dans le cloud, ce que la politique interdit.",
+    "C'est un nouvel annuaire dans AWS, sans relation avec l'AD sur site.",
+    "Rien n'est copié dans AWS ; les demandes sont renvoyées vers l'AD existant.",
+    "L'export copie les identités dans le cloud et ne vise pas les employés sur la console."
+   ],
+   "motsCles": [
+    "interdit de répliquer",
+    "identifiants sur site"
+   ]
+  },
+  {
+   "id": "L1.2-Q6",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s2",
+   "points": [
+    "1.2-p2"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "IAM",
+    "STS",
+    "Lambda"
+   ],
+   "scenario": "Un pipeline de déploiement s'exécute avec un rôle du compte « Outils ». Il doit mettre à jour des fonctions Lambda dans le compte « Prod ». Aucune clé d'accès durable ne doit être créée.",
+   "question": "Quelle configuration faut-il mettre en place ?",
+   "choix": [
+    "Un rôle dans Outils avec tous les droits Lambda, sans modification dans le compte Prod ni trust policy",
+    "Un groupe IAM partagé entre les deux comptes contenant le rôle du pipeline",
+    "Un utilisateur IAM dans Prod dont les access keys sont gardées dans Secrets Manager",
+    "Un rôle dans Prod faisant confiance au rôle du pipeline, autorisé à appeler AssumeRole"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Un rôle d'un autre compte n'a aucun droit dans Prod sans autorisation côté Prod.",
+    "Les groupes ne traversent pas les comptes et ne contiennent pas de rôles.",
+    "Cela crée des clés durables, interdites par l'énoncé.",
+    "Les deux côtés donnent leur accord et STS fournit des identifiants temporaires."
+   ],
+   "motsCles": [
+    "autre compte",
+    "aucune clé durable"
+   ]
+  },
+  {
+   "id": "L1.2-Q7",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s5",
+   "points": [
+    "1.2-p5",
+    "1.2-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "Cognito",
+    "S3",
+    "IAM"
+   ],
+   "scenario": "Une jeune pousse lance une application web. Les visiteurs doivent s'inscrire et se connecter avec e-mail ou compte Apple. Après connexion, chacun lit et écrit uniquement ses propres fichiers dans S3, sans serveur intermédiaire.",
+   "question": "Quels éléments faut-il utiliser ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Un Cognito Identity Pool avec un rôle IAM limité au préfixe de chaque utilisateur",
+    "Un Cognito User Pool pour l'inscription et la connexion des visiteurs",
+    "Un bucket public en écriture avec des noms de fichiers générés aléatoirement",
+    "Un utilisateur IAM par visiteur avec une policy limitée à son propre dossier",
+    "IAM Identity Center avec un permission set attribué à chaque nouveau visiteur à son inscription"
+   ],
+   "bonnes": [
+    0,
+    1
+   ],
+   "explications": [
+    "Il délivre des identifiants temporaires restreints aux fichiers de la personne.",
+    "Il gère l'annuaire et la connexion par fournisseur externe.",
+    "Un bucket public en écriture est une faille majeure.",
+    "IAM n'est pas fait pour des clients d'application et le nombre d'utilisateurs est limité.",
+    "Identity Center vise le personnel, pas les clients d'une application."
+   ],
+   "motsCles": [
+    "s'inscrire",
+    "ses propres fichiers",
+    "sans serveur"
+   ]
+  },
+  {
+   "id": "L1.2-Q8",
+   "lesson_id": "1.2",
+   "section_id": "1.2-s6",
+   "points": [
+    "1.2-p7",
+    "1.2-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "Directory Service",
+    "IAM Identity Center",
+    "EC2",
+    "VPN"
+   ],
+   "scenario": "Une société migre des serveurs Windows qui doivent rejoindre un domaine Active Directory, y compris si la liaison avec le siège est coupée. Les employés doivent continuer d'utiliser leurs identités actuelles pour ces serveurs et pour accéder à plusieurs comptes AWS avec une seule connexion. L'annuaire sur site reste en service et une liaison VPN le relie à AWS.",
+   "question": "Quelle architecture répond à tous ces besoins ?",
+   "choix": [
+    "AWS Managed Microsoft AD avec trust vers l'AD sur site, relié à IAM Identity Center",
+    "Simple AD avec trust vers l'AD sur site, relié à des utilisateurs IAM dans chaque compte",
+    "AD Connector vers l'AD sur site, relié à IAM Identity Center pour les comptes AWS",
+    "Cognito User Pool fédéré avec l'AD sur site et un Identity Pool par compte AWS"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "L'annuaire géré vit dans AWS, le trust réutilise les identités et Identity Center donne la connexion unique.",
+    "Simple AD ne gère pas les relations d'approbation et les utilisateurs IAM suppriment la connexion unique.",
+    "Sans la liaison VPN, AD Connector ne peut plus authentifier : la contrainte de coupure n'est pas respectée.",
+    "Des serveurs Windows ne peuvent pas rejoindre un domaine Cognito."
+   ],
+   "motsCles": [
+    "joindre un domaine",
+    "liaison coupée",
+    "identités actuelles",
+    "une seule connexion"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,729 @@
+{
+ "lecon": {
+  "id": "1.4",
+  "domaine": 1,
+  "ordre": 4,
+  "titre": "Chiffrement : KMS, CloudHSM et S3",
+  "duree": 15,
+  "objectifs": [
+   "Choisir entre clé AWS managed, clé customer managed et CloudHSM",
+   "Expliquer le chiffrement d'enveloppe et le rôle de la key policy",
+   "Choisir entre SSE-S3, SSE-KMS, SSE-C et le chiffrement côté client",
+   "Chiffrer une base RDS ou un volume EBS qui ne l'est pas encore"
+  ],
+  "pointsCles": [
+   {
+    "id": "1.4-p1",
+    "section": "1.4-s2",
+    "texte": "Clés AWS managed contre customer managed : contrôle, désactivation, rotation"
+   },
+   {
+    "id": "1.4-p2",
+    "section": "1.4-s3",
+    "texte": "La key policy gouverne l'accès, y compris entre comptes"
+   },
+   {
+    "id": "1.4-p3",
+    "section": "1.4-s4",
+    "texte": "Chiffrement d'enveloppe avec clé de données"
+   },
+   {
+    "id": "1.4-p4",
+    "section": "1.4-s5",
+    "texte": "CloudHSM : matériel dédié et contrôle exclusif"
+   },
+   {
+    "id": "1.4-p5",
+    "section": "1.4-s5",
+    "texte": "Clés multi-régions pour déchiffrer dans une autre région"
+   },
+   {
+    "id": "1.4-p6",
+    "section": "1.4-s6",
+    "texte": "SSE-S3, SSE-KMS, SSE-C et chiffrement côté client"
+   },
+   {
+    "id": "1.4-p7",
+    "section": "1.4-s6",
+    "texte": "S3 Bucket Keys réduisent les appels KMS"
+   },
+   {
+    "id": "1.4-p8",
+    "section": "1.4-s7",
+    "texte": "Chiffrer une base RDS ou un volume EBS existant passe par un snapshot copié"
+   }
+  ],
+  "sections": [
+   {
+    "id": "1.4-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une clinique stocke des dossiers de patients dans S3, une base RDS et des disques EBS. La loi impose que tout soit **chiffré au repos** (sur disque) et **en transit** (sur le réseau, avec TLS). L'auditeur ajoute : « Prouvez-moi qui a utilisé les clés, et montrez que vous pouvez couper l'accès aux données. »"
+     },
+     {
+      "type": "texte",
+      "texte": "Chiffrer est facile. La vraie question d'examen est : **qui gère la clé**, qui peut l'utiliser, et quel effort cela demande."
+     }
+    ]
+   },
+   {
+    "id": "1.4-s2",
+    "titre": "AWS KMS et les types de clés",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS KMS (Key Management Service)** crée et protège des clés de chiffrement dans des modules matériels. La clé ne sort jamais de KMS en clair. Chaque utilisation est enregistrée dans **CloudTrail**."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Type de clé",
+       "Qui la contrôle",
+       "Rotation",
+       "Quand la choisir"
+      ],
+      "lignes": [
+       [
+        "AWS owned",
+        "AWS, invisible pour toi",
+        "Gérée par AWS",
+        "Chiffrement par défaut, aucun contrôle demandé"
+       ],
+       [
+        "AWS managed (aws/s3, aws/rds)",
+        "AWS ; tu la vois mais tu ne modifies pas sa policy",
+        "Automatique chaque année",
+        "Chiffrer sans rien gérer"
+       ],
+       [
+        "Customer managed",
+        "Toi : policy, désactivation, suppression",
+        "À activer, un an par défaut, période réglable",
+        "Contrôle, audit, partage entre comptes"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Une clé customer managed est payante (environ 1 dollar par mois, plus les requêtes). On ne la supprime pas instantanément : la suppression est programmée avec un **délai de 7 à 30 jours**. On peut aussi simplement la **désactiver**, ce qui est réversible. Pendant ce temps, les données chiffrées sont illisibles."
+     },
+     {
+      "type": "texte",
+      "texte": "La **rotation** crée un nouveau matériel de clé. L'ancien est conservé pour déchiffrer les anciennes données : rien n'est rechiffré, et l'identifiant de la clé ne change pas. Une clé dont tu as **importé** le matériel ne tourne pas automatiquement."
+     }
+    ]
+   },
+   {
+    "id": "1.4-s3",
+    "titre": "La key policy et les grants",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Chaque clé KMS a une **key policy**, une policy de ressource obligatoire. C'est une particularité : même un administrateur IAM ne peut utiliser la clé que si la key policy le permet, directement ou en déléguant les droits à IAM du compte."
+     },
+     {
+      "type": "texte",
+      "texte": "On distingue les **administrateurs** de la clé (gérer, désactiver) et ses **utilisateurs** (chiffrer, déchiffrer). Pour un usage depuis un autre compte, il faut deux choses : la key policy autorise le compte externe, et une policy IAM de ce compte autorise son identité. Une clé AWS managed ne peut donc pas servir à partager des données chiffrées entre comptes. Les **grants** donnent des droits temporaires, souvent utilisés par les services AWS."
+     },
+     {
+      "type": "piege",
+      "texte": "« Partager un snapshot chiffré avec un autre compte » : impossible s'il est chiffré avec la clé aws/ebs ou aws/rds. Il faut le recopier avec une clé **customer managed**, partager le snapshot et autoriser l'autre compte dans la key policy."
+     }
+    ]
+   },
+   {
+    "id": "1.4-s4",
+    "titre": "Le chiffrement d'enveloppe",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "KMS ne chiffre directement que de petites données (4 Ko au maximum). Pour les gros volumes, on utilise le **chiffrement d'enveloppe** :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "L'application demande à KMS une **clé de données** (GenerateDataKey).",
+       "KMS renvoie la clé en clair et sa version chiffrée.",
+       "L'application chiffre le fichier avec la clé en clair, puis l'efface de la mémoire.",
+       "Elle stocke le fichier chiffré à côté de la clé de données chiffrée.",
+       "Pour lire, elle demande à KMS de déchiffrer la clé de données, puis déchiffre le fichier."
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "1.4-sch1"
+     },
+     {
+      "type": "texte",
+      "texte": "Les grosses données ne voyagent jamais vers KMS : c'est rapide et économique. KMS impose des **quotas de requêtes par seconde** ; un très grand nombre d'appels peut provoquer des erreurs de limitation (throttling)."
+     }
+    ]
+   },
+   {
+    "id": "1.4-s5",
+    "titre": "Clés multi-régions et CloudHSM",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une clé KMS est **régionale**. Les **clés multi-régions** sont des copies liées, avec le même matériel dans plusieurs régions : on chiffre dans une région et on déchiffre dans une autre sans appel entre régions. Utile pour la reprise après sinistre, DynamoDB Global Tables ou le chiffrement côté client répliqué."
+     },
+     {
+      "type": "texte",
+      "texte": "**AWS CloudHSM** fournit des modules matériels **dédiés à un seul client** (single-tenant) dans ton VPC. Toi seul gères les clés et les utilisateurs du module : AWS ne peut pas y accéder. Il supporte les interfaces standard PKCS#11, JCE et CNG. En contrepartie, tu gères la haute disponibilité (plusieurs HSM sur plusieurs AZ) et le coût est élevé. KMS peut aussi s'appuyer sur CloudHSM grâce à un **custom key store**."
+     },
+     {
+      "type": "retenir",
+      "texte": "KMS : intégré aux services, peu de gestion. CloudHSM : matériel dédié, contrôle exclusif, interfaces standard, plus de travail."
+     }
+    ]
+   },
+   {
+    "id": "1.4-s6",
+    "titre": "Chiffrer dans S3",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Depuis 2023, S3 chiffre par défaut tout nouvel objet avec **SSE-S3**."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Méthode",
+       "Clé gérée par",
+       "Points clés"
+      ],
+      "lignes": [
+       [
+        "SSE-S3",
+        "S3 entièrement (AES-256)",
+        "Rien à faire, aucun contrôle ni suivi par clé"
+       ],
+       [
+        "SSE-KMS",
+        "KMS",
+        "Contrôle par key policy, audit CloudTrail, rotation ; requêtes soumises aux quotas KMS"
+       ],
+       [
+        "SSE-C",
+        "Le client, qui envoie la clé à chaque requête",
+        "HTTPS obligatoire, AWS ne garde pas la clé"
+       ],
+       [
+        "Chiffrement côté client",
+        "Le client, avant l'envoi",
+        "AWS ne voit jamais les données en clair"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Avec beaucoup d'objets en SSE-KMS, activer les **S3 Bucket Keys** réduit fortement les appels à KMS, donc le coût et le risque de limitation. AWS a aussi annoncé la désactivation par défaut de SSE-C sur les nouveaux buckets à partir de 2026 : il faut l'autoriser explicitement."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour **imposer** un type de chiffrement, la bucket policy refuse les envois sans le bon en-tête. Pour imposer le TLS, elle refuse les requêtes où aws:SecureTransport vaut false."
+     },
+     {
+      "type": "exemple",
+      "texte": "La clinique doit pouvoir rendre les dossiers illisibles et savoir qui les déchiffre. Réponse : SSE-KMS avec une clé customer managed. Désactiver la clé bloque la lecture, et CloudTrail montre chaque appel."
+     }
+    ]
+   },
+   {
+    "id": "1.4-s7",
+    "titre": "Chiffrer une base ou un disque existant",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "On **ne peut pas activer** le chiffrement sur une instance RDS déjà créée sans chiffrement. La méthode :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Prendre un **snapshot** de la base.",
+       "**Copier** ce snapshot en activant le chiffrement avec une clé KMS.",
+       "**Restaurer** une nouvelle instance à partir de la copie.",
+       "Basculer l'application vers le nouveau point de terminaison, puis supprimer l'ancienne."
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "1.4-sch2"
+     },
+     {
+      "type": "texte",
+      "texte": "Pour un volume **EBS** non chiffré : snapshot, puis copie chiffrée (ou création directe d'un volume chiffré depuis le snapshot), et remplacement du volume. L'option **EBS encryption by default**, activée par région, chiffre tous les nouveaux volumes. Un read replica d'une base non chiffrée ne peut pas être chiffré."
+     },
+     {
+      "type": "motscles",
+      "texte": "« contrôler la clé, la désactiver, auditer son usage » → clé customer managed. « sans aucune gestion » → SSE-S3 ou clé AWS managed. « matériel dédié, contrôle exclusif, PKCS#11 » → CloudHSM. « le client fournit sa clé à chaque requête » → SSE-C. « déchiffrer dans une autre région » → clé multi-régions. « base RDS existante non chiffrée » → copie chiffrée du snapshot."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "1.4-sch1",
+    "titre": "Le chiffrement d'enveloppe",
+    "aRegarder": "Seule la petite clé de données passe par KMS ; le gros fichier reste dans l'application.",
+    "legende": "On range ensemble le fichier chiffré et la clé de données chiffrée ; la clé en clair est effacée.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Application",
+      "detail": "chiffre le fichier"
+     },
+     {
+      "id": "k",
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "AWS KMS",
+      "detail": "clé KMS protégée"
+     },
+     {
+      "id": "s",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 6.0,
+      "famille": "donnees",
+      "titre": "Stockage",
+      "detail": "fichier chiffré + clé de données chiffrée"
+     },
+     {
+      "id": "n",
+      "c": 4.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "neutre",
+      "titre": "2. Réponse",
+      "detail": "clé claire + chiffrée"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "k",
+      "nom": "1. demande",
+      "pointille": false
+     },
+     {
+      "de": "k",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "s",
+      "nom": "3. écrit",
+      "pointille": false
+     },
+     {
+      "de": "k",
+      "vers": "n",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "1.4-sch2",
+    "titre": "Chiffrer une base RDS existante",
+    "aRegarder": "Le chiffrement s'ajoute au moment de la copie du snapshot, pas sur la base.",
+    "legende": "La nouvelle base a une autre adresse : il faut rediriger l'application.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Base RDS non chiffrée",
+      "detail": "en production"
+     },
+     {
+      "id": "b",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Snapshot non chiffré",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Copie du snapshot",
+      "detail": "chiffrée avec une clé KMS"
+     },
+     {
+      "id": "d",
+      "c": 1.0,
+      "r": 3.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Nouvelle base chiffrée",
+      "detail": "nouveau point d'accès"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "1",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "c",
+      "nom": "2",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "d",
+      "nom": "3",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L1.4-Q1",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s4",
+   "points": [
+    "1.4-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "KMS"
+   ],
+   "scenario": "Une application doit chiffrer des fichiers vidéo de plusieurs gigaoctets avec une clé protégée par AWS KMS.",
+   "question": "Comment procède le chiffrement d'enveloppe ?",
+   "choix": [
+    "L'application télécharge la clé KMS en clair et l'enregistre à côté des fichiers",
+    "L'application envoie le fichier entier à KMS, qui le renvoie chiffré par la clé",
+    "KMS fournit une clé de données qui chiffre le fichier localement, puis on la garde chiffrée",
+    "S3 découpe le fichier et chaque morceau est chiffré par une nouvelle clé KMS facturée à chacun des envois"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "La clé KMS ne sort jamais de KMS en clair.",
+    "KMS ne chiffre directement que de très petites données.",
+    "Seule la clé de données passe par KMS ; le fichier reste dans l'application.",
+    "KMS ne crée pas une clé KMS par morceau."
+   ],
+   "motsCles": [
+    "plusieurs gigaoctets",
+    "clé protégée par KMS"
+   ]
+  },
+  {
+   "id": "L1.4-Q2",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s2",
+   "points": [
+    "1.4-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "KMS",
+    "S3"
+   ],
+   "scenario": "Une équipe chiffre un bucket avec la clé AWS managed aws/s3. La conformité demande maintenant de pouvoir désactiver la clé et de modifier sa policy.",
+   "question": "Que faut-il faire ?",
+   "choix": [
+    "Créer une clé customer managed et l'utiliser pour chiffrer les objets",
+    "Activer la rotation manuelle sur aws/s3 pour en prendre le contrôle et de sa policy",
+    "Modifier la key policy de aws/s3 puis la désactiver au besoin",
+    "Revenir à SSE-S3, qui donne la maîtrise complète des clés"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Seule une clé customer managed permet de modifier la policy et de désactiver la clé.",
+    "La rotation d'une clé AWS managed est gérée par AWS et ne donne aucun contrôle.",
+    "Une clé AWS managed ne peut être ni modifiée ni désactivée.",
+    "SSE-S3 offre encore moins de contrôle."
+   ],
+   "motsCles": [
+    "désactiver la clé",
+    "modifier sa policy"
+   ]
+  },
+  {
+   "id": "L1.4-Q3",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s6",
+   "points": [
+    "1.4-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une entreprise veut que S3 effectue le chiffrement, mais refuse qu'AWS conserve la clé. Elle gère ses clés sur site.",
+   "question": "Quelle méthode convient ?",
+   "choix": [
+    "SSE-KMS, avec une clé customer managed stockée dans KMS",
+    "Chiffrement côté client, avant l'envoi des objets déjà chiffrés",
+    "SSE-S3, avec les clés créées et conservées par Amazon S3",
+    "SSE-C, avec la clé fournie dans chaque requête en HTTPS"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "La clé reste conservée dans KMS.",
+    "La clé reste chez le client, mais ce n'est pas S3 qui chiffre.",
+    "AWS conserve alors les clés.",
+    "S3 chiffre puis oublie la clé, que le client garde."
+   ],
+   "motsCles": [
+    "S3 effectue le chiffrement",
+    "AWS ne conserve pas la clé"
+   ]
+  },
+  {
+   "id": "L1.4-Q4",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s6",
+   "points": [
+    "1.4-p7",
+    "1.4-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3",
+    "KMS"
+   ],
+   "scenario": "Un bucket reçoit des dizaines de millions de petits objets chiffrés avec SSE-KMS. La facture KMS explose et des erreurs de limitation apparaissent. Le contrôle par la clé customer managed doit être conservé.",
+   "question": "Quelle solution demande le MOINS d'effort ?",
+   "choix": [
+    "Passer le bucket en SSE-S3 pour supprimer tous les appels à KMS",
+    "Activer les S3 Bucket Keys sur le bucket pour réduire les appels à KMS",
+    "Chiffrer les objets dans l'application avec une clé fixe écrite dans le code",
+    "Créer une clé KMS différente pour chaque préfixe et répartir les écritures"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Le contrôle par la clé customer managed serait perdu.",
+    "Une clé au niveau du bucket diminue fortement les requêtes KMS tout en gardant SSE-KMS.",
+    "Réécriture et secret exposé.",
+    "Les quotas de requêtes sont par compte et région, et la gestion se complique."
+   ],
+   "motsCles": [
+    "facture KMS",
+    "limitation",
+    "conserver le contrôle"
+   ]
+  },
+  {
+   "id": "L1.4-Q5",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s7",
+   "points": [
+    "1.4-p8"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "RDS",
+    "KMS"
+   ],
+   "scenario": "Un audit découvre qu'une base Amazon RDS en production n'est pas chiffrée. Une courte fenêtre de maintenance est autorisée.",
+   "question": "Quelle démarche chiffre les données au repos ?",
+   "choix": [
+    "Copier un snapshot avec chiffrement activé, restaurer une nouvelle base et rediriger l'application",
+    "Modifier l'instance et cocher le chiffrement, puis appliquer le changement immédiatement avec la clé aws/rds",
+    "Activer EBS encryption by default dans la région et redémarrer la base",
+    "Créer un read replica chiffré de la base, puis le promouvoir en base principale"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "C'est la méthode prise en charge pour chiffrer une base existante.",
+    "Le chiffrement ne s'active pas sur une instance existante.",
+    "Ce réglage ne modifie pas les stockages RDS existants.",
+    "Un replica d'une base non chiffrée ne peut pas être chiffré."
+   ],
+   "motsCles": [
+    "base RDS non chiffrée",
+    "au repos"
+   ]
+  },
+  {
+   "id": "L1.4-Q6",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s5",
+   "points": [
+    "1.4-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "CloudHSM"
+   ],
+   "scenario": "Un organisme financier doit générer et conserver ses clés dans un matériel dédié qu'il administre seul. Ses applications utilisent l'interface PKCS#11.",
+   "question": "Quel service répond à ces exigences ?",
+   "choix": [
+    "AWS KMS avec des clés customer managed et une rotation annuelle",
+    "AWS Secrets Manager avec chiffrement par une clé multi-régions",
+    "AWS Certificate Manager avec des certificats privés par application",
+    "AWS CloudHSM, déployé avec plusieurs modules dans différentes AZ"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "KMS est un service partagé et n'est pas administré comme un HSM dédié via PKCS#11.",
+    "Il stocke des secrets, ce n'est pas un HSM.",
+    "ACM gère des certificats, pas des clés d'application en PKCS#11.",
+    "Matériel single-tenant, contrôle exclusif et interface PKCS#11."
+   ],
+   "motsCles": [
+    "matériel dédié",
+    "administre seul",
+    "PKCS#11"
+   ]
+  },
+  {
+   "id": "L1.4-Q7",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s3",
+   "points": [
+    "1.4-p2",
+    "1.4-p8"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "EBS",
+    "KMS"
+   ],
+   "scenario": "Le compte A doit transmettre au compte B un snapshot EBS chiffré avec la clé aws/ebs, pour que B crée un volume.",
+   "question": "Quelles actions sont nécessaires ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Ajouter le compte B dans la key policy de la clé aws/ebs du compte A",
+    "Partager la copie et autoriser le compte B dans la key policy de la nouvelle clé",
+    "Rendre le snapshot public pendant une heure puis le repasser en privé",
+    "Envoyer au compte B le matériel de la clé aws/ebs par un canal chiffré puis l'y importer",
+    "Copier le snapshot en le chiffrant avec une clé customer managed du compte A"
+   ],
+   "bonnes": [
+    1,
+    4
+   ],
+   "explications": [
+    "La policy d'une clé AWS managed n'est pas modifiable.",
+    "B a besoin du snapshot et du droit d'utiliser la clé.",
+    "Un snapshot chiffré ne peut pas être rendu public.",
+    "Le matériel d'une clé KMS n'est pas exportable.",
+    "Une clé AWS managed ne peut pas être partagée."
+   ],
+   "motsCles": [
+    "autre compte",
+    "aws/ebs",
+    "snapshot chiffré"
+   ]
+  },
+  {
+   "id": "L1.4-Q8",
+   "lesson_id": "1.4",
+   "section_id": "1.4-s5",
+   "points": [
+    "1.4-p5",
+    "1.4-p2",
+    "1.4-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "KMS",
+    "DynamoDB",
+    "Lambda",
+    "CloudTrail"
+   ],
+   "scenario": "Une application chiffre des champs sensibles côté client avant de les écrire dans une table DynamoDB répliquée entre Paris et la Virginie. Les fonctions Lambda de chaque région doivent déchiffrer localement, même si l'autre région est indisponible. La sécurité veut garder la maîtrise des droits et suivre chaque usage dans CloudTrail.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Une clé KMS mono-région à Paris, que les fonctions de Virginie appellent à travers les régions",
+    "Une clé SSE-C identique placée dans les variables d'environnement des deux fonctions",
+    "Une clé KMS multi-régions customer managed, répliquée, avec des policies pour les rôles Lambda",
+    "La clé AWS managed de DynamoDB dans chaque région, avec le chiffrement de la table"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Si Paris est indisponible, la Virginie ne peut plus déchiffrer.",
+    "SSE-C concerne S3 et la clé serait exposée, sans suivi d'usage.",
+    "Chaque région déchiffre avec sa réplique, les droits sont maîtrisés et l'usage est tracé.",
+    "Cela ne chiffre pas les champs côté client et la policy n'est pas maîtrisable."
+   ],
+   "motsCles": [
+    "déchiffrer localement",
+    "deux régions",
+    "maîtrise des droits"
+   ]
+  }
+ ]
+}

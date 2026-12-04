@@ -1,0 +1,196 @@
+@lecon 1.6 | Réseau sécurisé dans le VPC | 14
+@objectifs
+- Distinguer security group et network ACL
+- Joindre les services AWS sans passer par Internet avec les VPC endpoints et PrivateLink
+- Savoir quand utiliser Network Firewall et VPC Flow Logs
+- Administrer des instances sans ouvrir SSH grâce à Session Manager
+
+@section Le problème d'abord
+La base de la boutique a une adresse IP publique « pour dépanner plus vite ». Le port SSH des serveurs est ouvert au monde entier. Les fichiers envoyés vers S3 traversent une NAT Gateway et coûtent cher. Un matin, une instance communique avec un pays inconnu et personne ne peut dire depuis quand.
+
+Un **VPC** est ton réseau privé dans une région. Ses **sous-réseaux** vivent chacun dans une AZ. Un sous-réseau est **public** s'il a une route vers une **Internet Gateway** ; sinon il est **privé**. La sécurité se construit en couches.
+
+[schema 1]
+
+@section Security groups et network ACL
+Le **security group (SG)** est un pare-feu attaché à une **interface réseau** (instance, base, load balancer).
+
+- Il ne contient que des règles **Allow**.
+- Il est **stateful** : la réponse à une connexion autorisée repart automatiquement.
+- Toutes les règles sont évaluées ensemble.
+- Une règle peut désigner **un autre security group** comme source, sans connaître les adresses IP.
+
+La **network ACL (NACL)** protège un **sous-réseau entier**.
+
+- Elle contient des règles **Allow et Deny**.
+- Elle est **stateless** : il faut autoriser l'aller **et** le retour, donc les **ports éphémères** (en général 1024 à 65535).
+- Les règles sont lues par **numéro croissant** ; la première qui correspond s'applique.
+
+| Critère | Security group | Network ACL |
+| Niveau | Interface réseau | Sous-réseau |
+| Règles | Allow seulement | Allow et Deny |
+| État | Stateful | Stateless |
+| Évaluation | Toutes les règles | Ordre des numéros |
+
+!exemple Architecture à trois niveaux : le SG de l'ALB accepte 443 depuis Internet ; le SG des serveurs n'accepte que le SG de l'ALB ; le SG de la base n'accepte que le port 3306 depuis le SG des serveurs. Quand l'Auto Scaling ajoute des serveurs, aucune règle ne change.
+
+!piege « Bloquer une adresse IP malveillante » ne peut pas se faire avec un security group, qui n'a pas de Deny. Réponse : une règle Deny dans la **NACL** (ou AWS WAF pour du trafic web).
+
+@section VPC endpoints : joindre AWS sans Internet
+Un **VPC endpoint** relie le VPC à un service AWS par le réseau privé d'AWS, sans Internet Gateway ni NAT.
+
+Le **gateway endpoint** existe seulement pour **S3 et DynamoDB**. C'est une entrée dans la **table de routage**. Il est **gratuit**. Il ne sert qu'aux ressources du VPC : on ne peut pas l'emprunter depuis le site de l'entreprise par VPN ou Direct Connect.
+
+L'**interface endpoint** crée une **interface réseau avec une IP privée** dans tes sous-réseaux, protégée par un security group. Il fonctionne pour la plupart des services (SQS, SNS, KMS, Secrets Manager, mais aussi S3). Il repose sur **AWS PrivateLink**, est **payant** (à l'heure et au Go) et reste accessible depuis le site sur liaison privée.
+
+Les deux acceptent une **endpoint policy** qui limite les actions et les ressources, par exemple « seulement les buckets de l'entreprise ».
+
+[schema 2]
+
+!retenir S3 ou DynamoDB depuis le VPC, au moindre coût → gateway endpoint. Autres services, ou accès depuis le site → interface endpoint.
+
+@section PrivateLink : publier son propre service
+**PrivateLink** permet aussi à un fournisseur d'**exposer son application** à d'autres VPC et comptes. Le fournisseur place son service derrière un **Network Load Balancer** et crée un endpoint service ; le client crée un interface endpoint. Le trafic reste privé, **seul ce service** est visible (pas tout le réseau), la connexion part toujours du client, et les **plages d'adresses qui se chevauchent** ne posent aucun problème, contrairement au VPC peering.
+
+@section Network Firewall et DNS Firewall
+**AWS Network Firewall** est un pare-feu géré placé dans le VPC. Il inspecte le trafic en profondeur : filtrage par **nom de domaine**, détection et prévention d'intrusion avec des règles compatibles Suricata, règles avec ou sans état. On fait passer le trafic par ses endpoints grâce aux tables de routage. Il sert quand SG et NACL, limités aux IP et aux ports, ne suffisent pas.
+
+**Route 53 Resolver DNS Firewall** bloque les résolutions DNS vers des domaines interdits.
+
+!exemple « Les serveurs ne doivent contacter que les domaines de mises à jour approuvés. » Un security group ne connaît pas les noms de domaine : il faut Network Firewall avec une liste de domaines autorisés.
+
+@section VPC Flow Logs : voir le trafic
+Les **VPC Flow Logs** enregistrent les **métadonnées** des flux : adresses source et destination, ports, protocole, octets, et **ACCEPT ou REJECT**. On les active sur un VPC, un sous-réseau ou une interface, vers CloudWatch Logs, S3 ou Data Firehose. Ils **ne contiennent pas le contenu** des paquets (pour cela, il y a Traffic Mirroring) et ne bloquent rien. Athena permet de les interroger dans S3.
+
+@section Session Manager : administrer sans port ouvert
+**Systems Manager Session Manager** ouvre un terminal sur une instance **sans port entrant, sans clé SSH et sans bastion**. L'accès est contrôlé par **IAM** et les sessions peuvent être **journalisées** dans CloudWatch Logs ou S3. Il faut l'agent SSM et un rôle IAM sur l'instance. Un sous-réseau privé sans NAT a besoin d'interface endpoints pour Systems Manager.
+
+!motscles « stateless, bloquer une IP » → NACL. « autoriser seulement les serveurs applicatifs » → SG qui référence un SG. « accès privé à S3 sans coût » → gateway endpoint. « exposer un service à d'autres VPC, CIDR qui se chevauchent » → PrivateLink. « filtrer par domaine, IPS » → Network Firewall. « qui a communiqué avec cette IP » → Flow Logs. « sans bastion ni port 22 » → Session Manager.
+
+@section Dépanner une connexion qui échoue
+L'examen demande souvent pourquoi deux ressources ne communiquent pas. Vérifie dans l'ordre :
+
+- **La route** : la table de routage du sous-réseau mène-t-elle à la bonne cible (Internet Gateway, NAT, endpoint, peering) ?
+- **L'adresse** : pour être joint depuis Internet, il faut un sous-réseau public et une IP publique ou un load balancer devant.
+- **Le security group** de destination autorise-t-il le port depuis la source ?
+- **La NACL** autorise-t-elle l'aller et le retour sur les deux sous-réseaux ?
+- **Les policies** : une endpoint policy ou une policy de ressource peut refuser, même quand le réseau est bon.
+
+!exemple Un REJECT dans les Flow Logs sur le trafic entrant désigne un security group ou une NACL. Un ACCEPT à l'entrée suivi d'un REJECT sur la réponse désigne une NACL, car un security group, lui, laisse toujours repartir la réponse.
+
+@schema 1 | Les couches de protection d'un VPC
+regarder: La NACL entoure le sous-réseau, le security group entoure chaque ressource.
+legende: Seul l'ALB est public ; serveurs et base sont dans des sous-réseaux privés.
+boite i 1.5 0 3 neutre | Internet | Internet Gateway
+cadre 0 1 6 3 | VPC (la NACL protège chaque sous-réseau)
+boite a 1.5 1 3 reseau | ALB (public) | SG : 443 depuis tous
+boite w 1.5 2 3 calcul | Serveurs (privé) | SG : depuis SG de l'ALB
+boite d 1.5 3 3 donnees | Base (privé) | SG : depuis SG serveurs
+fleche i a | HTTPS
+fleche a w
+fleche w d
+
+@schema 2 | Deux types de VPC endpoint
+regarder: À gauche une route gratuite vers S3 ; à droite une interface réseau payante.
+legende: Dans les deux cas, le trafic ne passe ni par Internet ni par une NAT Gateway.
+cadre 0 0 6 2 | VPC, sous-réseau privé
+boite e 1.5 0 3 calcul | Instances EC2 | sans IP publique
+boite g 0 1 2 reseau | Gateway endpoint | table de routage
+boite n 4 1 2 reseau | Interface endpoint | IP privée + SG
+boite s 0 2.2 2 donnees | S3 et DynamoDB | gratuit
+boite q 4 2.2 2 donnees | SQS, KMS… | PrivateLink
+fleche e g
+fleche e n
+fleche g s
+fleche n q
+
+@points
+p1 s2 Security group : stateful, Allow seulement, peut référencer un autre SG
+p2 s2 NACL : stateless, Allow et Deny, par numéro, ports éphémères
+p3 s3 Gateway endpoint pour S3 et DynamoDB, gratuit
+p4 s3 Interface endpoint pour les autres services et l'accès depuis le site
+p5 s4 PrivateLink publie un service derrière un NLB, même avec des CIDR en conflit
+p6 s5 Network Firewall pour filtrer par domaine et détecter les intrusions
+p7 s6 VPC Flow Logs : métadonnées des flux, pas le contenu
+p8 s7 Session Manager sans port ouvert ni bastion
+
+@q comprehension s2 p2 d1
+S: Une équipe ajoute à une network ACL une règle autorisant le HTTPS entrant. La règle sortante n'autorise rien. Les visiteurs ne reçoivent aucune réponse, alors que le security group est correct.
+Q: Quelle est la cause ?
++ La NACL est stateless : il faut autoriser en sortie les ports éphémères des réponses :: Le retour n'est pas autorisé automatiquement par une NACL.
+- Le security group est stateless et bloque les réponses qui sortent de l'instance :: Un security group est stateful et laisse repartir les réponses.
+- La NACL doit autoriser en sortie le seul port 443 vers les adresses des visiteurs du sous-réseau :: Les réponses partent vers les ports éphémères des clients, pas vers le 443.
+- Les règles d'une NACL sont toutes ignorées tant qu'aucun Deny n'est écrit :: Les règles s'appliquent sans qu'un Deny soit nécessaire.
+M: network ACL ; aucune réponse
+V: VPC
+
+@q comprehension s6 p7 d1
+S: Après un incident, un analyste veut savoir quelles adresses IP ont tenté de se connecter à une instance et si les tentatives ont été acceptées.
+Q: Quelle source fournit cette information ?
++ Les VPC Flow Logs de l'interface, du sous-réseau ou du VPC :: Ils indiquent adresses, ports et décision ACCEPT ou REJECT.
+- Les journaux CloudTrail des appels d'API effectués dans le compte :: CloudTrail trace les appels d'API, pas les connexions réseau.
+- Les métriques CloudWatch de base de l'instance EC2 concernée :: Elles donnent des volumes, pas les adresses ni les décisions.
+- L'historique de configuration d'AWS Config sur le security group :: Config montre les changements de règles, pas le trafic.
+M: quelles adresses ; acceptées ou refusées
+V: VPC
+
+@q comprehension s4 p5 d2
+S: Un éditeur veut offrir son API à des clients situés dans leurs propres comptes AWS. Plusieurs clients utilisent les mêmes plages d'adresses que lui, et ils ne doivent voir que cette API.
+Q: Quelle solution convient ?
++ Publier l'API derrière un NLB comme endpoint service PrivateLink :: Seul le service est exposé et le chevauchement d'adresses n'est pas gênant.
+- Créer un VPC peering avec chaque client et limiter les routes vers l'API :: Le peering est impossible avec des plages qui se chevauchent.
+- Relier tous les VPC clients à une Transit Gateway partagée par l'éditeur :: Le routage entre réseaux aux mêmes plages pose problème et expose plus que l'API.
+- Donner à l'API une adresse publique protégée par des security groups par client :: L'accès passerait par Internet, sans connectivité privée.
+M: mêmes plages d'adresses ; seulement cette API
+V: PrivateLink, ELB, VPC
+
+@q scenario s3 p3 d2
+S: Des instances en sous-réseau privé envoient chaque jour plusieurs téraoctets vers Amazon S3 dans la même région, à travers une NAT Gateway. La facture est élevée et le trafic doit rester privé.
+Q: Quelle solution est la PLUS rentable ?
++ Créer un gateway endpoint S3 et l'ajouter aux tables de routage privées :: Gratuit, privé, et les données n'utilisent plus la NAT Gateway.
+- Créer un interface endpoint S3 dans chaque AZ du VPC :: Cela fonctionne mais il est facturé à l'heure et au Go.
+- Remplacer la NAT Gateway par une grande instance NAT gérée par l'équipe :: Il reste un coût et une charge de gestion, avec un trajet par l'adresse publique.
+- Donner une IP publique aux instances et les placer en sous-réseau public :: Les instances seraient exposées à Internet.
+M: S3 ; sous-réseau privé ; facture élevée
+V: VPC, S3
+
+@q scenario s7 p8 d2
+S: L'audit exige la fermeture du port 22 sur tous les serveurs et la suppression du bastion. Les administrateurs doivent garder un accès en ligne de commande, tracé et contrôlé par IAM.
+Q: Quelle solution répond à ces exigences ?
++ Utiliser Systems Manager Session Manager avec journalisation des sessions :: Aucun port entrant, droits IAM et traces dans CloudWatch Logs ou S3.
+- Déplacer le port SSH vers un numéro peu connu et le limiter à l'IP du bureau :: Un port entrant et des clés SSH restent nécessaires.
+- Recréer un bastion dans un second VPC relié par un peering aux serveurs :: Le bastion et SSH demeurent.
+- Distribuer une nouvelle paire de clés SSH à chaque administrateur chaque mois :: Le port reste ouvert et les sessions ne sont pas contrôlées par IAM.
+M: fermer le port 22 ; sans bastion ; tracé ; IAM
+V: Systems Manager, IAM, EC2
+
+@q scenario s5 p6 d2
+S: Des serveurs en sous-réseau privé ne doivent pouvoir contacter sur Internet que quelques noms de domaine approuvés. Les adresses IP de ces domaines changent souvent.
+Q: Quelle solution convient ?
++ Faire passer le trafic sortant par AWS Network Firewall avec une liste de domaines autorisés :: Le pare-feu filtre sur le nom de domaine, quelle que soit l'IP.
+- Écrire dans le security group des règles sortantes vers les adresses IP actuelles :: Les IP changent et les règles deviendraient vite fausses.
+- Ajouter des règles Deny dans la network ACL pour toutes les autres adresses connues du pays concerné :: Une NACL ne filtre pas par domaine et la liste serait ingérable.
+- Activer les VPC Flow Logs et alerter quand une destination inconnue apparaît :: Les Flow Logs observent sans bloquer.
+M: noms de domaine approuvés ; IP changeantes
+V: Network Firewall, VPC
+
+@q choix2 s2 p1,p2 d2
+S: Un site web subit des tentatives de connexion depuis une plage d'adresses malveillante. De plus, la base de données ne doit accepter que les serveurs applicatifs, dont le nombre varie.
+Q: Quelles actions répondent à ces deux besoins ?
++ Ajouter une règle Deny pour la plage dans la network ACL des sous-réseaux publics :: Les NACL acceptent les Deny et s'appliquent à tout le sous-réseau.
++ Autoriser dans le SG de la base le port voulu depuis le SG des serveurs applicatifs :: La règle suit automatiquement les instances ajoutées ou retirées.
+- Ajouter une règle Deny pour la plage dans le security group des serveurs web :: Un security group n'a pas de règles Deny.
+- Inscrire dans le SG de la base l'adresse IP de chaque serveur applicatif actuel :: La liste devrait être modifiée à chaque changement de taille.
+- Activer les VPC Flow Logs sur la base pour rejeter les sources non applicatives en continu :: Les Flow Logs ne bloquent rien.
+M: bloquer une plage ; nombre de serveurs variable
+V: VPC, EC2, RDS
+
+@q difficile s3 p4,p3,p8 d3
+S: Des instances d'un sous-réseau sans NAT ni Internet Gateway doivent lire des objets S3, envoyer des messages SQS et être administrées sans SSH. Les serveurs du siège, reliés par Direct Connect, doivent aussi envoyer des messages SQS en privé.
+Q: Quelle combinaison répond à toutes les exigences au moindre coût ?
++ Gateway endpoint pour S3, interface endpoints pour SQS et Systems Manager :: S3 passe gratuitement par la route, SQS reste joignable depuis le siège et Session Manager fonctionne sans Internet.
+- Gateway endpoints pour S3 et SQS, plus un bastion pour l'administration SSH :: SQS n'a pas de gateway endpoint et le bastion contredit l'absence de SSH.
+- NAT Gateway pour tous les services et Session Manager par l'Internet public :: L'énoncé exclut ce chemin et la NAT coûte davantage sans servir le siège.
+- Gateway endpoint pour S3 utilisé aussi par le siège, et accès SSH par Direct Connect :: Le siège a besoin de SQS, un gateway endpoint ne lui est pas accessible et SSH est interdit.
+M: sans NAT ; sans SSH ; siège par Direct Connect ; moindre coût
+V: VPC, S3, SQS, Systems Manager

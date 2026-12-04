@@ -1,0 +1,202 @@
+@lecon 1.7 | Protection web : WAF, Shield, Firewall Manager, CloudFront | 13
+@objectifs
+- Dire quelles attaques AWS WAF bloque et sur quelles ressources il s'attache
+- Choisir entre Shield Standard et Shield Advanced
+- Centraliser les règles avec Firewall Manager
+- Empêcher le contournement de CloudFront avec OAC
+
+@section Le problème d'abord
+Le soir des soldes, la boutique subit trois attaques à la fois. Un robot essaie des milliers de mots de passe sur la page de connexion. Un autre glisse du code SQL dans la barre de recherche. Et un flot massif de paquets sature l'entrée du site. Enfin, quelqu'un a trouvé l'adresse directe du bucket S3 et télécharge les images en contournant le CDN.
+
+Chaque attaque a sa défense. Il faut surtout repérer **à quelle couche** elle se situe : la **couche 7** (applicative : le contenu des requêtes HTTP) ou les **couches 3 et 4** (réseau et transport : volume de paquets, SYN flood, réflexion UDP).
+
+@section AWS WAF : filtrer les requêtes web
+**AWS WAF** (Web Application Firewall) examine les requêtes **HTTP et HTTPS**. On crée une **web ACL** composée de règles qui autorisent, bloquent, comptent ou présentent un CAPTCHA.
+
+Les règles utiles à l'examen :
+
+- Blocage des **injections SQL** et du **cross-site scripting (XSS)**
+- **Règle basée sur le débit** (rate-based) : bloquer une adresse qui dépasse un nombre de requêtes sur une période
+- **Filtrage géographique** (geo match) : bloquer ou autoriser des pays
+- **Listes d'adresses IP**
+- **Managed rule groups** : règles prêtes à l'emploi fournies par AWS ou des éditeurs (OWASP, robots, mauvaises réputations)
+
+WAF s'attache à : **CloudFront, Application Load Balancer, API Gateway (REST), AppSync, Cognito User Pool** et quelques autres. Il **ne s'attache pas à un Network Load Balancer** ni directement à une instance EC2.
+
+!exemple Contre le robot qui devine les mots de passe : une règle basée sur le débit, limitée au chemin /login. Contre l'injection SQL : le groupe de règles géré pour les bases SQL. Aucun changement dans le code.
+
+!piege « Bloquer une injection SQL » avec un security group, une NACL ou Shield est faux : eux ne lisent pas le contenu HTTP. Si l'architecture n'a qu'un NLB, il faut ajouter CloudFront ou un ALB pour pouvoir utiliser WAF.
+
+@section AWS Shield : résister aux attaques DDoS
+Une attaque **DDoS** noie un service sous le trafic venant de très nombreuses sources.
+
+| Critère | Shield Standard | Shield Advanced |
+| Prix | Gratuit, activé pour tous | Environ 3 000 dollars par mois, engagement d'un an |
+| Protection | Attaques courantes en couches 3 et 4 | Attaques plus larges et plus fines, y compris en couche 7 avec WAF |
+| Aide humaine | Aucune dédiée | Équipe spécialisée Shield Response Team (selon le plan de support) |
+| Coûts d'une attaque | À ta charge | Protection contre les surcoûts de mise à l'échelle |
+| Visibilité | Limitée | Détails et notifications sur les attaques |
+
+Shield Advanced protège CloudFront, Route 53, Global Accelerator, les load balancers et les adresses Elastic IP. WAF y est inclus sans frais supplémentaires pour les ressources protégées.
+
+!retenir Mots-clés de Shield Advanced : équipe de réponse 24 h/24, remboursement des coûts liés au DDoS, rapports détaillés. Sans ces besoins, Shield Standard est déjà là et gratuit.
+
+L'architecture résiste aussi par sa forme : **CloudFront** et **Route 53** absorbent le trafic dans des centaines de points de présence, et un **Auto Scaling** derrière un load balancer encaisse les pics.
+
+[schema 1]
+
+@section AWS Firewall Manager : la même règle partout
+Avec 40 comptes, configurer WAF à la main garantit les oublis. **AWS Firewall Manager** applique des politiques de sécurité **sur tous les comptes d'une organisation** : règles WAF, protections Shield Advanced, security groups, Network Firewall, DNS Firewall. Les **nouvelles ressources** et les nouveaux comptes sont couverts automatiquement, et les écarts sont signalés ou corrigés.
+
+Prérequis : **AWS Organizations**, un compte administrateur Firewall Manager et **AWS Config** activé.
+
+!exemple « Tout nouvel ALB de n'importe quel compte doit recevoir les règles WAF de l'entreprise. » Réponse : une politique Firewall Manager. Une SCP ne pose aucune règle sur une ressource.
+
+@section CloudFront et OAC : fermer la porte de derrière
+**CloudFront** distribue le contenu depuis des points de présence proches des visiteurs. Si le bucket S3 reste public, on peut contourner CloudFront, donc aussi WAF.
+
+L'**Origin Access Control (OAC)** résout cela. Le bucket reste **privé**, et sa bucket policy n'autorise que le service CloudFront, pour **cette distribution** précise. CloudFront signe ses requêtes. OAC remplace l'ancien **OAI** et fonctionne avec **SSE-KMS** (la key policy doit autoriser CloudFront). Il vise l'origine S3 classique, pas l'adresse de « site web statique » S3.
+
+[schema 2]
+
+Pour une origine **ALB**, on empêche l'accès direct avec la liste de préfixes gérée des adresses CloudFront dans le security group, complétée par un en-tête secret vérifié par l'ALB ou WAF, ou en gardant l'ALB privé avec les **VPC origins**.
+
+CloudFront apporte aussi le HTTPS, la **restriction géographique**, les **URL ou cookies signés** pour réserver un contenu payant, et le **chiffrement au niveau des champs** pour des données sensibles.
+
+@section Choisir la bonne défense
+| Menace ou besoin | Réponse |
+| Injection SQL, XSS | AWS WAF |
+| Trop de requêtes d'une même adresse | Règle WAF basée sur le débit |
+| Attaque DDoS réseau courante | Shield Standard, déjà actif |
+| Experts et protection des coûts pendant un DDoS | Shield Advanced |
+| Règles identiques sur tous les comptes | Firewall Manager |
+| Bucket accessible uniquement via le CDN | CloudFront avec OAC |
+
+!motscles « injection SQL », « XSS », « limiter les requêtes par IP » → WAF. « DDoS » + « équipe dédiée » ou « protection des coûts » → Shield Advanced. « centraliser sur plusieurs comptes » → Firewall Manager. « S3 accessible seulement via CloudFront » → OAC.
+
+@section Un cas d'examen pas à pas
+« Une boutique mondiale sur ALB doit bloquer les injections SQL, absorber les pics d'attaque et réduire la latence, avec peu de gestion. »
+
+**Injections SQL** : seule la couche 7 sait les lire, donc WAF avec un groupe de règles géré. **Pics d'attaque** : placer CloudFront devant l'ALB déplace le premier contact vers les points de présence, où Shield Standard agit déjà. **Latence** : CloudFront met le contenu en cache près des visiteurs. **Peu de gestion** : tout est géré, aucune instance de filtrage à maintenir.
+
+On attache la web ACL à la distribution : le trafic malveillant est arrêté avant d'atteindre la région. Il reste à empêcher d'appeler l'ALB directement, sinon l'attaquant contourne ces protections.
+
+Les mauvaises réponses typiques proposent un pare-feu installé sur des instances EC2 (à mettre à jour et à mettre à l'échelle soi-même), des règles NACL (aucune lecture du HTTP) ou Shield Advanced seul (coûteux, et sans règle contre l'injection tant que WAF n'est pas configuré).
+
+!retenir Commence par la couche attaquée, puis choisis l'endroit du filtrage, le plus près possible du visiteur.
+
+@schema 1 | La défense en profondeur d'un site web
+regarder: Le filtrage se fait au bord du réseau, avant que l'attaque n'atteigne les serveurs.
+legende: Shield absorbe les paquets, WAF lit les requêtes, l'Auto Scaling encaisse le trafic restant.
+boite v 1.5 0 3 neutre | Visiteurs et attaquants | Internet
+boite c 0 1 3 reseau | CloudFront | Shield intégré
+boite w 4 1 2 securite | AWS WAF | web ACL
+cadre 0 2 6 2 | VPC
+boite l 1.5 2 3 reseau | Load balancer ALB | public
+boite e 1.5 3 3 calcul | Auto Scaling | instances privées
+fleche v c
+fleche w c | filtre
+fleche c l
+fleche l e
+
+@schema 2 | S3 uniquement par CloudFront avec OAC
+regarder: Le trait en pointillés montre l'accès direct, qui doit échouer.
+legende: Le bucket reste privé ; seule la distribution désignée dans sa policy peut lire.
+boite v 1.5 0 3 neutre | Visiteur
+boite c 0 1 3 reseau | CloudFront | requêtes signées OAC
+boite s 1.5 2 3 donnees | Bucket S3 privé | autorise la distribution
+boite x 4 1 2 securite | Accès direct | refusé
+fleche v c
+fleche c s | autorisé
+fleche v x |  | pointille
+fleche x s | bloqué | pointille
+
+@points
+p1 s2 WAF bloque injections SQL, XSS, débit excessif et pays en couche 7
+p2 s2 WAF s'attache à CloudFront, ALB, API Gateway, pas au NLB
+p3 s3 Shield Standard gratuit en couches 3 et 4
+p4 s3 Shield Advanced : équipe de réponse, protection des coûts, visibilité
+p5 s4 Firewall Manager applique les règles sur tous les comptes d'une organisation
+p6 s5 OAC réserve un bucket privé à CloudFront
+p7 s5 Protéger une origine ALB contre l'accès direct ; URL signées et restriction géographique
+
+@q comprehension s2 p2 d1
+S: Une application TCP est exposée par un Network Load Balancer. Elle sert aussi des pages web, et l'équipe veut bloquer les injections SQL avec AWS WAF.
+Q: Que faut-il savoir ?
++ WAF ne s'attache pas à un NLB : il faut un ALB ou CloudFront devant le trafic web :: WAF ne s'applique qu'à des services qui comprennent le HTTP.
+- WAF s'attache au NLB dès que le listener utilise le port 443 en TCP :: Le port ne change rien : le NLB n'est pas pris en charge.
+- WAF s'installe sur les instances cibles du NLB par un agent à mettre à jour à chaque version :: WAF est un service géré, sans agent sur les instances.
+- WAF devient inutile car le NLB filtre déjà les injections SQL par défaut :: Un NLB n'inspecte pas le contenu des requêtes.
+M: Network Load Balancer ; injections SQL
+V: WAF, ELB
+
+@q comprehension s3 p3 d1
+S: Une petite association héberge son site derrière CloudFront. Elle demande quelle protection DDoS elle possède sans rien payer de plus.
+Q: Quelle réponse est exacte ?
++ Shield Standard, actif automatiquement contre les attaques réseau et transport courantes :: Il est inclus et gratuit pour tous les clients.
+- Shield Advanced, activé gratuitement dès qu'une distribution CloudFront existe dans le compte :: Shield Advanced est une souscription payante.
+- Aucune protection tant qu'une web ACL AWS WAF n'est pas associée au site :: Shield Standard agit sans WAF.
+- GuardDuty, qui bloque les attaques par déni de service avant leur arrivée :: GuardDuty détecte, il ne bloque pas le trafic.
+M: sans rien payer ; DDoS
+V: Shield, CloudFront
+
+@q comprehension s5 p6 d1
+S: Des images sont stockées dans un bucket S3 et distribuées par CloudFront. On a constaté que certains les téléchargent directement depuis S3.
+Q: Quelle solution impose le passage par CloudFront ?
++ Rendre le bucket privé et utiliser un Origin Access Control autorisé par la bucket policy :: Seule la distribution désignée peut lire les objets.
+- Garder le bucket public et cacher son nom en le remplaçant par une valeur aléatoire longue et unique :: Un nom secret n'est pas un contrôle d'accès.
+- Ajouter un security group au bucket qui n'autorise que les adresses CloudFront :: Un bucket S3 n'a pas de security group.
+- Activer le chiffrement SSE-S3 pour que seuls les visiteurs du CDN lisent les objets :: Le chiffrement au repos ne limite pas qui peut lire un objet public.
+M: directement depuis S3 ; passage par CloudFront
+V: CloudFront, S3
+
+@q scenario s2 p1 d2
+S: La page de connexion d'une application derrière un ALB reçoit des milliers de tentatives par minute depuis quelques adresses qui changent. Les utilisateurs normaux doivent continuer d'y accéder.
+Q: Quelle solution demande le MOINS d'effort ?
++ Associer à l'ALB une web ACL avec une règle basée sur le débit pour ce chemin :: WAF bloque automatiquement les adresses trop actives, sans toucher au code.
+- Ajouter à la main chaque adresse suspecte dans une network ACL du sous-réseau :: Les adresses changent et le suivi manuel est sans fin.
+- Souscrire Shield Advanced pour qu'il limite les tentatives de connexion par utilisateur :: Shield vise le DDoS ; la limitation par débit relève d'une règle WAF.
+- Augmenter la capacité de l'Auto Scaling pour absorber toutes les tentatives :: On paie plus sans bloquer l'attaque.
+M: milliers de tentatives ; quelques adresses ; MOINS d'effort
+V: WAF, ELB
+
+@q scenario s3 p4 d2
+S: Un site de paris sportifs craint des attaques DDoS massives pendant les finales. La direction exige l'assistance d'experts à toute heure et ne veut pas payer la hausse de facture provoquée par une attaque.
+Q: Quelle offre répond à ces deux exigences ?
++ AWS Shield Advanced sur les distributions et load balancers exposés :: Il apporte l'équipe de réponse et la protection contre les surcoûts liés au DDoS.
+- AWS Shield Standard complété par des alarmes CloudWatch sur le trafic :: Aucune assistance dédiée ni protection de la facture.
+- AWS WAF avec des groupes de règles gérés contre les robots malveillants :: WAF filtre les requêtes mais ne couvre ni les experts ni les coûts.
+- Amazon GuardDuty activé dans toutes les régions utilisées par le site :: Il détecte des menaces sans offrir ces garanties.
+M: experts à toute heure ; hausse de facture
+V: Shield
+
+@q scenario s4 p5 d2
+S: Une organisation de 40 comptes veut que les mêmes règles WAF soient appliquées à tous les ALB, y compris ceux qui seront créés plus tard.
+Q: Quelle solution demande le MOINS de charge opérationnelle ?
++ Définir une politique AWS Firewall Manager pour toute l'organisation :: Les ressources existantes et futures reçoivent les règles automatiquement.
+- Écrire un modèle CloudFormation que chaque équipe lance à la création d'un ALB :: Cela dépend de la discipline de chaque équipe.
+- Attacher à la racine une SCP qui ajoute la web ACL aux nouveaux load balancers :: Une SCP limite des actions, elle ne configure aucune ressource.
+- Faire créer chaque semaine les web ACL manquantes par l'équipe sécurité :: Travail manuel avec des périodes sans protection.
+M: 40 comptes ; créés plus tard ; mêmes règles
+V: Firewall Manager, WAF, Organizations
+
+@q choix2 s5 p7,p1 d2
+S: Une application derrière CloudFront a pour origine un ALB public. Il faut empêcher les visiteurs d'appeler l'ALB directement, et bloquer les requêtes venant de certains pays.
+Q: Quelles mesures répondent à ces besoins ?
++ Limiter l'ALB aux adresses de CloudFront et exiger un en-tête secret ajouté par la distribution :: Les appels directs sont rejetés, même depuis une autre distribution.
++ Activer la restriction géographique dans CloudFront ou une règle WAF de correspondance par pays :: Les pays visés sont bloqués au bord du réseau.
+- Configurer un Origin Access Control pour signer les requêtes envoyées à l'ALB :: OAC ne s'applique pas à une origine ALB.
+- Ajouter une règle Deny par pays dans le security group de l'ALB :: Un security group n'a ni Deny ni notion de pays.
+- Placer un certificat ACM sur l'ALB pour refuser les clients hors de CloudFront au moment de la connexion :: Un certificat chiffre la liaison sans identifier CloudFront.
+M: appeler l'ALB directement ; certains pays
+V: CloudFront, ELB, WAF
+
+@q difficile s5 p6,p1,p4 d3
+S: Une plateforme vidéo sert des fichiers payants depuis un bucket S3 chiffré avec une clé KMS customer managed. Seuls les abonnés doivent y accéder, par le CDN uniquement, et les tentatives d'injection sur l'API de connexion doivent être bloquées. L'entreprise ne demande pas d'assistance DDoS.
+Q: Quelle architecture convient au meilleur coût ?
++ CloudFront avec OAC autorisé dans la key policy, URL signées et une web ACL AWS WAF :: Le bucket reste privé, la clé est utilisable par CloudFront, l'accès est réservé aux abonnés et les injections sont filtrées.
+- Bucket public avec URL difficiles à deviner, plus Shield Advanced sur le bucket :: Le contenu n'est pas protégé et Shield Advanced coûte cher pour un besoin non demandé.
+- CloudFront vers l'adresse de site web S3 avec OAC, sans changer la key policy :: OAC ne fonctionne pas avec l'adresse de site web et la clé resterait inutilisable.
+- URL pré-signées S3 directes aux abonnés et règles de network ACL contre les injections :: L'accès contourne le CDN et une NACL ne lit pas les requêtes HTTP.
+M: abonnés ; CDN uniquement ; clé KMS ; injection
+V: CloudFront, S3, KMS, WAF

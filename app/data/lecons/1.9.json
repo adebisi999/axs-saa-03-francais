@@ -1,0 +1,725 @@
+{
+ "lecon": {
+  "id": "1.9",
+  "domaine": 1,
+  "ordre": 9,
+  "titre": "Audit et conformité : CloudTrail, Config, CloudWatch",
+  "duree": 14,
+  "objectifs": [
+   "Répondre à « qui a fait quoi ? » avec CloudTrail",
+   "Suivre et corriger la configuration des ressources avec AWS Config",
+   "Surveiller et alerter avec CloudWatch",
+   "Distinguer Audit Manager et Artifact"
+  ],
+  "pointsCles": [
+   {
+    "id": "1.9-p1",
+    "section": "1.9-s2",
+    "texte": "CloudTrail trace les appels d'API ; 90 jours d'historique, trail vers S3 pour plus"
+   },
+   {
+    "id": "1.9-p2",
+    "section": "1.9-s2",
+    "texte": "Événements de données désactivés par défaut"
+   },
+   {
+    "id": "1.9-p3",
+    "section": "1.9-s2",
+    "texte": "Protéger les journaux : trail d'organisation, intégrité, compte dédié"
+   },
+   {
+    "id": "1.9-p4",
+    "section": "1.9-s3",
+    "texte": "Config suit l'état et évalue la conformité avec des règles"
+   },
+   {
+    "id": "1.9-p5",
+    "section": "1.9-s3",
+    "texte": "Remédiation automatique avec Systems Manager Automation et aggregator"
+   },
+   {
+    "id": "1.9-p6",
+    "section": "1.9-s4",
+    "texte": "CloudWatch : métriques, agent pour mémoire et disque, alarmes, metric filters"
+   },
+   {
+    "id": "1.9-p7",
+    "section": "1.9-s5",
+    "texte": "Artifact fournit les rapports d'AWS ; Audit Manager collecte tes preuves"
+   }
+  ],
+  "sections": [
+   {
+    "id": "1.9-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Lundi, un security group de la boutique est ouvert au monde entier. La directrice pose quatre questions : **qui** l'a modifié ? **Comment était-il avant**, et depuis quand n'est-il plus conforme ? Pourrait-on être **alerté** immédiatement la prochaine fois ? Et l'auditeur qui vient jeudi demande des **preuves**, ainsi que les certifications d'AWS elle-même."
+     },
+     {
+      "type": "texte",
+      "texte": "Chaque question a son service."
+     }
+    ]
+   },
+   {
+    "id": "1.9-s2",
+    "titre": "CloudTrail : qui a fait quoi",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS CloudTrail** enregistre les **appels d'API** du compte : qui, quelle action, quand, depuis quelle adresse, avec quel résultat. Que l'action vienne de la console, de la CLI ou d'un SDK, elle est tracée."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "L'**historique des événements** est disponible sans rien configurer, pendant **90 jours**, pour les événements de gestion.",
+       "Pour garder plus longtemps, on crée un **trail** qui envoie les journaux dans **S3** (et éventuellement CloudWatch Logs).",
+       "Les **événements de gestion** concernent les actions sur les ressources (créer, modifier, supprimer).",
+       "Les **événements de données** (lecture d'un objet S3, invocation d'une Lambda) sont volumineux : **désactivés par défaut** et payants.",
+       "**CloudTrail Insights** repère une activité inhabituelle, comme une rafale de suppressions."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Pour protéger les preuves : un **organization trail** couvre tous les comptes, les journaux vont dans un bucket d'un compte dédié, la **validation d'intégrité des fichiers** prouve qu'ils n'ont pas été modifiés, et S3 Object Lock empêche leur suppression."
+     },
+     {
+      "type": "schema",
+      "id": "1.9-sch1"
+     },
+     {
+      "type": "piege",
+      "texte": "« Qui a lu ce fichier dans S3 ? » L'historique de 90 jours ne le montre pas : il faut avoir activé les **événements de données** sur un trail."
+     }
+    ]
+   },
+   {
+    "id": "1.9-s3",
+    "titre": "AWS Config : dans quel état sont mes ressources",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Config** enregistre la **configuration** de chaque ressource et son **historique** : à quoi ressemblait ce security group hier, quelles relations il avait, quand il a changé."
+     },
+     {
+      "type": "texte",
+      "texte": "Les **Config rules** évaluent la conformité : volumes EBS chiffrés, buckets non publics, port 22 fermé, tags obligatoires. Il existe des règles **gérées** et des règles **personnalisées** (Lambda). Une ressource devient « non conforme » dès qu'elle viole la règle."
+     },
+     {
+      "type": "texte",
+      "texte": "Config **ne bloque pas** l'action. En revanche, il peut lancer une **remédiation** automatique avec un document **Systems Manager Automation** (par exemple activer le blocage de l'accès public d'un bucket). Un **aggregator** rassemble la conformité de plusieurs comptes et régions. Les **conformance packs** regroupent des règles et remédiations à déployer en une fois."
+     },
+     {
+      "type": "exemple",
+      "texte": "Règle « restricted-ssh » : dès qu'un security group ouvre le port 22 à tous, Config le déclare non conforme, une remédiation retire la règle, et SNS prévient l'équipe."
+     },
+     {
+      "type": "retenir",
+      "texte": "CloudTrail = l'**action** (qui a appelé l'API). Config = l'**état** (comment est la ressource, est-elle conforme). Pour empêcher avant, c'est une SCP ou une policy IAM."
+     }
+    ]
+   },
+   {
+    "id": "1.9-s4",
+    "titre": "CloudWatch : surveiller et alerter",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon CloudWatch** surveille le fonctionnement."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Métriques** : CPU, réseau, latence. Les instances EC2 envoient leurs métriques toutes les 5 minutes (toutes les minutes avec la surveillance détaillée). La **mémoire et l'espace disque** exigent l'**agent CloudWatch**.",
+       "**Alarmes** : un seuil déclenche SNS, un Auto Scaling ou une action EC2 comme le redémarrage ou la récupération.",
+       "**Logs** : centralisation, durée de rétention réglable, recherches avec Logs Insights.",
+       "**Metric filters** : transformer un motif trouvé dans les logs en métrique, puis poser une alarme."
+      ]
+     },
+     {
+      "type": "exemple",
+      "texte": "Pour être alerté à chaque connexion du compte root : le trail envoie les événements vers CloudWatch Logs, un metric filter repère l'utilisateur root, une alarme notifie par SNS. Une règle **EventBridge** sur l'événement fait aussi l'affaire."
+     },
+     {
+      "type": "schema",
+      "id": "1.9-sch2"
+     }
+    ]
+   },
+   {
+    "id": "1.9-s5",
+    "titre": "Audit Manager et Artifact",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Audit Manager** aide à préparer **ton** audit. Il **collecte en continu des preuves** à partir de tes comptes (Config, CloudTrail, Security Hub…), les range selon des référentiels (PCI DSS, RGPD, SOC 2) et produit un rapport d'évaluation. AWS a annoncé des changements de disponibilité pour certains services d'audit : vérifie l'état actuel avant de le choisir dans un vrai projet."
+     },
+     {
+      "type": "texte",
+      "texte": "**AWS Artifact** est un **portail de documents d'AWS** : rapports de conformité du fournisseur (SOC, PCI, ISO) et accords comme le BAA pour les données de santé. Il ne contrôle rien dans ton compte."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Service",
+       "Réponse apportée",
+       "Mot-clé"
+      ],
+      "lignes": [
+       [
+        "CloudTrail",
+        "Qui a fait quoi, quand",
+        "Appels d'API"
+       ],
+       [
+        "Config",
+        "État et historique des ressources, conformité",
+        "Règles et remédiation"
+       ],
+       [
+        "CloudWatch",
+        "Performance, journaux, alertes",
+        "Métriques et alarmes"
+       ],
+       [
+        "Audit Manager",
+        "Preuves de tes contrôles pour un audit",
+        "Collecte automatique"
+       ],
+       [
+        "Artifact",
+        "Certificats et rapports d'AWS",
+        "Téléchargement de documents"
+       ]
+      ]
+     },
+     {
+      "type": "piege",
+      "texte": "« L'auditeur veut le rapport SOC 2 **d'AWS** » → Artifact. « L'entreprise veut collecter les preuves de **ses propres** contrôles » → Audit Manager."
+     }
+    ]
+   },
+   {
+    "id": "1.9-s6",
+    "titre": "Combiner les services",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les bonnes architectures les assemblent. CloudTrail dit qui a modifié la ressource, Config montre l'avant et l'après et déclenche la correction, CloudWatch ou EventBridge alertent, et S3 avec Object Lock conserve les preuves. Sur plusieurs comptes, un trail d'organisation et un aggregator Config centralisent tout dans le compte Sécurité."
+     },
+     {
+      "type": "motscles",
+      "texte": "« qui a supprimé » → CloudTrail. « historique de configuration », « conformité continue » → Config. « corriger automatiquement » → Config + Systems Manager Automation. « mémoire d'une instance » → agent CloudWatch. « prouver que les journaux n'ont pas été altérés » → validation d'intégrité. « rapports de conformité d'AWS » → Artifact."
+     }
+    ]
+   },
+   {
+    "id": "1.9-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une instance de production a été supprimée. La direction veut connaître l'auteur, être avertie la prochaine fois en quelques minutes, et empêcher que cela se reproduise. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Connaître l'auteur** : CloudTrail, événement TerminateInstances ; il indique l'identité, l'heure et l'adresse source. **Être avertie** : une règle EventBridge sur cet appel d'API, avec SNS pour cible. **Empêcher** : aucun service d'audit ne bloque. Il faut une policy IAM ou une SCP qui refuse l'action, ou la **protection contre la résiliation** de l'instance."
+     },
+     {
+      "type": "texte",
+      "texte": "Note la différence entre les trois temps : avant (interdire), pendant (alerter), après (comprendre). La plupart des mauvaises réponses utilisent un outil du mauvais moment."
+     }
+    ]
+   },
+   {
+    "id": "1.9-s8",
+    "titre": "Ce qu'il faut activer dès le premier jour",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un compte bien préparé a un trail dans toutes les régions vers un bucket protégé, AWS Config qui enregistre les ressources, des alarmes sur les actions sensibles (utilisation de root, modification des journaux, changements de droits) et une durée de rétention définie sur les groupes de journaux CloudWatch, qui conservent sinon les données indéfiniment et coûtent de plus en plus."
+     },
+     {
+      "type": "piege",
+      "texte": "Un trail créé aujourd'hui ne reconstitue pas les lectures d'objets d'hier : un événement non enregistré au moment des faits est perdu."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "1.9-sch1",
+    "titre": "Des journaux inviolables",
+    "aRegarder": "Les journaux de tous les comptes arrivent dans un bucket d'un compte séparé et verrouillé.",
+    "legende": "Même un administrateur d'un compte d'application ne peut pas effacer ses traces.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.0,
+      "w": 6.0,
+      "h": 1.0,
+      "nom": "Comptes de l'organisation"
+     },
+     {
+      "c": 0.0,
+      "r": 2.0,
+      "w": 6.0,
+      "h": 1.0,
+      "nom": "Compte Sécurité"
+     }
+    ],
+    "boites": [
+     {
+      "id": "a",
+      "c": 0.2,
+      "r": 0.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Compte Prod",
+      "detail": "appels d'API"
+     },
+     {
+      "id": "b",
+      "c": 3.2,
+      "r": 0.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Compte Dev",
+      "detail": "appels d'API"
+     },
+     {
+      "id": "t",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Trail d'organisation",
+      "detail": "CloudTrail"
+     },
+     {
+      "id": "s",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Bucket S3",
+      "detail": "Object Lock + intégrité"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "t",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "t",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "t",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "1.9-sch2",
+    "titre": "Voir, juger, corriger",
+    "aRegarder": "Config constate la non-conformité et Systems Manager répare.",
+    "legende": "SNS informe l'équipe de ce qui vient de se passer.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "r",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "reseau",
+      "titre": "Security group modifié",
+      "detail": "port 22 ouvert à tous"
+     },
+     {
+      "id": "c",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Règle AWS Config",
+      "detail": "non conforme"
+     },
+     {
+      "id": "m",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "SSM Automation",
+      "detail": "retire la règle"
+     },
+     {
+      "id": "s",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "SNS",
+      "detail": "prévient"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "r",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "m",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L1.9-Q1",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s2",
+   "points": [
+    "1.9-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "CloudTrail",
+    "S3"
+   ],
+   "scenario": "Un bucket a été supprimé la semaine dernière. Aucun trail n'avait été créé dans le compte.",
+   "question": "Peut-on savoir qui l'a supprimé ?",
+   "choix": [
+    "Oui, avec Amazon Inspector, qui conserve l'historique des suppressions",
+    "Oui, avec l'historique des événements CloudTrail, qui couvre les 90 derniers jours",
+    "Non, car CloudTrail n'enregistre rien tant qu'aucun trail n'a été créé",
+    "Oui, avec les VPC Flow Logs, qui enregistrent toutes les actions sur les buckets"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Inspector cherche des vulnérabilités.",
+    "La suppression d'un bucket est un événement de gestion disponible par défaut.",
+    "L'historique des événements fonctionne sans trail.",
+    "Les Flow Logs décrivent le trafic réseau."
+   ],
+   "motsCles": [
+    "la semaine dernière",
+    "qui",
+    "aucun trail"
+   ]
+  },
+  {
+   "id": "L1.9-Q2",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s3",
+   "points": [
+    "1.9-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Config",
+    "VPC"
+   ],
+   "scenario": "La sécurité veut voir quelle était la configuration d'un security group il y a trois semaines et savoir depuis quand il viole la règle interne.",
+   "question": "Quel service répond directement à cette demande ?",
+   "choix": [
+    "AWS Artifact, qui archive les configurations des comptes clients",
+    "AWS CloudTrail, qui affiche l'état complet de chaque ressource à chaque date",
+    "Amazon CloudWatch, qui garde une copie des règles dans ses métriques",
+    "AWS Config, avec l'historique de configuration et des règles de conformité"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Artifact ne contient que des documents AWS.",
+    "CloudTrail liste des appels, pas des états reconstitués.",
+    "Les métriques ne décrivent pas les configurations.",
+    "Il conserve les états successifs et la chronologie de conformité."
+   ],
+   "motsCles": [
+    "configuration il y a trois semaines",
+    "depuis quand"
+   ]
+  },
+  {
+   "id": "L1.9-Q3",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s4",
+   "points": [
+    "1.9-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "CloudWatch",
+    "EC2"
+   ],
+   "scenario": "Une équipe veut une alarme quand la mémoire d'une instance EC2 dépasse 85 %. Cette métrique n'apparaît pas dans CloudWatch.",
+   "question": "Que faut-il faire ?",
+   "choix": [
+    "Ajouter une règle AWS Config qui lit la mémoire à chaque changement de configuration",
+    "Activer un trail CloudTrail avec les événements de données de l'instance",
+    "Installer l'agent CloudWatch sur l'instance pour publier la mémoire utilisée",
+    "Activer la surveillance détaillée de l'instance pour obtenir la mémoire chaque minute"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Config n'observe pas l'utilisation.",
+    "CloudTrail ne mesure pas la mémoire.",
+    "La mémoire est visible seulement depuis le système, donc par l'agent.",
+    "La surveillance détaillée augmente la fréquence mais n'ajoute pas la mémoire."
+   ],
+   "motsCles": [
+    "mémoire",
+    "n'apparaît pas"
+   ]
+  },
+  {
+   "id": "L1.9-Q4",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s2",
+   "points": [
+    "1.9-p2"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "CloudTrail",
+    "S3"
+   ],
+   "scenario": "Après une fuite, une banque veut pouvoir identifier à l'avenir qui lit les objets d'un bucket confidentiel.",
+   "question": "Quelle configuration faut-il ajouter ?",
+   "choix": [
+    "Un trail avec les événements de données S3 activés pour ce bucket",
+    "Une règle AWS Config qui enregistre chaque lecture d'objet du bucket",
+    "Des VPC Flow Logs sur le sous-réseau des applications qui lisent le bucket",
+    "Rien, l'historique des événements CloudTrail montre déjà chaque lecture d'objet"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Les lectures d'objets ne sont tracées que par les événements de données.",
+    "Config suit la configuration, pas les accès.",
+    "Ils ne désignent ni l'identité ni l'objet.",
+    "Il ne contient que des événements de gestion."
+   ],
+   "motsCles": [
+    "qui lit les objets"
+   ]
+  },
+  {
+   "id": "L1.9-Q5",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s3",
+   "points": [
+    "1.9-p5"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Config",
+    "Systems Manager",
+    "S3"
+   ],
+   "scenario": "Les buckets rendus publics par erreur doivent être refermés automatiquement dans tous les comptes, avec le moins de code possible.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Des règles AWS Config avec remédiation automatique par Systems Manager Automation",
+    "Des alarmes CloudWatch sur la taille des buckets, suivies d'un appel à l'équipe d'astreinte",
+    "Des rapports AWS Artifact téléchargés chaque mois pour chaque compte",
+    "Un trail CloudTrail dont les journaux sont relus chaque semaine par un auditeur"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Détection continue et correction avec des documents prêts à l'emploi.",
+    "La taille ne dit rien de l'exposition publique.",
+    "Artifact ne surveille pas tes buckets.",
+    "Ni automatique ni correctif."
+   ],
+   "motsCles": [
+    "refermés automatiquement",
+    "moins de code"
+   ]
+  },
+  {
+   "id": "L1.9-Q6",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s5",
+   "points": [
+    "1.9-p7"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Artifact"
+   ],
+   "scenario": "Un client demande à une entreprise de lui fournir les attestations SOC 2 et ISO 27001 de l'infrastructure AWS qu'elle utilise.",
+   "question": "Où les obtenir ?",
+   "choix": [
+    "Dans AWS Audit Manager, qui génère les certificats officiels d'AWS pour ses clients",
+    "Dans AWS Artifact, qui met à disposition les rapports de conformité d'AWS",
+    "Dans CloudTrail, en exportant les événements de l'année écoulée",
+    "Dans AWS Config, en exportant un conformance pack nommé SOC 2"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Audit Manager collecte les preuves de ton environnement.",
+    "C'est le portail officiel de ces documents.",
+    "Ce sont tes appels d'API.",
+    "Un pack évalue tes ressources, il n'atteste pas AWS."
+   ],
+   "motsCles": [
+    "attestations",
+    "infrastructure AWS"
+   ]
+  },
+  {
+   "id": "L1.9-Q7",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s2",
+   "points": [
+    "1.9-p3",
+    "1.9-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "CloudTrail",
+    "S3",
+    "Organizations"
+   ],
+   "scenario": "Une entreprise doit conserver sept ans les traces d'API de tous ses comptes et prouver qu'elles n'ont pas été modifiées ni supprimées.",
+   "question": "Quelles mesures répondent à ces exigences ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Envoyer les journaux dans CloudWatch Logs sans durée de rétention définie par compte",
+    "Créer un trail d'organisation vers un bucket d'un compte dédié, avec validation d'intégrité",
+    "Compter sur l'historique des événements, conservé sept ans par défaut dans CloudTrail de l'organisation",
+    "Activer S3 Object Lock en mode conformité avec la durée de rétention requise",
+    "Donner à chaque équipe la gestion de son propre trail et de son bucket de journaux"
+   ],
+   "bonnes": [
+    1,
+    3
+   ],
+   "explications": [
+    "Rien n'empêche leur suppression par un administrateur.",
+    "Tous les comptes sont couverts et toute altération est détectable.",
+    "Il ne couvre que 90 jours.",
+    "Personne ne peut supprimer les journaux avant l'échéance.",
+    "Les équipes pourraient effacer leurs traces."
+   ],
+   "motsCles": [
+    "sept ans",
+    "ni modifiées ni supprimées",
+    "tous les comptes"
+   ]
+  },
+  {
+   "id": "L1.9-Q8",
+   "lesson_id": "1.9",
+   "section_id": "1.9-s6",
+   "points": [
+    "1.9-p4",
+    "1.9-p6",
+    "1.9-p1",
+    "1.9-p5"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "Config",
+    "CloudTrail",
+    "EventBridge",
+    "SNS"
+   ],
+   "scenario": "Une société veut que toute ouverture du port 3389 au monde soit corrigée automatiquement, que l'équipe sache qui a fait le changement, et qu'une alerte parte à chaque connexion du compte root.",
+   "question": "Quelle conception répond à ces trois besoins ?",
+   "choix": [
+    "GuardDuty pour corriger le port, Macie pour l'auteur, et Inspector pour surveiller root",
+    "Alarme CPU CloudWatch, VPC Flow Logs pour l'auteur, et SCP pour alerter sur root",
+    "Règle Config avec remédiation, recherche dans CloudTrail, et règle EventBridge vers SNS pour root",
+    "Règle CloudTrail avec remédiation, historique dans Config, et rapport Artifact pour root à chaque connexion"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Ces services ne corrigent pas et ne tracent pas les auteurs.",
+    "Aucun de ces éléments ne répond au besoin visé.",
+    "Config corrige, CloudTrail désigne l'auteur et l'événement root déclenche l'alerte.",
+    "CloudTrail n'a pas de règles de remédiation et Artifact n'alerte pas."
+   ],
+   "motsCles": [
+    "corrigée automatiquement",
+    "qui",
+    "alerte root"
+   ]
+  }
+ ]
+}

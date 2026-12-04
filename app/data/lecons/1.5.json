@@ -1,0 +1,713 @@
+{
+ "lecon": {
+  "id": "1.5",
+  "domaine": 1,
+  "ordre": 5,
+  "titre": "Secrets et certificats",
+  "duree": 12,
+  "objectifs": [
+   "Choisir entre Secrets Manager et Systems Manager Parameter Store",
+   "Expliquer la rotation automatique d'un secret",
+   "Obtenir et renouveler un certificat TLS avec ACM",
+   "Placer le certificat dans la bonne région"
+  ],
+  "pointsCles": [
+   {
+    "id": "1.5-p1",
+    "section": "1.5-s2",
+    "texte": "Secrets Manager assure la rotation automatique, via Lambda au besoin"
+   },
+   {
+    "id": "1.5-p2",
+    "section": "1.5-s2",
+    "texte": "Réplication d'un secret vers d'autres régions"
+   },
+   {
+    "id": "1.5-p3",
+    "section": "1.5-s3",
+    "texte": "Parameter Store : configuration et SecureString, gratuit en standard, sans rotation intégrée"
+   },
+   {
+    "id": "1.5-p4",
+    "section": "1.5-s4",
+    "texte": "ACM renouvelle automatiquement avec validation DNS"
+   },
+   {
+    "id": "1.5-p5",
+    "section": "1.5-s4",
+    "texte": "Un certificat importé n'est pas renouvelé : mettre une alerte"
+   },
+   {
+    "id": "1.5-p6",
+    "section": "1.5-s5",
+    "texte": "CloudFront exige un certificat en us-east-1, l'ALB dans sa région"
+   },
+   {
+    "id": "1.5-p7",
+    "section": "1.5-s6",
+    "texte": "Terminaison TLS, rechiffrement et passthrough NLB"
+   }
+  ],
+  "sections": [
+   {
+    "id": "1.5-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le code de la boutique contient le mot de passe de la base : « motdepasse = Soleil2024 ». Il est dans Git, connu de tous les anciens stagiaires, et personne n'ose le changer car il faudrait redéployer. La même semaine, le site affiche « connexion non sécurisée » : le certificat HTTPS acheté il y a un an a expiré un dimanche."
+     },
+     {
+      "type": "texte",
+      "texte": "Deux problèmes, deux familles d'outils : un **coffre pour les secrets** et un **gestionnaire de certificats**."
+     }
+    ]
+   },
+   {
+    "id": "1.5-s2",
+    "titre": "AWS Secrets Manager",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Secrets Manager** stocke des secrets (identifiants de base, clés d'API, jetons) chiffrés avec KMS. L'application les demande par l'API au moment où elle en a besoin, avec les droits de son rôle IAM. Plus rien n'est écrit dans le code."
+     },
+     {
+      "type": "texte",
+      "texte": "Sa grande force est la **rotation automatique** : à intervalle régulier, le mot de passe est changé à la fois dans le secret et dans la base. Elle est intégrée pour **RDS, Aurora, Redshift et DocumentDB**. Pour d'autres systèmes, une **fonction Lambda** réalise la rotation. RDS peut même gérer directement le mot de passe principal de la base dans Secrets Manager."
+     },
+     {
+      "type": "texte",
+      "texte": "Autres capacités : **réplication du secret vers d'autres régions** (utile en reprise après sinistre), policy de ressource pour le partage entre comptes, génération de mots de passe aléatoires. Le service est **payant par secret** et par appel."
+     },
+     {
+      "type": "schema",
+      "id": "1.5-sch1"
+     },
+     {
+      "type": "exemple",
+      "texte": "La boutique place le mot de passe de sa base Aurora dans Secrets Manager avec une rotation tous les 30 jours. La fonction Lambda lit le secret au démarrage et le garde en cache quelques minutes. Le mot de passe change sans redéploiement et sans interruption."
+     }
+    ]
+   },
+   {
+    "id": "1.5-s3",
+    "titre": "Systems Manager Parameter Store",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Parameter Store** range des paramètres de configuration en arborescence, par exemple /boutique/prod/url-base. Les types sont String, StringList et **SecureString** (chiffré avec KMS). Il conserve les versions, et les droits IAM s'appliquent par chemin."
+     },
+     {
+      "type": "texte",
+      "texte": "Le niveau **standard** est gratuit, avec des valeurs jusqu'à 4 Ko. Le niveau **advanced** est payant, va jusqu'à 8 Ko et ajoute des politiques comme l'expiration d'un paramètre. Il n'y a **pas de rotation automatique intégrée** : il faudrait la construire soi-même avec EventBridge et Lambda."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "Secrets Manager",
+       "Parameter Store"
+      ],
+      "lignes": [
+       [
+        "Rotation automatique intégrée",
+        "Oui",
+        "Non"
+       ],
+       [
+        "Coût",
+        "Payant par secret et par appel",
+        "Gratuit en standard"
+       ],
+       [
+        "Réplication entre régions",
+        "Oui",
+        "Non intégrée"
+       ],
+       [
+        "Usage typique",
+        "Mots de passe de base, clés d'API sensibles",
+        "Configuration, URL, drapeaux, secrets simples"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "« Rotation automatique » → Secrets Manager. « Configuration et secrets simples au moindre coût » → Parameter Store (SecureString)."
+     },
+     {
+      "type": "piege",
+      "texte": "Les deux chiffrent avec KMS : le chiffrement ne départage donc pas les réponses. Cherche la contrainte de **rotation** ou de **coût**. Les variables d'environnement d'une Lambda, même chiffrées, ne font aucune rotation."
+     }
+    ]
+   },
+   {
+    "id": "1.5-s4",
+    "titre": "AWS Certificate Manager (ACM)",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un **certificat TLS** prouve l'identité d'un site et permet le HTTPS. **ACM** fournit des certificats publics **gratuits** pour les services intégrés : **Elastic Load Balancing, CloudFront, API Gateway** et quelques autres."
+     },
+     {
+      "type": "texte",
+      "texte": "Avant d'émettre un certificat, ACM vérifie que tu possèdes le domaine :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Validation DNS** (recommandée) : tu ajoutes un enregistrement CNAME, en un clic si le domaine est dans Route 53. Tant qu'il reste en place, le **renouvellement est automatique**.",
+       "**Validation par e-mail** : quelqu'un doit approuver à chaque renouvellement."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Un certificat **importé** (acheté ailleurs) peut être utilisé dans ACM, mais **n'est pas renouvelé automatiquement**. Pour être prévenu, on utilise l'événement d'expiration proche dans **EventBridge** (vers SNS) ou la règle **AWS Config** acm-certificate-expiration-check."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour des certificats internes (entre microservices, appareils), **AWS Private CA** crée une autorité de certification privée, payante."
+     },
+     {
+      "type": "texte",
+      "texte": "Avec les certificats gratuits classiques, la clé privée reste dans ACM : tu ne peux pas la copier sur un serveur Nginx d'une instance EC2. AWS propose depuis 2025 des certificats publics exportables, mais payants. Pour l'examen, la réponse habituelle est de terminer le TLS sur un load balancer avec un certificat ACM."
+     }
+    ]
+   },
+   {
+    "id": "1.5-s5",
+    "titre": "La région du certificat",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un certificat ACM est **régional** : il ne s'utilise que dans la région où il a été créé."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Pour un **Application Load Balancer** à Paris, le certificat doit être à Paris (eu-west-3).",
+       "Pour **CloudFront**, qui est global, le certificat doit **obligatoirement** être dans **us-east-1** (Virginie du Nord).",
+       "Pour une même application servie par des ALB dans trois régions, il faut un certificat dans chacune."
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "1.5-sch2"
+     },
+     {
+      "type": "exemple",
+      "texte": "La boutique place CloudFront devant un ALB parisien. Il faut deux certificats : un en us-east-1 pour la connexion visiteur vers CloudFront, un à Paris pour la connexion CloudFront vers l'ALB."
+     }
+    ]
+   },
+   {
+    "id": "1.5-s6",
+    "titre": "Chiffrer le trajet de bout en bout",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un load balancer peut **terminer le TLS** : il déchiffre la requête puis la transmet en HTTP aux instances. C'est simple et soulage les serveurs. Si l'énoncé exige un chiffrement **de bout en bout**, l'ALB doit rechiffrer vers les cibles en HTTPS, avec un certificat sur les instances. Pour que le load balancer ne déchiffre jamais, on utilise un **Network Load Balancer en TCP** (passthrough) : les instances gèrent elles-mêmes le certificat."
+     },
+     {
+      "type": "motscles",
+      "texte": "« rotation automatique des identifiants de base » → Secrets Manager. « stocker la configuration gratuitement » → Parameter Store. « renouvellement automatique du certificat » → ACM avec validation DNS. « certificat pour CloudFront » → us-east-1. « certificat importé qui expire » → alerte Config ou EventBridge. « le trafic ne doit pas être déchiffré par le load balancer » → NLB en TCP."
+     }
+    ]
+   },
+   {
+    "id": "1.5-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une application lit une base RDS. La sécurité veut que le mot de passe change automatiquement, que le code ne contienne aucun secret, et que le site reste en HTTPS sans intervention humaine. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Mot de passe qui change automatiquement** : Secrets Manager avec rotation. **Aucun secret dans le code** : l'application s'authentifie auprès de Secrets Manager avec son rôle IAM, puis lit la valeur. Il faut donc une policy qui autorise secretsmanager:GetSecretValue sur ce seul secret, et le déchiffrement KMS si une clé customer managed est utilisée. **HTTPS sans intervention** : certificat ACM validé par DNS sur le load balancer."
+     },
+     {
+      "type": "texte",
+      "texte": "Un détail important : après une rotation, une application qui garde l'ancien mot de passe en mémoire échoue. Elle doit relire le secret quand la connexion est refusée, ou après un court délai de cache. **RDS Proxy** peut aussi lire le secret pour elle et gérer les connexions."
+     },
+     {
+      "type": "retenir",
+      "texte": "Les réponses qui « chiffrent le mot de passe dans un fichier » protègent la lecture, mais ne résolvent ni la rotation ni la distribution du secret."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "1.5-sch1",
+    "titre": "La rotation d'un secret",
+    "aRegarder": "La rotation change la base et le coffre ; l'application relit simplement le secret.",
+    "legende": "Le code ne contient jamais le mot de passe, seulement le nom du secret.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "r",
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Rotation",
+      "detail": "fonction Lambda"
+     },
+     {
+      "id": "s",
+      "c": 2.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "Secrets Manager",
+      "detail": "secret chiffré KMS"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Application",
+      "detail": "rôle IAM"
+     },
+     {
+      "id": "b",
+      "c": 4.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Base Aurora",
+      "detail": "mot de passe"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "r",
+      "vers": "s",
+      "nom": "met à jour",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "b",
+      "nom": "change",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "s",
+      "nom": "lit",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "connexion",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "1.5-sch2",
+    "titre": "Où placer les certificats",
+    "aRegarder": "Le certificat de CloudFront est en us-east-1, celui de l'ALB dans sa propre région.",
+    "legende": "Chaque liaison HTTPS a son certificat, dans la région attendue par le service.",
+    "cadres": [
+     {
+      "c": 0.5,
+      "r": 2.0,
+      "w": 5.0,
+      "h": 2.0,
+      "nom": "Région eu-west-3 (Paris)"
+     }
+    ],
+    "boites": [
+     {
+      "id": "v",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Visiteur",
+      "detail": "navigateur"
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "CloudFront",
+      "detail": "certificat en us-east-1"
+     },
+     {
+      "id": "l",
+      "c": 1.5,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Load balancer ALB",
+      "detail": "certificat à Paris"
+     },
+     {
+      "id": "e",
+      "c": 1.5,
+      "r": 3.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Instances EC2",
+      "detail": "application"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "v",
+      "vers": "c",
+      "nom": "HTTPS",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "l",
+      "nom": "HTTPS",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "e",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L1.5-Q1",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s5",
+   "points": [
+    "1.5-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "CloudFront",
+    "ACM",
+    "ELB"
+   ],
+   "scenario": "Un site est distribué par CloudFront avec un nom de domaine personnalisé. L'origine est un Application Load Balancer en Irlande.",
+   "question": "Où doit se trouver le certificat ACM utilisé par CloudFront pour ce domaine ?",
+   "choix": [
+    "Dans la région us-east-1, quelle que soit la région de l'origine",
+    "Dans chacune des régions qui contiennent un point de présence CloudFront",
+    "Dans la région la plus proche de la majorité des visiteurs du site",
+    "Dans la région d'Irlande, la même que celle du load balancer d'origine"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "CloudFront n'accepte que les certificats ACM de Virginie du Nord.",
+    "Les points de présence sont servis à partir du seul certificat en us-east-1.",
+    "La position des visiteurs n'intervient pas.",
+    "Ce certificat peut servir à l'ALB, pas à CloudFront."
+   ],
+   "motsCles": [
+    "CloudFront",
+    "certificat",
+    "domaine personnalisé"
+   ]
+  },
+  {
+   "id": "L1.5-Q2",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s3",
+   "points": [
+    "1.5-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Systems Manager"
+   ],
+   "scenario": "Une équipe veut centraliser des centaines de valeurs de configuration, dont quelques mots de passe chiffrés. Aucune rotation n'est demandée et le budget doit être minimal.",
+   "question": "Quel service choisir ?",
+   "choix": [
+    "Un fichier chiffré dans l'AMI, reconstruite à chaque changement de valeur",
+    "AWS Secrets Manager, avec un secret distinct pour chaque valeur de configuration sans aucune rotation",
+    "AWS Certificate Manager, avec une entrée par valeur de configuration",
+    "Systems Manager Parameter Store, avec des paramètres SecureString pour les mots de passe"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Lourd à maintenir et les secrets voyagent avec l'image.",
+    "Chaque secret est facturé : coût inutile sans besoin de rotation.",
+    "ACM ne gère que des certificats.",
+    "Gratuit en standard, hiérarchique et chiffré avec KMS."
+   ],
+   "motsCles": [
+    "configuration",
+    "aucune rotation",
+    "budget minimal"
+   ]
+  },
+  {
+   "id": "L1.5-Q3",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s4",
+   "points": [
+    "1.5-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "ACM",
+    "Route 53"
+   ],
+   "scenario": "Les certificats publics d'une entreprise sont créés dans ACM pour ses load balancers. Elle ne veut plus aucune action manuelle lors des renouvellements.",
+   "question": "Quel choix permet cela ?",
+   "choix": [
+    "Une fonction Lambda planifiée qui recrée un certificat chaque mois",
+    "La validation par e-mail, avec une liste de diffusion qui reçoit les demandes",
+    "La validation DNS, en laissant l'enregistrement CNAME demandé dans la zone",
+    "L'import de certificats achetés chez un fournisseur externe pour deux ans"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Inutile et risqué alors qu'ACM le fait seul.",
+    "Une approbation humaine reste nécessaire.",
+    "ACM renouvelle seul tant que l'enregistrement existe et que le certificat est utilisé.",
+    "Les certificats importés ne sont pas renouvelés automatiquement."
+   ],
+   "motsCles": [
+    "aucune action manuelle",
+    "renouvellement"
+   ]
+  },
+  {
+   "id": "L1.5-Q4",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s2",
+   "points": [
+    "1.5-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Secrets Manager",
+    "RDS",
+    "ECS"
+   ],
+   "scenario": "Une application sur ECS se connecte à une base Amazon RDS. La politique impose de changer le mot de passe tous les 30 jours sans redéployer l'application.",
+   "question": "Quelle solution demande le MOINS de charge opérationnelle ?",
+   "choix": [
+    "Garder les identifiants dans Parameter Store et écrire sa propre rotation planifiée",
+    "Garder les identifiants dans Secrets Manager avec la rotation automatique pour RDS",
+    "Placer le mot de passe dans la définition de tâche ECS et la mettre à jour chaque mois",
+    "Chiffrer le mot de passe avec KMS et l'inclure dans l'image du conteneur"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Cela oblige à développer et maintenir la rotation.",
+    "La rotation est intégrée et l'application lit le secret à l'exécution.",
+    "Chaque changement impose un nouveau déploiement.",
+    "La rotation exigerait de reconstruire l'image."
+   ],
+   "motsCles": [
+    "tous les 30 jours",
+    "sans redéployer"
+   ]
+  },
+  {
+   "id": "L1.5-Q5",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s4",
+   "points": [
+    "1.5-p5"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ACM",
+    "EventBridge",
+    "SNS"
+   ],
+   "scenario": "Une entreprise a importé dans ACM un certificat acheté auprès d'une autorité externe. L'an dernier, il a expiré sans que personne le remarque.",
+   "question": "Quelle mesure évite que cela se reproduise avec peu d'effort ?",
+   "choix": [
+    "Activer GuardDuty pour détecter les certificats arrivant à expiration",
+    "Créer une règle EventBridge sur l'expiration proche qui alerte l'équipe par SNS",
+    "Attendre le renouvellement automatique qu'ACM applique à tous ses certificats qu'il héberge",
+    "Passer ce certificat en validation DNS pour qu'ACM le renouvelle ensuite"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "GuardDuty détecte des menaces, pas des échéances.",
+    "Un certificat importé doit être remplacé à la main ; l'alerte prévient à temps.",
+    "ACM ne renouvelle pas les certificats importés.",
+    "La validation DNS ne s'applique pas à un certificat importé."
+   ],
+   "motsCles": [
+    "importé",
+    "expiré sans être remarqué"
+   ]
+  },
+  {
+   "id": "L1.5-Q6",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s6",
+   "points": [
+    "1.5-p7"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ELB",
+    "EC2"
+   ],
+   "scenario": "Un organisme de santé veut que le trafic TLS de ses clients ne soit déchiffré que sur ses instances EC2, qui détiennent son certificat. Il faut répartir la charge sur plusieurs AZ.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Une distribution CloudFront avec un certificat en us-east-1 devant les instances",
+    "Un Application Load Balancer avec un certificat ACM et des cibles en HTTP",
+    "Un Network Load Balancer avec un listener TCP sur le port 443 vers les instances",
+    "Un Application Load Balancer qui rechiffre en HTTPS vers les instances"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "CloudFront termine le TLS à ses points de présence.",
+    "L'ALB déchiffre et le trafic interne passe en clair.",
+    "Le trafic passe sans être déchiffré et les instances terminent le TLS.",
+    "L'ALB déchiffre tout de même le trafic au passage."
+   ],
+   "motsCles": [
+    "déchiffré seulement sur les instances"
+   ]
+  },
+  {
+   "id": "L1.5-Q7",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s5",
+   "points": [
+    "1.5-p6",
+    "1.5-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "ACM",
+    "CloudFront",
+    "ELB"
+   ],
+   "scenario": "Une boutique utilise CloudFront devant un ALB situé à Francfort. Les deux liaisons doivent être en HTTPS avec des certificats renouvelés automatiquement.",
+   "question": "Quels certificats faut-il demander ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Un certificat ACM en us-east-1, validé par DNS, pour la distribution CloudFront",
+    "Un certificat importé en us-east-1 et renouvelé par le fournisseur externe",
+    "Un seul certificat ACM à Francfort, partagé par CloudFront et par l'ALB",
+    "Un certificat ACM à Francfort, validé par DNS, pour le listener de l'ALB",
+    "Un certificat ACM public exporté sur chaque instance derrière l'ALB seulement du groupe"
+   ],
+   "bonnes": [
+    0,
+    3
+   ],
+   "explications": [
+    "Région imposée par CloudFront et renouvellement automatique.",
+    "Un certificat importé n'est pas renouvelé automatiquement.",
+    "CloudFront ne peut pas utiliser un certificat de Francfort.",
+    "L'ALB utilise un certificat de sa propre région.",
+    "Cela ne sécurise pas les deux liaisons demandées."
+   ],
+   "motsCles": [
+    "deux liaisons HTTPS",
+    "renouvelés automatiquement"
+   ]
+  },
+  {
+   "id": "L1.5-Q8",
+   "lesson_id": "1.5",
+   "section_id": "1.5-s2",
+   "points": [
+    "1.5-p2",
+    "1.5-p1",
+    "1.5-p6"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "Secrets Manager",
+    "Aurora",
+    "ACM",
+    "ELB"
+   ],
+   "scenario": "Une application est active à Paris avec une base Aurora Global Database et un secours en Irlande. Elle lit les identifiants de la base à chaque démarrage et un ALB sert HTTPS dans chaque région. Les identifiants doivent tourner automatiquement et rester disponibles en Irlande si Paris tombe.",
+   "question": "Quelle conception répond à ces exigences avec le MOINS d'effort ?",
+   "choix": [
+    "Parameter Store à Paris, lu depuis l'Irlande, et un certificat ACM unique créé à Paris",
+    "Secrets Manager à Paris sans réplica, avec le mot de passe copié dans l'AMI irlandaise",
+    "Deux secrets créés à la main dans les deux régions et un certificat en us-east-1 pour les ALB",
+    "Secrets Manager avec rotation et réplica du secret en Irlande, et un certificat ACM par région"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Si Paris tombe, les paramètres sont perdus et le certificat n'est pas utilisable en Irlande.",
+    "La copie dans l'AMI devient fausse à la première rotation.",
+    "Les secrets divergent et un ALB hors de Virginie ne peut pas utiliser ce certificat.",
+    "Le secret répliqué reste lisible en Irlande et chaque ALB a son certificat régional."
+   ],
+   "motsCles": [
+    "tourner automatiquement",
+    "disponibles en Irlande"
+   ]
+  }
+ ]
+}

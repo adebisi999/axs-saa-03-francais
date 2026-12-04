@@ -86,3 +86,15 @@ lancer.bat              lance le serveur local
 
 - Toutes les questions sont **originales** : aucune n'est copiée d'un PDF ou d'un « dump » d'examen.
 - Le score de l'examen blanc est une **estimation** : le vrai barème d'AWS est pondéré et n'est pas publié. Vise au moins 80 % de bonnes réponses pour avoir de la marge.
+
+## Leçons liées aux questions (nouveau format)
+
+Chaque leçon a son texte source dans `tools/lecons_src/` (format décrit en tête de `tools/construire_lecons.py`).
+Après une modification :
+
+```powershell
+python tools\construire_lecons.py
+python toolserifier_lecons.py
+```
+
+Un domaine qui a ses nouvelles leçons n'utilise ses anciennes questions que pour l'examen blanc.
