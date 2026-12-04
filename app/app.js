@@ -1060,12 +1060,13 @@ function rendreStats() {
         <span class="${e.score >= EXAMEN.seuil ? "score-ok" : "score-ko"}">${e.score} ${e.score >= EXAMEN.seuil ? "✓" : "✗"}</span>
       </button>`).join("")}</div>` : `<p class="vide" style="padding:16px 0">Aucun examen blanc pour l'instant.</p>`}
 
-    <h2 class="section-titre">Les 5 sujets les plus ratés</h2>
+    ${Object.keys(COURS).length ? `<h2 class="section-titre">Les 5 sujets les plus ratés</h2>
     ${top.length ? `<div class="pile">${top.map(([s, n]) => `
       <button class="sujet" data-action="cours" data-sujet="${esc(s)}"><span>${esc(titreSujet(s))}</span><span class="compteur-erreurs">${pluriel(n, "erreur")}</span></button>`).join("")}</div>`
-      : `<p class="vide" style="padding:16px 0">Pas encore d'erreur enregistrée.</p>`}
+      : `<p class="vide" style="padding:16px 0">Pas encore d'erreur enregistrée.</p>`}` : ""}
 
     <h2 class="section-titre">Données</h2>
+    ${blocSauvegarde()}
     ${confirmerReset ? `
       <div class="confirmation" role="alert">
         <p><strong>Tout effacer ?</strong> Réponses, erreurs, drapeaux, série, historique des sessions, progression du cours et examens blancs seront supprimés. Cette action est définitive.</p>
@@ -1076,6 +1077,87 @@ function rendreStats() {
       </div>` : `<button class="btn btn-danger btn-bloc" data-action="reset-demande">Réinitialiser ma progression</button>`}
   `);
 }
+
+/* ---------- Sauvegarde de la progression ---------- */
+let importEnAttente = null;   // progression lue dans un fichier, en attente de confirmation
+let messageImport = "";
+
+function blocSauvegarde() {
+  const imp = importEnAttente;
+  return `<div class="carte" style="margin-bottom:12px">
+    <p class="note" style="text-align:left;margin-top:0">Ta progression reste dans ce navigateur. Exporte-la dans un fichier pour la sauvegarder ou la reprendre sur une autre adresse.</p>
+    <div class="grille-2" style="margin-top:12px">
+      <button class="btn" data-action="exporter">Exporter</button>
+      <button class="btn" data-action="importer">Importer</button>
+    </div>
+    <input type="file" id="fichier-import" accept=".json,application/json" hidden>
+    ${messageImport ? `<p role="status" style="margin-top:12px">${esc(messageImport)}</p>` : ""}
+  </div>
+  ${imp ? `<div class="confirmation" role="alert" style="margin-bottom:12px">
+    <p><strong>Remplacer la progression de ce navigateur ?</strong> Le fichier contient ${pluriel(Object.keys(imp.reponses).length, "question")} avec réponse et ${pluriel(Object.keys(imp.lecons).length, "leçon")} commencée(s). La progression actuelle sera perdue.</p>
+    <div class="grille-2">
+      <button class="btn" data-action="import-annuler">Annuler</button>
+      <button class="btn btn-danger plein" data-action="import-confirmer">Oui, remplacer</button>
+    </div>
+  </div>` : ""}`;
+}
+function exporterProgression() {
+  const contenu = JSON.stringify({ application: "qcm-saa", version: 1, date: new Date().toISOString(), etat }, null, 1);
+  const lien = document.createElement("a");
+  lien.href = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
+  lien.download = `qcm-saa-progression-${dateLocale()}.json`;
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
+  messageImport = `Fichier « ${lien.download} » envoyé dans tes téléchargements.`;
+  rendreStats();
+}
+// Refuse un fichier qui n'a pas la forme d'une progression : chaque champ connu doit garder son type.
+function lireProgression(texte) {
+  const d = JSON.parse(texte);
+  const e = d?.application === "qcm-saa" ? d.etat : null;
+  const objet = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!objet(e) || !objet(e.reponses)) throw new Error("format");
+  const propre = etatVide();
+  for (const [cle, modele] of Object.entries(propre)) {
+    if (e[cle] === undefined || e[cle] === null) continue;
+    if (Array.isArray(modele) ? !Array.isArray(e[cle]) : !objet(e[cle])) throw new Error("format");
+    propre[cle] = e[cle];
+  }
+  return propre;
+}
+// Une série ou un examen en cours peut citer des questions absentes de cette version du site.
+function ecarterIllisibles() {
+  if (etat.examenEnCours && !etat.examenEnCours.ids?.every((id) => PAR_ID[id])) etat.examenEnCours = null;
+  if (etat.serieEnCours && !serieSauvee()) etat.serieEnCours = null;
+  if (etat.questionDuJour && !PAR_ID[etat.questionDuJour.id]) etat.questionDuJour = null;
+}
+function confirmerImport() {
+  if (!importEnAttente) return;
+  etat = importEnAttente;
+  importEnAttente = null;
+  sauver();
+  etat = chargerEtat(); // applique les mêmes mises à niveau qu'au démarrage
+  ecarterIllisibles();
+  sauver();
+  session = null;
+  messageImport = "Progression importée.";
+  rendreStats();
+}
+document.addEventListener("change", async (ev) => {
+  if (ev.target.id !== "fichier-import") return;
+  const fichier = ev.target.files[0];
+  if (!fichier) return;
+  try {
+    importEnAttente = lireProgression(await fichier.text());
+    messageImport = "";
+  } catch {
+    importEnAttente = null;
+    messageImport = "Ce fichier n'est pas une progression exportée par ce site.";
+  }
+  rendreStats();
+});
 
 /* ---------- Cours ---------- */
 function rendreCours() {
@@ -1186,8 +1268,8 @@ function rendreParcours() {
         <ol class="cours-sections">${dom.sections.map(ligneSection).join("")}</ol>
       </section>`;
     }).join("")}
-    <h2 class="section-titre">Fiches express</h2>
-    <button class="sujet" data-action="fiches"><span>${pluriel(Object.keys(COURS).length, "fiche")} : points essentiels et pièges par sujet</span><span class="mode-fleche" aria-hidden="true">›</span></button>
+    ${Object.keys(COURS).length ? `<h2 class="section-titre">Fiches express</h2>
+    <button class="sujet" data-action="fiches"><span>${pluriel(Object.keys(COURS).length, "fiche")} : points essentiels et pièges par sujet</span><span class="mode-fleche" aria-hidden="true">›</span></button>` : ""}
   `);
 }
 
@@ -1327,6 +1409,10 @@ const ACTIONS = {
   "abandonner-examen": () => { etat.examenEnCours = null; sauver(); allerOnglet("etude"); },
   revue: (d) => lancerRevue(d.filtre),
   "voir-examen": (d) => rendreResultatExamen(etat.examens[+d.index]),
+  exporter: () => exporterProgression(),
+  importer: () => $("#fichier-import").click(),
+  "import-annuler": () => { importEnAttente = null; rendreStats(); },
+  "import-confirmer": () => confirmerImport(),
   "reset-demande": () => { confirmerReset = true; rendreStats(); },
   "reset-annuler": () => { confirmerReset = false; rendreStats(); },
   "reset-confirmer": () => {
@@ -1394,6 +1480,7 @@ async function demarrerApp() {
     $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Lance le site avec lancer.bat (le fichier ne s'ouvre pas en double-cliquant sur index.html).</p>`;
     return;
   }
+  ecarterIllisibles();
   const examenFini = examenExpire(); // l'accueil va afficher son résumé : ne pas le recouvrir
   allerOnglet("etude");
   if (!serieSauvee()) { if (etat.serieEnCours) effacerSerie(); } // série illisible (questions supprimées)

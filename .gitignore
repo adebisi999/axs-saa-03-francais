@@ -5,3 +5,6 @@ sources/txt/
 # Python
 __pycache__/
 *.pyc
+
+# Copie générée pour GitHub Pages (dépôt séparé)
+publication/
