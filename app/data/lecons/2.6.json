@@ -391,16 +391,16 @@
       "id": "s",
       "c": 0.0,
       "r": 0.0,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "neutre",
       "titre": "Sources",
       "detail": "AWS, applis, SaaS"
      },
      {
       "id": "b",
-      "c": 3.0,
+      "c": 3.4,
       "r": 0.0,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "reseau",
       "titre": "Bus EventBridge",
       "detail": "reçoit tout"

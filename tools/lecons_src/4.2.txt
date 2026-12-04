@@ -78,11 +78,11 @@ Pour une charge **rare et brève**, Lambda évite tout coût au repos. Pour une 
 @schema 1 | Un Auto Scaling group à deux modes d'achat
 regarder: La base reste assurée, le surplus profite du prix Spot.
 legende: Plusieurs types et zones réduisent le risque d'interruption.
-cadre 0 0.8 6 1 | Auto Scaling group
+cadre 0 1 6 1 | Auto Scaling group
 boite l 1.5 0 3 reseau | ALB
-boite b 0.2 1.1 1.8 calcul | Base | On-Demand
-boite o 2.2 1.1 1.6 calcul | Part | On-Demand
-boite s 4 1.1 1.8 calcul | Part | Spot
+boite b 0.2 1 1.8 calcul | Base | On-Demand
+boite o 2.2 1 1.6 calcul | Part | On-Demand
+boite s 4 1 1.8 calcul | Part | Spot
 fleche l b
 fleche l o
 fleche l s

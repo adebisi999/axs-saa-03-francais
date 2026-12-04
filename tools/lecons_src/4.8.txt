@@ -101,11 +101,11 @@ fleche c e
 @schema 2 | Du détail de facture au tableau de bord
 regarder: Le rapport détaillé part dans S3 puis devient interrogeable.
 legende: Les tags activés permettent de répartir les lignes.
-boite t 0 0 2 securite | Tags | activés
-boite r 2 0 2 donnees | CUR | export
-boite s 4 0 2 donnees | Bucket S3
-boite a 4 1.2 2 calcul | Athena | SQL
-boite q 2 1.2 2 neutre | QuickSight
+boite t 0 0 1.6 securite | Tags | activés
+boite r 2.2 0 1.6 donnees | CUR | export
+boite s 4.4 0 1.6 donnees | Bucket S3
+boite a 4.4 1.2 1.6 calcul | Athena | SQL
+boite q 2.2 1.2 1.6 neutre | QuickSight
 fleche t r
 fleche r s
 fleche s a

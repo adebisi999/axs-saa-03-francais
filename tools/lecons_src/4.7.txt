@@ -101,10 +101,10 @@ fleche s a
 @schema 2 | Migrer une base sans l'arrêter
 regarder: Le schéma est converti, puis les données suivent en continu.
 legende: La bascule a lieu quand la cible a rattrapé la source.
-boite s 0 0 2 donnees | Source | Oracle sur site
-boite c 2 1.2 2 neutre | SCT | schéma
-boite d 2 0 2 reseau | DMS | CDC
-boite t 4 0 2 donnees | Cible | Aurora
+boite s 0 0 1.6 donnees | Source | Oracle sur site
+boite c 2.2 1.2 1.6 neutre | SCT | schéma
+boite d 2.2 0 1.6 reseau | DMS | CDC
+boite t 4.4 0 1.6 donnees | Cible | Aurora
 fleche s d
 fleche d t
 fleche s c | | pointille

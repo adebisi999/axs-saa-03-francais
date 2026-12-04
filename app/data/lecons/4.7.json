@@ -407,34 +407,34 @@
       "id": "s",
       "c": 0.0,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Source",
       "detail": "Oracle sur site"
      },
      {
       "id": "c",
-      "c": 2.0,
+      "c": 2.2,
       "r": 1.2,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "neutre",
       "titre": "SCT",
       "detail": "schéma"
      },
      {
       "id": "d",
-      "c": 2.0,
+      "c": 2.2,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "reseau",
       "titre": "DMS",
       "detail": "CDC"
      },
      {
       "id": "t",
-      "c": 4.0,
+      "c": 4.4,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Cible",
       "detail": "Aurora"

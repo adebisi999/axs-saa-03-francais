@@ -83,23 +83,24 @@ Dessine mentalement le trajet : d'où part la donnée, où arrive-t-elle, par qu
 @schema 1 | Ce que coûte chaque trajet
 regarder: Le trafic privé dans une zone est gratuit, la sortie ne l'est pas.
 legende: Les traits pointillés marquent les trajets facturés.
-boite i 0 0 2 neutre | Internet
-boite a 2 0 2 calcul | Zone A | privé gratuit
-boite b 4 0 2 calcul | Zone B
-boite r 2 1.4 2 reseau | Autre région
-fleche i a | gratuit
-fleche a b | | pointille
-fleche a r | | pointille
-fleche a i | | pointille
+boite e 0 0 2.6 neutre | Depuis Internet
+boite o 3.4 0 2.6 neutre | Vers Internet
+boite a 1.5 1.2 3 calcul | Zone A | privé gratuit
+boite b 0 2.4 2.6 calcul | Zone B
+boite r 3.4 2.4 2.6 reseau | Autre région
+fleche e a | gratuit
+fleche a o | payant | pointille
+fleche a b | payant | pointille
+fleche a r | payant | pointille
 
 @schema 2 | Contourner la NAT et soulager la sortie
 regarder: S3 est joint directement et le public passe par CloudFront.
 legende: La NAT ne sert plus que pour le reste d'Internet.
-boite p 0 0 3 calcul | Instances | sous-réseau privé
-boite g 0 1.2 3 reseau | Gateway endpoint | gratuit
-boite n 3 0 3 reseau | NAT Gateway | reste d'Internet
-boite s 0 2.4 3 donnees | Amazon S3
-boite c 3 2.4 3 reseau | CloudFront | vers le public
+boite p 0 0 2.6 calcul | Instances | sous-réseau privé
+boite g 0 1.2 2.6 reseau | Gateway endpoint | gratuit
+boite n 3.4 0 2.6 reseau | NAT Gateway | reste d'Internet
+boite s 0 2.4 2.6 donnees | Amazon S3
+boite c 3.4 2.4 2.6 reseau | CloudFront | vers le public
 fleche p g
 fleche p n
 fleche g s

@@ -370,34 +370,34 @@
       "id": "s",
       "c": 0.0,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Jour 0",
       "detail": "Standard"
      },
      {
       "id": "i",
-      "c": 2.0,
+      "c": 2.2,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Jour 30",
       "detail": "Standard-IA"
      },
      {
       "id": "d",
-      "c": 4.0,
+      "c": 4.4,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Jour 365",
       "detail": "Deep Archive"
      },
      {
       "id": "x",
-      "c": 4.0,
+      "c": 4.4,
       "r": 1.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "neutre",
       "titre": "Année 7",
       "detail": "expiration"

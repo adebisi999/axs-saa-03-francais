@@ -397,16 +397,16 @@
       "id": "u",
       "c": 0.0,
       "r": 0.0,
-      "w": 3.0,
+      "w": 2.4,
       "famille": "neutre",
       "titre": "Clients",
       "detail": "commandes"
      },
      {
       "id": "n",
-      "c": 3.0,
+      "c": 3.6,
       "r": 0.0,
-      "w": 3.0,
+      "w": 2.4,
       "famille": "neutre",
       "titre": "Analystes",
       "detail": "rapports"
@@ -415,25 +415,25 @@
       "id": "a",
       "c": 0.0,
       "r": 1.0,
-      "w": 3.0,
+      "w": 2.4,
       "famille": "donnees",
       "titre": "Aurora",
       "detail": "transactions"
      },
      {
       "id": "r",
-      "c": 3.0,
+      "c": 3.6,
       "r": 1.0,
-      "w": 3.0,
+      "w": 2.4,
       "famille": "donnees",
       "titre": "Redshift",
       "detail": "analyses"
      },
      {
       "id": "s",
-      "c": 3.0,
+      "c": 3.6,
       "r": 2.0,
-      "w": 3.0,
+      "w": 2.4,
       "famille": "donnees",
       "titre": "S3",
       "detail": "historique"

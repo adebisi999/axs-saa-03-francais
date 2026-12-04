@@ -105,8 +105,8 @@ fleche c f
 @schema 2 | EventBridge route selon le contenu
 regarder: Chaque règle choisit les événements qui l'intéressent.
 legende: Les sources et les cibles ne se connaissent pas.
-boite s 0 0 3 neutre | Sources | AWS, applis, SaaS
-boite b 3 0 3 reseau | Bus EventBridge | reçoit tout
+boite s 0 0 2.6 neutre | Sources | AWS, applis, SaaS
+boite b 3.4 0 2.6 reseau | Bus EventBridge | reçoit tout
 boite r 0 1 3 securite | Règle « urgent » | motif
 boite q 3 1 3 securite | Planification | cron
 boite w 0 2 3 calcul | Step Functions | workflow

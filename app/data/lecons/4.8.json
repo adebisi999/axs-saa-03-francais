@@ -378,43 +378,43 @@
       "id": "t",
       "c": 0.0,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "securite",
       "titre": "Tags",
       "detail": "activés"
      },
      {
       "id": "r",
-      "c": 2.0,
+      "c": 2.2,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "CUR",
       "detail": "export"
      },
      {
       "id": "s",
-      "c": 4.0,
+      "c": 4.4,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Bucket S3",
       "detail": ""
      },
      {
       "id": "a",
-      "c": 4.0,
+      "c": 4.4,
       "r": 1.2,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "calcul",
       "titre": "Athena",
       "detail": "SQL"
      },
      {
       "id": "q",
-      "c": 2.0,
+      "c": 2.2,
       "r": 1.2,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "neutre",
       "titre": "QuickSight",
       "detail": ""

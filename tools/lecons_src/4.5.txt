@@ -87,11 +87,11 @@ fleche q c
 @schema 2 | La vie d'un élément avec TTL
 regarder: La suppression est automatique et l'archive reste possible.
 legende: Le pointillé montre la copie facultative vers S3.
-boite w 0 0 2 calcul | Application | écrit
-boite t 2 0 2 donnees | Table | TTL
-boite x 4 0 2 neutre | Expiration | gratuite
-boite s 2 1.2 2 reseau | Streams
-boite a 4 1.2 2 donnees | Archive S3
+boite w 0 0 1.6 calcul | Application | écrit
+boite t 2.2 0 1.6 donnees | Table | TTL
+boite x 4.4 0 1.6 neutre | Expiration | gratuite
+boite s 2.2 1.2 1.6 reseau | Streams
+boite a 4.4 1.2 1.6 donnees | Archive S3
 fleche w t
 fleche t x
 fleche t s

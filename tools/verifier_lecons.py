@@ -53,6 +53,10 @@ for nom in index["lecons"]:
         for f in s["fleches"]:
             if f["de"] not in boites or f["vers"] not in boites:
                 err(f"{s['id']} : flèche vers une boîte inconnue {f['de']} → {f['vers']}")
+                continue
+            a, b = (next(x for x in s["boites"] if x["id"] == f[k]) for k in ("de", "vers"))
+            if a["r"] == b["r"] and max(a["c"], b["c"]) - min(a["c"] + a["w"], b["c"] + b["w"]) < 0.15:
+                err(f"{s['id']} : flèche invisible entre les boîtes collées {a['id']} et {b['id']}")
         for b in s["boites"]:
             if b["c"] + b["w"] > 6:
                 err(f"{s['id']} : la boîte {b['id']} dépasse la largeur")

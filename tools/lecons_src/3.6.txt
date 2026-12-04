@@ -101,11 +101,11 @@ fleche q c
 @schema 2 | Séparer ventes et rapports
 regarder: Les analyses ne touchent pas la base des clients.
 legende: Les données sont copiées vers l'entrepôt, qui peut aussi lire S3.
-boite u 0 0 3 neutre | Clients | commandes
-boite n 3 0 3 neutre | Analystes | rapports
-boite a 0 1 3 donnees | Aurora | transactions
-boite r 3 1 3 donnees | Redshift | analyses
-boite s 3 2 3 donnees | S3 | historique
+boite u 0 0 2.4 neutre | Clients | commandes
+boite n 3.6 0 2.4 neutre | Analystes | rapports
+boite a 0 1 2.4 donnees | Aurora | transactions
+boite r 3.6 1 2.4 donnees | Redshift | analyses
+boite s 3.6 2 2.4 donnees | S3 | historique
 fleche u a
 fleche n r
 fleche a r | copie | pointille

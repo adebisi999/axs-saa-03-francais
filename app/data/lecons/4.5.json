@@ -330,43 +330,43 @@
       "id": "w",
       "c": 0.0,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "calcul",
       "titre": "Application",
       "detail": "écrit"
      },
      {
       "id": "t",
-      "c": 2.0,
+      "c": 2.2,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Table",
       "detail": "TTL"
      },
      {
       "id": "x",
-      "c": 4.0,
+      "c": 4.4,
       "r": 0.0,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "neutre",
       "titre": "Expiration",
       "detail": "gratuite"
      },
      {
       "id": "s",
-      "c": 2.0,
+      "c": 2.2,
       "r": 1.2,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "reseau",
       "titre": "Streams",
       "detail": ""
      },
      {
       "id": "a",
-      "c": 4.0,
+      "c": 4.4,
       "r": 1.2,
-      "w": 2.0,
+      "w": 1.6,
       "famille": "donnees",
       "titre": "Archive S3",
       "detail": ""

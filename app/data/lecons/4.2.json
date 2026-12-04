@@ -255,7 +255,7 @@
     "cadres": [
      {
       "c": 0.0,
-      "r": 0.8,
+      "r": 1.0,
       "w": 6.0,
       "h": 1.0,
       "nom": "Auto Scaling group"
@@ -274,7 +274,7 @@
      {
       "id": "b",
       "c": 0.2,
-      "r": 1.1,
+      "r": 1.0,
       "w": 1.8,
       "famille": "calcul",
       "titre": "Base",
@@ -283,7 +283,7 @@
      {
       "id": "o",
       "c": 2.2,
-      "r": 1.1,
+      "r": 1.0,
       "w": 1.6,
       "famille": "calcul",
       "titre": "Part",
@@ -292,7 +292,7 @@
      {
       "id": "s",
       "c": 4.0,
-      "r": 1.1,
+      "r": 1.0,
       "w": 1.8,
       "famille": "calcul",
       "titre": "Part",

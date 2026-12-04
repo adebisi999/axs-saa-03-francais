@@ -287,37 +287,46 @@
     "cadres": [],
     "boites": [
      {
-      "id": "i",
+      "id": "e",
       "c": 0.0,
       "r": 0.0,
-      "w": 2.0,
+      "w": 2.6,
       "famille": "neutre",
-      "titre": "Internet",
+      "titre": "Depuis Internet",
+      "detail": ""
+     },
+     {
+      "id": "o",
+      "c": 3.4,
+      "r": 0.0,
+      "w": 2.6,
+      "famille": "neutre",
+      "titre": "Vers Internet",
       "detail": ""
      },
      {
       "id": "a",
-      "c": 2.0,
-      "r": 0.0,
-      "w": 2.0,
+      "c": 1.5,
+      "r": 1.2,
+      "w": 3.0,
       "famille": "calcul",
       "titre": "Zone A",
       "detail": "privé gratuit"
      },
      {
       "id": "b",
-      "c": 4.0,
-      "r": 0.0,
-      "w": 2.0,
+      "c": 0.0,
+      "r": 2.4,
+      "w": 2.6,
       "famille": "calcul",
       "titre": "Zone B",
       "detail": ""
      },
      {
       "id": "r",
-      "c": 2.0,
-      "r": 1.4,
-      "w": 2.0,
+      "c": 3.4,
+      "r": 2.4,
+      "w": 2.6,
       "famille": "reseau",
       "titre": "Autre région",
       "detail": ""
@@ -325,27 +334,27 @@
     ],
     "fleches": [
      {
-      "de": "i",
+      "de": "e",
       "vers": "a",
       "nom": "gratuit",
       "pointille": false
      },
      {
       "de": "a",
+      "vers": "o",
+      "nom": "payant",
+      "pointille": true
+     },
+     {
+      "de": "a",
       "vers": "b",
-      "nom": "",
+      "nom": "payant",
       "pointille": true
      },
      {
       "de": "a",
       "vers": "r",
-      "nom": "",
-      "pointille": true
-     },
-     {
-      "de": "a",
-      "vers": "i",
-      "nom": "",
+      "nom": "payant",
       "pointille": true
      }
     ]
@@ -361,7 +370,7 @@
       "id": "p",
       "c": 0.0,
       "r": 0.0,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "calcul",
       "titre": "Instances",
       "detail": "sous-réseau privé"
@@ -370,16 +379,16 @@
       "id": "g",
       "c": 0.0,
       "r": 1.2,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "reseau",
       "titre": "Gateway endpoint",
       "detail": "gratuit"
      },
      {
       "id": "n",
-      "c": 3.0,
+      "c": 3.4,
       "r": 0.0,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "reseau",
       "titre": "NAT Gateway",
       "detail": "reste d'Internet"
@@ -388,16 +397,16 @@
       "id": "s",
       "c": 0.0,
       "r": 2.4,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "donnees",
       "titre": "Amazon S3",
       "detail": ""
      },
      {
       "id": "c",
-      "c": 3.0,
+      "c": 3.4,
       "r": 2.4,
-      "w": 3.0,
+      "w": 2.6,
       "famille": "reseau",
       "titre": "CloudFront",
       "detail": "vers le public"

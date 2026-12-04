@@ -94,10 +94,10 @@ fleche d e
 @schema 2 | Une règle de cycle de vie
 regarder: L'objet change de classe tout seul à mesure qu'il vieillit.
 legende: La dernière étape supprime l'objet.
-boite s 0 0 2 donnees | Jour 0 | Standard
-boite i 2 0 2 donnees | Jour 30 | Standard-IA
-boite d 4 0 2 donnees | Jour 365 | Deep Archive
-boite x 4 1 2 neutre | Année 7 | expiration
+boite s 0 0 1.6 donnees | Jour 0 | Standard
+boite i 2.2 0 1.6 donnees | Jour 30 | Standard-IA
+boite d 4.4 0 1.6 donnees | Jour 365 | Deep Archive
+boite x 4.4 1 1.6 neutre | Année 7 | expiration
 fleche s i
 fleche i d
 fleche d x

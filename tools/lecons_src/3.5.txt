@@ -81,7 +81,7 @@ Côté client, beaucoup de lenteurs viennent d'un programme qui envoie ou lit **
 @schema 1 | Le débit s'additionne entre préfixes
 regarder: Chaque préfixe a ses propres plafonds de requêtes.
 legende: Répartir les clés augmente le débit total du bucket.
-cadre 0 0.7 6 1 | Un bucket
+cadre 0 1 6 1 | Un bucket
 boite c 1.5 0 3 neutre | Clients en parallèle
 boite a 0.2 1 1.6 donnees | a/ | 5 500 GET
 boite b 2.2 1 1.6 donnees | b/ | 5 500 GET
