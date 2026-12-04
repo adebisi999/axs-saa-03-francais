@@ -47,6 +47,8 @@ Le **User Pool** est un annuaire : inscription, connexion, mot de passe oublié,
 
 L'**Identity Pool** échange un jeton (d'un User Pool, de Google, d'un fournisseur SAML…) contre des **identifiants AWS temporaires** liés à un rôle IAM. L'application peut alors appeler directement S3 ou DynamoDB. Il peut aussi accorder un rôle limité aux invités non connectés.
 
+La policy de ce rôle peut contenir une **variable** qui représente l'identité connectée : chaque utilisateur n'accède alors qu'à **son propre préfixe** dans le bucket (par exemple photos/son-identifiant/), avec un seul rôle pour tout le monde.
+
 [schema 2]
 
 | Besoin | Brique Cognito |
@@ -66,6 +68,8 @@ Beaucoup d'entreprises utilisent **Microsoft Active Directory (AD)**. AWS propos
 | Simple AD | Un petit annuaire compatible AD, basé sur Samba | Besoins basiques et peu coûteux, sans trust |
 
 AD Connector dépend de la liaison avec le site (VPN ou Direct Connect) : si elle tombe, plus d'authentification. AWS Managed Microsoft AD continue de fonctionner dans AWS.
+
+Des **serveurs Windows sur EC2 peuvent rejoindre le domaine** d'un AWS Managed Microsoft AD. Avec une relation d'approbation (trust), les employés s'y connectent avec leurs identités sur site, et cet annuaire peut aussi servir de source à IAM Identity Center.
 
 !motscles « accès temporaire à un autre compte » → rôle et AssumeRole. « fournisseur tiers » + « empêcher un accès non voulu » → External ID. « connexion unique à plusieurs comptes AWS » → IAM Identity Center. « inscription des utilisateurs d'une application mobile » → Cognito User Pool. « identifiants AWS temporaires pour l'application » → Identity Pool. « conserver les identités sur site, sans réplication » → AD Connector.
 

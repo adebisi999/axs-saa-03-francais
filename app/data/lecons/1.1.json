@@ -191,6 +191,10 @@
      {
       "type": "exemple",
       "texte": "Karim appartient au groupe « Admins » qui autorise tout sur S3. Une bucket policy contient un Deny sur s3:DeleteObject pour tout le monde. Karim peut lire et écrire, mais **ne peut pas supprimer** : le Deny explicite gagne, même contre un administrateur."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une bucket policy contient un Deny pour toute requête qui ne passe pas par un **VPC endpoint** précis (un VPC est ton réseau privé dans AWS ; le endpoint est sa porte privée vers S3). Une fonction Lambda qui n'est **pas rattachée à ce VPC** reçoit « Access Denied », même si son rôle autorise S3 : le Deny explicite gagne. Ajouter des droits au rôle ne change rien ; il faut rattacher la fonction au VPC pour que ses requêtes passent par le endpoint. La même Lambda peut continuer à lire une table DynamoDB, que ce Deny ne concerne pas."
      }
     ]
    },
