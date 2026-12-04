@@ -20,7 +20,7 @@ echo  Si plusieurs adresses s'affichent, prends celle du Wi-Fi (souvent 192.168.
 echo  Pour arrêter le serveur : ferme cette fenêtre ou appuie sur Ctrl+C.
 echo.
 
-python -m http.server 8080 --bind 0.0.0.0 --directory app
+python tools\serveur.py
 if errorlevel 1 (
   echo.
   echo  Le serveur n'a pas pu démarrer : Python est-il installé, ou le port 8080 est-il déjà utilisé ?

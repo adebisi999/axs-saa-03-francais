@@ -73,6 +73,7 @@ app/                    le site (HTML, CSS, JavaScript, sans build)
   data/cours.json       les 32 fiches express
   data/cours/index.json liste des fichiers de cours chargés
   data/cours/*.json     leçons par domaine : securite, resilience, performance, couts (modifiables à la main)
+tools/serveur.py        serveur local lancé par lancer.bat (évite les anciennes versions en cache)
 tools/valider.py        validation de la banque de questions
 tools/taguer_services.py ajoute le champ « services » aux questions
 tools/ajouter_domain.py  ajoute le champ « domain » (nom du domaine) aux questions
