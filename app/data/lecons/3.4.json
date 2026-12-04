@@ -1,0 +1,779 @@
+{
+ "lecon": {
+  "id": "3.4",
+  "domaine": 3,
+  "ordre": 4,
+  "titre": "Stockage bloc et fichier : EBS, instance store, EFS, FSx",
+  "duree": 13,
+  "objectifs": [
+   "Choisir un type de volume EBS selon IOPS ou débit",
+   "Savoir quand l'instance store est le meilleur choix",
+   "Régler les performances d'EFS",
+   "Choisir le bon système FSx"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.4-p1",
+    "section": "3.4-s1",
+    "texte": "IOPS contre débit"
+   },
+   {
+    "id": "3.4-p2",
+    "section": "3.4-s2",
+    "texte": "gp3 : IOPS et débit indépendants de la taille"
+   },
+   {
+    "id": "3.4-p3",
+    "section": "3.4-s2",
+    "texte": "io2 pour les bases critiques ; st1 et sc1 en disque dur, non amorçables"
+   },
+   {
+    "id": "3.4-p4",
+    "section": "3.4-s2",
+    "texte": "Limite liée à l'instance et RAID 0"
+   },
+   {
+    "id": "3.4-p5",
+    "section": "3.4-s3",
+    "texte": "Instance store : performance maximale et éphémère"
+   },
+   {
+    "id": "3.4-p6",
+    "section": "3.4-s4",
+    "texte": "EFS : modes de performance et de débit"
+   },
+   {
+    "id": "3.4-p7",
+    "section": "3.4-s5",
+    "texte": "FSx Windows, Lustre, ONTAP et OpenZFS"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.4-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La base de la boutique attend le disque. Le traitement des journaux, lui, lit d'énormes fichiers d'un bout à l'autre et paie des performances qu'il n'utilise pas. L'équipe bureautique a besoin d'un partage Windows, et les chercheurs d'un stockage capable de nourrir des centaines de processeurs."
+     },
+     {
+      "type": "texte",
+      "texte": "Deux mesures à distinguer : les **IOPS** (nombre d'opérations par seconde, important pour de petits accès aléatoires comme une base) et le **débit** en Mo par seconde (important pour de gros accès séquentiels)."
+     }
+    ]
+   },
+   {
+    "id": "3.4-s2",
+    "titre": "Les volumes EBS",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Type",
+       "Famille",
+       "Atout",
+       "Usage typique"
+      ],
+      "lignes": [
+       [
+        "gp3",
+        "SSD généraliste",
+        "3 000 IOPS et 125 Mo/s de base, réglables indépendamment de la taille",
+        "Le choix par défaut"
+       ],
+       [
+        "gp2",
+        "SSD, génération précédente",
+        "IOPS liés à la taille (3 par Go)",
+        "À migrer vers gp3"
+       ],
+       [
+        "io2 Block Express",
+        "SSD à IOPS provisionnés",
+        "Très hautes IOPS, latence faible et stable, durabilité 99,999 %",
+        "Bases critiques"
+       ],
+       [
+        "st1",
+        "Disque dur optimisé débit",
+        "Débit séquentiel économique",
+        "Big data, journaux"
+       ],
+       [
+        "sc1",
+        "Disque dur froid",
+        "Le moins cher",
+        "Données rarement lues"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "gp3 monte jusqu'à 16 000 IOPS selon la valeur généralement citée à l'examen ; AWS a relevé ce plafond à 80 000 fin 2025. io2 Block Express atteint 256 000 IOPS."
+     },
+     {
+      "type": "retenir",
+      "texte": "Les volumes **st1 et sc1 ne peuvent pas être des volumes de démarrage**. Gros fichiers lus en séquence → st1. Petits accès aléatoires → SSD."
+     },
+     {
+      "type": "piege",
+      "texte": "Avec gp2, certains agrandissent un volume juste pour gagner des IOPS. gp3 permet d'**acheter des IOPS sans acheter de capacité**."
+     },
+     {
+      "type": "texte",
+      "texte": "Les performances réelles dépendent aussi du **type d'instance** : une petite instance plafonne le débit vers EBS (choisir une instance **EBS-optimized** assez grande). Le **RAID 0** de plusieurs volumes additionne leurs performances, sans redondance."
+     }
+    ]
+   },
+   {
+    "id": "3.4-s3",
+    "titre": "L'instance store",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "L'**instance store** est un disque **physiquement attaché** à la machine. Il offre des performances et une latence imbattables, des millions d'IOPS sur certaines familles, et son prix est compris dans l'instance. Mais ses données **disparaissent** à l'arrêt, à la fin ou en cas de panne matérielle."
+     },
+     {
+      "type": "exemple",
+      "texte": "Fichiers temporaires, caches, tampons, ou base distribuée qui réplique elle-même ses données entre nœuds : instance store. Une base unique qui doit survivre : EBS."
+     },
+     {
+      "type": "schema",
+      "id": "3.4-sch1"
+     }
+    ]
+   },
+   {
+    "id": "3.4-s4",
+    "titre": "Amazon EFS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**EFS** est un système de fichiers **NFS** élastique pour **Linux**, partagé par des milliers de clients sur plusieurs zones, y compris Lambda, conteneurs et serveurs sur site reliés par liaison privée. Il grandit et rétrécit seul."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Performance mode** : **General Purpose** (latence la plus faible, recommandé) ou **Max I/O** (ancien mode pour une très forte parallélisation, au prix de la latence).",
+       "**Throughput mode** : **Elastic** (le débit suit la demande, idéal si elle est imprévisible), **Provisioned** (débit fixé indépendamment de la taille), **Bursting** (débit lié au volume stocké)."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3.4-s5",
+    "titre": "Amazon FSx",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Service",
+       "Protocole et public",
+       "À reconnaître"
+      ],
+      "lignes": [
+       [
+        "FSx for Windows File Server",
+        "SMB, Windows, Active Directory",
+        "Partages Windows, NTFS, DFS"
+       ],
+       [
+        "FSx for Lustre",
+        "Système parallèle pour Linux",
+        "HPC, apprentissage automatique, lien avec S3"
+       ],
+       [
+        "FSx for NetApp ONTAP",
+        "NFS, SMB et iSCSI",
+        "Migration NetApp, multiprotocole"
+       ],
+       [
+        "FSx for OpenZFS",
+        "NFS",
+        "Migration de serveurs ZFS ou Linux"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "**FSx for Lustre** peut présenter les objets d'un bucket **S3** comme des fichiers, traiter à très haut débit, puis réécrire les résultats dans S3. Le déploiement **scratch** est économique pour des calculs temporaires ; **persistent** réplique les données pour la durée."
+     },
+     {
+      "type": "schema",
+      "id": "3.4-sch2"
+     }
+    ]
+   },
+   {
+    "id": "3.4-s6",
+    "titre": "Choisir",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Réponse"
+      ],
+      "lignes": [
+       [
+        "Disque d'une instance, base classique",
+        "EBS gp3"
+       ],
+       [
+        "Base critique aux IOPS très élevées et stables",
+        "EBS io2"
+       ],
+       [
+        "Gros volumes séquentiels à bas prix",
+        "EBS st1"
+       ],
+       [
+        "Données temporaires au débit maximal",
+        "Instance store"
+       ],
+       [
+        "Fichiers partagés Linux",
+        "EFS"
+       ],
+       [
+        "Partage Windows",
+        "FSx for Windows"
+       ],
+       [
+        "Calcul intensif sur données S3",
+        "FSx for Lustre"
+       ],
+       [
+        "Même données en NFS et SMB",
+        "FSx for ONTAP"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3.4-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une base nécessite 60 000 IOPS constantes avec une latence faible et ne doit pas perdre de données à l'arrêt de l'instance. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Persistance** : l'instance store est exclu. **60 000 IOPS constantes et critiques** : volume à IOPS provisionnés io2. **st1** vise le débit séquentiel. La réponse mentionnera aussi une instance capable d'atteindre ces performances vers EBS."
+     },
+     {
+      "type": "motscles",
+      "texte": "« IOPS indépendantes de la taille » → gp3. « IOPS très élevées, base critique » → io2. « journaux séquentiels économiques » → st1. « temporaire, performance maximale » → instance store. « partage SMB avec Active Directory » → FSx Windows. « HPC avec S3 » → FSx for Lustre. « débit imprévisible sur EFS » → Elastic Throughput."
+     }
+    ]
+   },
+   {
+    "id": "3.4-s8",
+    "titre": "Protéger et faire évoluer les volumes",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un volume EBS vit dans **une seule zone**. Ses **snapshots** sont incrémentaux, stockés dans la région, copiables ailleurs ; ils permettent de recréer le volume dans une autre zone. **Elastic Volumes** modifie la taille, le type ou les IOPS **sans détacher** le volume ; il reste ensuite à étendre le système de fichiers."
+     },
+     {
+      "type": "texte",
+      "texte": "Un volume restauré depuis un snapshot charge ses blocs à la demande : les premières lectures sont lentes. **Fast Snapshot Restore** supprime cet effet, contre un supplément."
+     },
+     {
+      "type": "texte",
+      "texte": "**Multi-Attach** (io1 et io2) attache un volume à plusieurs instances **de la même zone** ; l'application doit alors gérer les écritures concurrentes avec un système de fichiers de cluster."
+     }
+    ]
+   },
+   {
+    "id": "3.4-s9",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Demande-toi d'abord **qui lit**. Une seule instance : EBS ou instance store. Plusieurs machines Linux : EFS. Des postes ou serveurs Windows : FSx for Windows. Ensuite, **quelle forme d'accès** : petits accès aléatoires (IOPS, SSD) ou grands flux (débit, st1, Lustre). Enfin, **que perd-on en cas d'arrêt** : si la réponse est « rien, on recalcule », l'instance store devient possible."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une application Linux sur dix instances doit voir les mêmes images envoyées par les utilisateurs : EFS, ou mieux S3 si l'application sait parler à une API objet. Un volume EBS ne répond pas."
+     },
+     {
+      "type": "piege",
+      "texte": "« Haute performance » ne veut pas dire instance store si l'énoncé exige que les données **persistent**."
+     }
+    ]
+   },
+   {
+    "id": "3.4-s10",
+    "titre": "Chiffrement des volumes et des partages",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le chiffrement EBS avec KMS s'active à la création et couvre le volume, ses snapshots et les échanges avec l'instance, sans perte de performance notable. EFS et FSx chiffrent aussi les données au repos ; EFS peut en plus chiffrer le transport au moment du montage. On peut imposer le chiffrement EBS par défaut dans chaque région, pour ne pas dépendre de la vigilance de chacun."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.4-sch1",
+    "titre": "Bloc persistant ou local éphémère",
+    "aRegarder": "La première question : les données doivent-elles survivre à l'instance ?",
+    "legende": "La performance maximale se paie par l'absence de persistance.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "q",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Les données doivent",
+      "detail": "survivre ?"
+     },
+     {
+      "id": "e",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "EBS",
+      "detail": "persistant, une zone"
+     },
+     {
+      "id": "i",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Instance store",
+      "detail": "éphémère, rapide"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Bases, systèmes",
+      "detail": ""
+     },
+     {
+      "id": "b",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Caches, tampons",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "q",
+      "vers": "e",
+      "nom": "oui",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "i",
+      "nom": "non",
+      "pointille": false
+     },
+     {
+      "de": "e",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "i",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.4-sch2",
+    "titre": "FSx for Lustre entre S3 et le calcul",
+    "aRegarder": "Les données restent dans S3 et le calcul les lit à très haut débit.",
+    "legende": "Les résultats retournent ensuite dans le bucket.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Bucket S3",
+      "detail": "données brutes"
+     },
+     {
+      "id": "f",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "FSx for Lustre",
+      "detail": "fichiers rapides"
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Grappe de calcul",
+      "detail": "Linux"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "f",
+      "nom": "importe",
+      "pointille": false
+     },
+     {
+      "de": "f",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.4-Q1",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "points": [
+    "3.4-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Un volume gp2 de 200 Go manque d'IOPS, mais sa capacité est largement suffisante.",
+   "question": "Quelle modification est la plus pertinente ?",
+   "choix": [
+    "Passer en gp3 et provisionner les IOPS nécessaires",
+    "Passer en sc1, moins cher, avec les mêmes IOPS",
+    "Passer en st1, qui offre davantage de débit séquentiel",
+    "Agrandir le volume gp2 à 2 To pour obtenir plus d'IOPS"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "IOPS et capacité se règlent séparément.",
+    "sc1 est le plus lent.",
+    "Les disques durs offrent peu d'IOPS.",
+    "On paie de la capacité inutile."
+   ],
+   "motsCles": [
+    "manque d'IOPS",
+    "capacité suffisante"
+   ]
+  },
+  {
+   "id": "L3.4-Q2",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "points": [
+    "3.4-p1",
+    "3.4-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Un traitement lit chaque nuit d'énormes fichiers journaux de manière séquentielle. Le coût doit être faible.",
+   "question": "Quel type de volume convient ?",
+   "choix": [
+    "Un volume sc1 utilisé comme volume de démarrage",
+    "Un volume io2, optimisé pour les IOPS aléatoires",
+    "Un volume st1, optimisé pour le débit séquentiel",
+    "Un volume gp2 très grand pour accumuler des IOPS"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Un sc1 ne peut pas démarrer une instance et il est plus lent.",
+    "Très cher et inutile ici.",
+    "Débit élevé à bas prix.",
+    "Plus coûteux pour un besoin de débit."
+   ],
+   "motsCles": [
+    "séquentielle",
+    "énormes fichiers",
+    "coût faible"
+   ]
+  },
+  {
+   "id": "L3.4-Q3",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s3",
+   "points": [
+    "3.4-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Un système de tri écrit des fichiers intermédiaires recalculables et a besoin de la latence disque la plus faible.",
+   "question": "Quel stockage choisir ?",
+   "choix": [
+    "Un bucket S3 Standard monté sur l'instance",
+    "L'instance store de l'instance de calcul",
+    "Un volume EBS gp3 avec les IOPS par défaut",
+    "Un système de fichiers EFS partagé en réseau"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Latence bien supérieure.",
+    "Performance maximale pour des données temporaires.",
+    "Plus lent que le disque local.",
+    "La latence réseau est plus élevée."
+   ],
+   "motsCles": [
+    "recalculables",
+    "latence la plus faible"
+   ]
+  },
+  {
+   "id": "L3.4-Q4",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "points": [
+    "3.4-p7"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "FSx"
+   ],
+   "scenario": "Une entreprise migre des serveurs de fichiers Windows. Les utilisateurs doivent garder les droits NTFS et leur authentification Active Directory, avec haute disponibilité et peu de gestion.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Des volumes EBS partagés entre deux serveurs Windows de zones différentes",
+    "Un bucket S3 avec une URL pré-signée par fichier",
+    "Amazon EFS Regional monté sur les postes Windows",
+    "Amazon FSx for Windows File Server en déploiement Multi-AZ"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Impossible entre zones et à gérer.",
+    "Ni SMB ni droits NTFS.",
+    "EFS est un système NFS pour Linux.",
+    "SMB, NTFS et Active Directory gérés."
+   ],
+   "motsCles": [
+    "NTFS",
+    "Active Directory",
+    "Windows",
+    "peu de gestion"
+   ]
+  },
+  {
+   "id": "L3.4-Q5",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s5",
+   "points": [
+    "3.4-p7"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "FSx",
+    "S3"
+   ],
+   "scenario": "Des chercheurs traitent des pétaoctets stockés dans S3 avec des centaines de nœuds Linux, pendant quelques jours, à très haut débit.",
+   "question": "Quelle solution est la plus adaptée ?",
+   "choix": [
+    "FSx for Lustre en mode scratch lié au bucket S3",
+    "Amazon EFS One Zone avec le débit en mode Bursting",
+    "Un volume EBS io2 unique attaché à tous les nœuds",
+    "FSx for Windows File Server alimenté par une copie complète du bucket"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Système parallèle, relié à S3, économique pour du temporaire.",
+    "Moins performant pour ce type de calcul.",
+    "Impossible à cette échelle.",
+    "Protocole et performance inadaptés."
+   ],
+   "motsCles": [
+    "S3",
+    "centaines de nœuds",
+    "quelques jours",
+    "très haut débit"
+   ]
+  },
+  {
+   "id": "L3.4-Q6",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s4",
+   "points": [
+    "3.4-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EFS"
+   ],
+   "scenario": "Un système de fichiers EFS contient peu de données mais subit des pointes de débit très fortes et imprévisibles, avec des lenteurs.",
+   "question": "Quel réglage convient le mieux ?",
+   "choix": [
+    "Le mode de débit Bursting, avec des fichiers factices pour grossir",
+    "La classe One Zone pour augmenter le débit disponible",
+    "Le mode de performance Max I/O pour réduire la latence",
+    "Le mode de débit Elastic, qui suit automatiquement la demande"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Bricolage coûteux.",
+    "Elle réduit le coût, pas ce problème.",
+    "Il augmente la latence.",
+    "Le débit ne dépend plus du volume stocké."
+   ],
+   "motsCles": [
+    "peu de données",
+    "pointes imprévisibles"
+   ]
+  },
+  {
+   "id": "L3.4-Q7",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s2",
+   "points": [
+    "3.4-p3",
+    "3.4-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "EBS",
+    "EC2"
+   ],
+   "scenario": "Une base critique sur EC2 exige des IOPS très élevées et stables. Les tests montrent que le débit plafonne alors que le volume est loin de sa limite.",
+   "question": "Quelles actions sont pertinentes ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Choisir un type d'instance offrant davantage de bande passante vers EBS",
+    "Déplacer la base unique sur l'instance store pour la pérenniser",
+    "Réduire la taille de l'instance pour concentrer le débit sur le volume",
+    "Passer à un volume st1 pour augmenter les IOPS aléatoires",
+    "Utiliser un volume io2 avec les IOPS provisionnés nécessaires"
+   ],
+   "bonnes": [
+    0,
+    4
+   ],
+   "explications": [
+    "L'instance est le goulot d'étranglement.",
+    "Les données seraient perdues à l'arrêt.",
+    "Cela aggrave le plafond.",
+    "st1 est fait pour le séquentiel.",
+    "Performances élevées et constantes."
+   ],
+   "motsCles": [
+    "IOPS très élevées",
+    "débit plafonne"
+   ]
+  },
+  {
+   "id": "L3.4-Q8",
+   "lesson_id": "3.4",
+   "section_id": "3.4-s6",
+   "points": [
+    "3.4-p5",
+    "3.4-p7",
+    "3.4-p2",
+    "3.4-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "FSx",
+    "EBS",
+    "EFS",
+    "EC2"
+   ],
+   "scenario": "Quatre besoins : un cache reconstructible ultra rapide, un partage accessible en NFS et en SMB pour des données migrées de NetApp, un volume système peu coûteux avec IOPS ajustables, des fichiers Linux partagés entre zones à débit imprévisible.",
+   "question": "Quelle affectation est correcte ?",
+   "choix": [
+    "Instance store, EFS, EBS st1, EBS gp3 avec Multi-Attach",
+    "Instance store, FSx for ONTAP, EBS gp3, EFS avec débit Elastic",
+    "EBS sc1, FSx for Lustre, instance store, FSx for Windows",
+    "EFS, FSx for OpenZFS, EBS io2, S3 Standard monté"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "EFS n'offre pas SMB, st1 ne démarre pas et Multi-Attach reste dans une zone.",
+    "Chaque besoin reçoit le stockage adapté.",
+    "sc1 est lent, Lustre n'offre pas SMB et l'instance store n'est pas un volume persistant.",
+    "Coûts excessifs et pas de SMB."
+   ],
+   "motsCles": [
+    "reconstructible",
+    "NFS et SMB",
+    "IOPS ajustables",
+    "débit imprévisible"
+   ]
+  }
+ ]
+}

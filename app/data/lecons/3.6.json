@@ -1,0 +1,795 @@
+{
+ "lecon": {
+  "id": "3.6",
+  "domaine": 3,
+  "ordre": 6,
+  "titre": "Choisir sa base de données",
+  "duree": 14,
+  "objectifs": [
+   "Distinguer bases relationnelles, clé-valeur, document, graphe et séries temporelles",
+   "Choisir entre RDS, Aurora et Aurora Serverless",
+   "Concevoir les clés d'une table DynamoDB performante",
+   "Savoir quand Redshift remplace une base transactionnelle"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.6-p1",
+    "section": "3.6-s2",
+    "texte": "OLTP contre OLAP ; relationnel contre NoSQL"
+   },
+   {
+    "id": "3.6-p2",
+    "section": "3.6-s3",
+    "texte": "RDS, Aurora, Serverless et Global Database"
+   },
+   {
+    "id": "3.6-p3",
+    "section": "3.6-s4",
+    "texte": "Clé de partition, GSI et LSI de DynamoDB"
+   },
+   {
+    "id": "3.6-p4",
+    "section": "3.6-s4",
+    "texte": "Scan contre Query ; Streams, DAX, global tables"
+   },
+   {
+    "id": "3.6-p5",
+    "section": "3.6-s5",
+    "texte": "DocumentDB, Neptune, Keyspaces, Timestream, MemoryDB, OpenSearch"
+   },
+   {
+    "id": "3.6-p6",
+    "section": "3.6-s6",
+    "texte": "Redshift et Spectrum pour l'analyse"
+   },
+   {
+    "id": "3.6-p7",
+    "section": "3.6-s3",
+    "texte": "Read replicas et RDS Proxy"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.6-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique veut tout mettre dans la même base MySQL : les commandes, les paniers qui reçoivent des milliers d'écritures par seconde, les « clients qui ont aussi acheté », les mesures des capteurs de l'entrepôt et les rapports annuels. La base plie, et les rapports bloquent les ventes."
+     },
+     {
+      "type": "texte",
+      "texte": "La bonne approche : **un moteur adapté à chaque forme de données et d'accès**."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s2",
+    "titre": "Transactionnel et analytique",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "L'**OLTP** (transactionnel) traite de nombreuses petites opérations : créer une commande, lire un compte. L'**OLAP** (analytique) parcourt d'énormes volumes pour agréger : chiffre d'affaires par mois sur cinq ans. On ne fait pas les deux efficacement sur le même moteur."
+     },
+     {
+      "type": "texte",
+      "texte": "Les bases **relationnelles** (SQL) gèrent des jointures, des transactions et un schéma fixe. Les bases **NoSQL** sacrifient les jointures pour une montée en charge horizontale et des formes de données variées."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s3",
+    "titre": "Les bases relationnelles",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Service",
+       "Quand le choisir"
+      ],
+      "lignes": [
+       [
+        "Amazon RDS",
+        "MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2 gérés ; migration sans changer de moteur"
+       ],
+       [
+        "Amazon Aurora",
+        "Compatible MySQL et PostgreSQL ; plus de performance et de disponibilité, jusqu'à 15 réplicas"
+       ],
+       [
+        "Aurora Serverless v2",
+        "Charge variable ou imprévisible : la capacité s'ajuste seule"
+       ],
+       [
+        "Aurora Global Database",
+        "Lectures locales dans plusieurs régions et reprise régionale"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Pour accélérer les **lectures** : des **read replicas**. Pour absorber de nombreuses connexions courtes : **RDS Proxy**. Pour les écritures : une instance plus grande, un stockage à IOPS provisionnés, ou repenser le découpage. Un système et un accès particuliers au serveur de base : **RDS Custom** (Oracle, SQL Server) ou une base sur EC2."
+     },
+     {
+      "type": "schema",
+      "id": "3.6-sch1"
+     }
+    ]
+   },
+   {
+    "id": "3.6-s4",
+    "titre": "DynamoDB",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**DynamoDB** est une base **clé-valeur et document**, sans serveur, avec une latence de **quelques millisecondes** à toute échelle. Un élément pèse au plus **400 Ko**."
+     },
+     {
+      "type": "texte",
+      "texte": "La **clé de partition** décide de la répartition des données. Elle doit avoir **beaucoup de valeurs différentes** et des accès équilibrés : un identifiant de client convient, un statut « actif / inactif » crée une **partition chaude**. Une **clé de tri** permet des requêtes par plage à l'intérieur d'une partition."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**GSI** (index secondaire global) : autre clé de partition, ajoutable à tout moment ; lectures à terme cohérentes seulement.",
+       "**LSI** (local) : même clé de partition, autre clé de tri, créé uniquement avec la table."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Les lectures sont **à terme cohérentes** par défaut ; la lecture **fortement cohérente** est possible sur la table. Les **transactions** couvrent plusieurs éléments. **DynamoDB Streams** capte les changements, **DAX** ajoute un cache en microsecondes, les **global tables** répliquent entre régions."
+     },
+     {
+      "type": "piege",
+      "texte": "Une **Scan** lit toute la table : lente et coûteuse. Une **Query** sur la bonne clé, ou un GSI, est la réponse."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s5",
+    "titre": "Les bases spécialisées",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Service",
+       "Forme",
+       "Mot-clé de l'énoncé"
+      ],
+      "lignes": [
+       [
+        "DocumentDB",
+        "Documents JSON, compatible MongoDB",
+        "« application MongoDB »"
+       ],
+       [
+        "Neptune",
+        "Graphe",
+        "« relations », « réseau social », « fraude », « recommandations »"
+       ],
+       [
+        "Keyspaces",
+        "Colonnes larges, compatible Cassandra",
+        "« Cassandra », « CQL »"
+       ],
+       [
+        "Timestream",
+        "Séries temporelles",
+        "« mesures horodatées », « IoT »"
+       ],
+       [
+        "MemoryDB",
+        "Base en mémoire durable, compatible Redis et Valkey",
+        "« base primaire en microsecondes »"
+       ],
+       [
+        "Redshift",
+        "Entrepôt en colonnes",
+        "« analyse SQL », « BI », « pétaoctets »"
+       ],
+       [
+        "OpenSearch",
+        "Moteur de recherche",
+        "« recherche plein texte », « journaux »"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Pour les séries temporelles, AWS a fermé **Timestream for LiveAnalytics** aux nouveaux clients et oriente vers Timestream for InfluxDB. **QLDB**, l'ancien registre, a été **arrêté en 2025** : ne le choisis pas."
+     },
+     {
+      "type": "retenir",
+      "texte": "Relations nombreuses et parcours de proche en proche → **Neptune**. MongoDB → **DocumentDB**. Cassandra → **Keyspaces**."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s6",
+    "titre": "Redshift",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon Redshift** stocke les données **en colonnes** et répartit les requêtes sur plusieurs nœuds (ou en mode **Serverless**). **Redshift Spectrum** interroge directement les fichiers de S3 sans les charger. Il ne remplace pas une base transactionnelle : il sert les rapports et tableaux de bord."
+     },
+     {
+      "type": "exemple",
+      "texte": "Les ventes restent dans Aurora ; une réplication (intégration zéro ETL ou traitement Glue) alimente Redshift, où les analystes lancent leurs gros rapports sans gêner les clients."
+     },
+     {
+      "type": "schema",
+      "id": "3.6-sch2"
+     }
+    ]
+   },
+   {
+    "id": "3.6-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Un jeu mobile stocke des profils avec des pics imprévisibles, des millisecondes de latence exigées, aucune jointure, et une équipe sans administrateur de base. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Accès par identifiant, pas de jointure** : clé-valeur. **Pics imprévisibles, pas d'administration** : DynamoDB en mode à la demande. Aurora Serverless conviendrait si du SQL relationnel était requis. Redshift est analytique, Neptune sert les graphes."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s8",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Cherche dans l'ordre : l'**existant** à conserver (moteur, MongoDB, Cassandra), la **forme des requêtes** (jointures SQL, clé, graphe, agrégats), puis la **charge** (stable, imprévisible, mondiale). Un moteur existant impose souvent la réponse ; sinon la forme des requêtes tranche, et la charge choisit le mode."
+     },
+     {
+      "type": "motscles",
+      "texte": "« MySQL ou PostgreSQL avec haute performance » → Aurora. « clé-valeur sans serveur, millisecondes à toute échelle » → DynamoDB. « graphe » → Neptune. « rapports sur des années de données » → Redshift. « charge SQL intermittente » → Aurora Serverless v2."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s9",
+    "titre": "Disponibilité et protection, un rappel utile au choix",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La performance ne se choisit pas seule. **RDS Multi-AZ** avec une copie en attente sert la disponibilité, pas les lectures ; le déploiement en **cluster Multi-AZ** ajoute deux copies lisibles. **Aurora** conserve six copies des données sur trois zones et bascule vers un réplica. **DynamoDB** réplique sur trois zones sans réglage et offre la restauration à un instant donné."
+     },
+     {
+      "type": "texte",
+      "texte": "Un énoncé qui parle de « lire plus » appelle des réplicas ou un cache ; « survivre à la panne d'une zone » appelle le Multi-AZ ; « écrire beaucoup plus » appelle une base qui se partitionne, comme DynamoDB avec une bonne clé."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s10",
+    "titre": "Capacité de DynamoDB",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "En mode **à la demande**, on paie par requête et la table absorbe les pics sans prévision. En mode **provisionné**, on fixe des unités de capacité de lecture et d'écriture, avec auto scaling, ce qui coûte moins cher pour une charge régulière. Un dépassement provoque des **limitations** (throttling) que le SDK réessaie."
+     },
+     {
+      "type": "texte",
+      "texte": "Une unité de lecture couvre une lecture fortement cohérente par seconde d'un élément jusqu'à 4 Ko, ou deux lectures à terme cohérentes. Une unité d'écriture couvre une écriture par seconde jusqu'à 1 Ko. Des éléments plus gros consomment davantage ; on garde donc les gros fichiers dans S3 et seulement leur adresse dans la table."
+     },
+     {
+      "type": "exemple",
+      "texte": "Lire 10 éléments de 4 Ko par seconde en cohérence forte demande 10 unités de lecture, et seulement 5 en cohérence à terme."
+     }
+    ]
+   },
+   {
+    "id": "3.6-s11",
+    "titre": "Migrer vers le nouveau moteur",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Choisir un moteur différent implique souvent de déplacer les données. **AWS DMS** copie une base en la gardant disponible, et **SCT** ou la conversion de schéma adaptent le schéma lorsqu'on change de famille de moteur, par exemple d'Oracle vers PostgreSQL. Une migration entre moteurs identiques est bien plus simple."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.6-sch1",
+    "titre": "La forme des données guide le choix",
+    "aRegarder": "On part de la façon dont l'application interroge les données.",
+    "legende": "Les services du bas sont spécialisés dans une forme précise.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "q",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Quelles requêtes ?",
+      "detail": ""
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "SQL, jointures",
+      "detail": "RDS, Aurora"
+     },
+     {
+      "id": "b",
+      "c": 2.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Par clé",
+      "detail": "DynamoDB"
+     },
+     {
+      "id": "c",
+      "c": 4.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Agrégats",
+      "detail": "Redshift"
+     },
+     {
+      "id": "d",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Graphe",
+      "detail": "Neptune"
+     },
+     {
+      "id": "e",
+      "c": 2.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Documents",
+      "detail": "DocumentDB"
+     },
+     {
+      "id": "f",
+      "c": 4.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Colonnes larges",
+      "detail": "Keyspaces"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "q",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.6-sch2",
+    "titre": "Séparer ventes et rapports",
+    "aRegarder": "Les analyses ne touchent pas la base des clients.",
+    "legende": "Les données sont copiées vers l'entrepôt, qui peut aussi lire S3.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "u",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Clients",
+      "detail": "commandes"
+     },
+     {
+      "id": "n",
+      "c": 3.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Analystes",
+      "detail": "rapports"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Aurora",
+      "detail": "transactions"
+     },
+     {
+      "id": "r",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Redshift",
+      "detail": "analyses"
+     },
+     {
+      "id": "s",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "S3",
+      "detail": "historique"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "u",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "n",
+      "vers": "r",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "r",
+      "nom": "copie",
+      "pointille": true
+     },
+     {
+      "de": "r",
+      "vers": "s",
+      "nom": "Spectrum",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.6-Q1",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s5",
+   "points": [
+    "3.6-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Neptune"
+   ],
+   "scenario": "Une équipe doit détecter des fraudes en suivant des chaînes de relations entre comptes, cartes et appareils.",
+   "question": "Quelle base est la plus adaptée ?",
+   "choix": [
+    "Amazon Neptune, une base de graphes",
+    "Amazon Redshift, un entrepôt en colonnes",
+    "Amazon Keyspaces, compatible avec Cassandra",
+    "Amazon DynamoDB avec une table par type de relation"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Elle parcourt les relations efficacement.",
+    "Il agrège, il ne parcourt pas des graphes.",
+    "Ce n'est pas une base de graphes.",
+    "Les parcours multiples seraient lourds."
+   ],
+   "motsCles": [
+    "chaînes de relations",
+    "fraudes"
+   ]
+  },
+  {
+   "id": "L3.6-Q2",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s4",
+   "points": [
+    "3.6-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "DynamoDB"
+   ],
+   "scenario": "Une table DynamoDB utilise le pays comme clé de partition, alors que 90 % du trafic vient d'un seul pays. Des limitations apparaissent.",
+   "question": "Quelle est la cause principale ?",
+   "choix": [
+    "DynamoDB ne peut pas stocker plus d'un pays par table",
+    "Il manque un LSI ajouté après la création de la table",
+    "Les lectures à terme cohérentes limitent le débit de la table",
+    "La clé de partition répartit mal le trafic et crée une partition chaude"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Aucune limite de ce genre.",
+    "Un LSI ne se crée pas après coup et ne règle pas cela.",
+    "Elles sont au contraire plus économes.",
+    "Il faut une clé aux valeurs nombreuses et équilibrées."
+   ],
+   "motsCles": [
+    "pays comme clé",
+    "90 % du trafic"
+   ]
+  },
+  {
+   "id": "L3.6-Q3",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s2",
+   "points": [
+    "3.6-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Redshift",
+    "RDS"
+   ],
+   "scenario": "Des analystes lancent des agrégations sur des années de ventes et ralentissent la base transactionnelle.",
+   "question": "Quelle séparation est appropriée ?",
+   "choix": [
+    "Ajouter la classe Glacier à la base transactionnelle",
+    "Déplacer les commandes des clients dans un entrepôt Redshift",
+    "Copier les données vers un entrepôt Redshift pour les analyses",
+    "Activer le Multi-AZ pour que la copie serve les rapports"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Ce n'est pas un réglage de base.",
+    "Il n'est pas fait pour le transactionnel.",
+    "L'OLAP ne gêne plus l'OLTP.",
+    "La copie classique n'est pas lisible."
+   ],
+   "motsCles": [
+    "agrégations",
+    "années",
+    "ralentissent"
+   ]
+  },
+  {
+   "id": "L3.6-Q4",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s3",
+   "points": [
+    "3.6-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Aurora"
+   ],
+   "scenario": "Une application interne en PostgreSQL est très sollicitée quelques heures par semaine et presque inactive le reste du temps, de façon irrégulière.",
+   "question": "Quelle solution convient avec le moins de gestion ?",
+   "choix": [
+    "DynamoDB après réécriture de toutes les requêtes SQL",
+    "Aurora Serverless v2 compatible PostgreSQL",
+    "Une grande instance RDS réservée pour trois ans",
+    "Un cluster Redshift allumé en permanence"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Une réécriture lourde non demandée.",
+    "La capacité suit la charge automatiquement.",
+    "Payée même au repos.",
+    "Entrepôt analytique, inadapté."
+   ],
+   "motsCles": [
+    "PostgreSQL",
+    "irrégulière",
+    "moins de gestion"
+   ]
+  },
+  {
+   "id": "L3.6-Q5",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s4",
+   "points": [
+    "3.6-p3",
+    "3.6-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "DynamoDB"
+   ],
+   "scenario": "Une table DynamoDB de commandes utilise l'identifiant de commande comme clé. L'application doit désormais lister les commandes d'un client, et utilise des Scan lents et coûteux.",
+   "question": "Quelle amélioration apporter ?",
+   "choix": [
+    "Créer un GSI avec l'identifiant du client comme clé de partition",
+    "Exporter la table chaque heure vers Neptune pour la lister",
+    "Augmenter la capacité de lecture pour accélérer les Scan",
+    "Ajouter un LSI avec l'identifiant du client à la table existante"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "La requête devient une Query ciblée, ajoutable après coup.",
+    "Détour inutile et données en retard.",
+    "Plus cher et toujours inefficace.",
+    "Un LSI se crée uniquement avec la table."
+   ],
+   "motsCles": [
+    "lister par client",
+    "Scan lents"
+   ]
+  },
+  {
+   "id": "L3.6-Q6",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s5",
+   "points": [
+    "3.6-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "DocumentDB"
+   ],
+   "scenario": "Une société migre une application qui utilise MongoDB et veut un service géré en changeant le moins de code possible.",
+   "question": "Quel service choisir ?",
+   "choix": [
+    "Amazon RDS for MySQL avec des colonnes JSON",
+    "Amazon Keyspaces, compatible avec Cassandra",
+    "Amazon DynamoDB, avec une réécriture des accès",
+    "Amazon DocumentDB, compatible avec MongoDB"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il faudrait réécrire les requêtes.",
+    "Mauvaise compatibilité.",
+    "Plus de modifications.",
+    "Les pilotes et requêtes restent proches."
+   ],
+   "motsCles": [
+    "MongoDB",
+    "changer le moins de code"
+   ]
+  },
+  {
+   "id": "L3.6-Q7",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s3",
+   "points": [
+    "3.6-p7",
+    "3.6-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "RDS",
+    "Redshift"
+   ],
+   "scenario": "Une base RDS MySQL subit trop de lectures de la part du site, et des analystes veulent interroger en SQL des fichiers historiques dans S3 depuis leur entrepôt.",
+   "question": "Quelles solutions conviennent ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Charger les fichiers historiques dans la base MySQL de production",
+    "Activer le Multi-AZ classique pour répartir les lectures du site",
+    "Ajouter des read replicas et leur envoyer les lectures du site",
+    "Remplacer MySQL par Neptune pour accélérer les lectures",
+    "Utiliser Redshift Spectrum pour interroger les fichiers de S3"
+   ],
+   "bonnes": [
+    2,
+    4
+   ],
+   "explications": [
+    "La base serait encore plus chargée.",
+    "La copie passive ne sert pas de lectures.",
+    "La base primaire est soulagée.",
+    "Mauvais type de base.",
+    "Pas besoin de tout charger."
+   ],
+   "motsCles": [
+    "trop de lectures",
+    "fichiers dans S3",
+    "entrepôt"
+   ]
+  },
+  {
+   "id": "L3.6-Q8",
+   "lesson_id": "3.6",
+   "section_id": "3.6-s5",
+   "points": [
+    "3.6-p5",
+    "3.6-p4",
+    "3.6-p6",
+    "3.6-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "DynamoDB",
+    "OpenSearch",
+    "Keyspaces",
+    "Redshift"
+   ],
+   "scenario": "Une entreprise a : des paniers clé-valeur répliqués entre deux régions avec écritures locales, un moteur de recherche de produits en texte libre, une application Cassandra à migrer, et des rapports décisionnels.",
+   "question": "Quelle affectation est correcte ?",
+   "choix": [
+    "DynamoDB global tables, OpenSearch, Keyspaces, Redshift",
+    "ElastiCache, DynamoDB avec Scan, RDS MySQL, OpenSearch",
+    "Aurora Global Database, Neptune, DocumentDB, DynamoDB",
+    "DynamoDB global tables, Redshift, Neptune, Timestream"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Chaque moteur correspond à la forme du besoin.",
+    "Recherche et migration Cassandra mal traitées.",
+    "Une seule région écrit dans Aurora global et les autres moteurs sont mal choisis.",
+    "La recherche texte, Cassandra et les rapports sont mal affectés."
+   ],
+   "motsCles": [
+    "deux régions",
+    "texte libre",
+    "Cassandra",
+    "décisionnels"
+   ]
+  }
+ ]
+}

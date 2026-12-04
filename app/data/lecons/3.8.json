@@ -1,0 +1,803 @@
+{
+ "lecon": {
+  "id": "3.8",
+  "domaine": 3,
+  "ordre": 8,
+  "titre": "Diffusion de contenu : CloudFront, Global Accelerator, Route 53",
+  "duree": 15,
+  "objectifs": [
+   "Protéger et accélérer une distribution CloudFront",
+   "Choisir entre URL signées, cookies signés, CloudFront Functions et Lambda@Edge",
+   "Distinguer CloudFront de Global Accelerator",
+   "Choisir la bonne politique de routage Route 53"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.8-p1",
+    "section": "3.8-s2",
+    "texte": "CloudFront : origines, cache, comportements, basculement d'origine"
+   },
+   {
+    "id": "3.8-p2",
+    "section": "3.8-s3",
+    "texte": "OAC, URL signées, cookies signés, restriction géographique"
+   },
+   {
+    "id": "3.8-p3",
+    "section": "3.8-s4",
+    "texte": "CloudFront Functions contre Lambda@Edge"
+   },
+   {
+    "id": "3.8-p4",
+    "section": "3.8-s5",
+    "texte": "Global Accelerator : IP anycast, TCP et UDP, sans cache"
+   },
+   {
+    "id": "3.8-p5",
+    "section": "3.8-s6",
+    "texte": "Les politiques de routage Route 53"
+   },
+   {
+    "id": "3.8-p6",
+    "section": "3.8-s6",
+    "texte": "Alias, health checks et TTL"
+   },
+   {
+    "id": "3.8-p7",
+    "section": "3.8-s2",
+    "texte": "Certificat ACM dans us-east-1"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.8-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique est hébergée à Paris. Un client de Sydney attend plusieurs secondes chaque image. Un autre partage le lien direct d'une vidéo payante à ses amis. L'équipe veut aussi un jeu en ligne rapide partout, et basculer automatiquement vers une région de secours."
+     },
+     {
+      "type": "texte",
+      "texte": "Trois services travaillent à la **frontière du réseau**, près des utilisateurs : **CloudFront** met le contenu en cache, **Global Accelerator** améliore le chemin réseau, **Route 53** décide quelle adresse donner."
+     }
+    ]
+   },
+   {
+    "id": "3.8-s2",
+    "titre": "CloudFront : le réseau de diffusion",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une **distribution** CloudFront récupère le contenu à une **origine** (bucket S3, ALB, serveur HTTP) et le garde dans des **edge locations** réparties dans le monde. Le contenu **statique** est mis en cache ; le contenu **dynamique** profite aussi du réseau AWS et des connexions réutilisées."
+     },
+     {
+      "type": "texte",
+      "texte": "Plusieurs **comportements** de cache selon le chemin permettent de traiter « /images/* » et « /api/* » différemment. Un **groupe d'origines** bascule vers une origine de secours en cas d'erreur. **Origin Shield** ajoute une couche de cache qui réduit les appels à l'origine. HTTPS utilise un certificat **ACM demandé dans us-east-1** pour un domaine personnalisé."
+     }
+    ]
+   },
+   {
+    "id": "3.8-s3",
+    "titre": "Protéger l'accès : OAC et liens signés",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "L'**Origin Access Control (OAC)** permet de garder le bucket **privé** : sa policy n'autorise que la distribution CloudFront. Il remplace l'ancien OAI et gère les objets SSE-KMS."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour réserver un contenu à certains utilisateurs :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "une **URL signée** donne accès à **un fichier**, pour une durée limitée ;",
+       "des **cookies signés** donnent accès à **plusieurs fichiers** sans changer leurs adresses."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "La **restriction géographique** autorise ou bloque des pays. **AWS WAF** filtre les requêtes à la distribution."
+     },
+     {
+      "type": "piege",
+      "texte": "Une **URL pré-signée S3** vise le bucket directement ; si le contenu est diffusé par CloudFront avec un bucket privé, on utilise les **URL ou cookies signés CloudFront**."
+     }
+    ]
+   },
+   {
+    "id": "3.8-s4",
+    "titre": "Exécuter du code à la frontière",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Option",
+       "Capacité",
+       "Usage"
+      ],
+      "lignes": [
+       [
+        "CloudFront Functions",
+        "JavaScript très léger, moins d'une milliseconde, très peu cher",
+        "Réécrire une URL, ajouter un en-tête, contrôler un jeton simple"
+       ],
+       [
+        "Lambda@Edge",
+        "Node.js ou Python, plus long, accès réseau et au corps",
+        "Authentification complexe, appel à un autre service, adaptation d'images"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "Transformation **simple et massive** d'en-têtes ou d'URL → CloudFront Functions. Logique **riche** avec appels externes → Lambda@Edge."
+     },
+     {
+      "type": "schema",
+      "id": "3.8-sch1"
+     }
+    ]
+   },
+   {
+    "id": "3.8-s5",
+    "titre": "AWS Global Accelerator",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Global Accelerator** fournit **deux adresses IP anycast statiques**. Le trafic entre sur le réseau AWS au point le plus proche puis rejoint la région saine la plus proche : ALB, NLB, instance EC2 ou Elastic IP. Il **ne met rien en cache**. Il fonctionne en **TCP et UDP**, bascule en quelques dizaines de secondes sans dépendre du DNS, et un **traffic dial** règle la part envoyée à chaque région."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "CloudFront",
+       "Global Accelerator"
+      ],
+      "lignes": [
+       [
+        "Cache",
+        "Oui",
+        "Non"
+       ],
+       [
+        "Protocoles",
+        "HTTP, HTTPS, WebSocket",
+        "TCP, UDP"
+       ],
+       [
+        "Adresses IP",
+        "Variables, par nom",
+        "Deux IP fixes"
+       ],
+       [
+        "Usage type",
+        "Sites, vidéos, API web",
+        "Jeux, voix, IoT, IP fixes mondiales, bascule rapide"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3.8-s6",
+    "titre": "Les politiques de routage de Route 53",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Route 53** est le DNS d'AWS. Un enregistrement **alias** pointe vers une ressource AWS (ALB, CloudFront, bucket de site) et fonctionne même à la racine du domaine, contrairement au CNAME."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Politique",
+       "Principe",
+       "Cas typique"
+      ],
+      "lignes": [
+       [
+        "Simple",
+        "Une réponse, sans health check de basculement",
+        "Un seul serveur"
+       ],
+       [
+        "Pondérée",
+        "Répartition par poids",
+        "Tester une version avec 10 % du trafic"
+       ],
+       [
+        "Latence",
+        "La région offrant la plus faible latence",
+        "Utilisateurs mondiaux, plusieurs régions"
+       ],
+       [
+        "Basculement",
+        "Primaire puis secondaire selon la santé",
+        "Actif-passif"
+       ],
+       [
+        "Géolocalisation",
+        "Selon le pays ou continent de l'utilisateur",
+        "Langue, droits de diffusion, conformité"
+       ],
+       [
+        "Géoproximité",
+        "Selon la distance, avec un biais réglable",
+        "Déplacer du trafic entre zones"
+       ],
+       [
+        "Multivaleur",
+        "Jusqu'à huit réponses saines",
+        "Répartition simple côté client"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Une huitième politique, **IP-based**, route selon les plages d'adresses des clients. Les **health checks** permettent d'écarter les cibles en panne. Le **TTL** fait que les clients gardent une réponse : un basculement DNS n'est donc pas instantané."
+     },
+     {
+      "type": "piege",
+      "texte": "**Latence** et **géolocalisation** sont différentes : la première cherche la rapidité, la seconde impose une réponse selon l'endroit."
+     },
+     {
+      "type": "schema",
+      "id": "3.8-sch2"
+     }
+    ]
+   },
+   {
+    "id": "3.8-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une application de jeu utilise UDP dans deux régions. Les clients ont des pare-feu qui exigent des adresses IP fixes. La bascule doit être rapide. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**UDP** : CloudFront est exclu. **IP fixes et bascule sans attendre le DNS** : Global Accelerator, avec des NLB en endpoints dans les deux régions. Une politique Route 53 de basculement dépendrait des caches DNS et ne fournirait pas d'IP fixes."
+     }
+    ]
+   },
+   {
+    "id": "3.8-s8",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Regarde le **protocole** : HTTP avec du contenu répétable oriente vers CloudFront, TCP ou UDP vers Global Accelerator. Regarde ensuite la **règle de choix** demandée : selon la latence, le pays, un poids ou la santé, c'est Route 53. Enfin la **protection** : bucket privé (OAC), accès payant (liens signés), filtrage (WAF), pays interdits (restriction géographique)."
+     },
+     {
+      "type": "motscles",
+      "texte": "« bucket privé servi par CloudFront » → OAC. « plusieurs fichiers réservés aux abonnés » → cookies signés. « IP statiques, UDP » → Global Accelerator. « selon le pays » → géolocalisation. « 10 % vers la nouvelle version » → pondérée. « actif-passif » → basculement."
+     }
+    ]
+   },
+   {
+    "id": "3.8-s9",
+    "titre": "Mise en cache et mises à jour",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le **TTL** décide combien de temps un objet reste à l'edge. Trop court, l'origine est sollicitée sans cesse ; trop long, les visiteurs voient une ancienne version. Pour les fichiers qui ne changent jamais sous le même nom, comme « style.v42.css », on choisit un TTL long. Pour publier une nouvelle version, on change le nom ; en urgence, on lance une **invalidation**, gratuite jusqu'à un certain volume puis facturée."
+     },
+     {
+      "type": "texte",
+      "texte": "La **clé de cache** doit rester la plus petite possible. L'**origin request policy** permet de transmettre des informations à l'origine sans les inclure dans la clé. La **compression** automatique réduit le volume envoyé aux navigateurs."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un site transmet un cookie de suivi unique à chaque visiteur. S'il entre dans la clé de cache, aucun visiteur ne partage une réponse : on le retire de la clé."
+     }
+    ]
+   },
+   {
+    "id": "3.8-s10",
+    "titre": "Basculer entre régions",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Pour un site actif dans une région et secouru dans une autre, on associe un enregistrement **basculement** à un **health check**. On peut combiner les politiques : latence entre deux régions, puis pondération à l'intérieur de chacune. L'option **Evaluate Target Health** d'un alias laisse Route 53 juger la santé de la ressource visée sans health check séparé."
+     },
+     {
+      "type": "texte",
+      "texte": "**Route 53 Resolver** traite aussi le DNS interne : une **private hosted zone** nomme des ressources visibles seulement dans des VPC. Pour résoudre des noms entre le site et AWS, on ajoute des **endpoints Resolver** entrants ou sortants."
+     },
+     {
+      "type": "texte",
+      "texte": "Enfin, n'oublie pas que CloudFront diffuse aussi des réponses d'erreur personnalisées, utiles pour afficher une page d'attente quand l'origine est indisponible."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.8-sch1",
+    "titre": "Une distribution protégée",
+    "aRegarder": "Le bucket n'accepte que CloudFront, et le code s'exécute à l'edge.",
+    "legende": "Le pointillé marque la protection de l'origine privée.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 2.0,
+      "w": 6.0,
+      "h": 1.0,
+      "nom": "Origines"
+     }
+    ],
+    "boites": [
+     {
+      "id": "u",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Utilisateur",
+      "detail": "URL signée"
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "CloudFront",
+      "detail": "cache, WAF"
+     },
+     {
+      "id": "f",
+      "c": 4.5,
+      "r": 1.0,
+      "w": 1.5,
+      "famille": "calcul",
+      "titre": "Code",
+      "detail": "à l'edge"
+     },
+     {
+      "id": "s",
+      "c": 0.2,
+      "r": 2.0,
+      "w": 2.6,
+      "famille": "donnees",
+      "titre": "Bucket privé",
+      "detail": "via OAC"
+     },
+     {
+      "id": "a",
+      "c": 3.2,
+      "r": 2.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "ALB",
+      "detail": "dynamique"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "u",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "s",
+      "nom": "OAC",
+      "pointille": true
+     },
+     {
+      "de": "c",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.8-sch2",
+    "titre": "Qui décide du chemin",
+    "aRegarder": "Route 53 répond une adresse, Global Accelerator transporte le trafic.",
+    "legende": "Les deux peuvent envoyer vers plusieurs régions.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "u",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Client",
+      "detail": ""
+     },
+     {
+      "id": "r",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Route 53",
+      "detail": "choisit l'adresse"
+     },
+     {
+      "id": "g",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Global Accelerator",
+      "detail": "2 IP fixes"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 2.3,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Région A",
+      "detail": ""
+     },
+     {
+      "id": "b",
+      "c": 3.0,
+      "r": 2.3,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Région B",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "u",
+      "vers": "r",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "u",
+      "vers": "g",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "g",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.8-Q1",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s3",
+   "points": [
+    "3.8-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "CloudFront",
+    "S3"
+   ],
+   "scenario": "Un bucket S3 doit rester privé tout en étant servi au public par CloudFront.",
+   "question": "Quel mécanisme utiliser ?",
+   "choix": [
+    "Un enregistrement CNAME Route 53 vers le bucket public",
+    "Une access key placée dans les pages envoyées au navigateur",
+    "Rendre le bucket public et cacher son adresse aux visiteurs",
+    "L'Origin Access Control avec une bucket policy limitée à la distribution"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Cela ne protège rien.",
+    "La clé serait exposée.",
+    "Il resterait accessible directement.",
+    "Seul CloudFront lit le bucket."
+   ],
+   "motsCles": [
+    "rester privé",
+    "servi par CloudFront"
+   ]
+  },
+  {
+   "id": "L3.8-Q2",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s5",
+   "points": [
+    "3.8-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Global Accelerator"
+   ],
+   "scenario": "Une application a besoin de deux adresses IP fixes mondiales et utilise le protocole UDP.",
+   "question": "Quel service répond au besoin ?",
+   "choix": [
+    "AWS Global Accelerator",
+    "Route 53 avec routage simple",
+    "Amazon CloudFront",
+    "Un Application Load Balancer"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Il fournit deux IP anycast et accepte UDP.",
+    "Le DNS ne fournit pas ces IP.",
+    "Il sert le HTTP et ses adresses varient.",
+    "Il ne gère pas UDP ni d'IP fixes."
+   ],
+   "motsCles": [
+    "deux IP fixes",
+    "UDP"
+   ]
+  },
+  {
+   "id": "L3.8-Q3",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s6",
+   "points": [
+    "3.8-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Route 53"
+   ],
+   "scenario": "Une équipe veut envoyer 5 % des visiteurs vers une nouvelle version avant de généraliser.",
+   "question": "Quelle politique de routage utiliser ?",
+   "choix": [
+    "Le routage par géolocalisation",
+    "Le routage de basculement",
+    "Le routage pondéré",
+    "Le routage par latence"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Il dépend du pays.",
+    "Il attend une panne.",
+    "Les poids règlent la part de chaque version.",
+    "Il choisit la région la plus rapide."
+   ],
+   "motsCles": [
+    "5 %",
+    "nouvelle version"
+   ]
+  },
+  {
+   "id": "L3.8-Q4",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s6",
+   "points": [
+    "3.8-p5",
+    "3.8-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Route 53"
+   ],
+   "scenario": "Un site doit afficher une version différente selon le pays du visiteur pour respecter des droits de diffusion, avec une réponse par défaut pour les autres.",
+   "question": "Quelle configuration convient ?",
+   "choix": [
+    "Un routage multivaleur qui renvoie toutes les versions",
+    "Un routage par géolocalisation avec un enregistrement par défaut",
+    "Un routage pondéré avec des poids proportionnels aux pays",
+    "Un routage par latence entre les régions disponibles"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Le client en recevrait une au hasard.",
+    "La réponse dépend de la position, avec un repli.",
+    "Les poids ignorent la position de l'utilisateur.",
+    "La rapidité ne garantit pas le pays."
+   ],
+   "motsCles": [
+    "selon le pays",
+    "droits de diffusion"
+   ]
+  },
+  {
+   "id": "L3.8-Q5",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s3",
+   "points": [
+    "3.8-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "CloudFront"
+   ],
+   "scenario": "Les abonnés d'une plateforme doivent accéder à des centaines de segments vidéo diffusés par CloudFront, sans modifier les adresses de chaque segment.",
+   "question": "Quelle solution est la plus adaptée ?",
+   "choix": [
+    "Un bucket public avec des noms de fichiers difficiles à deviner",
+    "Une URL signée générée pour chaque segment de chaque vidéo",
+    "Des cookies signés CloudFront remis aux abonnés",
+    "Une restriction géographique limitée aux pays des abonnés"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Les liens se partagent facilement.",
+    "Cela oblige à changer toutes les adresses.",
+    "Ils couvrent plusieurs fichiers sans changer les URL.",
+    "Elle ne distingue pas les abonnés."
+   ],
+   "motsCles": [
+    "abonnés",
+    "centaines de segments",
+    "sans modifier les adresses"
+   ]
+  },
+  {
+   "id": "L3.8-Q6",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s4",
+   "points": [
+    "3.8-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "CloudFront"
+   ],
+   "scenario": "Chaque requête vers un site doit être redirigée selon un en-tête simple, pour des millions de requêtes par minute, au moindre coût.",
+   "question": "Quelle option choisir ?",
+   "choix": [
+    "Une CloudFront Function au moment de la requête",
+    "Une fonction Lambda@Edge avec appels réseau à chaque requête",
+    "Un serveur EC2 de redirection placé dans une seule région",
+    "Un routage Route 53 basé sur les en-têtes HTTP des requêtes"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Très rapide et très peu chère pour une logique simple.",
+    "Plus chère et plus lente que nécessaire.",
+    "Latence et gestion en plus.",
+    "Le DNS ne voit pas les en-têtes."
+   ],
+   "motsCles": [
+    "en-tête simple",
+    "millions",
+    "moindre coût"
+   ]
+  },
+  {
+   "id": "L3.8-Q7",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s2",
+   "points": [
+    "3.8-p7",
+    "3.8-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "CloudFront",
+    "ACM"
+   ],
+   "scenario": "Une entreprise veut son domaine en HTTPS sur CloudFront et un contenu disponible même si l'origine principale renvoie des erreurs.",
+   "question": "Quelles configurations sont nécessaires ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Un certificat ACM uniquement dans la région de l'origine",
+    "Un TTL à zéro sur tous les comportements de cache",
+    "Deux distributions avec le même nom de domaine alternatif",
+    "Un groupe d'origines avec une origine de secours",
+    "Un certificat ACM demandé dans la région us-east-1"
+   ],
+   "bonnes": [
+    3,
+    4
+   ],
+   "explications": [
+    "Il ne serait pas utilisable par la distribution.",
+    "Cela enlève la protection du cache.",
+    "Un nom n'appartient qu'à une distribution.",
+    "CloudFront bascule en cas d'erreur.",
+    "CloudFront utilise les certificats de cette région."
+   ],
+   "motsCles": [
+    "domaine en HTTPS",
+    "origine en erreur"
+   ]
+  },
+  {
+   "id": "L3.8-Q8",
+   "lesson_id": "3.8",
+   "section_id": "3.8-s6",
+   "points": [
+    "3.8-p4",
+    "3.8-p5",
+    "3.8-p6",
+    "3.8-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "CloudFront",
+    "Global Accelerator",
+    "Route 53",
+    "ELB"
+   ],
+   "scenario": "Une société sert un site statique mondial depuis un bucket privé, un jeu TCP dans deux régions avec IP fixes, et une API active-passive entre deux régions dont le domaine racine doit pointer vers un ALB.",
+   "question": "Quelle architecture respecte tout ?",
+   "choix": [
+    "Bucket public derrière Global Accelerator, CloudFront pour le jeu, CNAME à la racine en routage simple",
+    "CloudFront avec URL pré-signées S3, Route 53 multivaleur pour le jeu, alias pondéré à 50 %",
+    "Global Accelerator pour le site avec cache, NLB sans IP pour le jeu, routage par géolocalisation pour l'API",
+    "CloudFront avec OAC, Global Accelerator pour le jeu, enregistrements alias Route 53 en basculement avec health checks"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Bucket exposé, protocole inadapté et CNAME interdit à la racine.",
+    "Pas d'IP fixes ni d'actif-passif.",
+    "Global Accelerator ne cache rien et la bascule manque.",
+    "Chaque contrainte est couverte."
+   ],
+   "motsCles": [
+    "bucket privé",
+    "IP fixes",
+    "active-passive",
+    "domaine racine"
+   ]
+  }
+ ]
+}

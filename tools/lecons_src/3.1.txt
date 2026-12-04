@@ -1,0 +1,190 @@
+@lecon 3.1 | EC2 : familles d'instances et placement | 12
+@objectifs
+- Lire le nom d'une instance et choisir la bonne famille
+- Savoir quand Graviton ou une instance burstable est pertinente
+- Choisir entre les placement groups cluster, spread et partition
+- Reconnaître le besoin d'un Elastic Fabric Adapter
+
+@section Le problème d'abord
+La boutique a pris « une grosse instance » pour tout faire. Le calcul des recommandations sature le processeur, la base en mémoire manque de RAM, et le serveur de développement, presque toujours au repos, coûte aussi cher que la production. Un autre jour, deux serveurs critiques tombent ensemble : ils partageaient le même matériel.
+
+La performance commence par **la bonne machine, au bon endroit**.
+
+@section Lire un nom d'instance
+Dans **m7g.2xlarge** : **m** est la famille, **7** la génération, **g** un attribut (ici processeur Graviton), **2xlarge** la taille. D'autres attributs : **a** (AMD), **d** (disques NVMe locaux), **n** (réseau renforcé).
+
+| Famille | Spécialité | Exemples d'usage |
+| M | Usage général, équilibre CPU et mémoire | Serveurs web, applications d'entreprise |
+| T | Burstable : performance de base et pointes | Développement, petits sites à charge irrégulière |
+| C | Calcul intensif | Encodage, simulation, jeux, traitement par lots |
+| R, X | Mémoire | Bases en mémoire, caches, grosses analyses |
+| I, D | Stockage local rapide ou dense | NoSQL, entrepôts, traitement de gros volumes |
+| G, P | GPU | Rendu graphique, apprentissage automatique |
+| Inf, Trn | Puces AWS pour l'IA | Inférence et entraînement économiques |
+
+!retenir CPU → C. Mémoire → R ou X. Disque local très rapide → I. GPU → G ou P. Rien de particulier → M.
+
+@section Burstable et Graviton
+Les instances **T** accumulent des **crédits CPU** quand elles travaillent peu et les dépensent lors des pointes. Si les crédits sont épuisés, une instance en mode standard est **ralentie** à sa performance de base ; en mode **unlimited**, elle continue mais les crédits supplémentaires sont facturés.
+
+!piege Une application qui consomme beaucoup de CPU **en permanence** n'a rien à faire sur une instance T : crédits épuisés ou surfacturation. Il faut une famille C ou M.
+
+**AWS Graviton** est le processeur d'AWS à architecture **ARM**. Il offre un meilleur **rapport performance-prix** et consomme moins d'énergie. Le logiciel doit être compatible ARM : facile pour la plupart des langages interprétés et conteneurs recompilés, impossible pour un binaire x86 dont on n'a pas les sources.
+
+!exemple Un service Java en conteneurs veut réduire ses coûts sans perdre de performance : recompiler les images pour ARM et passer sur Graviton.
+
+@section Les placement groups
+Un **placement group** influence l'emplacement physique des instances.
+
+| Type | Placement | Atout | Limite |
+| Cluster | Instances rapprochées dans une zone | Latence minimale, très haut débit entre elles | Une panne du matériel ou de la zone les touche ensemble |
+| Spread | Chaque instance sur un matériel distinct | Isolation maximale de quelques instances | 7 instances en fonctionnement par zone et par groupe |
+| Partition | Groupes d'instances sur des racks séparés | Grands systèmes distribués conscients des partitions | Jusqu'à 7 partitions par zone |
+
+[schema 1]
+
+!exemple Calcul scientifique où les nœuds échangent sans cesse : **cluster**. Trois serveurs d'un système critique qui ne doivent jamais tomber ensemble : **spread**. Un cluster Kafka, Cassandra ou HDFS de dizaines de nœuds : **partition**.
+
+@section Le réseau des instances
+L'**Enhanced Networking** (adaptateur ENA) donne un débit élevé et une latence faible aux instances actuelles, sans surcoût. L'**Elastic Fabric Adapter (EFA)** va plus loin pour le **calcul haute performance (HPC)** et l'entraînement distribué : il permet aux bibliothèques comme MPI de communiquer en contournant une partie du système. On l'associe à un placement group **cluster** et souvent à **FSx for Lustre** pour le stockage.
+
+[schema 2]
+
+@section Autres leviers de performance
+Une **AMI préconfigurée** (golden image) raccourcit le démarrage par rapport à une installation faite au lancement. L'**hibernation** enregistre la mémoire sur le volume racine chiffré, pour reprendre rapidement avec les caches déjà chauds. Le **redimensionnement** demande d'arrêter l'instance puis de changer son type. **AWS Compute Optimizer** analyse l'utilisation et recommande un type mieux adapté.
+
+La **mise à l'échelle horizontale** (plus d'instances) est en général préférable à la **verticale** (plus grosse), car elle n'a pas de plafond aussi proche et améliore la disponibilité.
+
+@section Un cas d'examen pas à pas
+« Une simulation de mécanique des fluides tourne sur 40 nœuds qui échangent des messages en permanence. Elle doit finir le plus vite possible. »
+
+**Échanges permanents** : la latence entre nœuds domine, donc placement group cluster et EFA. **Calcul intensif** : famille C ou HPC. La disponibilité sur plusieurs zones n'est pas demandée : étaler les nœuds ajouterait de la latence. Un groupe spread serait de toute façon limité à 7 instances par zone.
+
+!motscles « latence réseau la plus faible entre instances » → cluster. « matériel distinct pour quelques instances critiques » → spread. « Kafka, HDFS, Cassandra, conscience des racks » → partition. « HPC, MPI » → EFA. « meilleur rapport performance-prix, ARM » → Graviton. « charge faible avec pointes » → T.
+
+@section Démarrer plus vite et mesurer
+Au démarrage, un script **user data** installe et configure. C'est souple, mais lent si l'installation est longue. La **golden image** fait l'inverse : tout est déjà dans l'AMI, et le user data ne fait plus que les derniers réglages. **EC2 Image Builder** automatise la fabrication et la mise à jour de ces images. Dans un Auto Scaling group, un **warm pool** garde des instances préparées à l'avance, prêtes à entrer en service.
+
+Avant de changer de type, il faut **mesurer**. CloudWatch fournit sans réglage le processeur, le réseau et les opérations disque de l'instance. La **mémoire** et le **remplissage des disques** ne sont visibles qu'avec l'**agent CloudWatch** installé dans le système. Une instance au CPU faible mais à la mémoire saturée doit passer en famille R, pas seulement grandir au hasard.
+
+!exemple Un serveur m5.4xlarge à 8 % de CPU et peu de mémoire utilisée : une taille plus petite suffit. Le même à 8 % de CPU mais 95 % de mémoire : une R de taille inférieure rend le même service pour moins cher.
+
+@section Comment raisonner devant une question
+Pose trois questions dans l'ordre. **Qu'est-ce qui limite ?** Processeur, mémoire, disque, réseau ou GPU : cela donne la famille. **Que se passe-t-il entre les instances ?** Si elles échangent sans cesse, rapproche-les ; si elles doivent survivre les unes aux autres, éloigne-les. **Quelle contrainte reste-t-il ?** Compatibilité ARM, charge irrégulière, délai de démarrage.
+
+Méfie-toi des réponses qui ne font qu'agrandir une machine : elles repoussent le problème, gardent un point unique de panne et demandent souvent un arrêt.
+
+@schema 1 | Trois façons de placer des instances
+regarder: Cluster rapproche, spread et partition éloignent.
+legende: On échange de la latence contre de l'isolation, ou l'inverse.
+boite a 0 0 2 reseau | Cluster | serrées, même zone
+boite b 2 0 2 securite | Spread | matériel distinct
+boite c 4 0 2 donnees | Partition | racks par groupe
+boite d 0 1 2 neutre | Usage | HPC
+boite e 2 1 2 neutre | Usage | nœuds critiques
+boite f 4 1 2 neutre | Usage | Kafka, HDFS
+fleche a d
+fleche b e
+fleche c f
+
+@schema 2 | Une grappe de calcul haute performance
+regarder: Les nœuds restent groupés et partagent un stockage rapide.
+legende: EFA accélère les échanges, FSx for Lustre alimente le calcul.
+cadre 0 0 6 1 | Placement group cluster
+boite a 0.2 0 2.6 calcul | Nœuds C | EFA
+boite b 3.2 0 2.6 calcul | Nœuds C | EFA
+boite f 1.5 1.2 3 donnees | FSx for Lustre | lecture parallèle
+boite s 1.5 2.2 3 donnees | Amazon S3 | jeux de données
+fleche a f
+fleche b f
+fleche s f
+
+@points
+p1 s2 Familles d'instances et leurs usages
+p2 s3 Instances T et crédits CPU
+p3 s3 Graviton : ARM, meilleur rapport performance-prix, compatibilité requise
+p4 s4 Placement group cluster pour la latence
+p5 s4 Spread limité à 7 par zone ; partition pour les systèmes distribués
+p6 s5 EFA pour le HPC
+p7 s6 AMI préconfigurée, hibernation, Compute Optimizer, mise à l'échelle horizontale
+
+@q comprehension s2 p1 d1
+S: Une base de données en mémoire a besoin d'énormément de RAM par processeur virtuel.
+Q: Quelle famille d'instances est la plus adaptée ?
++ Une famille R, optimisée pour la mémoire :: Elle offre beaucoup de mémoire par vCPU.
+- Une famille C, optimisée pour le calcul :: Elle offre peu de mémoire par vCPU.
+- Une famille T, à performance variable :: Elle vise les charges légères et irrégulières.
+- Une famille G, équipée de processeurs graphiques :: Les GPU n'apportent rien à ce besoin.
+M: énormément de RAM ; en mémoire
+V: EC2
+
+@q comprehension s3 p2 d2
+S: Une instance t3 en mode standard traite un calcul continu. Après quelques heures, ses performances s'effondrent sans erreur.
+Q: Quelle en est la cause ?
++ Les crédits CPU sont épuisés et l'instance revient à sa performance de base :: Le mode standard bride l'instance sans crédits.
+- Le volume racine est plein et ralentit automatiquement tous les processus :: Rien n'indique un disque plein.
+- La zone de disponibilité limite les instances qui calculent trop longtemps :: Les zones n'imposent pas cette limite.
+- L'instance a été placée dans un groupe spread qui réduit son processeur :: Un placement group ne bride pas le CPU.
+M: t3 ; calcul continu ; performances s'effondrent
+V: EC2
+
+@q comprehension s4 p4 d1
+S: Des nœuds de calcul d'une même application doivent s'échanger des données avec la latence la plus faible possible.
+Q: Quel placement group utiliser ?
++ Un placement group de type cluster dans une zone :: Les instances sont physiquement proches.
+- Un placement group de type spread sur trois zones :: Il éloigne les instances.
+- Un placement group de type partition sur trois zones :: Il isole des groupes de nœuds.
+- Aucun groupe, avec des instances réparties au hasard :: La proximité ne serait pas garantie.
+M: latence la plus faible ; entre nœuds
+V: EC2
+
+@q scenario s4 p5 d2
+S: Une société exploite un cluster Cassandra de 60 nœuds. La panne d'un rack ne doit pas toucher toutes les copies d'une même donnée, et l'application sait tenir compte de l'emplacement.
+Q: Quel placement convient ?
++ Un placement group partition, avec les copies dans des partitions différentes :: Chaque partition utilise des racks séparés et l'application les connaît.
+- Un placement group spread contenant les soixante nœuds dans une zone :: Spread est limité à 7 instances par zone.
+- Un placement group cluster pour regrouper les nœuds sur un matériel proche :: Une panne toucherait beaucoup de nœuds.
+- Une seule instance géante avec des volumes EBS en RAID miroir :: Ce n'est plus un système distribué et c'est un point unique.
+M: 60 nœuds ; panne d'un rack ; sait tenir compte
+V: EC2
+
+@q scenario s5 p6 d2
+S: Un laboratoire exécute une simulation MPI fortement couplée sur de nombreuses instances. Les communications entre nœuds limitent la vitesse.
+Q: Quelle amélioration est la plus efficace ?
++ Des instances compatibles EFA dans un placement group cluster :: EFA réduit la latence des communications MPI.
+- Des instances T en mode unlimited réparties sur plusieurs régions :: La latence entre régions serait désastreuse.
+- Un Application Load Balancer placé entre les nœuds de calcul :: Un ALB ne sert pas aux échanges MPI.
+- Des volumes EBS io2 plus rapides attachés à chaque instance :: Le goulot est le réseau entre nœuds.
+M: MPI ; communications limitent
+V: EC2, EFA
+
+@q scenario s3 p3 d2
+S: Une application Python et Node.js en conteneurs, dont tout le code source est disponible, doit améliorer son rapport performance-prix sur EC2.
+Q: Quelle option étudier en premier ?
++ Reconstruire les images pour ARM et utiliser des instances Graviton :: Meilleur rapport performance-prix et portage simple ici.
+- Passer à des instances GPU pour accélérer les requêtes web :: Coûteux et inutile pour ce type de charge.
+- Utiliser des Dedicated Hosts pour réserver un serveur physique :: Plus cher, pour des besoins de licences ou de conformité.
+- Regrouper les conteneurs sur une seule très grosse instance x86 :: Moins disponible et sans meilleur rapport.
+M: code source disponible ; performance-prix
+V: EC2, Graviton
+
+@q choix2 s6 p7,p1 d2
+S: Des serveurs d'application mettent douze minutes à s'installer au démarrage, ce qui retarde la montée en charge. Ils tournent sur un type choisi au hasard et semblent sous-utilisés.
+Q: Quelles actions améliorent la situation ?
++ Créer une AMI préconfigurée contenant l'application installée :: Le démarrage devient bien plus court.
++ Suivre les recommandations d'AWS Compute Optimizer pour le type d'instance :: Il propose un type adapté à l'utilisation réelle.
+- Ajouter des volumes instance store pour accélérer l'installation au lancement :: On n'ajoute pas d'instance store à un type qui n'en a pas, et l'installation reste.
+- Désactiver l'Auto Scaling et garder des instances très grandes en permanence :: Coûteux et moins élastique.
+- Placer toutes les instances dans un groupe spread pour démarrer plus vite :: Le placement ne change pas le temps d'installation.
+M: douze minutes à s'installer ; sous-utilisés
+V: EC2, Compute Optimizer
+
+@q difficile s5 p5,p4,p6,p1 d3
+S: Une entreprise a trois charges : une simulation MPI à échanges intensifs, trois serveurs de licences critiques qui ne doivent jamais partager le même matériel, et un cluster Kafka de trente brokers.
+Q: Quelle affectation est correcte ?
++ Cluster avec EFA pour la simulation, spread pour les licences, partition pour Kafka :: Chaque groupe correspond au besoin de latence ou d'isolation.
+- Spread pour la simulation, cluster pour les licences, partition pour Kafka :: Les serveurs critiques partageraient le matériel et la simulation serait ralentie.
+- Cluster pour la simulation et les licences, spread pour les trente brokers Kafka :: Les licences ne seraient pas isolées et spread plafonne à 7 par zone.
+- Partition pour la simulation, spread avec EFA pour Kafka, cluster pour les licences :: La latence de la simulation et l'isolation des licences sont manquées.
+M: MPI ; jamais le même matériel ; trente brokers
+V: EC2

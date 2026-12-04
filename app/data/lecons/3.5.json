@@ -1,0 +1,737 @@
+{
+ "lecon": {
+  "id": "3.5",
+  "domaine": 3,
+  "ordre": 5,
+  "titre": "Performance de S3",
+  "duree": 11,
+  "objectifs": [
+   "Calculer le débit possible d'un bucket grâce aux préfixes",
+   "Utiliser le multipart upload et les byte-range fetches",
+   "Choisir entre Transfer Acceleration, CloudFront et une autre région",
+   "Reconnaître les autres outils : S3 Express One Zone, cache, KMS"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.5-p1",
+    "section": "3.5-s2",
+    "texte": "3 500 écritures et 5 500 lectures par seconde et par préfixe"
+   },
+   {
+    "id": "3.5-p2",
+    "section": "3.5-s2",
+    "texte": "503 Slow Down : backoff et répartition"
+   },
+   {
+    "id": "3.5-p3",
+    "section": "3.5-s3",
+    "texte": "Multipart upload : plus de 100 Mo recommandé, plus de 5 Go obligatoire"
+   },
+   {
+    "id": "3.5-p4",
+    "section": "3.5-s4",
+    "texte": "Byte-range fetches"
+   },
+   {
+    "id": "3.5-p5",
+    "section": "3.5-s5",
+    "texte": "Transfer Acceleration contre CloudFront"
+   },
+   {
+    "id": "3.5-p6",
+    "section": "3.5-s6",
+    "texte": "S3 Express One Zone, quotas KMS et Bucket Keys"
+   },
+   {
+    "id": "3.5-p7",
+    "section": "3.5-s3",
+    "texte": "Règle de cycle de vie pour les envois incomplets"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.5-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique stocke des millions d'images et de journaux dans S3. Trois plaintes arrivent. Les vendeurs d'Australie mettent une éternité à envoyer leurs vidéos de plusieurs gigaoctets vers le bucket de Paris. Le traitement nocturne reçoit des erreurs **503 Slow Down**. Et une analyse n'a besoin que du début de gros fichiers, mais les télécharge entièrement."
+     },
+     {
+      "type": "texte",
+      "texte": "S3 monte très haut en charge tout seul, à condition de savoir **comment il compte** et **quels outils utiliser** selon le sens du transfert."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s2",
+    "titre": "Le débit par préfixe",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "S3 offre au moins **3 500 requêtes d'écriture** (PUT, COPY, POST, DELETE) et **5 500 requêtes de lecture** (GET, HEAD) **par seconde et par préfixe**. Le préfixe est le début de la clé de l'objet, comme « journaux/2026/12/04/ »."
+     },
+     {
+      "type": "texte",
+      "texte": "Il n'y a **pas de limite au nombre de préfixes** dans un bucket. Pour aller plus vite, on **répartit les objets et les requêtes sur plusieurs préfixes** : avec dix préfixes lus en parallèle, on vise 55 000 lectures par seconde."
+     },
+     {
+      "type": "schema",
+      "id": "3.5-sch1"
+     },
+     {
+      "type": "texte",
+      "texte": "S3 ajuste progressivement sa capacité quand la charge monte. Pendant cette montée, des réponses **503 Slow Down** peuvent apparaître : le client doit **réessayer avec un délai croissant** (backoff exponentiel), ce que les SDK savent faire."
+     },
+     {
+      "type": "piege",
+      "texte": "Il n'est plus nécessaire d'ajouter des caractères aléatoires au début des noms pour la performance. En revanche, **concentrer toutes les requêtes sur un seul préfixe** reste un plafond."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un système écrit 12 000 objets par seconde dans « entrees/ ». Il faut au moins quatre préfixes, par exemple « entrees/a/ » à « entrees/d/ », car chacun offre 3 500 écritures."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s3",
+    "titre": "Envoyer de gros objets : multipart upload",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le **multipart upload** découpe un objet en parties envoyées **en parallèle**, puis S3 les réassemble. Avantages : un débit bien meilleur, et en cas d'erreur on ne renvoie **que la partie ratée**."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Taille de l'objet",
+       "Règle"
+      ],
+      "lignes": [
+       [
+        "Jusqu'à 100 Mo",
+        "Un envoi simple convient"
+       ],
+       [
+        "Plus de 100 Mo",
+        "Multipart recommandé"
+       ],
+       [
+        "Plus de 5 Go",
+        "Multipart obligatoire"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "AWS a porté la taille maximale d'un objet de 5 To à 50 To fin 2025 ; les supports d'examen citent souvent encore 5 To."
+     },
+     {
+      "type": "texte",
+      "texte": "Les envois interrompus laissent des **parties orphelines** facturées : une **règle de cycle de vie** les supprime après quelques jours."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s4",
+    "titre": "Lire plus vite : byte-range fetches",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une requête GET peut demander une **plage d'octets**. On lit alors un gros objet en **plusieurs morceaux parallèles**, ce qui augmente le débit et permet de ne reprendre que le morceau en échec. On peut aussi ne lire **que l'en-tête** d'un fichier sans tout télécharger."
+     },
+     {
+      "type": "retenir",
+      "texte": "**Écrire** un gros objet vite → multipart. **Lire** un gros objet vite ou en partie → byte-range fetches."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s5",
+    "titre": "La distance : Transfer Acceleration et CloudFront",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**S3 Transfer Acceleration** fait entrer les données par l'**edge location** la plus proche, puis les transporte sur le réseau mondial d'AWS jusqu'au bucket. Elle sert surtout aux **envois sur de longues distances** vers un bucket centralisé. On l'active sur le bucket et on utilise un endpoint dédié ; elle coûte un supplément. Elle se combine avec le multipart."
+     },
+     {
+      "type": "texte",
+      "texte": "**CloudFront** met en **cache** les objets près des utilisateurs : c'est la réponse pour des **téléchargements répétés** des mêmes contenus. Il réduit la latence et le nombre de requêtes vers S3."
+     },
+     {
+      "type": "schema",
+      "id": "3.5-sch2"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Outil"
+      ],
+      "lignes": [
+       [
+        "Envoyer de loin vers un bucket",
+        "Transfer Acceleration et multipart"
+       ],
+       [
+        "Servir souvent les mêmes fichiers au monde",
+        "CloudFront"
+       ],
+       [
+        "Lecteurs et écritures dans une autre région",
+        "Réplication vers cette région"
+       ],
+       [
+        "Calcul et bucket dans la même région",
+        "Gateway endpoint, sans passer par une NAT"
+       ],
+       [
+        "Latence de quelques millisecondes à un chiffre, très répétée",
+        "S3 Express One Zone"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3.5-s6",
+    "titre": "Autres freins et outils",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**S3 Express One Zone** est une classe très performante dans **une seule zone**, avec des buckets d'un type spécial : latence très faible pour l'apprentissage automatique ou l'analyse, au prix d'une résilience limitée à la zone."
+     },
+     {
+      "type": "texte",
+      "texte": "Avec le chiffrement **SSE-KMS**, chaque envoi et lecture appelle KMS, qui a ses **quotas de requêtes** : à très fort débit, on peut être limité par KMS. Les **S3 Bucket Keys** réduisent fortement ces appels et leur coût."
+     },
+     {
+      "type": "texte",
+      "texte": "**S3 Batch Operations** applique une action à des milliards d'objets (copie, étiquettes, restauration). **Athena** interroge directement les fichiers sans les rapatrier. Pour un calcul intensif qui veut des fichiers, **FSx for Lustre** ou **Mountpoint for Amazon S3** donnent un accès de type fichier."
+     },
+     {
+      "type": "texte",
+      "texte": "Placer le calcul **dans la même région** que le bucket reste la première optimisation : latence plus faible et pas de frais de transfert entre régions."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Des équipes dispersées sur trois continents envoient chaque jour des fichiers de 20 Go vers un bucket unique. Les envois échouent souvent et recommencent de zéro. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Fichiers de 20 Go** : multipart obligatoire au-delà de 5 Go, et il règle la reprise partielle. **Trois continents, un bucket** : Transfer Acceleration. CloudFront vise surtout la diffusion, et répliquer le bucket ne règle pas l'envoi initial. Ajoute une règle de cycle de vie pour les envois abandonnés."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s8",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Commence par le **sens** du transfert : envoi ou téléchargement. Puis la **forme** : beaucoup de petites requêtes (préfixes, cache) ou quelques gros objets (parties, plages). Enfin la **distance** : utilisateurs loin du bucket ou non. Chaque outil répond à une seule de ces questions, et les bonnes réponses en combinent souvent deux."
+     },
+     {
+      "type": "motscles",
+      "texte": "« 503 Slow Down, milliers de requêtes par seconde » → plusieurs préfixes et backoff. « gros fichiers, reprise » → multipart. « utilisateurs lointains qui envoient » → Transfer Acceleration. « mêmes objets téléchargés dans le monde » → CloudFront. « lire une partie d'un objet » → byte-range fetch."
+     }
+    ]
+   },
+   {
+    "id": "3.5-s9",
+    "titre": "Mesurer avant d'optimiser",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**S3 Storage Lens** donne une vue de l'usage et de l'activité sur l'ensemble des buckets. Les **métriques de requêtes** dans CloudWatch, activables par bucket ou par préfixe, montrent le nombre de requêtes, les erreurs et la latence. Elles permettent de voir si un seul préfixe reçoit tout le trafic ou si des erreurs 503 apparaissent."
+     },
+     {
+      "type": "texte",
+      "texte": "Côté client, beaucoup de lenteurs viennent d'un programme qui envoie ou lit **un objet à la fois**. Les SDK et la CLI savent paralléliser les requêtes et utiliser automatiquement le multipart pour les gros fichiers. Une instance trop petite peut aussi plafonner par son propre débit réseau."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.5-sch1",
+    "titre": "Le débit s'additionne entre préfixes",
+    "aRegarder": "Chaque préfixe a ses propres plafonds de requêtes.",
+    "legende": "Répartir les clés augmente le débit total du bucket.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.7,
+      "w": 6.0,
+      "h": 1.0,
+      "nom": "Un bucket"
+     }
+    ],
+    "boites": [
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Clients en parallèle",
+      "detail": ""
+     },
+     {
+      "id": "a",
+      "c": 0.2,
+      "r": 1.0,
+      "w": 1.6,
+      "famille": "donnees",
+      "titre": "a/",
+      "detail": "5 500 GET"
+     },
+     {
+      "id": "b",
+      "c": 2.2,
+      "r": 1.0,
+      "w": 1.6,
+      "famille": "donnees",
+      "titre": "b/",
+      "detail": "5 500 GET"
+     },
+     {
+      "id": "d",
+      "c": 4.2,
+      "r": 1.0,
+      "w": 1.6,
+      "famille": "donnees",
+      "titre": "c/",
+      "detail": "5 500 GET"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "c",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.5-sch2",
+    "titre": "Envoi lointain et diffusion",
+    "aRegarder": "Les deux passent par une edge location, dans des sens différents.",
+    "legende": "Transfer Acceleration accélère l'envoi, CloudFront cache la lecture.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "v",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Vendeur lointain",
+      "detail": "envoie"
+     },
+     {
+      "id": "l",
+      "c": 3.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Acheteurs",
+      "detail": "téléchargent"
+     },
+     {
+      "id": "t",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Transfer Acceler.",
+      "detail": "via l'edge"
+     },
+     {
+      "id": "f",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "CloudFront",
+      "detail": "cache à l'edge"
+     },
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Bucket S3",
+      "detail": "à Paris"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "v",
+      "vers": "t",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "t",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "s",
+      "vers": "f",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "f",
+      "vers": "l",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.5-Q1",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s2",
+   "points": [
+    "3.5-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une application doit effectuer environ 20 000 lectures par seconde sur un bucket.",
+   "question": "Quelle organisation permet d'atteindre ce débit ?",
+   "choix": [
+    "Placer tous les objets sous un seul préfixe pour profiter du cache",
+    "Créer un volume EBS devant le bucket pour absorber les lectures",
+    "Répartir les objets sur au moins quatre préfixes lus en parallèle",
+    "Activer le versioning pour multiplier les copies lisibles des objets"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Un seul préfixe plafonne bien avant.",
+    "On ne place pas EBS devant S3.",
+    "Chaque préfixe offre au moins 5 500 lectures par seconde.",
+    "Le versioning n'augmente pas le débit."
+   ],
+   "motsCles": [
+    "20 000 lectures par seconde"
+   ]
+  },
+  {
+   "id": "L3.5-Q2",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s3",
+   "points": [
+    "3.5-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une application doit envoyer des archives de 12 Go vers S3.",
+   "question": "Quelle méthode est nécessaire ?",
+   "choix": [
+    "Un seul PUT avec un délai d'expiration allongé",
+    "Un envoi par la console après compression en un seul objet",
+    "Le multipart upload, obligatoire au-delà de 5 Go",
+    "Un byte-range fetch pour découper le fichier à l'envoi"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Un PUT unique est limité à 5 Go.",
+    "La limite du PUT demeure.",
+    "Les parties partent en parallèle.",
+    "Les plages d'octets servent à la lecture."
+   ],
+   "motsCles": [
+    "12 Go",
+    "envoyer"
+   ]
+  },
+  {
+   "id": "L3.5-Q3",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s4",
+   "points": [
+    "3.5-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Un programme n'a besoin que des premiers octets de fichiers de plusieurs gigaoctets pour lire leurs métadonnées.",
+   "question": "Que faut-il utiliser ?",
+   "choix": [
+    "Transfer Acceleration sur le bucket",
+    "Un multipart upload des premiers octets",
+    "Une règle de cycle de vie sur les fichiers",
+    "Un GET avec une plage d'octets"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il ne réduit pas la quantité lue.",
+    "Il sert à envoyer.",
+    "Elle gère le stockage, pas la lecture.",
+    "Seule la partie utile est transférée."
+   ],
+   "motsCles": [
+    "premiers octets",
+    "gros fichiers"
+   ]
+  },
+  {
+   "id": "L3.5-Q4",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s5",
+   "points": [
+    "3.5-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Des journalistes répartis dans le monde envoient de grosses vidéos vers un bucket situé en Europe. Les envois depuis l'Asie et l'Amérique du Sud sont très lents.",
+   "question": "Quelle solution demande le MOINS de changements ?",
+   "choix": [
+    "Activer S3 Transfer Acceleration et utiliser le multipart upload",
+    "Placer CloudFront en cache devant les envois pour les mettre en mémoire",
+    "Créer un bucket dans chaque pays et fusionner les fichiers à la main",
+    "Établir une liaison Direct Connect vers chaque lieu de tournage"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Les données entrent par l'edge le plus proche.",
+    "Le cache n'accélère pas l'envoi de fichiers uniques comme le fait l'accélération.",
+    "Lourd à gérer.",
+    "Coûteux et impossible pour des reporters mobiles."
+   ],
+   "motsCles": [
+    "envois lents",
+    "bucket en Europe",
+    "monde"
+   ]
+  },
+  {
+   "id": "L3.5-Q5",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s2",
+   "points": [
+    "3.5-p2",
+    "3.5-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Un traitement par lots écrit des milliers d'objets par seconde sous un seul préfixe et reçoit des erreurs 503 Slow Down.",
+   "question": "Quelle correction est la plus appropriée ?",
+   "choix": [
+    "Réessayer immédiatement et en boucle jusqu'à la réussite",
+    "Répartir les écritures sur plusieurs préfixes et réessayer avec un backoff exponentiel",
+    "Augmenter la taille de chaque instance qui écrit dans le bucket",
+    "Passer les objets en classe Glacier pour réduire la charge"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Cela aggrave la saturation.",
+    "Le débit s'additionne et les pics sont absorbés.",
+    "La limite est celle du préfixe.",
+    "Ce n'est pas fait pour la performance."
+   ],
+   "motsCles": [
+    "milliers par seconde",
+    "un seul préfixe",
+    "503"
+   ]
+  },
+  {
+   "id": "L3.5-Q6",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s6",
+   "points": [
+    "3.5-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3",
+    "KMS"
+   ],
+   "scenario": "Un bucket chiffré en SSE-KMS reçoit un très grand nombre d'objets. Des erreurs de limitation apparaissent sur KMS et la facture KMS grimpe.",
+   "question": "Quelle mesure répond le mieux ?",
+   "choix": [
+    "Activer Transfer Acceleration sur le même bucket",
+    "Désactiver tout chiffrement des objets du bucket",
+    "Activer les S3 Bucket Keys",
+    "Créer une nouvelle clé KMS pour chaque objet envoyé"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Sans effet sur KMS.",
+    "On sacrifie une exigence de sécurité.",
+    "Elles réduisent fortement les appels à KMS et leur coût.",
+    "Encore plus d'appels et de coûts."
+   ],
+   "motsCles": [
+    "SSE-KMS",
+    "limitation KMS"
+   ]
+  },
+  {
+   "id": "L3.5-Q7",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s5",
+   "points": [
+    "3.5-p5",
+    "3.5-p3",
+    "3.5-p7"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une entreprise reçoit de gros fichiers de clients lointains. Beaucoup d'envois sont abandonnés en route et la facture de stockage augmente sans objets visibles correspondants.",
+   "question": "Quelles actions sont pertinentes ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Utiliser le multipart upload avec Transfer Acceleration",
+    "Ajouter une règle de cycle de vie qui supprime les multipart uploads incomplets",
+    "Utiliser des byte-range fetches pour accélérer l'envoi des clients",
+    "Activer le versioning pour retrouver les envois abandonnés",
+    "Déplacer le bucket vers S3 Express One Zone pour la distance"
+   ],
+   "bonnes": [
+    0,
+    1
+   ],
+   "explications": [
+    "Envois plus rapides et reprise par partie.",
+    "Les parties orphelines cessent d'être facturées.",
+    "Ils concernent la lecture.",
+    "Il augmente le stockage sans nettoyer.",
+    "Une seule zone ne rapproche pas les clients lointains."
+   ],
+   "motsCles": [
+    "lointains",
+    "abandonnés",
+    "facture"
+   ]
+  },
+  {
+   "id": "L3.5-Q8",
+   "lesson_id": "3.5",
+   "section_id": "3.5-s6",
+   "points": [
+    "3.5-p1",
+    "3.5-p4",
+    "3.5-p5",
+    "3.5-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "S3",
+    "CloudFront"
+   ],
+   "scenario": "Une plateforme a trois besoins : un jeu de données d'apprentissage relu sans cesse par des GPU d'une même zone avec la latence la plus faible, des catalogues PDF téléchargés mondialement, et un moteur qui lit des fichiers de 50 Go aussi vite que possible depuis la région.",
+   "question": "Quelle combinaison est la plus adaptée ?",
+   "choix": [
+    "S3 Standard-IA pour l'apprentissage, réplication dans toutes les régions pour les PDF, un GET unique pour le moteur",
+    "S3 Express One Zone pour l'apprentissage, CloudFront pour les PDF, byte-range fetches parallèles pour le moteur",
+    "Glacier Instant pour l'apprentissage, Transfer Acceleration pour les PDF, multipart upload pour la lecture",
+    "EBS sc1 partagé pour l'apprentissage, instances web pour les PDF, règle de cycle de vie pour le moteur"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Frais d'accès, lourdeur et pas de parallélisme.",
+    "Chaque outil répond à son besoin.",
+    "Classe d'archive et outils d'envoi mal employés.",
+    "Aucun besoin n'est satisfait."
+   ],
+   "motsCles": [
+    "GPU même zone",
+    "téléchargés mondialement",
+    "50 Go"
+   ]
+  }
+ ]
+}

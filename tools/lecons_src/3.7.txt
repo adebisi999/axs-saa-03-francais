@@ -1,0 +1,196 @@
+@lecon 3.7 | Les caches | 12
+@objectifs
+- Expliquer pourquoi et où placer un cache
+- Choisir entre ElastiCache Redis ou Valkey, Memcached et DAX
+- Comparer Lazy Loading, Write-Through et TTL
+- Utiliser le cache d'API Gateway et de CloudFront à bon escient
+
+@section Le problème d'abord
+La page d'accueil affiche les dix meilleures ventes. Chaque visiteur déclenche la même requête lourde : la base calcule dix mille fois la même réponse. Pendant les soldes, elle sature, alors que le classement ne change que quelques fois par heure.
+
+Un **cache** garde une réponse déjà calculée dans une mémoire rapide. On gagne en **latence**, on soulage la source et souvent on **réduit les coûts**. Le prix à payer : la donnée en cache peut être **un peu en retard**.
+
+@section Où placer un cache
+| Couche | Service | Ce qu'on met en cache |
+| Près de l'utilisateur | CloudFront | Pages, images, vidéos, réponses HTTP |
+| Devant l'API | Cache d'API Gateway | Réponses des REST API |
+| Dans l'application | ElastiCache | Résultats de requêtes, sessions, classements |
+| Devant DynamoDB | DAX | Éléments et requêtes DynamoDB |
+
+!retenir Plus le cache est près de l'utilisateur, moins la demande traverse ton système.
+
+[schema 1]
+
+@section ElastiCache : Redis ou Valkey, et Memcached
+**Amazon ElastiCache** gère des caches en mémoire avec une latence inférieure à la milliseconde. Il demande de **modifier le code** de l'application, qui doit lire et écrire dans le cache.
+
+| Critère | Redis OSS et Valkey | Memcached |
+| Réplication et basculement Multi-AZ | Oui | Non pour les clusters classiques |
+| Sauvegarde et restauration | Oui | Non pour les clusters classiques |
+| Structures riches (classements, listes, pub/sub) | Oui | Non, simple clé-valeur |
+| Multithread et simplicité | Moins | Oui |
+| Authentification et chiffrement | Oui | Plus limités |
+
+**Valkey** est le successeur ouvert de Redis proposé par AWS ; pour l'examen, « Redis » désigne en pratique cette famille. **ElastiCache Serverless** évite de dimensionner les nœuds.
+
+!piege « Haute disponibilité », « persistance », « classement en temps réel » → Redis ou Valkey. « Cache simple, multithread, sans besoin de survie des données » → Memcached.
+
+!exemple Les **sessions utilisateur** de plusieurs serveurs web sont placées dans ElastiCache : un serveur peut disparaître sans déconnecter les clients. Le classement d'un jeu utilise les **sorted sets** de Redis.
+
+@section Stratégies d'écriture et de fraîcheur
+**Lazy Loading** (ou cache-aside) : l'application cherche dans le cache ; en cas d'absence (**cache miss**), elle lit la base puis remplit le cache. Seules les données demandées sont chargées, mais le premier accès est plus lent et la donnée peut **devenir périmée**.
+
+**Write-Through** : à chaque écriture dans la base, on écrit aussi dans le cache. Les données y sont **à jour**, mais l'écriture est plus lente et le cache contient des données peut-être jamais lues.
+
+Le **TTL** (durée de vie) fait expirer les entrées : il limite le retard et libère de la place. On combine souvent Lazy Loading, Write-Through et TTL. Quand la mémoire est pleine, une politique d'**éviction** retire des entrées, souvent les moins récemment utilisées.
+
+[schema 2]
+
+| Stratégie | Fraîcheur | Premier accès | Défaut |
+| Lazy Loading | Peut être en retard | Lent | Données périmées |
+| Write-Through | À jour | Rapide | Écritures plus lentes, cache gonflé |
+| TTL | Retard borné | Lent après expiration | Réglage à choisir |
+
+@section DAX
+**DynamoDB Accelerator (DAX)** est un cache **compatible avec l'API DynamoDB** : on change le client, presque pas la logique. La latence passe des millisecondes aux **microsecondes** pour les lectures à terme cohérentes, et les écritures traversent DAX vers la table (write-through). Il aide pour les **clés très demandées**. Il ne sert pas les lectures fortement cohérentes depuis son cache et n'accélère pas des écritures massives. Il vit dans un VPC, avec plusieurs nœuds pour la disponibilité.
+
+!piege DAX ne fonctionne **qu'avec DynamoDB**. Pour une base RDS, c'est ElastiCache ou des read replicas.
+
+@section Les caches d'API Gateway et de CloudFront
+Le **cache d'API Gateway** (REST API) conserve les réponses par étape, avec un TTL par défaut de 300 secondes et un maximum d'une heure. Il évite d'invoquer Lambda ou le backend ; il est facturé à l'heure selon sa taille.
+
+**CloudFront** respecte les en-têtes de cache et un TTL ; la **clé de cache** décide quelles requêtes partagent une réponse. Plus on y ajoute de paramètres ou de cookies, moins le cache est efficace. Une **invalidation** retire un objet avant l'expiration ; des **noms de fichiers versionnés** évitent d'en avoir besoin.
+
+@section Un cas d'examen pas à pas
+« Une application lit sans cesse les mêmes fiches produit dans RDS MySQL. Les fiches changent rarement. La base est saturée en lecture et on veut la latence la plus faible. »
+
+**Mêmes lectures répétées, latence minimale** : ElastiCache avec Lazy Loading et un TTL. **Read replica** soulagerait aussi la base, mais referait le calcul à chaque fois. **DAX** est exclu : ce n'est pas DynamoDB. Si l'énoncé interdisait de modifier le code, le replica ou un cache en amont deviendraient plus réalistes.
+
+@section Comment raisonner devant une question
+Vérifie d'abord que les données sont **lues souvent et changent peu** : sinon le cache sert à rien. Identifie ensuite la **source** (DynamoDB, SQL, API, fichiers) pour désigner la couche. Enfin, regarde la **tolérance au retard** : si la donnée doit être exacte à l'instant, il faut écrire dans le cache à chaque changement ou ne pas cacher.
+
+!motscles « microsecondes avec DynamoDB, peu de changements de code » → DAX. « sessions, classement, Multi-AZ » → ElastiCache Redis ou Valkey. « données toujours à jour dans le cache » → Write-Through. « ne charger que ce qui est demandé » → Lazy Loading. « éviter d'appeler le backend de l'API » → cache d'API Gateway.
+
+@section Les pièges d'un cache
+Quand une entrée très demandée expire, des centaines de requêtes peuvent frapper la base en même temps : c'est la ruée sur le cache (**thundering herd**). On l'atténue en étalant les TTL avec une part aléatoire, ou en rafraîchissant les entrées populaires avant leur expiration.
+
+Un cache vide, après un redémarrage, laisse passer tout le trafic vers la source. Le **préchauffage** charge à l'avance les données les plus lues. Et un cache n'est pas la base : si un nœud disparaît, l'application doit savoir retrouver la donnée à la source.
+
+!exemple Dix mille clés avec un TTL de 300 secondes exactement expirent ensemble. Avec un TTL tiré entre 270 et 330 secondes, les rechargements s'étalent.
+
+@schema 1 | Des caches à chaque étage
+regarder: Chaque couche peut répondre sans déranger la suivante.
+legende: Les caches réseau sont en haut, les caches de données en bas.
+boite u 1.5 0 3 neutre | Utilisateur
+boite c 1.5 1 3 reseau | CloudFront | contenu
+boite g 1.5 2 3 reseau | API Gateway | réponses
+boite a 1.5 3 3 calcul | Application
+boite e 0 4 3 donnees | ElastiCache | SQL, sessions
+boite d 3 4 3 donnees | DAX | DynamoDB
+fleche u c
+fleche c g
+fleche g a
+fleche a e
+fleche a d
+
+@schema 2 | Le Lazy Loading en trois temps
+regarder: La base n'est consultée que si le cache ne sait pas répondre.
+legende: En cas d'absence, l'application remplit elle-même le cache.
+boite a 1.5 0 3 calcul | Application
+boite c 0 1.5 3 donnees | Cache | 1. chercher
+boite b 3 1.5 3 donnees | Base | 2. si absent
+boite r 1.5 3 3 neutre | 3. remplir | avec un TTL
+fleche a c
+fleche a b
+fleche b r
+fleche r c | | pointille
+
+@points
+p1 s1 Intérêt et limite d'un cache
+p2 s3 Redis ou Valkey contre Memcached
+p3 s3 Sessions et classements dans ElastiCache
+p4 s4 Lazy Loading, Write-Through et TTL
+p5 s5 DAX : microsecondes pour DynamoDB
+p6 s6 Cache d'API Gateway et de CloudFront
+p7 s2 Choisir la couche du cache
+
+@q comprehension s4 p4,p1 d1
+S: Une application ne doit mettre en cache que les données réellement demandées.
+Q: Quelle stratégie correspond ?
++ Le Lazy Loading, qui remplit le cache après une absence :: Seules les données lues y entrent.
+- Le Write-Through, qui écrit dans le cache à chaque écriture :: Il charge aussi des données jamais lues.
+- La sauvegarde automatique du cluster de cache :: Ce n'est pas une stratégie de remplissage.
+- La réplication Multi-AZ des nœuds de cache :: Elle sert la disponibilité.
+M: uniquement les données demandées
+V: ElastiCache
+
+@q comprehension s3 p2 d1
+S: Un cache doit offrir réplication, basculement automatique et sauvegardes.
+Q: Quel moteur choisir ?
++ ElastiCache avec Redis OSS ou Valkey :: Ces fonctions sont disponibles.
+- ElastiCache avec un cluster Memcached classique :: Ni réplication ni sauvegarde.
+- Le cache d'API Gateway sur une REST API :: Ce n'est pas un cache de données général.
+- Un instance store sur plusieurs serveurs :: Aucune réplication gérée.
+M: réplication ; basculement ; sauvegardes
+V: ElastiCache
+
+@q comprehension s5 p5 d1
+S: Une application DynamoDB a des clés très lues et exige des réponses en microsecondes, avec peu de changements de code.
+Q: Que faut-il ajouter ?
++ DynamoDB Accelerator (DAX) :: Cache compatible avec l'API DynamoDB.
+- ElastiCache Memcached avec une nouvelle logique :: Plus de code à écrire.
+- Un read replica RDS placé devant la table :: Cela n'existe pas pour DynamoDB.
+- Un GSI supplémentaire sur les clés populaires :: Il ne donne pas des microsecondes.
+M: microsecondes ; DynamoDB ; peu de code
+V: DAX
+
+@q scenario s3 p3 d2
+S: Des serveurs web derrière un ALB gardent les sessions en mémoire locale. Les utilisateurs sont déconnectés quand un serveur est remplacé. La solution doit rester disponible si un nœud tombe.
+Q: Quelle solution convient ?
++ Stocker les sessions dans ElastiCache Redis ou Valkey avec réplicas Multi-AZ :: Sessions partagées et résistantes à une panne.
+- Activer les sticky sessions et allonger leur durée :: La session disparaît toujours avec le serveur.
+- Stocker les sessions dans un cluster Memcached à un seul nœud :: Perdues si le nœud tombe.
+- Enregistrer les sessions sur l'instance store de chaque serveur :: Elles restent locales et éphémères.
+M: déconnectés ; sessions ; nœud tombe
+V: ElastiCache
+
+@q scenario s6 p6,p7 d2
+S: Une REST API appelle Lambda pour renvoyer un catalogue identique pour tous et mis à jour toutes les heures. Le nombre d'invocations coûte cher.
+Q: Quelle solution demande le MOINS de code ?
++ Activer le cache d'API Gateway avec un TTL adapté :: Les réponses sont servies sans invoquer Lambda.
+- Ajouter de la provisioned concurrency à la fonction :: Les invocations restent aussi nombreuses.
+- Réécrire la fonction pour stocker le catalogue dans /tmp :: La fonction est toujours invoquée.
+- Placer DAX entre l'API Gateway et la fonction :: DAX ne sert que DynamoDB.
+M: identique pour tous ; invocations coûteuses
+V: API Gateway, Lambda
+
+@q scenario s4 p4 d2
+S: Une application affiche des soldes mis en cache. Les utilisateurs ne doivent jamais voir un solde périmé après une écriture faite par l'application.
+Q: Quelle stratégie convient le mieux ?
++ Write-Through : mettre le cache à jour à chaque écriture :: Le cache reflète les écritures.
+- Lazy Loading seul avec un TTL d'une journée :: Les soldes resteraient périmés longtemps.
+- Lazy Loading sans TTL pour garder les données :: Elles ne seraient jamais rafraîchies.
+- Augmenter la taille des nœuds du cache :: Cela n'améliore pas la fraîcheur.
+M: jamais périmé ; après une écriture
+V: ElastiCache
+
+@q choix2 s6 p6,p4 d2
+S: Un site mondial sert des images et des pages via CloudFront. Le taux de cache est faible et les nouvelles versions des images tardent à apparaître.
+Q: Quelles actions sont pertinentes ?
++ Réduire la clé de cache aux seuls paramètres qui changent la réponse :: Plus de requêtes partagent la même entrée.
++ Publier les images avec des noms de fichiers versionnés :: La nouvelle version est prise tout de suite.
+- Ajouter tous les cookies à la clé de cache de CloudFront :: Le taux de cache chuterait encore.
+- Fixer un TTL d'un an sur des fichiers dont le nom ne change jamais :: Les mises à jour resteraient invisibles.
+- Remplacer CloudFront par un cluster DAX mondial :: DAX n'est pas un réseau de diffusion.
+M: taux de cache faible ; nouvelles versions
+V: CloudFront
+
+@q difficile s5 p5,p2,p7,p4 d3
+S: Un système a : des lectures répétées de profils dans DynamoDB, un classement de joueurs en temps réel résistant aux pannes, et des requêtes SQL lourdes sur Aurora dont les résultats tolèrent dix minutes de retard.
+Q: Quelle architecture de cache convient ?
++ DAX pour les profils, ElastiCache Redis Multi-AZ pour le classement et pour les résultats SQL avec TTL de dix minutes :: Chaque cache correspond à sa source et à sa contrainte.
+- DAX pour les profils et le SQL d'Aurora, Memcached à un nœud pour le classement :: DAX ne cache pas Aurora et le classement serait fragile.
+- Memcached pour les profils, cache d'API Gateway pour le classement, aucun TTL pour le SQL :: Pas de classement trié ni de fraîcheur maîtrisée.
+- Read replicas pour les profils, DAX pour le classement, CloudFront pour les écritures SQL :: Outils sans rapport avec ces besoins.
+M: DynamoDB ; classement ; SQL ; dix minutes
+V: DAX, ElastiCache, Aurora, DynamoDB

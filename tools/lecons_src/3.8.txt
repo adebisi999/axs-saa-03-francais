@@ -1,0 +1,203 @@
+@lecon 3.8 | Diffusion de contenu : CloudFront, Global Accelerator, Route 53 | 15
+@objectifs
+- Protéger et accélérer une distribution CloudFront
+- Choisir entre URL signées, cookies signés, CloudFront Functions et Lambda@Edge
+- Distinguer CloudFront de Global Accelerator
+- Choisir la bonne politique de routage Route 53
+
+@section Le problème d'abord
+La boutique est hébergée à Paris. Un client de Sydney attend plusieurs secondes chaque image. Un autre partage le lien direct d'une vidéo payante à ses amis. L'équipe veut aussi un jeu en ligne rapide partout, et basculer automatiquement vers une région de secours.
+
+Trois services travaillent à la **frontière du réseau**, près des utilisateurs : **CloudFront** met le contenu en cache, **Global Accelerator** améliore le chemin réseau, **Route 53** décide quelle adresse donner.
+
+@section CloudFront : le réseau de diffusion
+Une **distribution** CloudFront récupère le contenu à une **origine** (bucket S3, ALB, serveur HTTP) et le garde dans des **edge locations** réparties dans le monde. Le contenu **statique** est mis en cache ; le contenu **dynamique** profite aussi du réseau AWS et des connexions réutilisées.
+
+Plusieurs **comportements** de cache selon le chemin permettent de traiter « /images/* » et « /api/* » différemment. Un **groupe d'origines** bascule vers une origine de secours en cas d'erreur. **Origin Shield** ajoute une couche de cache qui réduit les appels à l'origine. HTTPS utilise un certificat **ACM demandé dans us-east-1** pour un domaine personnalisé.
+
+@section Protéger l'accès : OAC et liens signés
+L'**Origin Access Control (OAC)** permet de garder le bucket **privé** : sa policy n'autorise que la distribution CloudFront. Il remplace l'ancien OAI et gère les objets SSE-KMS.
+
+Pour réserver un contenu à certains utilisateurs :
+- une **URL signée** donne accès à **un fichier**, pour une durée limitée ;
+- des **cookies signés** donnent accès à **plusieurs fichiers** sans changer leurs adresses.
+
+La **restriction géographique** autorise ou bloque des pays. **AWS WAF** filtre les requêtes à la distribution.
+
+!piege Une **URL pré-signée S3** vise le bucket directement ; si le contenu est diffusé par CloudFront avec un bucket privé, on utilise les **URL ou cookies signés CloudFront**.
+
+@section Exécuter du code à la frontière
+| Option | Capacité | Usage |
+| CloudFront Functions | JavaScript très léger, moins d'une milliseconde, très peu cher | Réécrire une URL, ajouter un en-tête, contrôler un jeton simple |
+| Lambda@Edge | Node.js ou Python, plus long, accès réseau et au corps | Authentification complexe, appel à un autre service, adaptation d'images |
+
+!retenir Transformation **simple et massive** d'en-têtes ou d'URL → CloudFront Functions. Logique **riche** avec appels externes → Lambda@Edge.
+
+[schema 1]
+
+@section AWS Global Accelerator
+**Global Accelerator** fournit **deux adresses IP anycast statiques**. Le trafic entre sur le réseau AWS au point le plus proche puis rejoint la région saine la plus proche : ALB, NLB, instance EC2 ou Elastic IP. Il **ne met rien en cache**. Il fonctionne en **TCP et UDP**, bascule en quelques dizaines de secondes sans dépendre du DNS, et un **traffic dial** règle la part envoyée à chaque région.
+
+| Critère | CloudFront | Global Accelerator |
+| Cache | Oui | Non |
+| Protocoles | HTTP, HTTPS, WebSocket | TCP, UDP |
+| Adresses IP | Variables, par nom | Deux IP fixes |
+| Usage type | Sites, vidéos, API web | Jeux, voix, IoT, IP fixes mondiales, bascule rapide |
+
+@section Les politiques de routage de Route 53
+**Route 53** est le DNS d'AWS. Un enregistrement **alias** pointe vers une ressource AWS (ALB, CloudFront, bucket de site) et fonctionne même à la racine du domaine, contrairement au CNAME.
+
+| Politique | Principe | Cas typique |
+| Simple | Une réponse, sans health check de basculement | Un seul serveur |
+| Pondérée | Répartition par poids | Tester une version avec 10 % du trafic |
+| Latence | La région offrant la plus faible latence | Utilisateurs mondiaux, plusieurs régions |
+| Basculement | Primaire puis secondaire selon la santé | Actif-passif |
+| Géolocalisation | Selon le pays ou continent de l'utilisateur | Langue, droits de diffusion, conformité |
+| Géoproximité | Selon la distance, avec un biais réglable | Déplacer du trafic entre zones |
+| Multivaleur | Jusqu'à huit réponses saines | Répartition simple côté client |
+
+Une huitième politique, **IP-based**, route selon les plages d'adresses des clients. Les **health checks** permettent d'écarter les cibles en panne. Le **TTL** fait que les clients gardent une réponse : un basculement DNS n'est donc pas instantané.
+
+!piege **Latence** et **géolocalisation** sont différentes : la première cherche la rapidité, la seconde impose une réponse selon l'endroit.
+
+[schema 2]
+
+@section Un cas d'examen pas à pas
+« Une application de jeu utilise UDP dans deux régions. Les clients ont des pare-feu qui exigent des adresses IP fixes. La bascule doit être rapide. »
+
+**UDP** : CloudFront est exclu. **IP fixes et bascule sans attendre le DNS** : Global Accelerator, avec des NLB en endpoints dans les deux régions. Une politique Route 53 de basculement dépendrait des caches DNS et ne fournirait pas d'IP fixes.
+
+@section Comment raisonner devant une question
+Regarde le **protocole** : HTTP avec du contenu répétable oriente vers CloudFront, TCP ou UDP vers Global Accelerator. Regarde ensuite la **règle de choix** demandée : selon la latence, le pays, un poids ou la santé, c'est Route 53. Enfin la **protection** : bucket privé (OAC), accès payant (liens signés), filtrage (WAF), pays interdits (restriction géographique).
+
+!motscles « bucket privé servi par CloudFront » → OAC. « plusieurs fichiers réservés aux abonnés » → cookies signés. « IP statiques, UDP » → Global Accelerator. « selon le pays » → géolocalisation. « 10 % vers la nouvelle version » → pondérée. « actif-passif » → basculement.
+
+@section Mise en cache et mises à jour
+Le **TTL** décide combien de temps un objet reste à l'edge. Trop court, l'origine est sollicitée sans cesse ; trop long, les visiteurs voient une ancienne version. Pour les fichiers qui ne changent jamais sous le même nom, comme « style.v42.css », on choisit un TTL long. Pour publier une nouvelle version, on change le nom ; en urgence, on lance une **invalidation**, gratuite jusqu'à un certain volume puis facturée.
+
+La **clé de cache** doit rester la plus petite possible. L'**origin request policy** permet de transmettre des informations à l'origine sans les inclure dans la clé. La **compression** automatique réduit le volume envoyé aux navigateurs.
+
+!exemple Un site transmet un cookie de suivi unique à chaque visiteur. S'il entre dans la clé de cache, aucun visiteur ne partage une réponse : on le retire de la clé.
+
+@section Basculer entre régions
+Pour un site actif dans une région et secouru dans une autre, on associe un enregistrement **basculement** à un **health check**. On peut combiner les politiques : latence entre deux régions, puis pondération à l'intérieur de chacune. L'option **Evaluate Target Health** d'un alias laisse Route 53 juger la santé de la ressource visée sans health check séparé.
+
+**Route 53 Resolver** traite aussi le DNS interne : une **private hosted zone** nomme des ressources visibles seulement dans des VPC. Pour résoudre des noms entre le site et AWS, on ajoute des **endpoints Resolver** entrants ou sortants.
+
+Enfin, n'oublie pas que CloudFront diffuse aussi des réponses d'erreur personnalisées, utiles pour afficher une page d'attente quand l'origine est indisponible.
+
+@schema 1 | Une distribution protégée
+regarder: Le bucket n'accepte que CloudFront, et le code s'exécute à l'edge.
+legende: Le pointillé marque la protection de l'origine privée.
+boite u 1.5 0 3 neutre | Utilisateur | URL signée
+boite c 1.5 1 3 reseau | CloudFront | cache, WAF
+boite f 4.5 1 1.5 calcul | Code | à l'edge
+cadre 0 2 6 1 | Origines
+boite s 0.2 2 2.6 donnees | Bucket privé | via OAC
+boite a 3.2 2 2.6 calcul | ALB | dynamique
+fleche u c
+fleche c s | OAC | pointille
+fleche c a
+
+@schema 2 | Qui décide du chemin
+regarder: Route 53 répond une adresse, Global Accelerator transporte le trafic.
+legende: Les deux peuvent envoyer vers plusieurs régions.
+boite u 1.5 0 3 neutre | Client
+boite r 0 1 3 reseau | Route 53 | choisit l'adresse
+boite g 3 1 3 reseau | Global Accelerator | 2 IP fixes
+boite a 0 2.3 3 calcul | Région A
+boite b 3 2.3 3 calcul | Région B
+fleche u r
+fleche u g
+fleche r a
+fleche g b
+
+@points
+p1 s2 CloudFront : origines, cache, comportements, basculement d'origine
+p2 s3 OAC, URL signées, cookies signés, restriction géographique
+p3 s4 CloudFront Functions contre Lambda@Edge
+p4 s5 Global Accelerator : IP anycast, TCP et UDP, sans cache
+p5 s6 Les politiques de routage Route 53
+p6 s6 Alias, health checks et TTL
+p7 s2 Certificat ACM dans us-east-1
+
+@q comprehension s3 p2 d1
+S: Un bucket S3 doit rester privé tout en étant servi au public par CloudFront.
+Q: Quel mécanisme utiliser ?
++ L'Origin Access Control avec une bucket policy limitée à la distribution :: Seul CloudFront lit le bucket.
+- Rendre le bucket public et cacher son adresse aux visiteurs :: Il resterait accessible directement.
+- Une access key placée dans les pages envoyées au navigateur :: La clé serait exposée.
+- Un enregistrement CNAME Route 53 vers le bucket public :: Cela ne protège rien.
+M: rester privé ; servi par CloudFront
+V: CloudFront, S3
+
+@q comprehension s5 p4 d1
+S: Une application a besoin de deux adresses IP fixes mondiales et utilise le protocole UDP.
+Q: Quel service répond au besoin ?
++ AWS Global Accelerator :: Il fournit deux IP anycast et accepte UDP.
+- Amazon CloudFront :: Il sert le HTTP et ses adresses varient.
+- Route 53 avec routage simple :: Le DNS ne fournit pas ces IP.
+- Un Application Load Balancer :: Il ne gère pas UDP ni d'IP fixes.
+M: deux IP fixes ; UDP
+V: Global Accelerator
+
+@q comprehension s6 p5 d1
+S: Une équipe veut envoyer 5 % des visiteurs vers une nouvelle version avant de généraliser.
+Q: Quelle politique de routage utiliser ?
++ Le routage pondéré :: Les poids règlent la part de chaque version.
+- Le routage par latence :: Il choisit la région la plus rapide.
+- Le routage par géolocalisation :: Il dépend du pays.
+- Le routage de basculement :: Il attend une panne.
+M: 5 % ; nouvelle version
+V: Route 53
+
+@q scenario s6 p5,p6 d2
+S: Un site doit afficher une version différente selon le pays du visiteur pour respecter des droits de diffusion, avec une réponse par défaut pour les autres.
+Q: Quelle configuration convient ?
++ Un routage par géolocalisation avec un enregistrement par défaut :: La réponse dépend de la position, avec un repli.
+- Un routage par latence entre les régions disponibles :: La rapidité ne garantit pas le pays.
+- Un routage pondéré avec des poids proportionnels aux pays :: Les poids ignorent la position de l'utilisateur.
+- Un routage multivaleur qui renvoie toutes les versions :: Le client en recevrait une au hasard.
+M: selon le pays ; droits de diffusion
+V: Route 53
+
+@q scenario s3 p2 d2
+S: Les abonnés d'une plateforme doivent accéder à des centaines de segments vidéo diffusés par CloudFront, sans modifier les adresses de chaque segment.
+Q: Quelle solution est la plus adaptée ?
++ Des cookies signés CloudFront remis aux abonnés :: Ils couvrent plusieurs fichiers sans changer les URL.
+- Une URL signée générée pour chaque segment de chaque vidéo :: Cela oblige à changer toutes les adresses.
+- Une restriction géographique limitée aux pays des abonnés :: Elle ne distingue pas les abonnés.
+- Un bucket public avec des noms de fichiers difficiles à deviner :: Les liens se partagent facilement.
+M: abonnés ; centaines de segments ; sans modifier les adresses
+V: CloudFront
+
+@q scenario s4 p3 d2
+S: Chaque requête vers un site doit être redirigée selon un en-tête simple, pour des millions de requêtes par minute, au moindre coût.
+Q: Quelle option choisir ?
++ Une CloudFront Function au moment de la requête :: Très rapide et très peu chère pour une logique simple.
+- Une fonction Lambda@Edge avec appels réseau à chaque requête :: Plus chère et plus lente que nécessaire.
+- Un serveur EC2 de redirection placé dans une seule région :: Latence et gestion en plus.
+- Un routage Route 53 basé sur les en-têtes HTTP des requêtes :: Le DNS ne voit pas les en-têtes.
+M: en-tête simple ; millions ; moindre coût
+V: CloudFront
+
+@q choix2 s2 p7,p1 d2
+S: Une entreprise veut son domaine en HTTPS sur CloudFront et un contenu disponible même si l'origine principale renvoie des erreurs.
+Q: Quelles configurations sont nécessaires ?
++ Un certificat ACM demandé dans la région us-east-1 :: CloudFront utilise les certificats de cette région.
++ Un groupe d'origines avec une origine de secours :: CloudFront bascule en cas d'erreur.
+- Un certificat ACM uniquement dans la région de l'origine :: Il ne serait pas utilisable par la distribution.
+- Un TTL à zéro sur tous les comportements de cache :: Cela enlève la protection du cache.
+- Deux distributions avec le même nom de domaine alternatif :: Un nom n'appartient qu'à une distribution.
+M: domaine en HTTPS ; origine en erreur
+V: CloudFront, ACM
+
+@q difficile s6 p4,p5,p6,p2 d3
+S: Une société sert un site statique mondial depuis un bucket privé, un jeu TCP dans deux régions avec IP fixes, et une API active-passive entre deux régions dont le domaine racine doit pointer vers un ALB.
+Q: Quelle architecture respecte tout ?
++ CloudFront avec OAC, Global Accelerator pour le jeu, enregistrements alias Route 53 en basculement avec health checks :: Chaque contrainte est couverte.
+- Bucket public derrière Global Accelerator, CloudFront pour le jeu, CNAME à la racine en routage simple :: Bucket exposé, protocole inadapté et CNAME interdit à la racine.
+- CloudFront avec URL pré-signées S3, Route 53 multivaleur pour le jeu, alias pondéré à 50 % :: Pas d'IP fixes ni d'actif-passif.
+- Global Accelerator pour le site avec cache, NLB sans IP pour le jeu, routage par géolocalisation pour l'API :: Global Accelerator ne cache rien et la bascule manque.
+M: bucket privé ; IP fixes ; active-passive ; domaine racine
+V: CloudFront, Global Accelerator, Route 53, ELB

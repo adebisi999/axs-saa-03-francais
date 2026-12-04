@@ -1,0 +1,759 @@
+{
+ "lecon": {
+  "id": "3.3",
+  "domaine": 3,
+  "ordre": 3,
+  "titre": "Conteneurs : ECS, EKS, Fargate, Batch, Beanstalk",
+  "duree": 12,
+  "objectifs": [
+   "Expliquer ce qu'apportent les conteneurs et Amazon ECR",
+   "Choisir entre ECS et EKS, puis entre EC2 et Fargate",
+   "Distinguer le rôle de tâche et le rôle d'exécution",
+   "Savoir quand AWS Batch ou Elastic Beanstalk convient"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.3-p1",
+    "section": "3.3-s1",
+    "texte": "Conteneurs et Amazon ECR"
+   },
+   {
+    "id": "3.3-p2",
+    "section": "3.3-s2",
+    "texte": "ECS contre EKS"
+   },
+   {
+    "id": "3.3-p3",
+    "section": "3.3-s3",
+    "texte": "EC2 contre Fargate"
+   },
+   {
+    "id": "3.3-p4",
+    "section": "3.3-s4",
+    "texte": "Task role contre task execution role"
+   },
+   {
+    "id": "3.3-p5",
+    "section": "3.3-s4",
+    "texte": "Auto scaling des tâches, capacity providers et EFS"
+   },
+   {
+    "id": "3.3-p6",
+    "section": "3.3-s5",
+    "texte": "AWS Batch pour les travaux par lots"
+   },
+   {
+    "id": "3.3-p7",
+    "section": "3.3-s5",
+    "texte": "Elastic Beanstalk pour déployer une application web simplement"
+   },
+   {
+    "id": "3.3-p8",
+    "section": "3.3-s7",
+    "texte": "Déploiements rolling et blue/green"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.3-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Ça marche sur mon ordinateur », dit la développeuse. Sur le serveur, une bibliothèque manque. Un **conteneur** emballe l'application avec tout ce qu'il lui faut : elle se comporte de la même façon partout et démarre en quelques secondes."
+     },
+     {
+      "type": "texte",
+      "texte": "Quand on a des dizaines de conteneurs, il faut un **orchestrateur** pour les placer, les redémarrer, les mettre à l'échelle. Les images sont rangées dans **Amazon ECR**, un registre géré qui peut les analyser à la recherche de failles."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s2",
+    "titre": "ECS ou EKS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon ECS** est l'orchestrateur d'AWS : simple, très intégré (IAM, ALB, CloudWatch). On y décrit une **task definition** (images, CPU, mémoire, rôles), et un **service** maintient le nombre de **tâches** voulu derrière un load balancer, avec auto scaling."
+     },
+     {
+      "type": "texte",
+      "texte": "**Amazon EKS** fournit un **Kubernetes** géré. On le choisit quand l'entreprise utilise déjà Kubernetes, veut ses outils et la portabilité entre fournisseurs ou sur site (EKS Anywhere, EKS Hybrid Nodes)."
+     },
+     {
+      "type": "retenir",
+      "texte": "« Kubernetes », « manifestes existants », « portabilité » → EKS. « Orchestration simple intégrée à AWS » → ECS. ECS Anywhere permet aussi d'exécuter des tâches sur ses propres serveurs."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s3",
+    "titre": "Où tournent les conteneurs : EC2 ou Fargate",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les deux orchestrateurs peuvent utiliser deux modes."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "Sur EC2",
+       "Sur AWS Fargate"
+      ],
+      "lignes": [
+       [
+        "Serveurs",
+        "Tu les gères : correctifs, capacité",
+        "Aucun serveur à gérer"
+       ],
+       [
+        "Facturation",
+        "Instances allumées",
+        "CPU et mémoire demandés par tâche"
+       ],
+       [
+        "Contrôle",
+        "Accès à l'hôte, GPU, types précis",
+        "Pas d'accès à l'hôte"
+       ],
+       [
+        "Optimisation de coût",
+        "Remplissage dense, Reserved, Spot",
+        "Fargate Spot, Savings Plans"
+       ]
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "3.3-sch1"
+     },
+     {
+      "type": "piege",
+      "texte": "« Sans gérer de serveurs ni de cluster d'instances » → Fargate. « Besoin de GPU ou d'un accès à l'hôte » → EC2."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s4",
+    "titre": "Droits, réseau et échelle",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Deux rôles IAM ne doivent pas être confondus :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Le **task role** donne des droits **au code de l'application** : lire un bucket, écrire dans DynamoDB.",
+       "Le **task execution role** donne des droits **à l'agent ECS ou Fargate** : tirer l'image dans ECR, écrire les journaux, lire les secrets à injecter."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Avec le mode réseau **awsvpc** (obligatoire sur Fargate), chaque tâche a sa propre interface et son security group. Un **ALB** distribue vers les tâches avec des ports dynamiques si besoin. L'**auto scaling du service** ajuste le nombre de tâches ; sur EC2, des **capacity providers** ajustent aussi le nombre d'instances. Pour partager des fichiers entre tâches, on monte **EFS**."
+     },
+     {
+      "type": "exemple",
+      "texte": "Chaque microservice reçoit son propre task role : le service « paiement » peut lire sa table, le service « catalogue » ne le peut pas."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s5",
+    "titre": "AWS Batch et Elastic Beanstalk",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Batch** exécute des **travaux par lots** : on soumet des jobs dans une file, Batch provisionne la capacité (EC2, Spot ou Fargate), les exécute, puis la libère. Pas de limite de 15 minutes. Idéal pour des calculs nocturnes, de la génomique, du rendu."
+     },
+     {
+      "type": "texte",
+      "texte": "**AWS Elastic Beanstalk** est une **plateforme** : on dépose le code d'une application web (Java, Python, Node.js, PHP, .NET, conteneur…), et Beanstalk crée instances, load balancer, auto scaling et supervision. On garde l'accès aux ressources. C'est la réponse « déployer vite une application web sans apprendre l'infrastructure »."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Service"
+      ],
+      "lignes": [
+       [
+        "Microservices en conteneurs, intégration AWS",
+        "ECS"
+       ],
+       [
+        "Kubernetes existant",
+        "EKS"
+       ],
+       [
+        "Conteneurs sans serveurs à gérer",
+        "Fargate"
+       ],
+       [
+        "Longs calculs en file, Spot",
+        "AWS Batch"
+       ],
+       [
+        "Application web, déploiement simple",
+        "Elastic Beanstalk"
+       ],
+       [
+        "Réaction courte à un événement",
+        "Lambda"
+       ]
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "3.3-sch2"
+     }
+    ]
+   },
+   {
+    "id": "3.3-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une entreprise veut migrer une application conteneurisée sans administrer de serveurs, avec le moins d'effort. Chaque traitement dure 45 minutes et arrive par une file. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Conteneurs sans serveurs** : Fargate. **45 minutes** : Lambda est exclu. **File** : un service ECS sur Fargate dont le nombre de tâches suit la longueur de la file, ou AWS Batch sur Fargate. EKS fonctionnerait mais ajoute la complexité de Kubernetes que personne n'a demandée."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s7",
+    "titre": "Déployer sans coupure",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un service ECS remplace ses tâches progressivement (**rolling update**), en gardant un minimum de tâches saines. Un déploiement **blue/green** prépare la nouvelle version à côté, bascule le trafic du load balancer et permet un retour rapide. Elastic Beanstalk propose aussi plusieurs politiques : tout à la fois, par vagues, immuable, ou échange d'environnements."
+     },
+     {
+      "type": "motscles",
+      "texte": "« conteneurs sans gérer d'instances » → Fargate. « Kubernetes » → EKS. « droits AWS du code dans un conteneur » → task role. « traitements par lots longs » → AWS Batch. « déposer le code et laisser AWS créer l'infrastructure » → Elastic Beanstalk."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s8",
+    "titre": "Les images et leur cycle de vie",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une image est construite à partir d'un **Dockerfile**, puis poussée dans un dépôt **ECR**. Une tâche qui démarre tire l'image depuis ce dépôt. Les **lifecycle policies** d'ECR suppriment les anciennes images pour ne pas payer indéfiniment ; la **réplication** les copie vers d'autres régions ou comptes. L'analyse des vulnérabilités peut être faite à la réception, et enrichie avec Amazon Inspector."
+     },
+     {
+      "type": "texte",
+      "texte": "Dans les sous-réseaux privés, les tâches doivent pouvoir joindre ECR : par une NAT Gateway, ou par des **VPC endpoints** pour ECR (et un gateway endpoint S3, car les couches d'images y sont stockées)."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s9",
+    "titre": "App Runner et les autres options",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS App Runner** déploie un conteneur web à partir d'une image ou d'un dépôt de code, avec HTTPS et mise à l'échelle, sans cluster à définir. AWS ne l'ouvre plus à de nouveaux clients depuis 2026 selon ses annonces ; retiens surtout ECS sur Fargate pour l'examen."
+     },
+     {
+      "type": "texte",
+      "texte": "Quand la question oppose **Lambda** et un conteneur, regarde la durée, la taille, la dépendance au système et la régularité de la charge. Un traitement court et rare favorise Lambda ; un service qui tourne en permanence, avec ses connexions ouvertes, favorise le conteneur."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une application monolithique de 4 Go qui met deux minutes à démarrer et reste active toute la journée : un service ECS sur Fargate ou EC2, pas Lambda."
+     }
+    ]
+   },
+   {
+    "id": "3.3-s10",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Lis d'abord les contraintes de **compétence** (l'équipe connaît Kubernetes ?), puis de **gestion** (veut-elle administrer des serveurs ?), puis de **forme du travail** (service permanent, job fini, réaction à un événement ?). La première désigne l'orchestrateur, la deuxième le mode d'exécution, la troisième le service : ECS ou EKS pour un service permanent, Batch pour des jobs, Lambda pour des réactions brèves."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.3-sch1",
+    "titre": "Orchestrateur et capacité sont deux choix",
+    "aRegarder": "On choisit d'abord qui orchestre, puis où les conteneurs tournent.",
+    "legende": "Chaque orchestrateur peut s'appuyer sur l'un ou l'autre mode.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "r",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Amazon ECR",
+      "detail": "images"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "ECS",
+      "detail": "simple, AWS"
+     },
+     {
+      "id": "b",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "EKS",
+      "detail": "Kubernetes"
+     },
+     {
+      "id": "c",
+      "c": 0.0,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "EC2",
+      "detail": "tu gères les hôtes"
+     },
+     {
+      "id": "d",
+      "c": 3.0,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Fargate",
+      "detail": "sans serveur"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "r",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.3-sch2",
+    "titre": "Un traitement par lots avec AWS Batch",
+    "aRegarder": "La capacité apparaît avec les travaux et disparaît ensuite.",
+    "legende": "Avec Spot, les travaux interrompus peuvent être relancés.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "j",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Travaux soumis",
+      "detail": ""
+     },
+     {
+      "id": "q",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "File de jobs",
+      "detail": "priorités"
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Capacité Batch",
+      "detail": "EC2, Spot, Fargate"
+     },
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 3.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Résultats",
+      "detail": "dans S3"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "j",
+      "vers": "q",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.3-Q1",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s3",
+   "points": [
+    "3.3-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Fargate"
+   ],
+   "scenario": "Une équipe veut exécuter des conteneurs sans choisir, corriger ni dimensionner de serveurs.",
+   "question": "Quelle option choisir ?",
+   "choix": [
+    "Un cluster EKS avec des nœuds EC2 autogérés",
+    "AWS Fargate comme mode d'exécution des conteneurs",
+    "Un cluster ECS sur des instances EC2 avec Auto Scaling",
+    "Des conteneurs installés à la main sur une instance EC2"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "C'est le plus de gestion.",
+    "Aucun serveur à administrer.",
+    "Les instances restent à gérer.",
+    "Toute la gestion reste à faire."
+   ],
+   "motsCles": [
+    "sans choisir ni corriger de serveurs"
+   ]
+  },
+  {
+   "id": "L3.3-Q2",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s4",
+   "points": [
+    "3.3-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ECS",
+    "IAM",
+    "DynamoDB"
+   ],
+   "scenario": "Le code d'un conteneur ECS reçoit « Access Denied » en lisant une table DynamoDB, alors que l'image se télécharge correctement depuis ECR.",
+   "question": "Quel élément faut-il corriger ?",
+   "choix": [
+    "Le task execution role, qui sert à tirer l'image et écrire les journaux",
+    "Le security group du load balancer placé devant le service",
+    "Le task role, qui donne les droits au code de l'application",
+    "La policy du dépôt ECR, qui autorise la lecture de l'image"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Il fonctionne puisque l'image se télécharge.",
+    "Une erreur Access Denied vient des droits.",
+    "C'est lui qui autorise les appels de l'application.",
+    "L'image n'est pas le problème."
+   ],
+   "motsCles": [
+    "code du conteneur",
+    "Access Denied"
+   ]
+  },
+  {
+   "id": "L3.3-Q3",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s2",
+   "points": [
+    "3.3-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EKS"
+   ],
+   "scenario": "Une société exploite déjà de nombreux manifestes Kubernetes sur site et veut les réutiliser dans AWS avec un plan de contrôle géré.",
+   "question": "Quel service choisir ?",
+   "choix": [
+    "Amazon EKS",
+    "AWS Batch",
+    "Amazon ECS",
+    "AWS Elastic Beanstalk"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Un Kubernetes géré qui accepte les manifestes existants.",
+    "Il vise les travaux par lots.",
+    "Il a son propre format, les manifestes seraient à réécrire.",
+    "Ce n'est pas un orchestrateur Kubernetes."
+   ],
+   "motsCles": [
+    "manifestes Kubernetes",
+    "géré"
+   ]
+  },
+  {
+   "id": "L3.3-Q4",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s5",
+   "points": [
+    "3.3-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "AWS Batch",
+    "EC2"
+   ],
+   "scenario": "Chaque nuit, des milliers de calculs indépendants durant jusqu'à deux heures doivent être exécutés au moindre coût. Une interruption est acceptable si le calcul est relancé.",
+   "question": "Quelle solution demande le MOINS de gestion ?",
+   "choix": [
+    "Un environnement Elastic Beanstalk web qui reçoit les calculs par HTTP",
+    "Des instances On-Demand allumées en permanence avec un planificateur maison",
+    "AWS Batch avec un environnement de calcul utilisant des instances Spot",
+    "Des fonctions Lambda déclenchées par EventBridge pour chaque calcul"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Inadapté aux travaux par lots longs.",
+    "Coûteux et à maintenir.",
+    "File, provisionnement et relances sont gérés, à prix réduit.",
+    "La limite de quinze minutes est dépassée."
+   ],
+   "motsCles": [
+    "deux heures",
+    "moindre coût",
+    "relancé"
+   ]
+  },
+  {
+   "id": "L3.3-Q5",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s5",
+   "points": [
+    "3.3-p7"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Elastic Beanstalk"
+   ],
+   "scenario": "Une petite équipe de développeurs veut mettre en ligne une application web Python avec load balancer et auto scaling, sans construire l'infrastructure elle-même, tout en pouvant la voir et l'ajuster.",
+   "question": "Quel service convient ?",
+   "choix": [
+    "AWS Elastic Beanstalk",
+    "Amazon EKS avec des manifestes écrits par l'équipe",
+    "Des instances EC2 configurées à la main avec des scripts",
+    "AWS Batch avec une file de travaux web"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Il crée l'infrastructure à partir du code et reste accessible.",
+    "Beaucoup plus complexe.",
+    "L'équipe devrait tout construire.",
+    "Batch ne sert pas de site web."
+   ],
+   "motsCles": [
+    "sans construire l'infrastructure",
+    "application web"
+   ]
+  },
+  {
+   "id": "L3.3-Q6",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s4",
+   "points": [
+    "3.3-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ECS",
+    "Fargate",
+    "EFS"
+   ],
+   "scenario": "Des tâches Fargate réparties sur trois zones doivent lire et écrire les mêmes fichiers, qui doivent survivre au remplacement des tâches.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Placer les fichiers dans l'image et la republier à chaque écriture",
+    "Monter un système de fichiers Amazon EFS dans les tâches",
+    "Écrire les fichiers dans le stockage éphémère de chaque tâche",
+    "Attacher un même volume EBS à toutes les tâches des trois zones"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Impraticable.",
+    "Partagé entre tâches et zones, et persistant.",
+    "Perdus au remplacement et non partagés.",
+    "Un volume ne traverse pas les zones."
+   ],
+   "motsCles": [
+    "mêmes fichiers",
+    "trois zones",
+    "survivre"
+   ]
+  },
+  {
+   "id": "L3.3-Q7",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s7",
+   "points": [
+    "3.3-p8",
+    "3.3-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "ECS",
+    "ELB"
+   ],
+   "scenario": "Un service ECS derrière un ALB doit livrer une nouvelle version avec retour arrière rapide, et ajuster le nombre de tâches à la charge.",
+   "question": "Quelles configurations utiliser ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Arrêter toutes les tâches puis lancer la nouvelle version",
+    "Un déploiement blue/green qui bascule le trafic du load balancer",
+    "Un auto scaling du service basé sur le CPU ou les requêtes par cible",
+    "Remplacer l'ALB par une adresse IP fixe sur une seule tâche",
+    "Fixer le nombre de tâches au maximum observé pendant l'année"
+   ],
+   "bonnes": [
+    1,
+    2
+   ],
+   "explications": [
+    "Coupure et retour lent.",
+    "L'ancienne version reste disponible pour un retour rapide.",
+    "Le nombre de tâches suit la charge.",
+    "Plus de répartition ni de haute disponibilité.",
+    "Aucun ajustement et coût élevé."
+   ],
+   "motsCles": [
+    "retour arrière rapide",
+    "ajuster à la charge"
+   ]
+  },
+  {
+   "id": "L3.3-Q8",
+   "lesson_id": "3.3",
+   "section_id": "3.3-s4",
+   "points": [
+    "3.3-p1",
+    "3.3-p3",
+    "3.3-p4",
+    "3.3-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "ECS",
+    "Fargate",
+    "AWS Batch",
+    "ECR",
+    "Secrets Manager"
+   ],
+   "scenario": "Une plateforme a une API en conteneurs sans serveurs à gérer, un entraînement nocturne nécessitant des GPU pendant trois heures, et des images à analyser pour les failles. L'API doit lire un secret sans qu'il figure dans l'image.",
+   "question": "Quelle architecture convient ?",
+   "choix": [
+    "API sur EC2 gérées à la main, entraînement sur Fargate avec GPU, secret écrit dans le Dockerfile",
+    "API et entraînement sur Lambda, secret dans une variable de l'image, images stockées dans S3",
+    "API sur Elastic Beanstalk, entraînement dans une fonction planifiée, images sur un volume EBS",
+    "API sur ECS Fargate avec secret injecté par le rôle d'exécution, entraînement sur AWS Batch avec GPU EC2, images analysées dans ECR"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Serveurs à gérer, pas de GPU sur Fargate et secret exposé.",
+    "Lambda n'offre pas de GPU, trois heures dépassent la limite et le secret est exposé.",
+    "Durée dépassée et aucune analyse des images.",
+    "Chaque contrainte est respectée."
+   ],
+   "motsCles": [
+    "sans serveurs",
+    "GPU",
+    "trois heures",
+    "secret",
+    "failles"
+   ]
+  }
+ ]
+}
