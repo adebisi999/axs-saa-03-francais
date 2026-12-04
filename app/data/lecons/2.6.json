@@ -1,0 +1,804 @@
+{
+ "lecon": {
+  "id": "2.6",
+  "domaine": 2,
+  "ordre": 6,
+  "titre": "SNS, EventBridge et fan-out",
+  "duree": 12,
+  "objectifs": [
+   "Publier un message vers plusieurs abonnés avec SNS",
+   "Construire le modèle fan-out SNS + SQS",
+   "Router des événements avec EventBridge",
+   "Choisir entre SQS, SNS et EventBridge"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.6-p1",
+    "section": "2.6-s2",
+    "texte": "SNS pousse chaque message à tous les abonnés d'un topic"
+   },
+   {
+    "id": "2.6-p2",
+    "section": "2.6-s2",
+    "texte": "Filtrage et DLQ sur les abonnements SNS"
+   },
+   {
+    "id": "2.6-p3",
+    "section": "2.6-s3",
+    "texte": "Fan-out SNS + SQS : chaque consommateur a sa file, sans perte"
+   },
+   {
+    "id": "2.6-p4",
+    "section": "2.6-s4",
+    "texte": "EventBridge route selon un motif, y compris les événements AWS et SaaS"
+   },
+   {
+    "id": "2.6-p5",
+    "section": "2.6-s4",
+    "texte": "Planification, archive et rejeu avec EventBridge"
+   },
+   {
+    "id": "2.6-p6",
+    "section": "2.6-s5",
+    "texte": "Choisir entre SQS, SNS et EventBridge"
+   },
+   {
+    "id": "2.6-p7",
+    "section": "2.6-s7",
+    "texte": "Consommateurs idempotents et DLQ dans les architectures événementielles"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.6-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "À chaque commande, trois équipes doivent être prévenues : la facturation, l'entrepôt et les statistiques. Le site appelle les trois, l'une après l'autre. Quand une quatrième équipe arrive, il faut modifier et redéployer le site. Si l'entrepôt est en panne, la chaîne s'interrompt."
+     },
+     {
+      "type": "texte",
+      "texte": "Le site devrait seulement annoncer : « **une commande a été passée** ». Ceux que cela intéresse s'abonnent. C'est le modèle **publication/abonnement (pub/sub)**."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s2",
+    "titre": "Amazon SNS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**SNS (Simple Notification Service)** repose sur des **topics**. Un producteur publie un message dans un topic, et SNS le **pousse** immédiatement à **tous les abonnés**."
+     },
+     {
+      "type": "texte",
+      "texte": "Les abonnés peuvent être des files **SQS**, des fonctions **Lambda**, des adresses **HTTP/HTTPS**, des **e-mails**, des **SMS**, des notifications mobiles ou Data Firehose."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Une **politique de filtrage** sur un abonnement ne laisse passer que les messages intéressants, par exemple seulement les commandes supérieures à 1 000 euros.",
+       "En cas d'échec de livraison, SNS réessaie ; on peut associer une **DLQ** à un abonnement.",
+       "Les **topics FIFO** conservent l'ordre et alimentent des files FIFO."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "SNS ne garde pas les messages pour qu'on vienne les lire plus tard : il les distribue."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une alarme CloudWatch publie dans un topic : l'astreinte reçoit un SMS, l'équipe un e-mail, et une fonction Lambda ouvre un ticket."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s3",
+    "titre": "Le modèle fan-out SNS + SQS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "On abonne à un topic **une file SQS par consommateur**. Chaque message publié est copié dans toutes les files."
+     },
+     {
+      "type": "schema",
+      "id": "2.6-sch1"
+     },
+     {
+      "type": "texte",
+      "texte": "Les avantages se cumulent : SNS diffuse à tous, et chaque file **conserve** les messages de son équipe, qui traite **à son rythme**. Si l'entrepôt tombe, sa file grossit, sans rien perdre et sans gêner les autres. Ajouter un consommateur revient à ajouter une file et un abonnement : **le producteur ne change pas**."
+     },
+     {
+      "type": "texte",
+      "texte": "La file doit avoir une policy qui autorise le topic à y écrire."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un dépôt dans S3 doit déclencher trois traitements. Les notifications S3 se prêtent mal à plusieurs destinations pour le même événement : on envoie vers un topic SNS (ou vers EventBridge), qui distribue."
+     },
+     {
+      "type": "retenir",
+      "texte": "« Plusieurs systèmes doivent recevoir **chaque** message, sans perte » → **SNS + SQS**. Une seule file SQS partagée ferait que chaque message ne serait traité que par **un seul** des systèmes."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s4",
+    "titre": "Amazon EventBridge",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**EventBridge** est un **bus d'événements**. Il reçoit des événements de **services AWS** (changement d'état d'une instance, résultat GuardDuty…), de tes **applications** et de **partenaires SaaS**."
+     },
+     {
+      "type": "texte",
+      "texte": "Une **règle** compare le contenu de chaque événement à un **motif**, puis l'envoie vers des **cibles** : Lambda, Step Functions, SQS, SNS, tâche ECS, API externe, bus d'un autre compte, et bien d'autres."
+     },
+     {
+      "type": "texte",
+      "texte": "Autres fonctions :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Planification** : EventBridge Scheduler lance une tâche selon une expression cron ou un intervalle, sans serveur à maintenir.",
+       "**Archive et rejeu** : conserver des événements et les rejouer après correction d'un bug.",
+       "**Registre de schémas** : décrire la forme des événements.",
+       "Transformation du contenu avant envoi à la cible."
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "2.6-sch2"
+     },
+     {
+      "type": "exemple",
+      "texte": "« Arrêter les instances de développement chaque soir à 20 h » : une planification EventBridge. « Quand une instance passe à l'état arrêté, prévenir l'équipe » : une règle sur l'événement EC2 vers SNS."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s5",
+    "titre": "Comment choisir",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Service"
+      ],
+      "lignes": [
+       [
+        "Une tâche à traiter par un seul consommateur, à son rythme",
+        "SQS"
+       ],
+       [
+        "Diffuser immédiatement à de nombreux abonnés, très gros débit",
+        "SNS"
+       ],
+       [
+        "Router selon le contenu, événements AWS ou SaaS, planification",
+        "EventBridge"
+       ],
+       [
+        "Plusieurs consommateurs indépendants sans perte",
+        "SNS (ou EventBridge) + une file par consommateur"
+       ]
+      ]
+     },
+     {
+      "type": "piege",
+      "texte": "SNS **pousse** et ne conserve pas : un abonné HTTP indisponible trop longtemps manque le message si aucune DLQ n'est prévue. SQS est **tiré** par le consommateur et conserve. EventBridge est le choix quand la source est un **partenaire SaaS** ou un **changement d'état AWS**."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Un outil SaaS de support émet des événements. Les tickets urgents doivent lancer un workflow, tous doivent être archivés pour pouvoir être rejoués, et l'équipe ne veut pas de serveur. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Source SaaS** : bus partenaire EventBridge. **Les urgents seulement** : règle avec motif sur la priorité, cible Step Functions. **Rejeu** : archive EventBridge. SQS seul ne filtre pas selon le contenu et SNS ne rejoue pas les événements passés."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s7",
+    "titre": "Résilience du modèle événementiel",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Dans une architecture événementielle, les composants ne se connaissent pas. Une panne reste **locale**. En contrepartie, la livraison peut être répétée : les consommateurs doivent être **idempotents**. Prévois des **DLQ** sur les abonnements SNS et les cibles EventBridge, avec des alarmes, pour ne rien perdre en silence."
+     },
+     {
+      "type": "motscles",
+      "texte": "« prévenir plusieurs systèmes » → SNS. « chacun à son rythme, sans perte » → fan-out SNS + SQS. « filtrer selon le contenu » → politique de filtrage SNS ou règle EventBridge. « événements d'un SaaS », « tous les jours à » → EventBridge. « rejouer les événements » → archive EventBridge."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s8",
+    "titre": "Les limites à connaître",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une notification S3 peut viser SQS, SNS, Lambda ou EventBridge. Passer par **EventBridge** permet de filtrer plus finement et d'envoyer le même événement à plusieurs cibles par plusieurs règles. Un topic SNS standard peut avoir un très grand nombre d'abonnés ; c'est le service des diffusions massives et immédiates."
+     },
+     {
+      "type": "texte",
+      "texte": "Entre comptes, un bus EventBridge peut recevoir les événements d'autres comptes grâce à une policy sur le bus : c'est une façon simple de centraliser la surveillance d'une organisation. De même, une file d'un compte peut s'abonner au topic d'un autre si les deux policies l'autorisent."
+     },
+     {
+      "type": "exemple",
+      "texte": "Vingt comptes doivent signaler tout changement de security group à l'équipe sécurité. Chaque compte a une règle qui transfère ces événements vers le bus du compte Sécurité, où une seule règle déclenche le traitement."
+     }
+    ]
+   },
+   {
+    "id": "2.6-s9",
+    "titre": "Ne pas confondre avec Step Functions",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "EventBridge et SNS **annoncent** qu'une chose s'est passée, sans suivre la suite. Quand des étapes doivent s'enchaîner dans un ordre précis, avec reprises et retour en arrière, il faut un chef d'orchestre : **Step Functions** (leçon 2.7). On les combine souvent : une règle EventBridge démarre un workflow."
+     },
+     {
+      "type": "retenir",
+      "texte": "Annoncer un fait à des intéressés : SNS ou EventBridge. Conserver des tâches : SQS. Piloter un processus : Step Functions."
+     },
+     {
+      "type": "retenir",
+      "texte": "Une **Dead Letter Queue** (DLQ) recueille les messages qui échouent à chaque essai ; une alarme prévient quand elle se remplit."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.6-sch1",
+    "titre": "Fan-out : SNS vers plusieurs files",
+    "aRegarder": "Un seul message publié devient une copie dans chaque file.",
+    "legende": "Chaque équipe a sa réserve : la panne de l'une ne touche pas les autres.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "p",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Site web",
+      "detail": "publie la commande"
+     },
+     {
+      "id": "t",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Topic SNS",
+      "detail": "diffuse"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "File SQS",
+      "detail": "facturation"
+     },
+     {
+      "id": "b",
+      "c": 2.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "File SQS",
+      "detail": "entrepôt"
+     },
+     {
+      "id": "c",
+      "c": 4.0,
+      "r": 2.0,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "File SQS",
+      "detail": "statistiques"
+     },
+     {
+      "id": "d",
+      "c": 0.0,
+      "r": 3.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Service",
+      "detail": "facturation"
+     },
+     {
+      "id": "e",
+      "c": 2.0,
+      "r": 3.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Service",
+      "detail": "entrepôt"
+     },
+     {
+      "id": "f",
+      "c": 4.0,
+      "r": 3.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Service",
+      "detail": "statistiques"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "p",
+      "vers": "t",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "t",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "t",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "t",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "e",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "f",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.6-sch2",
+    "titre": "EventBridge route selon le contenu",
+    "aRegarder": "Chaque règle choisit les événements qui l'intéressent.",
+    "legende": "Les sources et les cibles ne se connaissent pas.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.6,
+      "famille": "neutre",
+      "titre": "Sources",
+      "detail": "AWS, applis, SaaS"
+     },
+     {
+      "id": "b",
+      "c": 3.4,
+      "r": 0.0,
+      "w": 2.6,
+      "famille": "reseau",
+      "titre": "Bus EventBridge",
+      "detail": "reçoit tout"
+     },
+     {
+      "id": "r",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "Règle « urgent »",
+      "detail": "motif"
+     },
+     {
+      "id": "q",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "Planification",
+      "detail": "cron"
+     },
+     {
+      "id": "w",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Step Functions",
+      "detail": "workflow"
+     },
+     {
+      "id": "l",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Lambda",
+      "detail": "tâche du soir"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "r",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "w",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "l",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.6-Q1",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s2",
+   "points": [
+    "2.6-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "SNS"
+   ],
+   "scenario": "Une application doit envoyer au même instant une alerte par SMS, par e-mail et à une fonction Lambda.",
+   "question": "Quel service est le plus adapté ?",
+   "choix": [
+    "Une file Amazon SQS lue par les trois destinataires",
+    "Une table DynamoDB que chaque destinataire consulte chaque minute",
+    "Une file SQS FIFO avec un message group ID par destinataire",
+    "Un topic Amazon SNS avec les trois abonnements"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Chaque message serait traité par un seul consommateur.",
+    "Interrogation inutile et développement à faire.",
+    "SQS n'envoie ni SMS ni e-mail.",
+    "SNS pousse le message à tous les abonnés."
+   ],
+   "motsCles": [
+    "au même instant",
+    "SMS, e-mail, Lambda"
+   ]
+  },
+  {
+   "id": "L2.6-Q2",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s2",
+   "points": [
+    "2.6-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "SNS"
+   ],
+   "scenario": "Un service ne veut recevoir, parmi tous les messages d'un topic SNS, que ceux dont la région vaut « europe ». Le producteur ne doit pas être modifié et les messages portent déjà cet attribut.",
+   "question": "Quelle solution demande le MOINS d'effort ?",
+   "choix": [
+    "Ajouter une politique de filtrage sur l'abonnement de ce service",
+    "Faire jeter par le service tous les messages des autres régions",
+    "Demander au producteur de publier dans un topic distinct par région",
+    "Placer une file FIFO qui trie les messages selon leur région"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "SNS ne lui transmet que les messages correspondants.",
+    "On paie et on traite inutilement chaque message.",
+    "Le producteur ne doit pas changer.",
+    "Une file ne filtre pas selon le contenu."
+   ],
+   "motsCles": [
+    "seulement ceux",
+    "producteur non modifié"
+   ]
+  },
+  {
+   "id": "L2.6-Q3",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s4",
+   "points": [
+    "2.6-p5"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EventBridge",
+    "Lambda"
+   ],
+   "scenario": "Un script de nettoyage doit s'exécuter chaque nuit à 2 h. L'équipe ne veut maintenir aucun serveur.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Un topic SNS qui republie chaque nuit le dernier message reçu",
+    "Une planification EventBridge qui invoque une fonction Lambda",
+    "Une file SQS avec un délai de vingt-quatre heures sur chaque message",
+    "Une instance EC2 allumée en permanence avec une tâche cron"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "SNS n'a pas de planification.",
+    "Aucune machine à gérer et déclenchement par cron.",
+    "Le délai maximal est de quinze minutes.",
+    "Un serveur à maintenir et à payer."
+   ],
+   "motsCles": [
+    "chaque nuit",
+    "aucun serveur"
+   ]
+  },
+  {
+   "id": "L2.6-Q4",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s3",
+   "points": [
+    "2.6-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "SNS",
+    "SQS"
+   ],
+   "scenario": "Chaque commande doit être traitée par la facturation, l'expédition et la fraude. La fraude est parfois arrêtée plusieurs heures et ne doit rien perdre. D'autres équipes s'ajouteront.",
+   "question": "Quelle architecture répond au besoin ?",
+   "choix": [
+    "Faire appeler les trois services l'un après l'autre par l'application",
+    "Publier dans un topic SNS auquel est abonnée une file SQS par équipe",
+    "Envoyer les commandes dans une seule file SQS lue par les trois équipes",
+    "Abonner directement les adresses HTTP des trois équipes au topic SNS"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Couplage fort et perte en cas de panne.",
+    "Chaque équipe reçoit tout, à son rythme, et on ajoute des abonnés sans toucher au producteur.",
+    "Chaque commande n'irait qu'à une seule équipe.",
+    "Un arrêt de plusieurs heures risque de faire perdre des messages."
+   ],
+   "motsCles": [
+    "trois équipes",
+    "arrêtée plusieurs heures",
+    "s'ajouteront"
+   ]
+  },
+  {
+   "id": "L2.6-Q5",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s4",
+   "points": [
+    "2.6-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EventBridge",
+    "EC2",
+    "Lambda"
+   ],
+   "scenario": "Quand une instance EC2 de production passe à l'état « terminated », un document d'incident doit être créé automatiquement par une fonction Lambda.",
+   "question": "Quelle solution demande le MOINS de développement ?",
+   "choix": [
+    "Une règle EventBridge sur le changement d'état EC2 avec la Lambda en cible",
+    "Un abonnement SNS sur le security group de chaque instance de production",
+    "Une file SQS dans laquelle chaque instance écrit avant de s'arrêter",
+    "Une Lambda lancée chaque minute qui liste les instances et compare"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "L'événement est émis nativement par EC2.",
+    "Un security group n'émet pas ces événements.",
+    "Une panne brutale n'écrirait rien.",
+    "Du code et des appels inutiles."
+   ],
+   "motsCles": [
+    "passe à l'état",
+    "automatiquement"
+   ]
+  },
+  {
+   "id": "L2.6-Q6",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s6",
+   "points": [
+    "2.6-p5",
+    "2.6-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EventBridge"
+   ],
+   "scenario": "Après un bug, une équipe veut pouvoir retraiter les événements métier de la semaine précédente. Ses services communiquent par un bus d'événements.",
+   "question": "Quelle fonction prévoir ?",
+   "choix": [
+    "La rétention d'un topic SNS réglée sur quatorze jours pour relire",
+    "Des alarmes CloudWatch sur les cibles du bus d'événements",
+    "Un visibility timeout d'une semaine sur les files des consommateurs",
+    "Une archive sur le bus EventBridge, permettant de rejouer les événements"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Un topic standard distribue sans permettre cette relecture.",
+    "Elles alertent sans conserver les événements.",
+    "Le maximum est de douze heures et ce n'est pas une archive.",
+    "Les événements archivés peuvent être renvoyés vers les règles."
+   ],
+   "motsCles": [
+    "retraiter",
+    "semaine précédente",
+    "bus"
+   ]
+  },
+  {
+   "id": "L2.6-Q7",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s7",
+   "points": [
+    "2.6-p7",
+    "2.6-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "SQS",
+    "SNS"
+   ],
+   "scenario": "Un fan-out SNS vers des files SQS alimente un service de paiement. Un message peut être livré deux fois, et certains messages échouent à chaque essai.",
+   "question": "Quelles mesures faut-il prendre ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Réduire la rétention des files pour que les messages en échec disparaissent",
+    "Remplacer les files par des abonnements e-mail pour éviter les doublons",
+    "Supprimer la policy des files pour que seul SNS puisse les lire",
+    "Rendre le service de paiement idempotent avec un identifiant de transaction",
+    "Ajouter une Dead Letter Queue à la file, avec une alarme"
+   ],
+   "bonnes": [
+    3,
+    4
+   ],
+   "explications": [
+    "On perdrait des paiements.",
+    "Le service ne pourrait plus traiter automatiquement.",
+    "Sans autorisation, le topic ne pourrait plus écrire.",
+    "Une double livraison ne provoque pas un double paiement.",
+    "Les messages en échec sont isolés et signalés."
+   ],
+   "motsCles": [
+    "livré deux fois",
+    "échouent à chaque essai"
+   ]
+  },
+  {
+   "id": "L2.6-Q8",
+   "lesson_id": "2.6",
+   "section_id": "2.6-s5",
+   "points": [
+    "2.6-p6",
+    "2.6-p3",
+    "2.6-p4",
+    "2.6-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "EventBridge",
+    "SNS",
+    "SQS",
+    "Step Functions"
+   ],
+   "scenario": "Un partenaire SaaS émet des événements de vente. Les ventes de plus de 10 000 euros doivent déclencher une validation, et toutes les ventes doivent alimenter deux services qui tombent parfois, sans perte. Aucun serveur ne doit être géré.",
+   "question": "Quelle conception convient ?",
+   "choix": [
+    "Un topic SNS recevant le partenaire, avec les deux services abonnés en HTTP direct",
+    "Un serveur EC2 qui reçoit les ventes et appelle successivement les trois traitements",
+    "Bus partenaire EventBridge, règle filtrée vers le workflow, règle générale vers SNS puis deux files",
+    "Une file SQS unique alimentée par le partenaire, lue par le workflow et les deux services"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "La panne prolongée d'un service fait perdre des ventes.",
+    "Un serveur à gérer et des pertes si un service tombe.",
+    "Le filtrage porte sur le contenu et chaque service garde ses messages.",
+    "Chaque vente n'irait qu'à un lecteur et rien ne filtre le montant."
+   ],
+   "motsCles": [
+    "SaaS",
+    "plus de 10 000",
+    "deux services",
+    "sans perte"
+   ]
+  }
+ ]
+}

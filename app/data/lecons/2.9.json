@@ -1,0 +1,732 @@
+{
+ "lecon": {
+  "id": "2.9",
+  "domaine": 2,
+  "ordre": 9,
+  "titre": "Reprise après sinistre",
+  "duree": 12,
+  "objectifs": [
+   "Décrire les quatre stratégies de reprise après sinistre",
+   "Choisir selon le RPO, le RTO et le coût",
+   "Utiliser AWS Elastic Disaster Recovery",
+   "Préparer l'automatisation d'une bascule"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.9-p1",
+    "section": "2.9-s2",
+    "texte": "Backup and restore : le moins cher, reprise en heures"
+   },
+   {
+    "id": "2.9-p2",
+    "section": "2.9-s2",
+    "texte": "Pilot light : données répliquées, serveurs à démarrer"
+   },
+   {
+    "id": "2.9-p3",
+    "section": "2.9-s2",
+    "texte": "Warm standby : pile réduite déjà fonctionnelle"
+   },
+   {
+    "id": "2.9-p4",
+    "section": "2.9-s2",
+    "texte": "Multi-site actif/actif : quasi aucune coupure, coût maximal"
+   },
+   {
+    "id": "2.9-p5",
+    "section": "2.9-s3",
+    "texte": "Choisir la stratégie la moins chère qui respecte RPO et RTO"
+   },
+   {
+    "id": "2.9-p6",
+    "section": "2.9-s4",
+    "texte": "Briques : copies inter-régions, CloudFormation, Route 53, quotas"
+   },
+   {
+    "id": "2.9-p7",
+    "section": "2.9-s5",
+    "texte": "Elastic Disaster Recovery : réplication continue de serveurs"
+   },
+   {
+    "id": "2.9-p8",
+    "section": "2.9-s6",
+    "texte": "Tester, automatiser et protéger les sauvegardes"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.9-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une inondation rend indisponible la région où tourne la boutique. Léa a des sauvegardes, mais dans la **même région**. Et personne ne sait en combien de temps on pourrait tout reconstruire ailleurs."
+     },
+     {
+      "type": "texte",
+      "texte": "La **reprise après sinistre (disaster recovery, DR)** prépare à l'avance le retour du service dans une **autre région** (ou depuis le site de l'entreprise vers AWS). Tout dépend de deux chiffres vus à la leçon 2.1 : le **RPO** (données perdues) et le **RTO** (durée de coupure)."
+     }
+    ]
+   },
+   {
+    "id": "2.9-s2",
+    "titre": "Les quatre stratégies",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**1. Backup and restore (sauvegarde et restauration).** Seules les sauvegardes sont copiées dans la région de secours. En cas de sinistre, on reconstruit l'infrastructure puis on restaure. Le moins cher ; RPO et RTO se comptent en **heures**."
+     },
+     {
+      "type": "texte",
+      "texte": "**2. Pilot light (veilleuse).** Les **données sont répliquées en continu** (par exemple un réplica de base), mais les serveurs applicatifs sont **éteints ou non créés**. Au sinistre, on les démarre et on les agrandit. RTO de l'ordre de **dizaines de minutes**."
+     },
+     {
+      "type": "texte",
+      "texte": "**3. Warm standby (secours tiède).** Une copie **complète et fonctionnelle** de l'application tourne en **taille réduite**. Elle peut traiter du trafic tout de suite ; on l'agrandit à la bascule. RTO de quelques **minutes**."
+     },
+     {
+      "type": "texte",
+      "texte": "**4. Multi-site actif/actif.** Les deux régions servent le trafic en **pleine capacité**. RPO et RTO **proches de zéro**. Le plus cher et le plus complexe."
+     },
+     {
+      "type": "schema",
+      "id": "2.9-sch1"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Stratégie",
+       "Ce qui tourne en secours",
+       "RPO / RTO",
+       "Coût"
+      ],
+      "lignes": [
+       [
+        "Backup and restore",
+        "Rien, des sauvegardes",
+        "Heures",
+        "Très faible"
+       ],
+       [
+        "Pilot light",
+        "La base répliquée, le cœur seulement",
+        "Minutes / dizaines de minutes",
+        "Faible"
+       ],
+       [
+        "Warm standby",
+        "Toute la pile en petit",
+        "Secondes / minutes",
+        "Moyen à élevé"
+       ],
+       [
+        "Multi-site actif/actif",
+        "Toute la pile en grand",
+        "Quasi nul",
+        "Très élevé"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "La différence entre pilot light et warm standby : en **pilot light**, le secours **ne peut pas servir de requêtes** sans qu'on démarre des composants ; en **warm standby**, il le peut déjà, en petit."
+     }
+    ]
+   },
+   {
+    "id": "2.9-s3",
+    "titre": "Choisir",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La règle d'examen : prendre la solution **la moins chère qui respecte le RPO et le RTO**."
+     },
+     {
+      "type": "exemple",
+      "texte": "RTO de 24 heures et RPO de 4 heures : backup and restore avec copies inter-régions toutes les heures. RTO de 30 minutes et RPO de 1 minute, budget limité : pilot light avec réplication continue. RTO de 2 minutes : warm standby. Aucune interruption tolérée : multi-site actif/actif."
+     },
+     {
+      "type": "piege",
+      "texte": "Une réponse multi-site satisfait presque toutes les exigences, mais elle est fausse si l'énoncé demande la solution **la plus économique** et tolère des heures de coupure."
+     }
+    ]
+   },
+   {
+    "id": "2.9-s4",
+    "titre": "Les briques de la reprise",
+    "blocs": [
+     {
+      "type": "liste",
+      "elements": [
+       "**Données** : copies de snapshots EBS et RDS vers une autre région, AMI copiées, **AWS Backup** avec copie inter-régions, réplication S3, read replica ou Aurora Global Database, DynamoDB Global Tables.",
+       "**Infrastructure** : **CloudFormation** (ou un autre outil d'infrastructure as code) recrée le réseau et les serveurs de façon identique et rapide.",
+       "**Trafic** : **Route 53** avec routage de basculement et health checks, ou Global Accelerator.",
+       "**Capacité** : vérifier les **quotas** de la région de secours, qui peuvent bloquer l'agrandissement le jour J."
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "2.9-sch2"
+     }
+    ]
+   },
+   {
+    "id": "2.9-s5",
+    "titre": "AWS Elastic Disaster Recovery",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Elastic Disaster Recovery (DRS)** protège des **serveurs entiers**, sur site, chez un autre fournisseur ou dans une autre région AWS. Un agent **réplique en continu, bloc par bloc**, les disques vers une zone de préparation peu coûteuse dans AWS. En cas de sinistre, DRS lance des instances à partir de ces données."
+     },
+     {
+      "type": "texte",
+      "texte": "Résultat typique : un **RPO de quelques secondes** et un **RTO de quelques minutes**, sans payer en permanence des serveurs de production en double. On peut lancer des **exercices** sans perturber la production, et revenir en arrière après l'incident."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une entreprise veut qu'AWS serve de site de secours à ses 80 serveurs physiques, avec très peu de perte et à moindre coût : Elastic Disaster Recovery. Une simple copie de fichiers ne redémarrerait pas les serveurs."
+     },
+     {
+      "type": "piege",
+      "texte": "Ne confonds pas avec **Application Migration Service**, qui utilise une technique proche mais sert à **migrer définitivement**. DRS sert à **se protéger**."
+     }
+    ]
+   },
+   {
+    "id": "2.9-s6",
+    "titre": "Tester et automatiser",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un plan non testé échoue souvent le jour venu. On organise des **exercices de bascule**, on mesure le RTO réel, on automatise les étapes (documents Systems Manager, Step Functions) et on documente le **retour** vers la région principale. Les sauvegardes doivent aussi être protégées contre la suppression malveillante : copies dans un **compte séparé** et verrouillage (leçon 2.10)."
+     },
+     {
+      "type": "retenir",
+      "texte": "Décider de basculer, promouvoir la base, agrandir la flotte, rediriger le trafic : chaque étape manuelle allonge le RTO."
+     }
+    ]
+   },
+   {
+    "id": "2.9-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une application métier doit reprendre dans une autre région en moins de quinze minutes, avec moins d'une minute de données perdues. La direction refuse de payer une seconde flotte complète. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Moins d'une minute de perte** : la base doit être répliquée en continu, les sauvegardes périodiques ne suffisent pas. **Quinze minutes** : démarrer des serveurs depuis des modèles prêts est possible dans ce délai. **Pas de flotte complète** : on écarte le multi-site et un warm standby surdimensionné. La réponse est le **pilot light** : réplica de base, AMI copiées, CloudFormation et bascule Route 53."
+     },
+     {
+      "type": "motscles",
+      "texte": "« le moins coûteux », « quelques heures acceptables » → backup and restore. « base répliquée, serveurs éteints » → pilot light. « version réduite qui tourne » → warm standby. « zéro interruption » → actif/actif. « serveurs sur site répliqués vers AWS en continu » → Elastic Disaster Recovery."
+     }
+    ]
+   },
+   {
+    "id": "2.9-s8",
+    "titre": "Reprendre n'est pas seulement restaurer",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une reprise complète suit un enchaînement : **détecter** le sinistre, **décider** de basculer, **rendre les données disponibles** (promouvoir un réplica ou restaurer), **mettre en place la capacité**, **rediriger le trafic**, puis **vérifier**. Chaque étape consomme une partie du RTO."
+     },
+     {
+      "type": "texte",
+      "texte": "Il faut aussi penser au **retour** : une fois la région principale rétablie, les données écrites pendant la crise doivent y revenir avant de rebasculer, sinon on les perd."
+     },
+     {
+      "type": "exemple",
+      "texte": "Avec un pilot light, la base de secours est promue et reçoit les nouvelles commandes. Au retour, on réplique ces commandes vers la région d'origine, on vérifie, puis on rebascule à une heure calme."
+     },
+     {
+      "type": "piege",
+      "texte": "Une reprise qui dépend d'un outil, d'un secret ou d'une image disponible uniquement dans la région sinistrée échouera. Copie aussi les AMI, les secrets, les certificats et les modèles d'infrastructure dans la région de secours."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.9-sch1",
+    "titre": "Quatre stratégies, du moins cher au plus rapide",
+    "aRegarder": "En descendant, la coupure diminue et la facture monte.",
+    "legende": "On choisit la première ligne qui respecte le RPO et le RTO demandés.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Backup and restore",
+      "detail": "RTO en heures"
+     },
+     {
+      "id": "b",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "donnees",
+      "titre": "Pilot light",
+      "detail": "base prête, serveurs éteints"
+     },
+     {
+      "id": "c",
+      "c": 1.0,
+      "r": 2.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Warm standby",
+      "detail": "pile réduite active"
+     },
+     {
+      "id": "d",
+      "c": 1.0,
+      "r": 3.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Multi-site actif/actif",
+      "detail": "quasi sans coupure"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "d",
+      "nom": "plus cher",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.9-sch2",
+    "titre": "Un pilot light entre deux régions",
+    "aRegarder": "Seule la base vit en permanence dans la région de secours.",
+    "legende": "Les pointillés : réplication et ressources créées au moment du sinistre.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.0,
+      "w": 3.0,
+      "h": 3.0,
+      "nom": "Région principale"
+     },
+     {
+      "c": 3.0,
+      "r": 0.0,
+      "w": 3.0,
+      "h": 3.0,
+      "nom": "Région de secours"
+     }
+    ],
+    "boites": [
+     {
+      "id": "r",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Route 53",
+      "detail": "basculement"
+     },
+     {
+      "id": "a",
+      "c": 0.2,
+      "r": 1.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Serveurs",
+      "detail": "en service"
+     },
+     {
+      "id": "b",
+      "c": 3.2,
+      "r": 1.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Serveurs",
+      "detail": "créés au besoin"
+     },
+     {
+      "id": "p",
+      "c": 0.2,
+      "r": 2.0,
+      "w": 2.6,
+      "famille": "donnees",
+      "titre": "Base",
+      "detail": "principale"
+     },
+     {
+      "id": "q",
+      "c": 3.2,
+      "r": 2.0,
+      "w": 2.6,
+      "famille": "donnees",
+      "titre": "Réplica",
+      "detail": "toujours à jour"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "p",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "q",
+      "nom": "",
+      "pointille": true
+     },
+     {
+      "de": "p",
+      "vers": "q",
+      "nom": "",
+      "pointille": true
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.9-Q1",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "points": [
+    "2.9-p2",
+    "2.9-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "RDS"
+   ],
+   "scenario": "Dans la région de secours d'une entreprise, la base est répliquée en continu. Les serveurs applicatifs ne sont pas lancés et seront créés lors d'un sinistre.",
+   "question": "De quelle stratégie s'agit-il ?",
+   "choix": [
+    "Backup and restore",
+    "Pilot light",
+    "Multi-site actif/actif",
+    "Warm standby"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "La base ne serait pas répliquée en continu.",
+    "Seul le cœur, les données, fonctionne en permanence.",
+    "Les deux régions serviraient du trafic.",
+    "Une pile complète réduite tournerait déjà."
+   ],
+   "motsCles": [
+    "base répliquée",
+    "serveurs non lancés"
+   ]
+  },
+  {
+   "id": "L2.9-Q2",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s2",
+   "points": [
+    "2.9-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "AWS Backup"
+   ],
+   "scenario": "Un service d'archives peut rester coupé une journée et perdre quelques heures de saisie. Le budget de secours est minimal.",
+   "question": "Quelle stratégie convient ?",
+   "choix": [
+    "Multi-site actif/actif avec réplication entre les deux régions",
+    "Warm standby avec une pile réduite dans la seconde région",
+    "Backup and restore avec copie des sauvegardes dans une autre région",
+    "Pilot light avec un réplica de base actif en permanence"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "La plus coûteuse.",
+    "Dépense injustifiée.",
+    "La moins chère et compatible avec ces délais.",
+    "Plus cher que nécessaire."
+   ],
+   "motsCles": [
+    "une journée",
+    "quelques heures",
+    "budget minimal"
+   ]
+  },
+  {
+   "id": "L2.9-Q3",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s5",
+   "points": [
+    "2.9-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Elastic Disaster Recovery"
+   ],
+   "scenario": "Une société veut protéger des serveurs physiques de son centre de données, avec AWS comme site de secours et une perte de quelques secondes au plus.",
+   "question": "Quel service est conçu pour cela ?",
+   "choix": [
+    "AWS DataSync, avec une copie des fichiers chaque heure",
+    "Amazon S3 Cross-Region Replication des images disques",
+    "AWS Backup, avec une sauvegarde des serveurs chaque nuit",
+    "AWS Elastic Disaster Recovery, avec réplication continue des disques"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il copie des fichiers, sans relancer les serveurs.",
+    "Il ne réplique pas des serveurs sur site.",
+    "La perte atteindrait une journée.",
+    "Réplication bloc par bloc et lancement des instances au sinistre."
+   ],
+   "motsCles": [
+    "serveurs physiques",
+    "secours dans AWS",
+    "secondes"
+   ]
+  },
+  {
+   "id": "L2.9-Q4",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s3",
+   "points": [
+    "2.9-p5",
+    "2.9-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Auto Scaling",
+    "Route 53"
+   ],
+   "scenario": "Une boutique exige un retour du service en moins de cinq minutes dans une autre région. Une capacité réduite est acceptable les premières minutes. Le coût doit rester inférieur à celui d'un doublement complet.",
+   "question": "Quelle stratégie choisir ?",
+   "choix": [
+    "Pilot light, avec création des serveurs et des load balancers au sinistre",
+    "Warm standby, agrandi automatiquement après la bascule",
+    "Multi-site actif/actif à pleine capacité dans les deux régions",
+    "Backup and restore avec des modèles CloudFormation prêts"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Le délai de cinq minutes serait très difficile à tenir.",
+    "La pile répond déjà et le coût reste contenu.",
+    "Il coûte le double.",
+    "La restauration des données prend trop de temps."
+   ],
+   "motsCles": [
+    "moins de cinq minutes",
+    "capacité réduite acceptable"
+   ]
+  },
+  {
+   "id": "L2.9-Q5",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s4",
+   "points": [
+    "2.9-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "CloudFormation"
+   ],
+   "scenario": "Lors d'un exercice, la reconstruction dans la région de secours échoue : seules quelques instances peuvent être lancées et le réseau recréé à la main diffère de l'original.",
+   "question": "Quelles causes faut-il traiter ?",
+   "choix": [
+    "Les quotas de la région de secours et l'absence d'infrastructure décrite en code",
+    "L'absence de Multi-AZ dans la région principale et de réplicas de lecture",
+    "La rétention des sauvegardes et la taille des volumes de la région principale",
+    "Le TTL DNS trop long et l'absence de certificat dans la région principale"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Il faut relever les quotas à l'avance et recréer avec CloudFormation.",
+    "Cela concerne la région d'origine.",
+    "Elles n'expliquent ni la limite ni les écarts de réseau.",
+    "Cela n'empêche pas de lancer des instances."
+   ],
+   "motsCles": [
+    "quelques instances seulement",
+    "réseau recréé à la main"
+   ]
+  },
+  {
+   "id": "L2.9-Q6",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s6",
+   "points": [
+    "2.9-p8"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Systems Manager"
+   ],
+   "scenario": "Un plan de reprise écrit il y a un an n'a jamais été essayé. La direction veut connaître le RTO réel et réduire les erreurs humaines.",
+   "question": "Quelle démarche convient ?",
+   "choix": [
+    "Augmenter la fréquence des sauvegardes sans toucher aux procédures",
+    "Rédiger une version plus détaillée du document et la faire signer",
+    "Organiser des exercices de bascule mesurés et automatiser les étapes",
+    "Attendre le prochain incident pour noter les points à améliorer"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Le RPO change, pas le RTO réel.",
+    "Rien n'est vérifié.",
+    "On mesure, on corrige et on réduit le travail manuel.",
+    "Le risque est maximal."
+   ],
+   "motsCles": [
+    "jamais essayé",
+    "RTO réel"
+   ]
+  },
+  {
+   "id": "L2.9-Q7",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s4",
+   "points": [
+    "2.9-p6",
+    "2.9-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "RDS",
+    "CloudFormation",
+    "Route 53"
+   ],
+   "scenario": "Une entreprise met en place un pilot light pour une application web avec base RDS. Elle doit pouvoir lancer vite la couche applicative et rediriger les clients.",
+   "question": "Quels éléments préparer ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Des snapshots hebdomadaires conservés seulement dans la région principale",
+    "Un routage de basculement Route 53 avec des health checks",
+    "Une flotte complète d'instances en pleine taille allumée en permanence",
+    "Un volume EBS partagé entre les deux régions pour la base",
+    "Un read replica RDS dans la région de secours et des AMI copiées avec un modèle CloudFormation"
+   ],
+   "bonnes": [
+    1,
+    4
+   ],
+   "explications": [
+    "Inutilisables si la région tombe.",
+    "Les clients sont redirigés vers la région de secours.",
+    "Ce n'est plus un pilot light.",
+    "Un volume appartient à une zone.",
+    "Les données sont prêtes et les serveurs recréables vite."
+   ],
+   "motsCles": [
+    "pilot light",
+    "lancer vite",
+    "rediriger"
+   ]
+  },
+  {
+   "id": "L2.9-Q8",
+   "lesson_id": "2.9",
+   "section_id": "2.9-s7",
+   "points": [
+    "2.9-p5",
+    "2.9-p4",
+    "2.9-p2",
+    "2.9-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "Route 53",
+    "RDS",
+    "Elastic Disaster Recovery"
+   ],
+   "scenario": "Trois applications ont des exigences différentes : le paiement ne tolère aucune interruption, la gestion des stocks doit revenir en trente minutes avec une minute de perte, des serveurs hérités sur site doivent revenir en quelques minutes avec quelques secondes de perte. Le coût doit être le plus bas possible pour chacune.",
+   "question": "Quelle répartition est correcte ?",
+   "choix": [
+    "Warm standby pour le paiement, backup and restore pour les stocks, DataSync pour l'hérité",
+    "Pilot light pour le paiement, actif/actif pour les stocks, sauvegardes pour l'hérité",
+    "Actif/actif pour le paiement, pilot light pour les stocks, Elastic Disaster Recovery pour l'hérité",
+    "Actif/actif pour les trois applications, y compris les serveurs hérités restés sur site"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Le paiement serait interrompu, la perte des stocks trop grande et DataSync ne relance rien.",
+    "Le paiement subirait une coupure et l'hérité une perte trop grande.",
+    "Chaque application reçoit la solution la moins chère qui respecte ses chiffres.",
+    "Dépense inutile et irréaliste pour l'hérité."
+   ],
+   "motsCles": [
+    "aucune interruption",
+    "trente minutes",
+    "sur site",
+    "coût le plus bas"
+   ]
+  }
+ ]
+}

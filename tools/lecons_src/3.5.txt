@@ -1,0 +1,194 @@
+@lecon 3.5 | Performance de S3 | 11
+@objectifs
+- Calculer le débit possible d'un bucket grâce aux préfixes
+- Utiliser le multipart upload et les byte-range fetches
+- Choisir entre Transfer Acceleration, CloudFront et une autre région
+- Reconnaître les autres outils : S3 Express One Zone, cache, KMS
+
+@section Le problème d'abord
+La boutique stocke des millions d'images et de journaux dans S3. Trois plaintes arrivent. Les vendeurs d'Australie mettent une éternité à envoyer leurs vidéos de plusieurs gigaoctets vers le bucket de Paris. Le traitement nocturne reçoit des erreurs **503 Slow Down**. Et une analyse n'a besoin que du début de gros fichiers, mais les télécharge entièrement.
+
+S3 monte très haut en charge tout seul, à condition de savoir **comment il compte** et **quels outils utiliser** selon le sens du transfert.
+
+@section Le débit par préfixe
+S3 offre au moins **3 500 requêtes d'écriture** (PUT, COPY, POST, DELETE) et **5 500 requêtes de lecture** (GET, HEAD) **par seconde et par préfixe**. Le préfixe est le début de la clé de l'objet, comme « journaux/2026/12/04/ ».
+
+Il n'y a **pas de limite au nombre de préfixes** dans un bucket. Pour aller plus vite, on **répartit les objets et les requêtes sur plusieurs préfixes** : avec dix préfixes lus en parallèle, on vise 55 000 lectures par seconde.
+
+[schema 1]
+
+S3 ajuste progressivement sa capacité quand la charge monte. Pendant cette montée, des réponses **503 Slow Down** peuvent apparaître : le client doit **réessayer avec un délai croissant** (backoff exponentiel), ce que les SDK savent faire.
+
+!piege Il n'est plus nécessaire d'ajouter des caractères aléatoires au début des noms pour la performance. En revanche, **concentrer toutes les requêtes sur un seul préfixe** reste un plafond.
+
+!exemple Un système écrit 12 000 objets par seconde dans « entrees/ ». Il faut au moins quatre préfixes, par exemple « entrees/a/ » à « entrees/d/ », car chacun offre 3 500 écritures.
+
+@section Envoyer de gros objets : multipart upload
+Le **multipart upload** découpe un objet en parties envoyées **en parallèle**, puis S3 les réassemble. Avantages : un débit bien meilleur, et en cas d'erreur on ne renvoie **que la partie ratée**.
+
+| Taille de l'objet | Règle |
+| Jusqu'à 100 Mo | Un envoi simple convient |
+| Plus de 100 Mo | Multipart recommandé |
+| Plus de 5 Go | Multipart obligatoire |
+
+AWS a porté la taille maximale d'un objet de 5 To à 50 To fin 2025 ; les supports d'examen citent souvent encore 5 To.
+
+Les envois interrompus laissent des **parties orphelines** facturées : une **règle de cycle de vie** les supprime après quelques jours.
+
+@section Lire plus vite : byte-range fetches
+Une requête GET peut demander une **plage d'octets**. On lit alors un gros objet en **plusieurs morceaux parallèles**, ce qui augmente le débit et permet de ne reprendre que le morceau en échec. On peut aussi ne lire **que l'en-tête** d'un fichier sans tout télécharger.
+
+!retenir **Écrire** un gros objet vite → multipart. **Lire** un gros objet vite ou en partie → byte-range fetches.
+
+@section La distance : Transfer Acceleration et CloudFront
+**S3 Transfer Acceleration** fait entrer les données par l'**edge location** la plus proche, puis les transporte sur le réseau mondial d'AWS jusqu'au bucket. Elle sert surtout aux **envois sur de longues distances** vers un bucket centralisé. On l'active sur le bucket et on utilise un endpoint dédié ; elle coûte un supplément. Elle se combine avec le multipart.
+
+**CloudFront** met en **cache** les objets près des utilisateurs : c'est la réponse pour des **téléchargements répétés** des mêmes contenus. Il réduit la latence et le nombre de requêtes vers S3.
+
+[schema 2]
+
+| Besoin | Outil |
+| Envoyer de loin vers un bucket | Transfer Acceleration et multipart |
+| Servir souvent les mêmes fichiers au monde | CloudFront |
+| Lecteurs et écritures dans une autre région | Réplication vers cette région |
+| Calcul et bucket dans la même région | Gateway endpoint, sans passer par une NAT |
+| Latence de quelques millisecondes à un chiffre, très répétée | S3 Express One Zone |
+
+@section Autres freins et outils
+**S3 Express One Zone** est une classe très performante dans **une seule zone**, avec des buckets d'un type spécial : latence très faible pour l'apprentissage automatique ou l'analyse, au prix d'une résilience limitée à la zone.
+
+Avec le chiffrement **SSE-KMS**, chaque envoi et lecture appelle KMS, qui a ses **quotas de requêtes** : à très fort débit, on peut être limité par KMS. Les **S3 Bucket Keys** réduisent fortement ces appels et leur coût.
+
+**S3 Batch Operations** applique une action à des milliards d'objets (copie, étiquettes, restauration). **Athena** interroge directement les fichiers sans les rapatrier. Pour un calcul intensif qui veut des fichiers, **FSx for Lustre** ou **Mountpoint for Amazon S3** donnent un accès de type fichier.
+
+Placer le calcul **dans la même région** que le bucket reste la première optimisation : latence plus faible et pas de frais de transfert entre régions.
+
+@section Un cas d'examen pas à pas
+« Des équipes dispersées sur trois continents envoient chaque jour des fichiers de 20 Go vers un bucket unique. Les envois échouent souvent et recommencent de zéro. »
+
+**Fichiers de 20 Go** : multipart obligatoire au-delà de 5 Go, et il règle la reprise partielle. **Trois continents, un bucket** : Transfer Acceleration. CloudFront vise surtout la diffusion, et répliquer le bucket ne règle pas l'envoi initial. Ajoute une règle de cycle de vie pour les envois abandonnés.
+
+@section Comment raisonner devant une question
+Commence par le **sens** du transfert : envoi ou téléchargement. Puis la **forme** : beaucoup de petites requêtes (préfixes, cache) ou quelques gros objets (parties, plages). Enfin la **distance** : utilisateurs loin du bucket ou non. Chaque outil répond à une seule de ces questions, et les bonnes réponses en combinent souvent deux.
+
+!motscles « 503 Slow Down, milliers de requêtes par seconde » → plusieurs préfixes et backoff. « gros fichiers, reprise » → multipart. « utilisateurs lointains qui envoient » → Transfer Acceleration. « mêmes objets téléchargés dans le monde » → CloudFront. « lire une partie d'un objet » → byte-range fetch.
+
+@section Mesurer avant d'optimiser
+**S3 Storage Lens** donne une vue de l'usage et de l'activité sur l'ensemble des buckets. Les **métriques de requêtes** dans CloudWatch, activables par bucket ou par préfixe, montrent le nombre de requêtes, les erreurs et la latence. Elles permettent de voir si un seul préfixe reçoit tout le trafic ou si des erreurs 503 apparaissent.
+
+Côté client, beaucoup de lenteurs viennent d'un programme qui envoie ou lit **un objet à la fois**. Les SDK et la CLI savent paralléliser les requêtes et utiliser automatiquement le multipart pour les gros fichiers. Une instance trop petite peut aussi plafonner par son propre débit réseau.
+
+@schema 1 | Le débit s'additionne entre préfixes
+regarder: Chaque préfixe a ses propres plafonds de requêtes.
+legende: Répartir les clés augmente le débit total du bucket.
+cadre 0 1 6 1 | Un bucket
+boite c 1.5 0 3 neutre | Clients en parallèle
+boite a 0.2 1 1.6 donnees | a/ | 5 500 GET
+boite b 2.2 1 1.6 donnees | b/ | 5 500 GET
+boite d 4.2 1 1.6 donnees | c/ | 5 500 GET
+fleche c a
+fleche c b
+fleche c d
+
+@schema 2 | Envoi lointain et diffusion
+regarder: Les deux passent par une edge location, dans des sens différents.
+legende: Transfer Acceleration accélère l'envoi, CloudFront cache la lecture.
+boite v 0 0 3 neutre | Vendeur lointain | envoie
+boite l 3 0 3 neutre | Acheteurs | téléchargent
+boite t 0 1 3 reseau | Transfer Acceler. | via l'edge
+boite f 3 1 3 reseau | CloudFront | cache à l'edge
+boite s 1.5 2.2 3 donnees | Bucket S3 | à Paris
+fleche v t
+fleche t s
+fleche s f
+fleche f l
+
+@points
+p1 s2 3 500 écritures et 5 500 lectures par seconde et par préfixe
+p2 s2 503 Slow Down : backoff et répartition
+p3 s3 Multipart upload : plus de 100 Mo recommandé, plus de 5 Go obligatoire
+p4 s4 Byte-range fetches
+p5 s5 Transfer Acceleration contre CloudFront
+p6 s6 S3 Express One Zone, quotas KMS et Bucket Keys
+p7 s3 Règle de cycle de vie pour les envois incomplets
+
+@q comprehension s2 p1 d1
+S: Une application doit effectuer environ 20 000 lectures par seconde sur un bucket.
+Q: Quelle organisation permet d'atteindre ce débit ?
++ Répartir les objets sur au moins quatre préfixes lus en parallèle :: Chaque préfixe offre au moins 5 500 lectures par seconde.
+- Placer tous les objets sous un seul préfixe pour profiter du cache :: Un seul préfixe plafonne bien avant.
+- Créer un volume EBS devant le bucket pour absorber les lectures :: On ne place pas EBS devant S3.
+- Activer le versioning pour multiplier les copies lisibles des objets :: Le versioning n'augmente pas le débit.
+M: 20 000 lectures par seconde
+V: S3
+
+@q comprehension s3 p3 d1
+S: Une application doit envoyer des archives de 12 Go vers S3.
+Q: Quelle méthode est nécessaire ?
++ Le multipart upload, obligatoire au-delà de 5 Go :: Les parties partent en parallèle.
+- Un seul PUT avec un délai d'expiration allongé :: Un PUT unique est limité à 5 Go.
+- Un byte-range fetch pour découper le fichier à l'envoi :: Les plages d'octets servent à la lecture.
+- Un envoi par la console après compression en un seul objet :: La limite du PUT demeure.
+M: 12 Go ; envoyer
+V: S3
+
+@q comprehension s4 p4 d1
+S: Un programme n'a besoin que des premiers octets de fichiers de plusieurs gigaoctets pour lire leurs métadonnées.
+Q: Que faut-il utiliser ?
++ Un GET avec une plage d'octets :: Seule la partie utile est transférée.
+- Un multipart upload des premiers octets :: Il sert à envoyer.
+- Transfer Acceleration sur le bucket :: Il ne réduit pas la quantité lue.
+- Une règle de cycle de vie sur les fichiers :: Elle gère le stockage, pas la lecture.
+M: premiers octets ; gros fichiers
+V: S3
+
+@q scenario s5 p5 d2
+S: Des journalistes répartis dans le monde envoient de grosses vidéos vers un bucket situé en Europe. Les envois depuis l'Asie et l'Amérique du Sud sont très lents.
+Q: Quelle solution demande le MOINS de changements ?
++ Activer S3 Transfer Acceleration et utiliser le multipart upload :: Les données entrent par l'edge le plus proche.
+- Créer un bucket dans chaque pays et fusionner les fichiers à la main :: Lourd à gérer.
+- Placer CloudFront en cache devant les envois pour les mettre en mémoire :: Le cache n'accélère pas l'envoi de fichiers uniques comme le fait l'accélération.
+- Établir une liaison Direct Connect vers chaque lieu de tournage :: Coûteux et impossible pour des reporters mobiles.
+M: envois lents ; bucket en Europe ; monde
+V: S3
+
+@q scenario s2 p2,p1 d2
+S: Un traitement par lots écrit des milliers d'objets par seconde sous un seul préfixe et reçoit des erreurs 503 Slow Down.
+Q: Quelle correction est la plus appropriée ?
++ Répartir les écritures sur plusieurs préfixes et réessayer avec un backoff exponentiel :: Le débit s'additionne et les pics sont absorbés.
+- Augmenter la taille de chaque instance qui écrit dans le bucket :: La limite est celle du préfixe.
+- Passer les objets en classe Glacier pour réduire la charge :: Ce n'est pas fait pour la performance.
+- Réessayer immédiatement et en boucle jusqu'à la réussite :: Cela aggrave la saturation.
+M: milliers par seconde ; un seul préfixe ; 503
+V: S3
+
+@q scenario s6 p6 d2
+S: Un bucket chiffré en SSE-KMS reçoit un très grand nombre d'objets. Des erreurs de limitation apparaissent sur KMS et la facture KMS grimpe.
+Q: Quelle mesure répond le mieux ?
++ Activer les S3 Bucket Keys :: Elles réduisent fortement les appels à KMS et leur coût.
+- Désactiver tout chiffrement des objets du bucket :: On sacrifie une exigence de sécurité.
+- Créer une nouvelle clé KMS pour chaque objet envoyé :: Encore plus d'appels et de coûts.
+- Activer Transfer Acceleration sur le même bucket :: Sans effet sur KMS.
+M: SSE-KMS ; limitation KMS
+V: S3, KMS
+
+@q choix2 s5 p5,p3,p7 d2
+S: Une entreprise reçoit de gros fichiers de clients lointains. Beaucoup d'envois sont abandonnés en route et la facture de stockage augmente sans objets visibles correspondants.
+Q: Quelles actions sont pertinentes ?
++ Utiliser le multipart upload avec Transfer Acceleration :: Envois plus rapides et reprise par partie.
++ Ajouter une règle de cycle de vie qui supprime les multipart uploads incomplets :: Les parties orphelines cessent d'être facturées.
+- Activer le versioning pour retrouver les envois abandonnés :: Il augmente le stockage sans nettoyer.
+- Utiliser des byte-range fetches pour accélérer l'envoi des clients :: Ils concernent la lecture.
+- Déplacer le bucket vers S3 Express One Zone pour la distance :: Une seule zone ne rapproche pas les clients lointains.
+M: lointains ; abandonnés ; facture
+V: S3
+
+@q difficile s6 p1,p4,p5,p6 d3
+S: Une plateforme a trois besoins : un jeu de données d'apprentissage relu sans cesse par des GPU d'une même zone avec la latence la plus faible, des catalogues PDF téléchargés mondialement, et un moteur qui lit des fichiers de 50 Go aussi vite que possible depuis la région.
+Q: Quelle combinaison est la plus adaptée ?
++ S3 Express One Zone pour l'apprentissage, CloudFront pour les PDF, byte-range fetches parallèles pour le moteur :: Chaque outil répond à son besoin.
+- Glacier Instant pour l'apprentissage, Transfer Acceleration pour les PDF, multipart upload pour la lecture :: Classe d'archive et outils d'envoi mal employés.
+- S3 Standard-IA pour l'apprentissage, réplication dans toutes les régions pour les PDF, un GET unique pour le moteur :: Frais d'accès, lourdeur et pas de parallélisme.
+- EBS sc1 partagé pour l'apprentissage, instances web pour les PDF, règle de cycle de vie pour le moteur :: Aucun besoin n'est satisfait.
+M: GPU même zone ; téléchargés mondialement ; 50 Go
+V: S3, CloudFront

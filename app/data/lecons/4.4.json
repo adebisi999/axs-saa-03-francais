@@ -1,0 +1,707 @@
+{
+ "lecon": {
+  "id": "4.4",
+  "domaine": 4,
+  "ordre": 4,
+  "titre": "Autres stockages économiques : EBS, snapshots, EFS",
+  "duree": 12,
+  "objectifs": [
+   "Migrer de gp2 vers gp3 et supprimer les volumes inutiles",
+   "Maîtriser le coût des snapshots EBS",
+   "Utiliser les classes d'EFS et le cycle de vie",
+   "Choisir le stockage le moins cher qui respecte le besoin"
+  ],
+  "pointsCles": [
+   {
+    "id": "4.4-p1",
+    "section": "4.4-s2",
+    "texte": "gp2 vers gp3 et choix du type de volume"
+   },
+   {
+    "id": "4.4-p2",
+    "section": "4.4-s2",
+    "texte": "Volumes non attachés, facturation à la capacité provisionnée"
+   },
+   {
+    "id": "4.4-p3",
+    "section": "4.4-s3",
+    "texte": "Snapshots incrémentaux et rétention automatisée"
+   },
+   {
+    "id": "4.4-p4",
+    "section": "4.4-s3",
+    "texte": "Snapshots Archive et Recycle Bin"
+   },
+   {
+    "id": "4.4-p5",
+    "section": "4.4-s4",
+    "texte": "Classes EFS et gestion du cycle de vie"
+   },
+   {
+    "id": "4.4-p6",
+    "section": "4.4-s5",
+    "texte": "Comparer S3, EBS, EFS, instance store et FSx"
+   },
+   {
+    "id": "4.4-p7",
+    "section": "4.4-s7",
+    "texte": "Méthode pour trouver le gaspillage"
+   }
+  ],
+  "sections": [
+   {
+    "id": "4.4-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "En fouillant la facture, Léa trouve des volumes attachés à rien, des centaines de snapshots dont personne ne connaît l'origine, des disques énormes remplis à 10 % et un partage de fichiers dont 90 % n'a pas été ouvert depuis un an."
+     },
+     {
+      "type": "texte",
+      "texte": "Le stockage oublié est une dépense **silencieuse** : elle ne cause aucune panne, donc personne ne la voit."
+     }
+    ]
+   },
+   {
+    "id": "4.4-s2",
+    "titre": "Les volumes EBS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "EBS facture la **capacité provisionnée**, utilisée ou non, tant que le volume existe, même si l'instance est arrêtée."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**gp2 → gp3** : gp3 coûte environ **20 % moins cher par gigaoctet** et permet de régler IOPS et débit séparément. La modification se fait **sans interruption** avec Elastic Volumes.",
+       "**IOPS provisionnés** : io2 est cher ; vérifier qu'un gp3 ne suffit pas.",
+       "**st1 et sc1** : pour de gros volumes séquentiels ou rarement lus, bien moins chers que le SSD.",
+       "**Volumes non attachés** : les sauvegarder par snapshot si besoin, puis les supprimer. Trusted Advisor et Compute Optimizer les signalent.",
+       "On peut **agrandir** un volume à chaud, mais **pas le réduire** : pour rétrécir, on crée un volume plus petit et on copie les données."
+      ]
+     },
+     {
+      "type": "piege",
+      "texte": "Arrêter une instance n'arrête pas la facture de ses volumes. Et à la **terminaison**, un volume de données peut survivre si « delete on termination » n'est pas activé."
+     },
+     {
+      "type": "schema",
+      "id": "4.4-sch1"
+     }
+    ]
+   },
+   {
+    "id": "4.4-s3",
+    "titre": "Les snapshots",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les **snapshots** sont **incrémentaux** : seuls les blocs modifiés sont ajoutés, et supprimer un ancien snapshot ne casse pas les suivants."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**Amazon Data Lifecycle Manager** ou **AWS Backup** : création et **suppression automatiques** selon une rétention.",
+       "**EBS Snapshots Archive** : jusqu'à environ **75 % moins cher** pour des snapshots conservés longtemps et rarement restaurés ; durée minimale de **90 jours**, restauration en **24 à 72 heures**, et le snapshot archivé devient complet.",
+       "**Recycle Bin** : protège contre la suppression accidentelle, pendant une durée choisie.",
+       "**Fast Snapshot Restore** est payant à l'heure : à désactiver hors besoin.",
+       "Les **copies entre régions** se paient aussi : transfert et stockage."
+      ]
+     },
+     {
+      "type": "exemple",
+      "texte": "Une obligation de garder un snapshot mensuel sept ans, sans restauration prévue : Snapshots Archive. Une sauvegarde quotidienne restaurée rapidement : niveau standard avec rétention courte."
+     }
+    ]
+   },
+   {
+    "id": "4.4-s4",
+    "titre": "Amazon EFS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "EFS facture le **volume réellement stocké**. Il propose des classes :"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Classe",
+       "Pour quoi"
+      ],
+      "lignes": [
+       [
+        "EFS Standard",
+        "Fichiers actifs"
+       ],
+       [
+        "EFS Infrequent Access (IA)",
+        "Fichiers rarement lus, stockage bien moins cher, frais d'accès"
+       ],
+       [
+        "EFS Archive",
+        "Fichiers lus quelques fois par an, encore moins cher"
+       ],
+       [
+        "Systèmes One Zone",
+        "Données recréables ou non critiques, dans une seule zone"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "La **gestion du cycle de vie** déplace automatiquement les fichiers non consultés depuis un délai choisi (par exemple 30 jours) vers IA, puis Archive, et peut les ramener au premier accès. Les applications ne changent rien."
+     },
+     {
+      "type": "schema",
+      "id": "4.4-sch2"
+     }
+    ]
+   },
+   {
+    "id": "4.4-s5",
+    "titre": "Comparer les familles de stockage",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Besoin",
+       "Option économique"
+      ],
+      "lignes": [
+       [
+        "Objets accédés par API",
+        "S3 avec la bonne classe"
+       ],
+       [
+        "Fichiers partagés peu consultés",
+        "EFS avec cycle de vie vers IA"
+       ],
+       [
+        "Disque d'instance courant",
+        "gp3"
+       ],
+       [
+        "Données temporaires",
+        "Instance store, compris dans le prix de l'instance"
+       ],
+       [
+        "Archives",
+        "Glacier Deep Archive"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "À capacité égale, **S3 est généralement bien moins cher que EBS ou EFS**. Si une application peut stocker ses fichiers dans S3 au lieu d'un disque, c'est souvent la meilleure économie, au prix d'une adaptation du code."
+     },
+     {
+      "type": "texte",
+      "texte": "Du côté de **FSx**, on choisit le disque dur plutôt que le SSD quand la latence n'est pas critique, un déploiement **Single-AZ** pour du non critique, et on profite de la **déduplication** sur Windows."
+     }
+    ]
+   },
+   {
+    "id": "4.4-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Un partage Linux de 20 To sur EFS : 15 % des fichiers sont actifs, le reste n'est presque jamais ouvert. L'application ne doit pas changer. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Fichiers froids, application inchangée** : activer le cycle de vie EFS vers IA et Archive. Migrer vers S3 serait encore moins cher mais demande de changer l'application. Passer tout le système en One Zone réduit le coût mais abaisse la résilience, ce que rien n'autorise ici."
+     }
+    ]
+   },
+   {
+    "id": "4.4-s7",
+    "titre": "Trouver le gaspillage",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La chasse au stockage inutile suit toujours les mêmes étapes : lister les volumes à l'état **available** (non attachés), repérer les snapshots anciens sans propriétaire, comparer la taille provisionnée à l'espace réellement utilisé, et chercher les buckets sans règle de cycle de vie. Des **tags** indiquant le propriétaire et la date de fin évitent que la question « peut-on supprimer ? » reste sans réponse."
+     },
+     {
+      "type": "texte",
+      "texte": "**AWS Backup** centralise les durées de conservation : une règle écrite une fois vaut mieux que des scripts oubliés. On automatise la suppression, pas seulement la création."
+     },
+     {
+      "type": "retenir",
+      "texte": "Les trois questions : ce stockage **sert-il encore** ? Est-il dans la **bonne classe** ? Sa **rétention** est-elle limitée ?"
+     }
+    ]
+   },
+   {
+    "id": "4.4-s8",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Repère ce qui est **imposé** : l'application ne change pas (reste en fichiers ou en bloc), la restauration doit être rapide (pas d'archive), les données sont recréables (One Zone possible). Puis choisis l'action la plus **automatique** parmi celles qui restent."
+     },
+     {
+      "type": "motscles",
+      "texte": "« réduire le coût des volumes sans interruption » → gp2 vers gp3. « conserver des snapshots des années, rarement » → Snapshots Archive. « automatiser la rétention » → Data Lifecycle Manager ou AWS Backup. « fichiers EFS peu lus » → cycle de vie vers IA. « volumes non attachés » → snapshot puis suppression."
+     }
+    ]
+   },
+   {
+    "id": "4.4-s9",
+    "titre": "Régler les performances sans surpayer",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Avant de payer plus de performance, on lit les métriques CloudWatch du volume : opérations, débit, longueur de la file d'attente. Un volume io2 dont les IOPS utilisées restent très basses peut passer en gp3. À l'inverse, un gp3 saturé reçoit quelques IOPS supplémentaires pour bien moins cher qu'un changement de type."
+     },
+     {
+      "type": "texte",
+      "texte": "Sur **EFS**, le mode **Elastic** facture le débit réellement consommé ; le mode **Provisioned** facture un débit réservé, même inutilisé. Une charge faible et irrégulière favorise Elastic ; une charge forte et constante, bien connue, peut favoriser Provisioned."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un volume io2 de 500 Go provisionné à 20 000 IOPS n'en utilise jamais plus de 2 500. Un gp3 avec les IOPS de base, légèrement augmentées par prudence, remplit le même service pour une fraction du prix."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "4.4-sch1",
+    "titre": "Un volume gp2 devient gp3",
+    "aRegarder": "Le changement se fait en place, sans détacher le volume.",
+    "legende": "Le coût baisse et les IOPS se règlent séparément.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "Volume gp2",
+      "detail": "IOPS liées au Go"
+     },
+     {
+      "id": "m",
+      "c": 2.4,
+      "r": 0.0,
+      "w": 1.8,
+      "famille": "neutre",
+      "titre": "Elastic Volumes",
+      "detail": ""
+     },
+     {
+      "id": "b",
+      "c": 4.4,
+      "r": 0.0,
+      "w": 1.6,
+      "famille": "donnees",
+      "titre": "gp3",
+      "detail": "moins cher"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "m",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "m",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "4.4-sch2",
+    "titre": "EFS range les fichiers selon leur âge",
+    "aRegarder": "Les fichiers froids descendent sans que l'application le voie.",
+    "legende": "Un nouvel accès peut les faire remonter.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Application",
+      "detail": "mêmes chemins"
+     },
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 1.2,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "EFS Standard",
+      "detail": "fichiers actifs"
+     },
+     {
+      "id": "i",
+      "c": 1.5,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "EFS IA",
+      "detail": "non lus depuis 30 j"
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 3.2,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "EFS Archive",
+      "detail": "très rares"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "s",
+      "vers": "i",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "i",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L4.4-Q1",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s2",
+   "points": [
+    "4.4-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Une entreprise veut réduire le coût de ses volumes gp2 sans interrompre les applications.",
+   "question": "Que faire ?",
+   "choix": [
+    "Les convertir en io2 pour stabiliser les performances",
+    "Les supprimer puis recréer des volumes gp2 plus petits",
+    "Les convertir en gp3 avec Elastic Volumes",
+    "Les déplacer sur l'instance store de chaque serveur"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Plus cher.",
+    "Interruption et risque.",
+    "Moins cher par gigaoctet, modification à chaud.",
+    "Données non persistantes."
+   ],
+   "motsCles": [
+    "gp2",
+    "sans interrompre"
+   ]
+  },
+  {
+   "id": "L4.4-Q2",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s2",
+   "points": [
+    "4.4-p2"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EBS",
+    "EC2"
+   ],
+   "scenario": "Des instances de test sont arrêtées depuis trois mois, mais la facture montre toujours des frais.",
+   "question": "Quelle en est l'explication la plus probable ?",
+   "choix": [
+    "Les volumes EBS restent facturés tant qu'ils existent",
+    "Les rôles IAM attachés sont facturés chaque mois",
+    "Les instances arrêtées continuent de payer le calcul",
+    "Les security groups associés sont facturés à l'heure"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "La capacité provisionnée se paie.",
+    "IAM est gratuit.",
+    "Le calcul n'est plus facturé.",
+    "Ils sont gratuits."
+   ],
+   "motsCles": [
+    "arrêtées",
+    "toujours des frais"
+   ]
+  },
+  {
+   "id": "L4.4-Q3",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s3",
+   "points": [
+    "4.4-p3"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Un administrateur veut supprimer le plus ancien d'une série de snapshots incrémentaux.",
+   "question": "Que se passe-t-il pour les suivants ?",
+   "choix": [
+    "Ils restent restaurables, les blocs nécessaires étant conservés",
+    "Ils passent automatiquement dans le niveau d'archive",
+    "Ils deviennent tous inutilisables sans le premier",
+    "Ils sont supprimés automatiquement avec le premier"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "La chaîne est gérée par AWS.",
+    "L'archivage est une action distincte.",
+    "Ce n'est pas le fonctionnement d'EBS.",
+    "Non."
+   ],
+   "motsCles": [
+    "supprimer le plus ancien",
+    "incrémentaux"
+   ]
+  },
+  {
+   "id": "L4.4-Q4",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s3",
+   "points": [
+    "4.4-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Un snapshot de fin d'année doit être conservé sept ans. Il ne sera restauré qu'en cas d'audit, avec plusieurs jours de délai acceptables.",
+   "question": "Quelle option coûte le moins ?",
+   "choix": [
+    "Copier le snapshot dans trois autres régions",
+    "Garder un volume io2 attaché contenant les données",
+    "L'archiver dans EBS Snapshots Archive",
+    "Le garder au niveau standard avec Fast Snapshot Restore"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "On multiplie les frais.",
+    "Beaucoup plus cher.",
+    "Stockage bien moins cher pour une longue conservation.",
+    "Le supplément est inutile."
+   ],
+   "motsCles": [
+    "sept ans",
+    "audit",
+    "plusieurs jours"
+   ]
+  },
+  {
+   "id": "L4.4-Q5",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s4",
+   "points": [
+    "4.4-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EFS"
+   ],
+   "scenario": "Sur un système EFS, la plupart des fichiers ne sont plus consultés après un mois. L'application ne doit subir aucun changement.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Réécrire l'application pour lire des objets dans S3 Glacier",
+    "Activer la gestion du cycle de vie EFS vers Infrequent Access",
+    "Supprimer chaque mois les fichiers de plus de trente jours",
+    "Passer au mode de débit provisionné avec une valeur élevée"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Beaucoup de changements.",
+    "Les fichiers froids coûtent moins, mêmes chemins.",
+    "Perte de données.",
+    "Coût en hausse."
+   ],
+   "motsCles": [
+    "plus consultés après un mois",
+    "aucun changement"
+   ]
+  },
+  {
+   "id": "L4.4-Q6",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s3",
+   "points": [
+    "4.4-p3",
+    "4.4-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EBS",
+    "DLM"
+   ],
+   "scenario": "Des snapshots quotidiens sont créés par un script, jamais supprimés, et certains ont déjà été effacés par erreur.",
+   "question": "Quelle amélioration répond aux deux problèmes avec peu d'effort ?",
+   "choix": [
+    "Un second script manuel lancé quand la facture semble trop haute",
+    "Fast Snapshot Restore activé sur tous les snapshots",
+    "La conversion de chaque snapshot en volume io2",
+    "Data Lifecycle Manager pour la rétention et Recycle Bin pour les suppressions accidentelles"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Fragile.",
+    "Coût élevé sans protection.",
+    "Très cher.",
+    "Automatisation et filet de sécurité."
+   ],
+   "motsCles": [
+    "jamais supprimés",
+    "effacés par erreur"
+   ]
+  },
+  {
+   "id": "L4.4-Q7",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s7",
+   "points": [
+    "4.4-p7",
+    "4.4-p2"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Une équipe découvre de nombreux volumes à l'état « available » sans savoir à qui ils appartiennent.",
+   "question": "Quelles mesures sont raisonnables ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Les convertir en io2 pour garantir leur intégrité",
+    "Attacher tous les volumes à une instance pour les justifier",
+    "Imposer des tags de propriétaire et de date de fin sur les ressources",
+    "Ignorer les volumes car ils ne sont pas facturés sans instance",
+    "Prendre un snapshot des volumes douteux puis les supprimer"
+   ],
+   "bonnes": [
+    2,
+    4
+   ],
+   "explications": [
+    "Plus cher.",
+    "La dépense reste.",
+    "La question ne se reposera plus.",
+    "Ils sont facturés.",
+    "La dépense baisse et les données restent récupérables."
+   ],
+   "motsCles": [
+    "available",
+    "à qui"
+   ]
+  },
+  {
+   "id": "L4.4-Q8",
+   "lesson_id": "4.4",
+   "section_id": "4.4-s5",
+   "points": [
+    "4.4-p6",
+    "4.4-p1",
+    "4.4-p5",
+    "4.4-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "EBS",
+    "EFS"
+   ],
+   "scenario": "Une société veut réduire quatre postes sans enfreindre les contraintes : disques système gp2, fichiers partagés Linux froids sans changer l'application, snapshots annuels de dix ans, et fichiers temporaires de calcul réécrits en permanence sur io2.",
+   "question": "Quel plan est le plus pertinent ?",
+   "choix": [
+    "gp2 plus grands, EFS provisionné, snapshots copiés entre régions, temporaire sur EFS",
+    "io2 pour les disques système, EFS One Zone sans cycle de vie, Fast Snapshot Restore, st1 temporaire",
+    "sc1 pour les disques système, S3 imposé à l'application, suppression des snapshots, io2 plus grand",
+    "gp3, cycle de vie EFS vers IA et Archive, Snapshots Archive, instances avec instance store pour le temporaire"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Chaque changement coûte davantage.",
+    "Plusieurs coûts montent et la résilience baisse.",
+    "sc1 ne démarre pas, l'application change et l'obligation est violée.",
+    "Chaque poste baisse en respectant le besoin."
+   ],
+   "motsCles": [
+    "gp2",
+    "froids",
+    "dix ans",
+    "temporaires"
+   ]
+  }
+ ]
+}

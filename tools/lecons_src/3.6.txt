@@ -1,0 +1,202 @@
+@lecon 3.6 | Choisir sa base de données | 14
+@objectifs
+- Distinguer bases relationnelles, clé-valeur, document, graphe et séries temporelles
+- Choisir entre RDS, Aurora et Aurora Serverless
+- Concevoir les clés d'une table DynamoDB performante
+- Savoir quand Redshift remplace une base transactionnelle
+
+@section Le problème d'abord
+La boutique veut tout mettre dans la même base MySQL : les commandes, les paniers qui reçoivent des milliers d'écritures par seconde, les « clients qui ont aussi acheté », les mesures des capteurs de l'entrepôt et les rapports annuels. La base plie, et les rapports bloquent les ventes.
+
+La bonne approche : **un moteur adapté à chaque forme de données et d'accès**.
+
+@section Transactionnel et analytique
+L'**OLTP** (transactionnel) traite de nombreuses petites opérations : créer une commande, lire un compte. L'**OLAP** (analytique) parcourt d'énormes volumes pour agréger : chiffre d'affaires par mois sur cinq ans. On ne fait pas les deux efficacement sur le même moteur.
+
+Les bases **relationnelles** (SQL) gèrent des jointures, des transactions et un schéma fixe. Les bases **NoSQL** sacrifient les jointures pour une montée en charge horizontale et des formes de données variées.
+
+@section Les bases relationnelles
+| Service | Quand le choisir |
+| Amazon RDS | MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2 gérés ; migration sans changer de moteur |
+| Amazon Aurora | Compatible MySQL et PostgreSQL ; plus de performance et de disponibilité, jusqu'à 15 réplicas |
+| Aurora Serverless v2 | Charge variable ou imprévisible : la capacité s'ajuste seule |
+| Aurora Global Database | Lectures locales dans plusieurs régions et reprise régionale |
+
+Pour accélérer les **lectures** : des **read replicas**. Pour absorber de nombreuses connexions courtes : **RDS Proxy**. Pour les écritures : une instance plus grande, un stockage à IOPS provisionnés, ou repenser le découpage. Un système et un accès particuliers au serveur de base : **RDS Custom** (Oracle, SQL Server) ou une base sur EC2.
+
+[schema 1]
+
+@section DynamoDB
+**DynamoDB** est une base **clé-valeur et document**, sans serveur, avec une latence de **quelques millisecondes** à toute échelle. Un élément pèse au plus **400 Ko**.
+
+La **clé de partition** décide de la répartition des données. Elle doit avoir **beaucoup de valeurs différentes** et des accès équilibrés : un identifiant de client convient, un statut « actif / inactif » crée une **partition chaude**. Une **clé de tri** permet des requêtes par plage à l'intérieur d'une partition.
+
+- **GSI** (index secondaire global) : autre clé de partition, ajoutable à tout moment ; lectures à terme cohérentes seulement.
+- **LSI** (local) : même clé de partition, autre clé de tri, créé uniquement avec la table.
+
+Les lectures sont **à terme cohérentes** par défaut ; la lecture **fortement cohérente** est possible sur la table. Les **transactions** couvrent plusieurs éléments. **DynamoDB Streams** capte les changements, **DAX** ajoute un cache en microsecondes, les **global tables** répliquent entre régions.
+
+!piege Une **Scan** lit toute la table : lente et coûteuse. Une **Query** sur la bonne clé, ou un GSI, est la réponse.
+
+@section Les bases spécialisées
+| Service | Forme | Mot-clé de l'énoncé |
+| DocumentDB | Documents JSON, compatible MongoDB | « application MongoDB » |
+| Neptune | Graphe | « relations », « réseau social », « fraude », « recommandations » |
+| Keyspaces | Colonnes larges, compatible Cassandra | « Cassandra », « CQL » |
+| Timestream | Séries temporelles | « mesures horodatées », « IoT » |
+| MemoryDB | Base en mémoire durable, compatible Redis et Valkey | « base primaire en microsecondes » |
+| Redshift | Entrepôt en colonnes | « analyse SQL », « BI », « pétaoctets » |
+| OpenSearch | Moteur de recherche | « recherche plein texte », « journaux » |
+
+Pour les séries temporelles, AWS a fermé **Timestream for LiveAnalytics** aux nouveaux clients et oriente vers Timestream for InfluxDB. **QLDB**, l'ancien registre, a été **arrêté en 2025** : ne le choisis pas.
+
+!retenir Relations nombreuses et parcours de proche en proche → **Neptune**. MongoDB → **DocumentDB**. Cassandra → **Keyspaces**.
+
+@section Redshift
+**Amazon Redshift** stocke les données **en colonnes** et répartit les requêtes sur plusieurs nœuds (ou en mode **Serverless**). **Redshift Spectrum** interroge directement les fichiers de S3 sans les charger. Il ne remplace pas une base transactionnelle : il sert les rapports et tableaux de bord.
+
+!exemple Les ventes restent dans Aurora ; une réplication (intégration zéro ETL ou traitement Glue) alimente Redshift, où les analystes lancent leurs gros rapports sans gêner les clients.
+
+[schema 2]
+
+@section Un cas d'examen pas à pas
+« Un jeu mobile stocke des profils avec des pics imprévisibles, des millisecondes de latence exigées, aucune jointure, et une équipe sans administrateur de base. »
+
+**Accès par identifiant, pas de jointure** : clé-valeur. **Pics imprévisibles, pas d'administration** : DynamoDB en mode à la demande. Aurora Serverless conviendrait si du SQL relationnel était requis. Redshift est analytique, Neptune sert les graphes.
+
+@section Comment raisonner devant une question
+Cherche dans l'ordre : l'**existant** à conserver (moteur, MongoDB, Cassandra), la **forme des requêtes** (jointures SQL, clé, graphe, agrégats), puis la **charge** (stable, imprévisible, mondiale). Un moteur existant impose souvent la réponse ; sinon la forme des requêtes tranche, et la charge choisit le mode.
+
+!motscles « MySQL ou PostgreSQL avec haute performance » → Aurora. « clé-valeur sans serveur, millisecondes à toute échelle » → DynamoDB. « graphe » → Neptune. « rapports sur des années de données » → Redshift. « charge SQL intermittente » → Aurora Serverless v2.
+
+@section Disponibilité et protection, un rappel utile au choix
+La performance ne se choisit pas seule. **RDS Multi-AZ** avec une copie en attente sert la disponibilité, pas les lectures ; le déploiement en **cluster Multi-AZ** ajoute deux copies lisibles. **Aurora** conserve six copies des données sur trois zones et bascule vers un réplica. **DynamoDB** réplique sur trois zones sans réglage et offre la restauration à un instant donné.
+
+Un énoncé qui parle de « lire plus » appelle des réplicas ou un cache ; « survivre à la panne d'une zone » appelle le Multi-AZ ; « écrire beaucoup plus » appelle une base qui se partitionne, comme DynamoDB avec une bonne clé.
+
+@section Capacité de DynamoDB
+En mode **à la demande**, on paie par requête et la table absorbe les pics sans prévision. En mode **provisionné**, on fixe des unités de capacité de lecture et d'écriture, avec auto scaling, ce qui coûte moins cher pour une charge régulière. Un dépassement provoque des **limitations** (throttling) que le SDK réessaie.
+
+Une unité de lecture couvre une lecture fortement cohérente par seconde d'un élément jusqu'à 4 Ko, ou deux lectures à terme cohérentes. Une unité d'écriture couvre une écriture par seconde jusqu'à 1 Ko. Des éléments plus gros consomment davantage ; on garde donc les gros fichiers dans S3 et seulement leur adresse dans la table.
+
+!exemple Lire 10 éléments de 4 Ko par seconde en cohérence forte demande 10 unités de lecture, et seulement 5 en cohérence à terme.
+
+@section Migrer vers le nouveau moteur
+Choisir un moteur différent implique souvent de déplacer les données. **AWS DMS** copie une base en la gardant disponible, et **SCT** ou la conversion de schéma adaptent le schéma lorsqu'on change de famille de moteur, par exemple d'Oracle vers PostgreSQL. Une migration entre moteurs identiques est bien plus simple.
+
+@schema 1 | La forme des données guide le choix
+regarder: On part de la façon dont l'application interroge les données.
+legende: Les services du bas sont spécialisés dans une forme précise.
+boite q 1.5 0 3 neutre | Quelles requêtes ?
+boite a 0 1 2 donnees | SQL, jointures | RDS, Aurora
+boite b 2 1 2 donnees | Par clé | DynamoDB
+boite c 4 1 2 donnees | Agrégats | Redshift
+boite d 0 2 2 donnees | Graphe | Neptune
+boite e 2 2 2 donnees | Documents | DocumentDB
+boite f 4 2 2 donnees | Colonnes larges | Keyspaces
+fleche q a
+fleche q b
+fleche q c
+
+@schema 2 | Séparer ventes et rapports
+regarder: Les analyses ne touchent pas la base des clients.
+legende: Les données sont copiées vers l'entrepôt, qui peut aussi lire S3.
+boite u 0 0 2.4 neutre | Clients | commandes
+boite n 3.6 0 2.4 neutre | Analystes | rapports
+boite a 0 1 2.4 donnees | Aurora | transactions
+boite r 3.6 1 2.4 donnees | Redshift | analyses
+boite s 3.6 2 2.4 donnees | S3 | historique
+fleche u a
+fleche n r
+fleche a r | copie | pointille
+fleche r s | Spectrum
+
+@points
+p1 s2 OLTP contre OLAP ; relationnel contre NoSQL
+p2 s3 RDS, Aurora, Serverless et Global Database
+p3 s4 Clé de partition, GSI et LSI de DynamoDB
+p4 s4 Scan contre Query ; Streams, DAX, global tables
+p5 s5 DocumentDB, Neptune, Keyspaces, Timestream, MemoryDB, OpenSearch
+p6 s6 Redshift et Spectrum pour l'analyse
+p7 s3 Read replicas et RDS Proxy
+
+@q comprehension s5 p5 d1
+S: Une équipe doit détecter des fraudes en suivant des chaînes de relations entre comptes, cartes et appareils.
+Q: Quelle base est la plus adaptée ?
++ Amazon Neptune, une base de graphes :: Elle parcourt les relations efficacement.
+- Amazon Redshift, un entrepôt en colonnes :: Il agrège, il ne parcourt pas des graphes.
+- Amazon DynamoDB avec une table par type de relation :: Les parcours multiples seraient lourds.
+- Amazon Keyspaces, compatible avec Cassandra :: Ce n'est pas une base de graphes.
+M: chaînes de relations ; fraudes
+V: Neptune
+
+@q comprehension s4 p3 d2
+S: Une table DynamoDB utilise le pays comme clé de partition, alors que 90 % du trafic vient d'un seul pays. Des limitations apparaissent.
+Q: Quelle est la cause principale ?
++ La clé de partition répartit mal le trafic et crée une partition chaude :: Il faut une clé aux valeurs nombreuses et équilibrées.
+- DynamoDB ne peut pas stocker plus d'un pays par table :: Aucune limite de ce genre.
+- Les lectures à terme cohérentes limitent le débit de la table :: Elles sont au contraire plus économes.
+- Il manque un LSI ajouté après la création de la table :: Un LSI ne se crée pas après coup et ne règle pas cela.
+M: pays comme clé ; 90 % du trafic
+V: DynamoDB
+
+@q comprehension s2 p1 d1
+S: Des analystes lancent des agrégations sur des années de ventes et ralentissent la base transactionnelle.
+Q: Quelle séparation est appropriée ?
++ Copier les données vers un entrepôt Redshift pour les analyses :: L'OLAP ne gêne plus l'OLTP.
+- Déplacer les commandes des clients dans un entrepôt Redshift :: Il n'est pas fait pour le transactionnel.
+- Ajouter la classe Glacier à la base transactionnelle :: Ce n'est pas un réglage de base.
+- Activer le Multi-AZ pour que la copie serve les rapports :: La copie classique n'est pas lisible.
+M: agrégations ; années ; ralentissent
+V: Redshift, RDS
+
+@q scenario s3 p2 d2
+S: Une application interne en PostgreSQL est très sollicitée quelques heures par semaine et presque inactive le reste du temps, de façon irrégulière.
+Q: Quelle solution convient avec le moins de gestion ?
++ Aurora Serverless v2 compatible PostgreSQL :: La capacité suit la charge automatiquement.
+- Une grande instance RDS réservée pour trois ans :: Payée même au repos.
+- DynamoDB après réécriture de toutes les requêtes SQL :: Une réécriture lourde non demandée.
+- Un cluster Redshift allumé en permanence :: Entrepôt analytique, inadapté.
+M: PostgreSQL ; irrégulière ; moins de gestion
+V: Aurora
+
+@q scenario s4 p3,p4 d2
+S: Une table DynamoDB de commandes utilise l'identifiant de commande comme clé. L'application doit désormais lister les commandes d'un client, et utilise des Scan lents et coûteux.
+Q: Quelle amélioration apporter ?
++ Créer un GSI avec l'identifiant du client comme clé de partition :: La requête devient une Query ciblée, ajoutable après coup.
+- Ajouter un LSI avec l'identifiant du client à la table existante :: Un LSI se crée uniquement avec la table.
+- Augmenter la capacité de lecture pour accélérer les Scan :: Plus cher et toujours inefficace.
+- Exporter la table chaque heure vers Neptune pour la lister :: Détour inutile et données en retard.
+M: lister par client ; Scan lents
+V: DynamoDB
+
+@q scenario s5 p5 d2
+S: Une société migre une application qui utilise MongoDB et veut un service géré en changeant le moins de code possible.
+Q: Quel service choisir ?
++ Amazon DocumentDB, compatible avec MongoDB :: Les pilotes et requêtes restent proches.
+- Amazon DynamoDB, avec une réécriture des accès :: Plus de modifications.
+- Amazon Keyspaces, compatible avec Cassandra :: Mauvaise compatibilité.
+- Amazon RDS for MySQL avec des colonnes JSON :: Il faudrait réécrire les requêtes.
+M: MongoDB ; changer le moins de code
+V: DocumentDB
+
+@q choix2 s3 p7,p6 d2
+S: Une base RDS MySQL subit trop de lectures de la part du site, et des analystes veulent interroger en SQL des fichiers historiques dans S3 depuis leur entrepôt.
+Q: Quelles solutions conviennent ?
++ Ajouter des read replicas et leur envoyer les lectures du site :: La base primaire est soulagée.
++ Utiliser Redshift Spectrum pour interroger les fichiers de S3 :: Pas besoin de tout charger.
+- Activer le Multi-AZ classique pour répartir les lectures du site :: La copie passive ne sert pas de lectures.
+- Charger les fichiers historiques dans la base MySQL de production :: La base serait encore plus chargée.
+- Remplacer MySQL par Neptune pour accélérer les lectures :: Mauvais type de base.
+M: trop de lectures ; fichiers dans S3 ; entrepôt
+V: RDS, Redshift
+
+@q difficile s5 p5,p4,p6,p1 d3
+S: Une entreprise a : des paniers clé-valeur répliqués entre deux régions avec écritures locales, un moteur de recherche de produits en texte libre, une application Cassandra à migrer, et des rapports décisionnels.
+Q: Quelle affectation est correcte ?
++ DynamoDB global tables, OpenSearch, Keyspaces, Redshift :: Chaque moteur correspond à la forme du besoin.
+- Aurora Global Database, Neptune, DocumentDB, DynamoDB :: Une seule région écrit dans Aurora global et les autres moteurs sont mal choisis.
+- ElastiCache, DynamoDB avec Scan, RDS MySQL, OpenSearch :: Recherche et migration Cassandra mal traitées.
+- DynamoDB global tables, Redshift, Neptune, Timestream :: La recherche texte, Cassandra et les rapports sont mal affectés.
+M: deux régions ; texte libre ; Cassandra ; décisionnels
+V: DynamoDB, OpenSearch, Keyspaces, Redshift

@@ -1,0 +1,193 @@
+@lecon 2.5 | SQS : les files d'attente | 13
+@objectifs
+- Expliquer pourquoi une file rend une architecture résiliente
+- Choisir entre file standard et file FIFO
+- Régler visibility timeout, long polling et rétention
+- Isoler les messages en échec avec une Dead Letter Queue
+
+@section Le problème d'abord
+Quand un client valide sa commande, le site appelle directement le service de facturation, puis l'entrepôt. Le jour des soldes, la facturation ralentit : toutes les pages attendent. Quand elle plante, les commandes sont **perdues**.
+
+La solution est de **découpler** : le site dépose un message dans une **file**, répond tout de suite au client, et la facturation traite à son rythme. **Amazon SQS (Simple Queue Service)** est cette file, entièrement gérée, répartie sur plusieurs zones.
+
+[schema 1]
+
+@section La vie d'un message
+Un **producteur** envoie un message. Un **consommateur** (instance, conteneur, Lambda) **interroge** la file, reçoit le message, le traite, puis **le supprime**. Tant qu'il n'est pas supprimé, le message n'est pas perdu.
+
+Un message est lu par **un** consommateur à la fois. SQS n'est pas fait pour envoyer la même information à plusieurs systèmes différents : pour cela, il y a SNS (leçon 2.6).
+
+La **rétention** d'un message est de **4 jours par défaut**, réglable de 1 minute à **14 jours**. La taille maximale est passée à 1 Mio en 2025 (256 Ko auparavant, valeur encore citée dans beaucoup de questions). Pour de plus gros contenus, on met le fichier dans **S3** et on envoie seulement sa référence.
+
+@section Standard ou FIFO
+| Critère | Standard | FIFO |
+| Ordre | Au mieux, non garanti | Garanti dans un groupe de messages |
+| Livraison | Au moins une fois (doublons possibles) | Traitement sans doublon grâce à la déduplication |
+| Débit | Quasi illimité | 300 messages par seconde, 3 000 par lots, davantage en mode haut débit |
+| Nom | Libre | Se termine par .fifo |
+
+Dans une file **FIFO**, le **message group ID** définit les groupes : les messages d'un même groupe sortent dans l'ordre, des groupes différents sont traités en parallèle. La **déduplication** écarte les envois identiques pendant 5 minutes.
+
+!exemple Les opérations d'un compte bancaire doivent rester dans l'ordre, mais deux comptes sont indépendants : file FIFO avec le numéro de compte comme message group ID.
+
+!piege Avec une file standard, un consommateur doit être **idempotent** : traiter deux fois le même message ne doit rien casser. « Ordre strict » ou « jamais deux fois » → FIFO.
+
+@section Visibility timeout et long polling
+Quand un message est reçu, il devient **invisible** pour les autres pendant le **visibility timeout** : **30 secondes par défaut**, jusqu'à **12 heures**. Si le consommateur le supprime à temps, tout va bien. Sinon, le message **réapparaît** et un autre le traite.
+
+- Timeout **trop court** : un message encore en cours de traitement réapparaît et est traité **en double**.
+- Timeout **trop long** : après la panne d'un consommateur, le message attend longtemps avant d'être repris.
+
+Un consommateur peut **prolonger** le délai pendant un long traitement (ChangeMessageVisibility).
+
+[schema 2]
+
+Le **long polling** demande à SQS d'attendre jusqu'à **20 secondes** qu'un message arrive avant de répondre. Il réduit les réponses vides, donc le **coût** et la latence. Le **short polling** répond immédiatement, même à vide.
+
+Une **delay queue** retarde la disponibilité de tous les nouveaux messages, jusqu'à 15 minutes.
+
+!retenir Messages traités deux fois → augmenter le **visibility timeout**. Beaucoup de requêtes vides et facture inutile → **long polling**.
+
+@section La Dead Letter Queue
+Un message mal formé fait échouer le consommateur, réapparaît, échoue encore… indéfiniment. Une **Dead Letter Queue (DLQ)** reçoit les messages qui ont été reçus plus de fois que le seuil **maxReceiveCount**. La file principale continue de se vider, et l'équipe analyse les cas à part. Une fois le bug corrigé, on peut **renvoyer (redrive)** les messages vers la file d'origine.
+
+La DLQ d'une file FIFO doit être elle-même FIFO. Donne à la DLQ une rétention longue et une alarme CloudWatch sur son nombre de messages.
+
+@section SQS comme amortisseur
+La file **absorbe les pics** : devant une base qui n'accepte que 500 écritures par seconde, on place une file et des consommateurs au rythme supportable. Rien n'est refusé, les écritures sont simplement étalées. L'Auto Scaling peut ajuster le nombre de consommateurs selon le retard.
+
+Avec **Lambda**, SQS déclenche la fonction par lots. Une concurrence maximale réglée sur la source protège le système en aval, et le visibility timeout doit être nettement plus long que la durée de la fonction.
+
+@section Un cas d'examen pas à pas
+« Des commandes sont perdues quand le service de traitement tombe. Certaines commandes mal formées bloquent les autres. L'ordre n'importe pas. »
+
+**Ne rien perdre** : une file entre le site et le traitement. **Messages mal formés** : une DLQ. **Ordre sans importance** : file standard, au débit maximal. Une réponse avec appel direct et nouvelles tentatives ne conserve rien si le service reste en panne.
+
+!motscles « découpler », « absorber les pics », « ne perdre aucune demande » → SQS. « ordre garanti », « exactement une fois » → FIFO. « traités deux fois » → visibility timeout. « réponses vides » → long polling. « messages qui échouent sans fin » → DLQ.
+
+@section Ce qu'il faut surveiller
+Quelques métriques CloudWatch racontent la santé d'une file :
+
+- **ApproximateNumberOfMessagesVisible** : les messages en attente. Une hausse continue signifie que les consommateurs ne suivent pas.
+- **ApproximateAgeOfOldestMessage** : l'âge du plus ancien message. C'est le meilleur indicateur du retard ressenti.
+- Le nombre de messages dans la **DLQ** : il devrait rester à zéro, et mérite une alarme.
+
+!exemple L'âge du plus ancien message atteint trois jours alors que la rétention est de quatre : sans réaction, des commandes vont disparaître. Il faut ajouter des consommateurs et, par sécurité, allonger la rétention.
+
+@section Sécurité et accès
+Une file se protège avec des policies IAM et une **queue policy**, qui autorise par exemple un topic SNS, un bucket S3 ou un autre compte à y envoyer des messages. Les messages sont chiffrés au repos, avec des clés gérées par SQS ou par KMS, et transportés en HTTPS. Depuis un VPC privé, on joint la file par un interface endpoint.
+
+!retenir Une file n'est ni une base de données ni un archivage : on ne cherche pas un message précis, et il disparaît après sa durée de rétention.
+
+@schema 1 | Une file entre le site et la facturation
+regarder: Le site n'attend plus la facturation : il dépose et repart.
+legende: Si la facturation tombe, les commandes patientent dans la file.
+boite s 0 0 2 calcul | Site web | producteur
+boite q 2 1 2 reseau | File SQS | conserve
+boite f 4 0 2 calcul | Facturation | consommateur
+fleche s q | envoie
+fleche f q | lit
+boite d 2 2.2 2 securite | DLQ | échecs répétés
+fleche q d | après N essais
+
+@schema 2 | Le visibility timeout
+regarder: Le message revient dans la file si personne ne le supprime à temps.
+legende: La suppression par le consommateur est la seule preuve du succès.
+boite a 1 0 4 reseau | Message dans la file | visible
+boite b 1 1 4 calcul | Reçu par un consommateur | invisible pendant le délai
+boite c 0 2 3 donnees | Supprimé à temps | terminé
+boite d 3 2 3 securite | Délai dépassé | redevient visible
+fleche a b
+fleche b c
+fleche b d
+
+@points
+p1 s1 Une file découple producteurs et consommateurs
+p2 s2 Un message reste jusqu'à sa suppression ; rétention 4 jours par défaut, 14 au maximum ; gros contenus dans S3
+p3 s3 File standard : au moins une fois, ordre non garanti, consommateur idempotent
+p4 s3 File FIFO : ordre par message group ID, déduplication, débit limité
+p5 s4 Visibility timeout et traitements en double
+p6 s4 Long polling pour réduire les réponses vides
+p7 s5 DLQ et maxReceiveCount
+p8 s6 La file amortit les pics et protège un système en aval
+
+@q comprehension s4 p5 d1
+S: Un traitement d'image dure environ deux minutes. La file SQS garde le visibility timeout par défaut. Des images sont traitées plusieurs fois.
+Q: Quelle correction faut-il apporter ?
++ Porter le visibility timeout au-delà de la durée maximale du traitement :: Le message reste invisible jusqu'à sa suppression.
+- Porter la rétention des messages au maximum de quatorze jours :: La rétention ne change pas la réapparition après 30 secondes.
+- Activer le long polling avec une attente de vingt secondes par requête :: Le long polling réduit les réponses vides.
+- Ajouter une delay queue qui retarde de deux minutes chaque nouveau message :: Le retard initial ne protège pas le message en cours de traitement.
+M: traitées plusieurs fois ; deux minutes ; défaut
+V: SQS
+
+@q comprehension s4 p6 d1
+S: Des consommateurs interrogent sans cesse une file souvent vide. La facture SQS est gonflée par des requêtes qui ne rapportent rien.
+Q: Quel réglage réduit ce gaspillage ?
++ Activer le long polling avec une attente allant jusqu'à vingt secondes :: SQS attend un message avant de répondre.
+- Réduire le visibility timeout à zéro seconde sur la file :: Cela provoque des doublons sans réduire les requêtes.
+- Passer la file en FIFO pour limiter le débit des consommateurs :: Les réponses vides subsisteraient.
+- Réduire la rétention des messages à une minute dans la file :: Des messages seraient perdus.
+M: file souvent vide ; requêtes inutiles
+V: SQS
+
+@q comprehension s2 p2 d1
+S: Un consommateur est arrêté pendant cinq jours pour une panne. La file garde les réglages par défaut.
+Q: Qu'arrive-t-il aux messages envoyés le premier jour ?
++ Ils sont supprimés, car la rétention par défaut est de quatre jours :: Il fallait allonger la rétention, jusqu'à 14 jours.
+- Ils restent indéfiniment jusqu'à la reprise du consommateur :: La rétention est toujours limitée.
+- Ils sont automatiquement copiés dans une Dead Letter Queue :: La DLQ concerne les réceptions répétées, et doit être configurée.
+- Ils sont conservés quatorze jours, valeur appliquée par défaut :: Quatorze jours est le maximum, pas la valeur par défaut.
+M: arrêté cinq jours ; réglages par défaut
+V: SQS
+
+@q scenario s3 p4 d2
+S: Les mises à jour de stock d'un même article doivent être appliquées dans leur ordre d'arrivée et sans doublon. Des milliers d'articles différents peuvent être traités en parallèle.
+Q: Quelle configuration convient ?
++ Une file FIFO avec l'identifiant de l'article comme message group ID :: Ordre garanti par article et parallélisme entre articles.
+- Une file FIFO avec un seul message group ID pour tous les articles :: L'ordre est garanti mais tout est traité en série.
+- Une file standard avec un consommateur unique et un long polling :: Ni l'ordre ni l'absence de doublon ne sont garantis.
+- Une file standard avec une DLQ pour écarter les messages en désordre :: La DLQ ne rétablit aucun ordre.
+M: ordre par article ; sans doublon ; en parallèle
+V: SQS
+
+@q scenario s5 p7 d2
+S: Quelques messages au format invalide sont relus sans fin et ralentissent le traitement. L'équipe veut les isoler pour les examiner.
+Q: Quelle solution demande le MOINS de développement ?
++ Configurer une Dead Letter Queue avec un nombre maximal de réceptions :: SQS déplace seul les messages fautifs.
+- Faire supprimer par le consommateur tout message qui provoque une erreur :: Les messages seraient perdus sans analyse.
+- Augmenter le visibility timeout à douze heures pour ces messages :: Ils reviendraient toujours.
+- Écrire une fonction qui parcourt la file et recopie les messages suspects :: Du développement inutile.
+M: relus sans fin ; isoler
+V: SQS
+
+@q scenario s6 p8,p1 d2
+S: Un formulaire reçoit par moments dix fois plus de demandes que la base de données ne peut en écrire. Les utilisateurs acceptent un enregistrement différé, mais rien ne doit être perdu.
+Q: Quelle architecture convient ?
++ Déposer les demandes dans une file SQS, consommée au rythme de la base :: La file amortit le pic et conserve tout.
+- Ajouter des read replicas à la base pour absorber les écritures :: Les replicas n'acceptent pas d'écritures.
+- Faire réessayer le navigateur jusqu'à ce que la base accepte l'écriture :: Les demandes se perdent si l'utilisateur ferme la page.
+- Agrandir la base pour le pic maximal, utilisée à plein quelques minutes :: Coûteux et sans garantie au-delà du pic prévu.
+M: dix fois plus ; différé ; rien perdu
+V: SQS, RDS
+
+@q choix2 s3 p3,p5 d2
+S: Une file standard déclenche l'envoi d'un e-mail de confirmation. Certains clients reçoivent deux fois le même e-mail. L'ordre n'a pas d'importance et le débit est très élevé.
+Q: Quelles mesures corrigent ou neutralisent ce problème ?
++ Rendre le consommateur idempotent en enregistrant les commandes déjà traitées :: Un message livré deux fois n'a alors aucun effet.
++ Régler le visibility timeout au-delà du temps d'envoi de l'e-mail :: On évite la réapparition pendant le traitement.
+- Réduire le visibility timeout pour que les messages reviennent plus vite :: Cela augmente les doublons.
+- Activer le short polling pour relire la file plus souvent après l'envoi :: Aucun effet sur les doublons.
+- Supprimer la Dead Letter Queue pour éviter la redistribution des messages :: La DLQ n'est pas la cause.
+M: deux fois ; file standard ; débit élevé
+V: SQS
+
+@q difficile s6 p8,p5,p7,p2 d3
+S: Des documents de 50 Mo sont analysés par une fonction Lambda qui appelle une API partenaire limitée à 10 appels simultanés. L'analyse dure jusqu'à cinq minutes. Les échecs doivent être conservés pour examen.
+Q: Quelle conception répond à ces contraintes ?
++ Documents dans S3, référence dans SQS, concurrence limitée à 10, délai de visibilité long et DLQ :: La taille, la limite du partenaire, la durée et les échecs sont tous traités.
+- Documents envoyés entiers dans SQS, Lambda sans limite, délai de visibilité de 30 secondes :: La taille dépasse la limite, l'API est saturée et les doublons se multiplient.
+- Documents dans S3, appel direct de Lambda à chaque dépôt, sans file ni file d'échec :: La limite de 10 appels n'est pas maîtrisée et les échecs se perdent.
+- Documents dans DynamoDB, file FIFO à un seul groupe et fonction relancée à la main :: La taille d'un élément est trop petite et le traitement est manuel.
+M: 50 Mo ; 10 appels simultanés ; cinq minutes ; échecs conservés
+V: SQS, Lambda, S3

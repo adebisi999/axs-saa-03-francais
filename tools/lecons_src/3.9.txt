@@ -1,0 +1,201 @@
+@lecon 3.9 | Connectivité hybride et entre VPC | 14
+@objectifs
+- Choisir entre Site-to-Site VPN et Direct Connect
+- Concevoir une liaison hybride redondante et chiffrée
+- Relier des VPC avec le peering ou Transit Gateway
+- Exposer un service avec PrivateLink
+
+@section Le problème d'abord
+La boutique garde son logiciel de stock dans ses bureaux. Il doit parler aux serveurs AWS. Une première liaison par Internet fonctionne, mais son débit varie. En parallèle, les comptes se multiplient : vingt VPC qu'il faut relier entre eux. Et un partenaire doit appeler un seul service, sans voir le reste du réseau.
+
+Trois problèmes différents : **relier le site à AWS**, **relier des VPC entre eux**, **exposer un service précis**.
+
+@section Site-to-Site VPN
+Un **Site-to-Site VPN** crée un tunnel **IPsec chiffré** sur **Internet** entre le routeur du site (**Customer Gateway**) et AWS (**Virtual Private Gateway** ou Transit Gateway). Chaque connexion comporte **deux tunnels** pour la redondance.
+
+Il se met en place en **quelques heures**, coûte peu, mais son débit par tunnel est limité à environ **1,25 Gbit/s** en standard (des tunnels à plus haut débit existent désormais dans certains cas) et sa latence dépend d'Internet. Un **Accelerated VPN** s'appuie sur Global Accelerator pour stabiliser le trajet. **VPN CloudHub** relie plusieurs sites entre eux par la même passerelle.
+
+**AWS Client VPN** sert un autre besoin : des **personnes** qui se connectent depuis leur ordinateur.
+
+@section AWS Direct Connect
+**Direct Connect** est une **liaison physique privée** entre ton site (ou un lieu partenaire) et AWS. Débit **constant**, latence stable, transfert sortant moins cher. En revanche, l'installation demande souvent **des semaines** et un engagement matériel.
+
+- Connexions **dédiées** (1, 10, 100 Gbit/s et plus) ou **hébergées** par un partenaire (débits plus petits).
+- **Interfaces virtuelles** : **privée** pour un VPC, **publique** pour les services publics d'AWS comme S3, **transit** pour une Transit Gateway.
+- Un **Direct Connect Gateway** permet d'atteindre des VPC dans **plusieurs régions**.
+
+Direct Connect **n'est pas chiffré par défaut**. Pour chiffrer : un **VPN IPsec par-dessus** Direct Connect, ou **MACsec** sur certaines connexions dédiées.
+
+!piege « Mise en service en quelques jours » exclut un nouveau Direct Connect. « Débit constant et prévisible » exclut le VPN seul.
+
+[schema 1]
+
+| Critère | Site-to-Site VPN | Direct Connect |
+| Chemin | Internet | Liaison privée |
+| Délai de mise en place | Heures | Semaines |
+| Débit et latence | Variables | Constants |
+| Chiffrement | IPsec natif | À ajouter |
+| Coût fixe | Faible | Plus élevé |
+
+**Résilience** : deux Direct Connect dans des lieux différents pour une disponibilité maximale ; ou un Direct Connect **avec un VPN de secours** quand le budget est limité.
+
+@section Relier des VPC : le peering
+Le **VPC peering** relie **deux** VPC par des adresses privées, entre comptes et régions possibles. Il faut des **routes** des deux côtés, des security groups adaptés et des **plages CIDR qui ne se chevauchent pas**.
+
+Il **n'est pas transitif** : si A est relié à B et B à C, A ne joint **pas** C. Il ne permet pas non plus d'utiliser la NAT Gateway, l'Internet Gateway ou le VPN du voisin. Relier n VPC tous entre eux demande n(n−1)/2 liaisons : 45 pour 10 VPC.
+
+@section Transit Gateway
+**AWS Transit Gateway** est un **routeur central** régional : chaque VPC, VPN ou Direct Connect s'y attache **une fois**. Le routage est **transitif**, contrôlé par des **tables de routage** qui permettent d'isoler des environnements. On le partage entre comptes avec **AWS RAM**, et on relie des Transit Gateways entre régions. Il facture par attachement et par volume.
+
+Avec un VPN, plusieurs tunnels répartis en **ECMP** sur une Transit Gateway additionnent leur débit.
+
+@section PrivateLink
+**AWS PrivateLink** expose **un service** et non un réseau. Le fournisseur place son application derrière un **Network Load Balancer** et crée un **endpoint service** ; le consommateur crée un **interface endpoint** dans son VPC. La connexion va **dans un seul sens**, sans peering ni routes, et **les CIDR peuvent se chevaucher**.
+
+[schema 2]
+
+| Besoin | Solution |
+| Deux VPC qui échangent largement | Peering |
+| Des dizaines de VPC et le site | Transit Gateway |
+| Exposer une seule application à des clients | PrivateLink |
+| Joindre S3 ou DynamoDB depuis le VPC | Gateway endpoint |
+
+@section Un cas d'examen pas à pas
+« Une entreprise a besoin d'une liaison à 10 Gbit/s stable vers trois régions, avec chiffrement, et d'un secours économique. »
+
+**10 Gbit/s stable** : Direct Connect dédié. **Trois régions** : Direct Connect Gateway. **Chiffrement** : MACsec si la connexion le permet, ou un VPN IPsec par-dessus, ce dernier limité en débit par tunnel. **Secours économique** : un Site-to-Site VPN sur Internet. Un second Direct Connect serait plus robuste mais plus cher.
+
+@section Comment raisonner devant une question
+Demande-toi **qui doit joindre quoi** : un réseau entier, ou un service ? Puis **combien** de réseaux. Puis les **contraintes** : délai, débit, chiffrement, chevauchement d'adresses. Les chevauchements de CIDR excluent peering et Transit Gateway et désignent souvent PrivateLink ; un délai court désigne le VPN.
+
+!motscles « en quelques heures, chiffré, peu cher » → VPN. « débit constant, grandes quantités » → Direct Connect. « routage transitif entre des dizaines de VPC » → Transit Gateway. « exposer un service, CIDR qui se chevauchent » → PrivateLink. « employés à distance » → Client VPN.
+
+@section Les routes décident de tout
+Une liaison créée ne suffit jamais : les **tables de routage** doivent envoyer le trafic vers elle. Avec le VPN ou Direct Connect, les routes peuvent être statiques ou apprises par **BGP**, qui permet aussi de basculer automatiquement. Quand deux chemins annoncent le même préfixe, la route **la plus précise** l'emporte ; à égalité, AWS préfère Direct Connect au VPN.
+
+Les **VPC endpoints** restent nécessaires pour joindre des services AWS sans Internet. Un **interface endpoint** possède une adresse privée et peut être atteint depuis le site par VPN ou Direct Connect ; un **gateway endpoint** S3 ou DynamoDB ne sert que les ressources du VPC.
+
+!retenir Peering : **pas transitif**. Transit Gateway : **transitif**. PrivateLink : **un service, un sens**.
+
+!exemple Dix VPC doivent partager un seul accès sortant vers Internet inspecté. On les attache à une Transit Gateway et on route leur trafic vers un VPC central contenant le pare-feu et les NAT Gateways. Le peering ne le permettrait pas.
+
+@section Ce que cela coûte
+Le VPN se paie à l'heure de connexion et au volume sortant. Direct Connect se paie par heure de port, avec un transfert sortant moins cher, ce qui devient intéressant pour de gros volumes. Le peering ne facture pas la liaison, seulement les transferts, tandis que Transit Gateway ajoute des frais par attachement et par gigaoctet. Pour deux VPC qui échangent beaucoup, le peering est donc souvent le plus économique.
+
+@schema 1 | Deux chemins vers AWS
+regarder: Le VPN passe par Internet, Direct Connect par une liaison privée.
+legende: Le pointillé figure le chemin de secours.
+boite s 1.5 0 3 neutre | Site de l'entreprise
+boite d 0 1.2 3 reseau | Direct Connect | privé, stable
+boite v 3 1.2 3 reseau | Site-to-Site VPN | IPsec, Internet
+boite a 1.5 2.4 3 calcul | AWS | VPC
+fleche s d
+fleche s v | | pointille
+fleche d a
+fleche v a | secours | pointille
+
+@schema 2 | Réseau entier ou seul service
+regarder: Transit Gateway relie des réseaux, PrivateLink n'ouvre qu'une porte.
+legende: À gauche un routeur central, à droite un accès à un service.
+boite a 0 0 1.4 calcul | VPC A
+boite b 1.6 0 1.4 calcul | VPC B
+boite c 3.6 0 2.4 calcul | VPC client | endpoint
+boite t 0 1.3 3 reseau | Transit Gateway | transitif
+boite p 3.6 1.3 2.4 reseau | PrivateLink | un sens
+boite n 3.6 2.5 2.4 calcul | NLB | fournisseur
+boite o 0 2.5 3 neutre | Site, VPN, autres
+fleche a t
+fleche b t
+fleche t o
+fleche c p
+fleche p n
+
+@points
+p1 s2 Site-to-Site VPN : IPsec sur Internet, deux tunnels, mise en place rapide
+p2 s3 Direct Connect : privé, stable, long à installer, non chiffré par défaut
+p3 s3 Interfaces virtuelles, Direct Connect Gateway et résilience
+p4 s4 VPC peering non transitif, sans chevauchement
+p5 s5 Transit Gateway : routage transitif centralisé
+p6 s6 PrivateLink : exposer un service, CIDR chevauchants permis
+p7 s2 Client VPN pour les utilisateurs
+
+@q comprehension s4 p4 d1
+S: Le VPC A est relié par peering au VPC B, lui-même relié au VPC C.
+Q: A peut-il joindre C par ces liaisons ?
++ Non, le peering n'est pas transitif :: Il faut une liaison A-C ou une Transit Gateway.
+- Oui, B relaie automatiquement le trafic vers C :: Le peering ne relaie pas.
+- Oui, dès que les trois VPC sont dans la même région :: La région n'y change rien.
+- Non, sauf si B possède une NAT Gateway publique :: Elle ne permet pas ce relais.
+M: A relié à B relié à C
+V: VPC
+
+@q comprehension s3 p2 d1
+S: Une entreprise utilise Direct Connect et son règlement exige que les données soient chiffrées en transit.
+Q: Que faut-il savoir ?
++ Direct Connect n'est pas chiffré par défaut et nécessite un VPN IPsec ou MACsec :: Le chiffrement doit être ajouté.
+- Direct Connect chiffre toujours tout le trafic avec IPsec :: Ce n'est pas le cas.
+- Le chiffrement est impossible sur une liaison privée :: Il est possible.
+- Un Direct Connect Gateway ajoute automatiquement le chiffrement :: Il sert à atteindre plusieurs régions.
+M: Direct Connect ; chiffrées en transit
+V: Direct Connect
+
+@q comprehension s2 p7,p1 d1
+S: Des salariés en télétravail doivent accéder depuis leur ordinateur à des ressources privées d'un VPC.
+Q: Quel service est conçu pour cela ?
++ AWS Client VPN :: Il connecte des utilisateurs individuels.
+- AWS Site-to-Site VPN :: Il relie des réseaux de sites.
+- AWS Direct Connect :: Une liaison physique ne sert pas les domiciles.
+- VPC peering :: Il relie des VPC.
+M: salariés en télétravail ; ordinateur
+V: Client VPN
+
+@q scenario s2 p1 d2
+S: Une société doit relier son siège à AWS cette semaine, avec chiffrement et un budget réduit. Quelques centaines de Mbit/s suffisent.
+Q: Quelle solution choisir ?
++ Un AWS Site-to-Site VPN :: Rapide à mettre en place, chiffré et peu cher.
+- Un Direct Connect dédié à 10 Gbit/s :: Long à installer et coûteux.
+- Un VPC peering avec le réseau du siège :: Le peering relie des VPC seulement.
+- Un interface endpoint dans le VPC :: Il sert à joindre un service.
+M: cette semaine ; chiffrement ; budget réduit
+V: VPN
+
+@q scenario s5 p5 d2
+S: Une organisation possède quarante VPC dans plusieurs comptes et un site relié par VPN. Tous doivent communiquer selon des règles centralisées, avec le moins de gestion.
+Q: Quelle solution convient ?
++ Une Transit Gateway partagée avec AWS RAM :: Un seul attachement par réseau et un routage transitif contrôlé.
+- Un maillage complet de VPC peering entre les quarante VPC :: Des centaines de liaisons à gérer.
+- Un VPN distinct du site vers chacun des quarante VPC :: Lourd et sans routage entre VPC.
+- Un endpoint service PrivateLink publié par chaque VPC :: Il expose des services, pas des réseaux.
+M: quarante VPC ; règles centralisées ; moins de gestion
+V: Transit Gateway, RAM
+
+@q scenario s6 p6 d2
+S: Un éditeur veut offrir son API à des clients dans leurs propres VPC, dont les plages d'adresses chevauchent la sienne, sans leur donner accès au reste du réseau.
+Q: Quelle solution est appropriée ?
++ Un endpoint service PrivateLink derrière un Network Load Balancer :: Seul le service est exposé, malgré les chevauchements.
+- Un VPC peering avec chaque client et des security groups :: Les CIDR chevauchants l'empêchent.
+- Une Transit Gateway commune à tous les clients :: Elle relie des réseaux et gère mal les chevauchements.
+- Un Direct Connect dédié pour chaque client :: Coût et délai sans rapport.
+M: API ; chevauchent ; pas le reste du réseau
+V: PrivateLink, NLB
+
+@q choix2 s3 p3,p2 d2
+S: Une entreprise relie son centre de données à des VPC dans deux régions par Direct Connect et veut un secours à coût modéré.
+Q: Quels éléments utiliser ?
++ Un Direct Connect Gateway pour atteindre les VPC des deux régions :: Une même liaison dessert plusieurs régions.
++ Un Site-to-Site VPN sur Internet comme chemin de secours :: Secours économique et rapide.
+- Un VPC peering entre le centre de données et chaque VPC :: Le peering ne s'étend pas sur site.
+- Une interface virtuelle publique pour joindre les adresses privées des VPC :: Il faut une interface privée ou transit.
+- Un gateway endpoint S3 comme chemin de secours vers les VPC :: Il ne relie pas un site.
+M: deux régions ; secours modéré
+V: Direct Connect, VPN
+
+@q difficile s5 p5,p2,p6,p1 d3
+S: Un groupe veut un débit supérieur à un seul tunnel VPN en attendant Direct Connect, un routage entre quinze VPC, et exposer un service de paie à une filiale sans ouvrir son réseau.
+Q: Quelle conception est la meilleure ?
++ Plusieurs tunnels VPN en ECMP sur une Transit Gateway reliant les VPC, et PrivateLink pour la paie :: Débit agrégé, routage central et exposition limitée.
+- Un seul tunnel VPN vers une Virtual Private Gateway, un maillage de peering, un peering avec la filiale :: Débit limité, gestion lourde et réseau ouvert.
+- VPN CloudHub pour agréger le débit, peering transitif entre VPC, Client VPN pour la filiale :: Le peering n'est pas transitif et CloudHub n'agrège pas.
+- Un Accelerated VPN par VPC, une NAT Gateway centrale, une URL publique pour la paie :: Pas de routage entre VPC et service exposé.
+M: au-delà d'un tunnel ; quinze VPC ; sans ouvrir son réseau
+V: VPN, Transit Gateway, PrivateLink

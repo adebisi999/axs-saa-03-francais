@@ -1,0 +1,196 @@
+@lecon 2.4 | Aurora et bases multi-région | 13
+@objectifs
+- Expliquer pourquoi Aurora résiste mieux qu'une base RDS classique
+- Utiliser les endpoints d'Aurora
+- Concevoir une reprise régionale avec Aurora Global Database
+- Choisir DynamoDB Global Tables et la restauration à un instant donné
+
+@section Le problème d'abord
+La boutique vend maintenant en Europe et en Amérique. La direction pose deux exigences : si une région AWS entière devient indisponible, la vente doit reprendre en quelques minutes ; et les clients américains ne doivent plus attendre que chaque page interroge Paris.
+
+Une base classique avec une copie dans une autre zone ne suffit plus. Il faut des bases pensées pour **plusieurs zones et plusieurs régions**.
+
+@section L'architecture d'Aurora
+**Amazon Aurora** est une base relationnelle d'AWS compatible **MySQL** et **PostgreSQL**. Son secret : le calcul est séparé du stockage.
+
+Le stockage est un **volume partagé** qui garde **6 copies des données sur 3 zones**. Il tolère la perte de 2 copies sans arrêter les écritures, et de 3 copies sans arrêter les lectures. Il se répare seul et **grandit automatiquement**, sans que tu réserves de taille.
+
+Un cluster comporte **une instance d'écriture** et jusqu'à **15 réplicas Aurora**. Comme tous lisent le même volume, le retard des réplicas est très faible (souvent quelques millisecondes). Si l'instance d'écriture tombe, un réplica est **promu automatiquement**, généralement en moins d'une minute, plus souvent en une trentaine de secondes. Des **priorités de bascule** (tiers) désignent le réplica préféré.
+
+[schema 1]
+
+!piege Le stockage d'Aurora est toujours sur 3 zones, même avec une seule instance. Mais sans réplica, une panne de cette instance oblige à en recréer une : la bascule est bien plus longue. Pour la haute disponibilité, il faut **au moins un réplica dans une autre zone**.
+
+@section Les endpoints
+L'application ne vise pas une machine mais un **endpoint** :
+
+| Endpoint | Pointe vers | Usage |
+| Cluster (writer) | L'instance d'écriture actuelle | Écritures ; suit automatiquement la bascule |
+| Reader | L'ensemble des réplicas, en répartissant les connexions | Lectures |
+| Custom | Un sous-ensemble choisi d'instances | Par exemple de grosses instances pour l'analytique |
+| Instance | Une instance précise | Diagnostic |
+
+!exemple Les rapports lourds ne doivent pas gêner le site : on crée deux réplicas plus puissants et un **custom endpoint** qui ne vise qu'eux. Le site garde le writer et le reader habituels.
+
+L'**auto scaling des réplicas** en ajoute selon la charge ; le reader endpoint les inclut aussitôt.
+
+@section Aurora Global Database
+**Aurora Global Database** relie une région **principale**, qui écrit, à des régions **secondaires** en lecture seule. La réplication passe par la couche de stockage, avec un retard typique **inférieur à une seconde** et peu d'impact sur les performances.
+
+Les bénéfices : des **lectures locales** rapides dans chaque région, et une **reprise après sinistre régional** avec un RPO de l'ordre de la seconde et un RTO de l'ordre de la minute après promotion d'une région secondaire. Un **switchover** permet un changement de région planifié, sans perte de données ; un **failover** répond à une panne réelle. Une région secondaire peut aussi relayer des écritures vers la principale (write forwarding).
+
+[schema 2]
+
+!retenir Relationnel + reprise régionale en une minute environ + RPO d'une seconde → **Aurora Global Database**. Un read replica inter-régions classique ou une copie de snapshots donnent des RPO et RTO plus longs.
+
+@section DynamoDB : multi-région et retour dans le temps
+**DynamoDB** est une base NoSQL clé-valeur sans serveur, déjà répartie sur 3 zones.
+
+**Global Tables** réplique une table dans plusieurs régions en mode **multi-actif** : on **lit et écrit dans chaque région**. La réplication prend généralement moins d'une seconde. En cas d'écritures concurrentes sur le même élément, la **dernière écriture gagne** (mode par défaut ; AWS propose aussi depuis 2025 un mode à cohérence forte multi-région).
+
+Le **point-in-time recovery (PITR)** permet de restaurer la table à n'importe quelle seconde d'une période allant jusqu'à **35 jours**. La restauration crée une **nouvelle table**. Les **sauvegardes à la demande** et AWS Backup couvrent les durées plus longues.
+
+| Critère | Aurora Global Database | DynamoDB Global Tables |
+| Modèle | Relationnel (SQL) | NoSQL clé-valeur |
+| Écriture | Une seule région principale | Toutes les régions |
+| Reprise | Promotion d'une région secondaire | Les autres régions écrivent déjà |
+| Retard | Moins d'une seconde | Généralement moins d'une seconde |
+
+@section Aurora Serverless et autres atouts
+**Aurora Serverless v2** ajuste automatiquement la capacité de calcul selon la charge, par petites unités : utile pour une activité imprévisible. Le **clonage** Aurora crée très vite une copie de la base pour les tests, sans dupliquer immédiatement les données. **Backtrack** (compatible MySQL) permet de « rembobiner » le cluster sans créer de nouvelle base, s'il a été activé à l'avance.
+
+@section Un cas d'examen pas à pas
+« Une application mondiale en SQL doit offrir des lectures rapides sur deux continents et reprendre dans l'autre région en quelques minutes avec une perte de quelques secondes au plus. »
+
+**SQL** écarte DynamoDB. **Lectures locales** et **reprise rapide avec très peu de perte** désignent Aurora Global Database. Si l'énoncé exigeait des **écritures dans les deux régions** et acceptait le NoSQL, DynamoDB Global Tables serait la réponse.
+
+!motscles « 6 copies sur 3 zones », « 15 réplicas » → Aurora. « répartir les lectures » → reader endpoint. « RPO d'une seconde entre régions » → Aurora Global Database. « écrire dans toutes les régions », « actif-actif » NoSQL → Global Tables. « restaurer la table à une seconde précise » → PITR.
+
+@section Aurora ou RDS : comment trancher
+Les deux sont relationnels et gérés. L'énoncé donne généralement le signal.
+
+- **RDS** convient quand le moteur doit être Oracle ou SQL Server, quand la charge est modeste et stable, ou quand le coût prime.
+- **Aurora** convient quand on demande une bascule rapide, de nombreux réplicas à faible retard, un stockage qui grandit seul ou une reprise régionale rapide, avec une application MySQL ou PostgreSQL.
+
+Un détail utile : dans un cluster Aurora, ajouter un réplica ne recopie pas les données, puisqu'il lit le volume existant. Il est donc prêt en peu de temps, même pour une grosse base. Un read replica RDS classique, lui, possède sa propre copie des données, à construire puis à alimenter.
+
+!exemple « La base MySQL de 2 To met des heures à créer un nouveau réplica, et celui-ci accumule du retard. » La migration vers Aurora répond aux deux problèmes sans changer de langage SQL.
+
+!piege Aurora Global Database ne permet pas d'écrire librement dans deux régions. Si l'énoncé exige des écritures actives partout, regarde DynamoDB Global Tables pour du NoSQL, et lis bien les contraintes.
+
+@schema 1 | Un cluster Aurora
+regarder: Toutes les instances partagent le même volume réparti sur trois zones.
+legende: Si l'instance d'écriture tombe, un réplica prend sa place sans recopier les données.
+boite w 0 0 2 calcul | Écriture | writer endpoint
+boite r 2 0 2 calcul | Réplica 1 | reader endpoint
+boite s 4 0 2 calcul | Réplica 2 | reader endpoint
+cadre 0 1 6 1 | Volume partagé : 6 copies sur 3 zones
+boite a 0.2 1 1.8 donnees | AZ a | 2 copies
+boite b 2.1 1 1.8 donnees | AZ b | 2 copies
+boite c 4 1 1.8 donnees | AZ c | 2 copies
+fleche w a
+fleche r b
+fleche s c
+
+@schema 2 | Aurora Global Database
+regarder: Une seule région écrit ; l'autre lit et attend d'être promue.
+legende: Le pointillé représente la réplication asynchrone, typiquement sous la seconde.
+cadre 0 0 3 2 | Région principale
+cadre 3 0 3 2 | Région secondaire
+boite a 0.3 0 2.4 calcul | Application | écrit
+boite b 3.3 0 2.4 calcul | Application | lit sur place
+boite p 0.3 1 2.4 donnees | Cluster Aurora | principal
+boite q 3.3 1 2.4 donnees | Cluster Aurora | lecture seule
+fleche a p
+fleche b q
+fleche p q | | pointille
+
+@points
+p1 s2 Stockage partagé : 6 copies sur 3 zones, croissance automatique
+p2 s2 Jusqu'à 15 réplicas avec bascule automatique ; un réplica est nécessaire pour la haute disponibilité
+p3 s3 Endpoints writer, reader et custom
+p4 s4 Aurora Global Database : RPO de l'ordre de la seconde, RTO de l'ordre de la minute, lectures locales
+p5 s5 DynamoDB Global Tables : écriture dans toutes les régions, dernière écriture gagnante
+p6 s5 PITR DynamoDB jusqu'à 35 jours vers une nouvelle table
+p7 s6 Aurora Serverless v2, clonage et Backtrack
+
+@q comprehension s2 p1 d1
+S: Une équipe passe de RDS à Aurora et demande comment les données sont protégées dans une région.
+Q: Quelle description est exacte ?
++ Six copies des données réparties sur trois zones de disponibilité :: C'est le volume partagé d'Aurora, réparé automatiquement.
+- Deux copies des données, une par instance, sur deux zones :: Cela ressemble à un Multi-AZ classique.
+- Trois copies créées seulement quand trois réplicas existent :: Les copies existent quel que soit le nombre de réplicas.
+- Une copie principale et un snapshot par heure dans une autre région :: Aurora réplique en continu dans la région.
+M: Aurora ; comment les données sont protégées
+V: Aurora
+
+@q comprehension s3 p3 d1
+S: Un cluster Aurora possède trois réplicas. L'application envoie toutes ses requêtes, lectures comprises, vers le cluster endpoint.
+Q: Comment répartir les lectures sur les réplicas ?
++ Envoyer les requêtes de lecture vers le reader endpoint du cluster :: Il répartit les connexions entre les réplicas.
+- Ne rien changer, le cluster endpoint répartit lui-même les lectures :: Il pointe uniquement vers l'instance d'écriture.
+- Créer un load balancer applicatif devant les trois réplicas du cluster :: Aurora fournit déjà un endpoint dédié et un ALB ne parle pas SQL.
+- Activer le Multi-AZ pour que les réplicas reçoivent les lectures :: Les réplicas sont déjà là ; il manque le bon endpoint.
+M: répartir les lectures ; réplicas
+V: Aurora
+
+@q comprehension s5 p6 d1
+S: Un traitement défectueux a corrompu une table DynamoDB à 16 h 05. La restauration à un instant donné est activée.
+Q: Que permet le PITR ?
++ Restaurer l'état de 16 h 04 dans une nouvelle table :: La restauration crée toujours une nouvelle table.
+- Remettre la table existante dans l'état de 16 h 04 sur place :: La restauration ne s'applique pas à la table existante.
+- Restaurer uniquement au snapshot quotidien pris à minuit :: Le PITR permet de choisir une seconde précise.
+- Restaurer n'importe quel état de la table depuis un an :: La période maximale est de 35 jours.
+M: corrompu à 16 h 05 ; restauration à un instant donné
+V: DynamoDB
+
+@q scenario s4 p4 d2
+S: Une application sur base MySQL doit servir des lectures rapides en Asie et reprendre depuis l'Asie si la région européenne tombe. La perte tolérée est de quelques secondes et la reprise doit prendre quelques minutes.
+Q: Quelle solution convient avec le MOINS de gestion ?
++ Migrer vers Aurora Global Database avec une région secondaire en Asie :: Lectures locales, réplication sous la seconde et promotion rapide.
+- Copier chaque heure des snapshots RDS vers la région asiatique :: La perte peut atteindre une heure et la restauration est longue.
+- Activer le Multi-AZ sur la base RDS existante en Europe :: Le standby reste dans la même région.
+- Installer MySQL sur EC2 dans les deux régions avec une réplication maison :: Beaucoup de gestion et de risques.
+M: lectures en Asie ; quelques secondes ; quelques minutes
+V: Aurora
+
+@q scenario s5 p5 d2
+S: Un jeu mondial stocke les profils des joueurs en clé-valeur. Les joueurs d'Europe et d'Amérique doivent lire et écrire avec une faible latence, même si une région est indisponible.
+Q: Quelle solution répond au besoin ?
++ Une table DynamoDB Global Tables répliquée dans les deux régions :: Chaque région lit et écrit, et reste active si l'autre tombe.
+- Aurora Global Database avec une région secondaire en Amérique :: Les écritures restent dirigées vers une seule région.
+- Une table DynamoDB unique en Europe avec un cache DAX en Amérique :: Les écritures traversent l'océan et la région reste unique.
+- Un ElastiCache en Amérique alimenté par la table européenne :: Un cache ne garantit ni la persistance ni la reprise.
+M: lire et écrire ; deux continents ; région indisponible
+V: DynamoDB
+
+@q scenario s2 p2 d2
+S: Un cluster Aurora ne compte qu'une instance. Lors d'une panne matérielle, la reprise a pris plus de dix minutes.
+Q: Quelle modification réduit le plus ce délai ?
++ Ajouter un réplica Aurora dans une autre zone, promu automatiquement :: La bascule vers un réplica existant prend généralement moins d'une minute.
+- Augmenter la taille de l'instance unique pour qu'elle redémarre plus vite :: Il faudrait toujours recréer une instance.
+- Porter la rétention des sauvegardes à 35 jours pour restaurer plus vite :: La rétention ne réduit pas le délai de reprise.
+- Activer le clonage quotidien du cluster vers un second cluster de test :: Un clone ne prend pas le relais automatiquement.
+M: une instance ; plus de dix minutes
+V: Aurora
+
+@q choix2 s6 p7,p3 d2
+S: Une base Aurora de test et de reporting a une activité très irrégulière. Les analystes lancent des requêtes lourdes qui ne doivent pas toucher les instances du site, et les testeurs veulent une copie récente créée vite.
+Q: Quelles fonctions utiliser ?
++ Un custom endpoint vers des réplicas réservés aux analystes :: Les requêtes lourdes sont isolées sur ces instances.
++ Le clonage Aurora pour fournir rapidement une copie aux testeurs :: La copie est créée sans dupliquer immédiatement les données.
+- Le writer endpoint pour les analystes afin d'avoir les données les plus fraîches :: Ils chargeraient l'instance d'écriture.
+- Une restauration d'un snapshot hebdomadaire dans une instance plus petite :: Plus lent et moins récent qu'un clone.
+- Une région secondaire Global Database réservée aux testeurs pour écrire :: Elle est en lecture seule et coûteuse.
+M: requêtes lourdes isolées ; copie vite
+V: Aurora
+
+@q difficile s4 p4,p5,p6,p3 d3
+S: Une plateforme garde ses commandes dans Aurora PostgreSQL et ses sessions dans DynamoDB. Elle doit reprendre dans une seconde région en quelques minutes avec très peu de pertes, garder les sessions utilisables des deux côtés et pouvoir réparer la table des sessions après une erreur datant de la veille.
+Q: Quelle combinaison convient ?
++ Aurora Global Database, DynamoDB Global Tables et PITR activé sur la table :: Les commandes reprennent vite, les sessions sont actives dans les deux régions et la veille reste restaurable.
+- Réplicas Aurora locaux, DynamoDB avec DAX et sauvegarde mensuelle à la demande :: Rien ne couvre la panne régionale et la veille n'est pas restaurable.
+- Snapshots Aurora copiés chaque nuit, Global Tables sans aucune sauvegarde de la table :: La perte de commandes peut atteindre une journée et l'erreur est répliquée partout.
+- Aurora Serverless v2 en une région, export quotidien de la table vers S3 :: Pas de reprise régionale rapide ni de restauration fine.
+M: seconde région ; très peu de pertes ; erreur de la veille
+V: Aurora, DynamoDB

@@ -1,0 +1,729 @@
+{
+ "lecon": {
+  "id": "2.10",
+  "domaine": 2,
+  "ordre": 10,
+  "titre": "Stockage résilient",
+  "duree": 13,
+  "objectifs": [
+   "Protéger des objets S3 avec le versioning et la réplication",
+   "Sauvegarder et déplacer des volumes EBS",
+   "Choisir entre EBS, EFS et FSx pour la disponibilité",
+   "Centraliser et verrouiller les sauvegardes avec AWS Backup"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.10-p1",
+    "section": "2.10-s2",
+    "texte": "S3 Standard : onze neuf et au moins 3 zones ; One Zone fait exception"
+   },
+   {
+    "id": "2.10-p2",
+    "section": "2.10-s2",
+    "texte": "Versioning contre les écrasements et suppressions"
+   },
+   {
+    "id": "2.10-p3",
+    "section": "2.10-s2",
+    "texte": "CRR et SRR : versioning des deux côtés, nouveaux objets, Batch Replication"
+   },
+   {
+    "id": "2.10-p4",
+    "section": "2.10-s3",
+    "texte": "EBS dans une zone ; snapshots incrémentaux copiables"
+   },
+   {
+    "id": "2.10-p5",
+    "section": "2.10-s3",
+    "texte": "Instance store éphémère"
+   },
+   {
+    "id": "2.10-p6",
+    "section": "2.10-s4",
+    "texte": "EFS Regional ou One Zone ; FSx Multi-AZ"
+   },
+   {
+    "id": "2.10-p7",
+    "section": "2.10-s5",
+    "texte": "AWS Backup : plans, tags, copies vers d'autres régions et comptes"
+   },
+   {
+    "id": "2.10-p8",
+    "section": "2.10-s5",
+    "texte": "Vault Lock compliance contre toute suppression"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.10-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un vendeur écrase le catalogue avec un mauvais fichier. Le disque d'un serveur reste dans une zone en panne. Un pirate qui a volé des identifiants commence par **supprimer les sauvegardes**. Chaque type de stockage a ses faiblesses : il faut les connaître."
+     }
+    ]
+   },
+   {
+    "id": "2.10-s2",
+    "titre": "La résilience de S3",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**S3 Standard** offre une durabilité de **99,999999999 %** (onze neuf) en répartissant les objets sur **au moins 3 zones**. La classe **One Zone-IA** fait exception : une seule zone. La durabilité protège contre la perte matérielle, **pas contre tes propres suppressions**."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **versioning** conserve chaque version : écraser ou supprimer devient réversible."
+     },
+     {
+      "type": "texte",
+      "texte": "La **réplication** copie les objets vers un autre bucket :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**CRR (Cross-Region Replication)** : vers une autre région, pour la reprise, la conformité ou la latence",
+       "**SRR (Same-Region Replication)** : dans la même région, pour agréger des journaux ou isoler un environnement"
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Règles à connaître : le versioning doit être activé **sur les deux buckets** ; la réplication ne concerne que les **nouveaux objets** (pour les anciens, **S3 Batch Replication**) ; la suppression d'une version précise **n'est pas répliquée**, et la réplication des marqueurs de suppression est une option. La réplication peut viser **un autre compte**. **Replication Time Control** garantit un délai, 15 minutes pour la quasi-totalité des objets."
+     },
+     {
+      "type": "schema",
+      "id": "2.10-sch1"
+     },
+     {
+      "type": "texte",
+      "texte": "**S3 Object Lock** (leçon 1.10) rend des versions non supprimables pendant une durée."
+     },
+     {
+      "type": "exemple",
+      "texte": "Pour survivre à une erreur humaine ET à la perte d'une région : versioning contre l'erreur, CRR vers une seconde région contre le sinistre."
+     },
+     {
+      "type": "piege",
+      "texte": "La réplication n'est pas une sauvegarde à elle seule. Sans versioning ni verrou, une mauvaise écriture est recopiée fidèlement."
+     }
+    ]
+   },
+   {
+    "id": "2.10-s3",
+    "titre": "Les volumes EBS",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un volume **EBS** vit dans **une seule zone**. On ne l'attache qu'à une instance de cette zone (le **Multi-Attach** des volumes io1 et io2 reste lui aussi dans la zone)."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **snapshot** est la clé de sa résilience : il est **incrémental**, stocké de façon durable au niveau de la région. À partir d'un snapshot, on crée un volume **dans n'importe quelle zone**, ou on le **copie vers une autre région**. **Amazon Data Lifecycle Manager** automatise leur création et leur suppression. L'option **Fast Snapshot Restore** donne immédiatement toute la performance à un volume restauré."
+     },
+     {
+      "type": "texte",
+      "texte": "L'**instance store** est un disque local **éphémère** : son contenu disparaît à l'arrêt de l'instance. Il ne sert qu'aux données reconstructibles."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une instance doit être déplacée d'une zone à une autre : snapshot du volume, création d'un volume dans la nouvelle zone, ou création d'une AMI puis lancement."
+     }
+    ]
+   },
+   {
+    "id": "2.10-s4",
+    "titre": "EFS et FSx",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon EFS** est un système de fichiers NFS pour **Linux**, partagé par de nombreuses instances. En mode **Regional**, les données sont sur plusieurs zones ; le mode **One Zone** coûte moins cher mais dépend d'une zone. EFS peut aussi **répliquer** vers une autre région."
+     },
+     {
+      "type": "texte",
+      "texte": "**FSx for Windows File Server** fournit des partages SMB, et **FSx for NetApp ONTAP** des protocoles multiples ; tous deux existent en déploiement **Multi-AZ**."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Stockage",
+       "Portée",
+       "Partage",
+       "Protection principale"
+      ],
+      "lignes": [
+       [
+        "S3",
+        "Région (3 zones ou plus)",
+        "Par API, sans limite d'instances",
+        "Versioning, réplication, Object Lock"
+       ],
+       [
+        "EBS",
+        "Une zone",
+        "Une instance en général",
+        "Snapshots, copie inter-régions"
+       ],
+       [
+        "EFS",
+        "Région ou une zone",
+        "Nombreuses instances Linux",
+        "Multi-AZ, réplication, AWS Backup"
+       ],
+       [
+        "FSx Windows",
+        "Une zone ou Multi-AZ",
+        "Instances Windows",
+        "Multi-AZ, sauvegardes"
+       ],
+       [
+        "Instance store",
+        "Une machine",
+        "Aucun",
+        "Aucune : données jetables"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "2.10-s5",
+    "titre": "AWS Backup et Vault Lock",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS Backup** centralise les sauvegardes d'EBS, EC2, RDS, Aurora, DynamoDB, EFS, FSx, S3 et d'autres services. Un **plan de sauvegarde** fixe la fréquence, la rétention et le passage vers un stockage froid ; l'affectation par **tags** couvre automatiquement les nouvelles ressources. Il copie les sauvegardes **vers d'autres régions et d'autres comptes**, et se pilote pour toute une organisation."
+     },
+     {
+      "type": "texte",
+      "texte": "**AWS Backup Vault Lock** applique le modèle WORM à un coffre. En mode **compliance**, après le délai de grâce, **personne** (même root) ne peut supprimer les sauvegardes ni raccourcir la rétention. En mode **governance**, des identités autorisées le peuvent."
+     },
+     {
+      "type": "schema",
+      "id": "2.10-sch2"
+     },
+     {
+      "type": "retenir",
+      "texte": "Contre un pirate ou un administrateur malveillant : copie dans un **compte séparé** et **Vault Lock** en mode compliance."
+     }
+    ]
+   },
+   {
+    "id": "2.10-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Toutes les ressources taguées production, dans 15 comptes, doivent être sauvegardées chaque jour, copiées dans une autre région, et personne ne doit pouvoir effacer ces copies pendant un an. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Beaucoup de comptes et de services** : AWS Backup avec des politiques d'organisation. **Taguées production** : sélection par tag. **Autre région** : règle de copie. **Personne ne peut effacer** : Vault Lock en mode compliance. Des scripts Lambda prenant des snapshots demanderaient bien plus d'entretien et ne verrouilleraient rien."
+     }
+    ]
+   },
+   {
+    "id": "2.10-s7",
+    "titre": "Les erreurs les plus fréquentes",
+    "blocs": [
+     {
+      "type": "liste",
+      "elements": [
+       "Croire que la durabilité de S3 protège d'une suppression volontaire.",
+       "Activer la réplication et s'attendre à voir les anciens objets arriver.",
+       "Garder les snapshots uniquement dans la région que l'on veut pouvoir perdre.",
+       "Stocker des données irremplaçables sur un instance store.",
+       "Choisir une classe ou un mode à une seule zone pour des données qu'on ne peut pas recréer."
+      ]
+     },
+     {
+      "type": "motscles",
+      "texte": "« onze neuf » → S3. « autre région automatiquement » → CRR. « objets déjà présents » → S3 Batch Replication. « volume dans une autre zone » → snapshot. « partagé entre instances Linux sur plusieurs zones » → EFS. « centraliser les sauvegardes » → AWS Backup. « impossible à supprimer, même par root » → Vault Lock compliance."
+     }
+    ]
+   },
+   {
+    "id": "2.10-s8",
+    "titre": "Restaurer, pas seulement sauvegarder",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une sauvegarde n'a de valeur que si l'on sait la restaurer dans les délais. Un snapshot EBS restauré charge ses blocs au fur et à mesure : les premiers accès sont plus lents, sauf avec Fast Snapshot Restore. Les sauvegardes placées dans un stockage froid coûtent moins cher mais demandent plus de temps à récupérer, ce qui peut faire exploser le RTO."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une entreprise archive ses sauvegardes les plus anciennes en stockage froid et garde les sept derniers jours en stockage normal : reprise rapide pour les cas courants, coût réduit pour la conformité."
+     },
+     {
+      "type": "texte",
+      "texte": "AWS Backup propose aussi des **tests de restauration** planifiés, qui vérifient automatiquement que les points de récupération sont exploitables, et **Backup Audit Manager** signale les ressources non protégées."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.10-sch1",
+    "titre": "La réplication entre régions",
+    "aRegarder": "Le versioning est exigé des deux côtés de la flèche.",
+    "legende": "Seuls les nouveaux objets partent automatiquement.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.6,
+      "h": 1.0,
+      "nom": "Région A"
+     },
+     {
+      "c": 3.4,
+      "r": 0.0,
+      "w": 2.6,
+      "h": 1.0,
+      "nom": "Région B"
+     }
+    ],
+    "boites": [
+     {
+      "id": "a",
+      "c": 0.2,
+      "r": 0.0,
+      "w": 2.2,
+      "famille": "donnees",
+      "titre": "Bucket source",
+      "detail": "versioning"
+     },
+     {
+      "id": "b",
+      "c": 3.6,
+      "r": 0.0,
+      "w": 2.2,
+      "famille": "donnees",
+      "titre": "Bucket copie",
+      "detail": "versioning"
+     },
+     {
+      "id": "n",
+      "c": 0.2,
+      "r": 1.2,
+      "w": 2.2,
+      "famille": "neutre",
+      "titre": "Anciens objets",
+      "detail": "déjà présents"
+     },
+     {
+      "id": "j",
+      "c": 3.6,
+      "r": 1.2,
+      "w": 2.2,
+      "famille": "calcul",
+      "titre": "Batch Replication",
+      "detail": "rattrapage"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "CRR",
+      "pointille": true
+     },
+     {
+      "de": "n",
+      "vers": "j",
+      "nom": "",
+      "pointille": true
+     },
+     {
+      "de": "j",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.10-sch2",
+    "titre": "Des sauvegardes hors d'atteinte",
+    "aRegarder": "La copie quitte le compte et la région, puis se verrouille.",
+    "legende": "Un compte de production compromis ne peut pas effacer le coffre distant.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "r",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Ressources de production",
+      "detail": "tags"
+     },
+     {
+      "id": "p",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "securite",
+      "titre": "Plan AWS Backup",
+      "detail": "quotidien"
+     },
+     {
+      "id": "v",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Coffre local",
+      "detail": "restauration rapide"
+     },
+     {
+      "id": "c",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "Coffre distant",
+      "detail": "autre compte, Vault Lock"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "r",
+      "vers": "p",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "v",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.10-Q1",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "points": [
+    "2.10-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une équipe active la réplication inter-régions sur un bucket contenant déjà des millions d'objets. Seuls les nouveaux arrivent dans la destination.",
+   "question": "Comment copier aussi les objets existants ?",
+   "choix": [
+    "Activer Replication Time Control sur la règle existante",
+    "Lancer S3 Batch Replication sur les objets déjà présents",
+    "Activer la réplication des marqueurs de suppression",
+    "Désactiver puis réactiver le versioning sur le bucket source"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Il garantit un délai pour les nouveaux objets.",
+    "La réplication standard ne traite que les nouveaux objets.",
+    "Elle concerne les suppressions.",
+    "Cela ne réplique rien."
+   ],
+   "motsCles": [
+    "millions d'objets déjà présents"
+   ]
+  },
+  {
+   "id": "L2.10-Q2",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s3",
+   "points": [
+    "2.10-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EBS"
+   ],
+   "scenario": "Un volume EBS contient des données nécessaires à une nouvelle instance située dans une autre zone de la même région.",
+   "question": "Comment procéder ?",
+   "choix": [
+    "Copier le volume avec la réplication inter-zones intégrée à EBS",
+    "Détacher le volume puis l'attacher directement à l'instance de l'autre zone",
+    "Activer le Multi-Attach pour partager le volume entre les deux zones",
+    "Créer un snapshot du volume puis un volume à partir de lui dans la zone cible"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Cette réplication à la demande n'existe pas ainsi.",
+    "Un volume ne quitte pas sa zone.",
+    "Le Multi-Attach reste dans une zone.",
+    "Un snapshot est disponible dans toute la région."
+   ],
+   "motsCles": [
+    "autre zone",
+    "volume EBS"
+   ]
+  },
+  {
+   "id": "L2.10-Q3",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s3",
+   "points": [
+    "2.10-p5"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Une instance utilise un instance store pour ses données. Elle est arrêtée puis redémarrée.",
+   "question": "Qu'advient-il de ces données ?",
+   "choix": [
+    "Elles sont perdues, car l'instance store est éphémère",
+    "Elles sont restaurées à partir du dernier snapshot automatique",
+    "Elles restent intactes tant que le type d'instance ne change pas",
+    "Elles sont déplacées vers un volume EBS créé par EC2"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Le stockage local ne survit pas à l'arrêt.",
+    "Il n'y a pas de snapshot d'instance store.",
+    "L'arrêt suffit à les perdre.",
+    "Rien n'est copié automatiquement."
+   ],
+   "motsCles": [
+    "instance store",
+    "arrêtée"
+   ]
+  },
+  {
+   "id": "L2.10-Q4",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s2",
+   "points": [
+    "2.10-p2",
+    "2.10-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Des utilisateurs écrasent parfois par erreur des documents dans un bucket S3 Standard. Il faut pouvoir revenir à la version précédente avec peu d'effort.",
+   "question": "Quelle mesure répond au besoin ?",
+   "choix": [
+    "Compter sur la durabilité de onze neuf de la classe Standard",
+    "Activer le versioning sur le bucket",
+    "Activer la réplication vers un autre bucket sans versioning",
+    "Passer les documents en classe One Zone-IA pour les isoler"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Elle ne protège pas d'un écrasement.",
+    "Chaque écrasement garde l'ancienne version.",
+    "La réplication exige le versioning et recopie les écrasements.",
+    "Moins de résilience et aucun historique."
+   ],
+   "motsCles": [
+    "écrasent par erreur",
+    "version précédente"
+   ]
+  },
+  {
+   "id": "L2.10-Q5",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s4",
+   "points": [
+    "2.10-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EFS"
+   ],
+   "scenario": "Des serveurs Linux répartis sur trois zones doivent partager les mêmes fichiers. La panne d'une zone ne doit pas couper l'accès.",
+   "question": "Quel stockage choisir ?",
+   "choix": [
+    "Un instance store sur un serveur de fichiers unique",
+    "Un volume EBS io2 avec Multi-Attach",
+    "Un système de fichiers EFS de type Regional",
+    "Un système de fichiers EFS de type One Zone"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Éphémère et point unique de défaillance.",
+    "Il reste dans une seule zone.",
+    "Partagé et réparti sur plusieurs zones.",
+    "La perte de la zone coupe l'accès."
+   ],
+   "motsCles": [
+    "Linux",
+    "trois zones",
+    "partager"
+   ]
+  },
+  {
+   "id": "L2.10-Q6",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s5",
+   "points": [
+    "2.10-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "AWS Backup"
+   ],
+   "scenario": "Une entreprise veut une politique unique de sauvegarde quotidienne pour RDS, EBS et DynamoDB, appliquée automatiquement aux nouvelles ressources taguées, avec copie dans une autre région.",
+   "question": "Quelle solution demande le MOINS d'entretien ?",
+   "choix": [
+    "Un plan AWS Backup avec sélection par tag et règle de copie inter-régions",
+    "Data Lifecycle Manager pour gérer les trois types de ressources",
+    "Des sauvegardes configurées à la main dans la console de chaque service",
+    "Une fonction Lambda par service qui crée et copie des snapshots"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Un seul outil pour tous les services et les nouvelles ressources.",
+    "Il ne couvre pas RDS ni DynamoDB.",
+    "Les oublis sont probables.",
+    "Du code à écrire et maintenir."
+   ],
+   "motsCles": [
+    "politique unique",
+    "nouvelles ressources taguées"
+   ]
+  },
+  {
+   "id": "L2.10-Q7",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s5",
+   "points": [
+    "2.10-p8",
+    "2.10-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "AWS Backup"
+   ],
+   "scenario": "Après une attaque, une société veut que ses sauvegardes survivent même si un administrateur du compte de production est compromis.",
+   "question": "Quelles mesures prendre ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Copier les sauvegardes vers un coffre d'un compte séparé",
+    "Verrouiller le coffre avec Vault Lock en mode governance géré par la production",
+    "Chiffrer les sauvegardes avec la clé AWS managed du compte de production",
+    "Verrouiller le coffre avec Vault Lock en mode compliance",
+    "Conserver davantage de snapshots dans le compte de production lui-même"
+   ],
+   "bonnes": [
+    0,
+    3
+   ],
+   "explications": [
+    "Les identités de production n'y ont pas accès.",
+    "Une identité autorisée peut le contourner.",
+    "Cela n'empêche pas la suppression.",
+    "Personne ne peut supprimer avant l'échéance.",
+    "L'attaquant peut tous les supprimer."
+   ],
+   "motsCles": [
+    "administrateur compromis",
+    "survivre"
+   ]
+  },
+  {
+   "id": "L2.10-Q8",
+   "lesson_id": "2.10",
+   "section_id": "2.10-s6",
+   "points": [
+    "2.10-p3",
+    "2.10-p4",
+    "2.10-p6",
+    "2.10-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "S3",
+    "EFS",
+    "EBS"
+   ],
+   "scenario": "Une application garde des factures dans S3, des fichiers partagés sur EFS et une base sur un volume EBS. Elle doit pouvoir repartir dans une autre région et revenir sur une facture écrasée. Des factures anciennes existent déjà.",
+   "question": "Quelle combinaison répond à tout ?",
+   "choix": [
+    "Versioning seul, EFS Regional et Multi-Attach du volume vers la région de secours",
+    "S3 One Zone-IA, copie des fichiers sur instance store et AMI mensuelle locale",
+    "CRR sans versioning, EFS One Zone et snapshots EBS gardés dans la région d'origine",
+    "Versioning, CRR et Batch Replication, réplication EFS et snapshots EBS copiés en région de secours"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Aucune copie inter-régions de S3 ni du volume.",
+    "Moins résilient et éphémère.",
+    "La CRR exige le versioning et rien ne survit à la perte de la région.",
+    "Chaque stockage est protégé et les anciennes factures sont rattrapées."
+   ],
+   "motsCles": [
+    "autre région",
+    "facture écrasée",
+    "factures anciennes"
+   ]
+  }
+ ]
+}

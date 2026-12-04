@@ -1,0 +1,197 @@
+@lecon 4.6 | Réseau économique | 13
+@objectifs
+- Savoir quels transferts de données sont facturés
+- Remplacer le trafic NAT par des VPC endpoints quand c'est possible
+- Réduire le trafic sortant avec CloudFront
+- Arbitrer entre coût et haute disponibilité
+
+@section Le problème d'abord
+La facture montre une ligne « Data Transfer » plus grosse que prévu, et une autre pour la NAT Gateway. Les serveurs privés envoient chaque nuit des téraoctets vers S3 **à travers la NAT**. Des services bavards s'appellent entre zones. Les images partent directement du bucket vers les internautes.
+
+Sur AWS, **le chemin que prennent les données** a un prix.
+
+@section Ce qui coûte et ce qui ne coûte pas
+| Trajet | Facturation habituelle |
+| Entrée depuis Internet vers AWS | Gratuite |
+| Sortie d'AWS vers Internet | Payante, le poste principal |
+| Même zone, par adresses privées | Gratuite |
+| Entre zones d'une même région | Payante, dans les deux sens |
+| Entre régions | Payante, plus chère |
+| Depuis une origine AWS vers CloudFront | Gratuite |
+| EC2 vers S3 dans la même région | Transfert gratuit |
+
+Passer par une **adresse IP publique** ou Elastic IP entre deux instances, au lieu de l'adresse privée, fait payer un trafic évitable. Depuis 2024, les **adresses IPv4 publiques** sont elles-mêmes facturées à l'heure.
+
+!retenir **Entrant gratuit, sortant payant.** Rapprocher et rester en privé réduit la facture.
+
+[schema 1]
+
+@section NAT Gateway ou VPC endpoints
+Une **NAT Gateway** coûte **à l'heure** et **par gigaoctet traité**. Le trafic vers S3 ou DynamoDB peut l'éviter avec un **gateway endpoint**, qui est **gratuit** : on ajoute une route et la NAT n'est plus traversée.
+
+Pour les autres services AWS, un **interface endpoint** (PrivateLink) coûte à l'heure par zone et par gigaoctet, avec un prix au gigaoctet inférieur à celui de la NAT : intéressant à **fort volume**, moins pour un trafic minuscule vers de nombreux services.
+
+!piege Le réflexe « S3 depuis un sous-réseau privé au moindre coût » est le **gateway endpoint**, pas l'interface endpoint ni la NAT.
+
+Une **NAT instance** gérée soi-même peut coûter moins cher pour un tout petit environnement, mais demande de l'administration et n'est pas hautement disponible.
+
+@section Haute disponibilité et coût
+Une NAT Gateway **par zone** évite qu'une panne coupe tout et supprime le trafic entre zones vers la NAT. Une **seule NAT** partagée coûte moins à l'heure, mais crée une dépendance à une zone et des frais inter-zones : acceptable en **développement**, pas en production critique.
+
+De même, regrouper dans une zone des services très bavards réduit le trafic, au détriment de la résilience. Les Network Load Balancers avec équilibrage entre zones activé ajoutent du trafic inter-zones.
+
+@section Réduire la sortie vers Internet
+**CloudFront** sert le contenu depuis son cache : le transfert de l'origine AWS vers CloudFront est gratuit, le tarif de sortie de CloudFront est avantageux, avec des offres par volume ou forfait, et les requêtes vers l'origine baissent. La **compression** réduit encore le volume. On peut limiter les zones tarifaires d'une distribution avec les **price classes**.
+
+Pour de **gros volumes réguliers vers le site de l'entreprise**, **Direct Connect** offre un tarif sortant plus bas que par Internet ; il faut que le volume compense le coût fixe du port.
+
+[schema 2]
+
+@section Relier les VPC sans surpayer
+Le **VPC peering** n'a pas de coût fixe : seuls les transferts se paient. **Transit Gateway** ajoute un coût par attachement et par gigaoctet, justifié par la simplicité à grande échelle. **Partager un VPC** avec AWS RAM évite de multiplier NAT Gateways et endpoints entre comptes. Les load balancers inutilisés et les Elastic IP oubliées doivent être supprimés.
+
+| Situation | Réponse économique |
+| Gros trafic privé vers S3 ou DynamoDB | Gateway endpoint |
+| Contenu public très téléchargé | CloudFront |
+| Deux VPC qui échangent beaucoup | Peering |
+| Dizaines de VPC | Transit Gateway pour la gestion |
+| Développement avec NAT | Une seule NAT Gateway |
+
+@section Trouver d'où vient la dépense
+**Cost Explorer**, groupé par type d'utilisation, distingue le transfert entre zones, entre régions, sortant et le traitement par NAT. Les **VPC Flow Logs** montrent quelles adresses échangent le plus. On corrige ensuite le plus gros poste d'abord.
+
+@section Un cas d'examen pas à pas
+« Des instances privées dans trois zones envoient 30 To par mois à S3 via une NAT Gateway. On veut réduire le coût sans diminuer la disponibilité. »
+
+**Trafic S3 privé** : gateway endpoint, gratuit, ajouté aux tables de routage des trois zones. Les NAT restent seulement si un autre trafic Internet existe. Supprimer deux NAT sur trois économiserait des heures mais **baisserait la disponibilité**. Un interface endpoint S3 serait payant.
+
+!motscles « NAT très chère à cause de S3 » → gateway endpoint. « réduire le transfert sortant d'un site populaire » → CloudFront. « trafic entre zones élevé » → préférer la même zone quand c'est acceptable. « environnement de test, moins cher » → une seule NAT.
+
+@section Des exemples chiffrés pour fixer les idées
+Les prix varient selon la région, mais les ordres de grandeur aident à raisonner. Le trafic entre zones coûte environ un centime de dollar par gigaoctet dans chaque sens. La sortie vers Internet coûte plusieurs fois plus. La NAT Gateway ajoute quelques centimes par gigaoctet traité en plus de ses heures. Vérifie les tarifs actuels sur la page officielle avant un calcul réel.
+
+!exemple Avec 30 To par mois envoyés vers S3 à travers une NAT, le seul traitement représente un coût de l'ordre de plus d'un millier de dollars. Le gateway endpoint le ramène à zéro.
+
+@section Concevoir pour moins transférer
+Plusieurs habitudes réduisent le volume : compresser les réponses et les fichiers, envoyer des **différences** plutôt que des copies complètes, filtrer à la source, et ne répliquer entre régions que ce qui est nécessaire à la reprise. Mettre en **cache** près du consommateur évite de redemander la même donnée de loin.
+
+La règle de placement est simple : mettre le **calcul près des données**. Une application d'une région qui lit sans cesse un bucket d'une autre paie à chaque lecture ; une réplication unique ou un déplacement du calcul revient souvent moins cher.
+
+@section Comment raisonner devant une question
+Dessine mentalement le trajet : d'où part la donnée, où arrive-t-elle, par quel équipement. Chaque étape payante peut être supprimée (endpoint), rapprochée (même zone), mise en cache (CloudFront) ou tarifée autrement (Direct Connect). Vérifie ensuite que la solution n'enlève pas une exigence de disponibilité ou de sécurité.
+
+@schema 1 | Ce que coûte chaque trajet
+regarder: Le trafic privé dans une zone est gratuit, la sortie ne l'est pas.
+legende: Les traits pointillés marquent les trajets facturés.
+boite e 0 0 2.6 neutre | Depuis Internet
+boite o 3.4 0 2.6 neutre | Vers Internet
+boite a 1.5 1.2 3 calcul | Zone A | privé gratuit
+boite b 0 2.4 2.6 calcul | Zone B
+boite r 3.4 2.4 2.6 reseau | Autre région
+fleche e a | gratuit
+fleche a o | payant | pointille
+fleche a b | payant | pointille
+fleche a r | payant | pointille
+
+@schema 2 | Contourner la NAT et soulager la sortie
+regarder: S3 est joint directement et le public passe par CloudFront.
+legende: La NAT ne sert plus que pour le reste d'Internet.
+boite p 0 0 2.6 calcul | Instances | sous-réseau privé
+boite g 0 1.2 2.6 reseau | Gateway endpoint | gratuit
+boite n 3.4 0 2.6 reseau | NAT Gateway | reste d'Internet
+boite s 0 2.4 2.6 donnees | Amazon S3
+boite c 3.4 2.4 2.6 reseau | CloudFront | vers le public
+fleche p g
+fleche p n
+fleche g s
+fleche s c
+
+@points
+p1 s2 Trajets gratuits et payants
+p2 s2 Adresses privées et IPv4 publiques facturées
+p3 s3 Gateway endpoint contre NAT Gateway et interface endpoint
+p4 s4 Arbitrage entre une NAT par zone et une NAT unique
+p5 s5 CloudFront, compression, price classes et Direct Connect
+p6 s6 Peering, Transit Gateway et partage de VPC
+p7 s7 Identifier la dépense avec Cost Explorer et Flow Logs
+
+@q comprehension s2 p1 d1
+S: Une équipe veut savoir quel trafic est généralement gratuit.
+Q: Lequel l'est ?
++ Les données entrant d'Internet vers AWS :: L'entrée n'est pas facturée.
+- Les données sortant d'AWS vers les internautes :: C'est le poste principal.
+- Les données échangées entre deux régions AWS :: Elles sont facturées.
+- Les données échangées entre deux zones :: Elles sont facturées.
+M: généralement gratuit
+V: VPC
+
+@q comprehension s3 p3 d1
+S: Des instances privées transfèrent de gros volumes vers S3 à travers une NAT Gateway.
+Q: Quel changement réduit le plus le coût ?
++ Ajouter un gateway endpoint pour S3 :: Gratuit, il évite le traitement par la NAT.
+- Ajouter un interface endpoint par instance :: Payant et inutile ici.
+- Ajouter une seconde NAT Gateway dans la zone :: Les frais augmentent.
+- Donner une IP publique à chaque instance :: Cela expose et facture les adresses.
+M: gros volumes vers S3 ; NAT
+V: VPC, S3
+
+@q comprehension s2 p2 d2
+S: Deux instances d'un même VPC et d'une même zone communiquent à travers leurs adresses IP publiques.
+Q: Que faut-il recommander ?
++ Utiliser leurs adresses privées :: Le trafic reste gratuit dans la zone.
+- Garder les IP publiques, moins chères que les privées :: C'est l'inverse.
+- Faire passer le trafic par une NAT Gateway :: Cela ajoute des frais.
+- Les déplacer dans deux régions différentes :: Le transfert deviendrait plus cher.
+M: même zone ; IP publiques
+V: EC2, VPC
+
+@q scenario s5 p5 d2
+S: Un site distribue directement depuis S3 de grosses vidéos populaires. Le transfert sortant domine la facture et les spectateurs sont mondiaux.
+Q: Quelle solution convient ?
++ Placer une distribution CloudFront devant le bucket :: Cache proche des spectateurs et sortie moins coûteuse.
+- Répliquer le bucket dans toutes les régions disponibles :: Stockage et réplication multipliés.
+- Activer Transfer Acceleration pour toutes les lectures :: Supplément facturé sans mise en cache.
+- Servir les vidéos depuis des instances EC2 derrière une NAT :: Plus de coûts et de gestion.
+M: vidéos populaires ; sortant domine ; mondiaux
+V: CloudFront, S3
+
+@q scenario s4 p4 d2
+S: Un environnement de développement possède une NAT Gateway dans chacune de ses trois zones. Une interruption occasionnelle y est sans conséquence.
+Q: Quelle modification réduit le coût de façon raisonnable ?
++ Conserver une seule NAT Gateway pour les trois zones :: Moins d'heures facturées pour un risque accepté.
+- Ajouter deux NAT instances par zone pour plus de redondance :: Plus de ressources à payer et gérer.
+- Remplacer chaque NAT par une Internet Gateway sur les sous-réseaux privés :: Les instances seraient exposées et sans IP publique.
+- Passer à une Transit Gateway pour remplacer la traduction d'adresses :: Elle ne remplace pas une NAT et ajoute des frais.
+M: développement ; trois zones ; interruption sans conséquence
+V: VPC
+
+@q scenario s6 p6 d2
+S: Deux VPC d'une même région échangent des dizaines de téraoctets par mois. Aucun autre réseau n'est prévu.
+Q: Quelle liaison est la plus économique ?
++ Un VPC peering entre les deux VPC :: Pas de coût fixe ni de frais de traitement par attachement.
+- Une Transit Gateway avec deux attachements de VPC :: Frais par attachement et par gigaoctet.
+- Un VPN passant par Internet entre les deux VPC :: Plus lent et sortant facturé.
+- Un NLB public dans chaque VPC avec appels par Internet :: Trafic public et coûts en plus.
+M: deux VPC ; dizaines de téraoctets
+V: VPC
+
+@q choix2 s7 p7,p5 d2
+S: La ligne de transfert de données a doublé et personne ne sait pourquoi. Le trafic vers le siège est aussi massif et régulier.
+Q: Quelles actions sont pertinentes ?
++ Grouper les coûts par type d'utilisation dans Cost Explorer et examiner les Flow Logs :: On identifie le trajet responsable.
++ Étudier Direct Connect pour le trafic massif et régulier vers le siège :: Tarif sortant plus bas si le volume compense.
+- Supprimer immédiatement toutes les NAT Gateways de production :: Risque de panne sans diagnostic.
+- Activer Transfer Acceleration sur tous les buckets pour payer moins :: Elle ajoute un supplément.
+- Passer toutes les instances en adresses IP publiques :: Plus d'exposition et de frais.
+M: a doublé ; siège ; massif et régulier
+V: Cost Explorer, VPC, Direct Connect
+
+@q difficile s6 p3,p4,p5,p1 d3
+S: Une production sur trois zones écrit beaucoup dans DynamoDB et S3, appelle une API externe, et sert de nombreux fichiers publics. Le coût doit baisser sans perdre de disponibilité.
+Q: Quelle conception est la meilleure ?
++ Gateway endpoints S3 et DynamoDB, une NAT par zone pour l'API externe, CloudFront devant les fichiers :: Les gros flux quittent la NAT et la disponibilité reste.
+- Une seule NAT pour tout, aucun endpoint, fichiers servis par les instances publiques :: Disponibilité réduite et frais élevés.
+- Interface endpoints pour S3 et DynamoDB, suppression des NAT, fichiers répliqués dans chaque région :: L'API externe devient injoignable et les coûts montent.
+- Transit Gateway pour joindre S3, NAT instances uniques, Transfer Acceleration pour le public :: Frais ajoutés et point unique de panne.
+M: DynamoDB et S3 ; API externe ; fichiers publics ; sans perdre de disponibilité
+V: VPC, S3, DynamoDB, CloudFront

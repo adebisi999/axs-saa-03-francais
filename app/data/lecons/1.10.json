@@ -1,0 +1,736 @@
+{
+ "lecon": {
+  "id": "1.10",
+  "domaine": 1,
+  "ordre": 10,
+  "titre": "S3 sécurisé",
+  "duree": 13,
+  "objectifs": [
+   "Autoriser et bloquer l'accès à un bucket avec les bonnes policies",
+   "Partager un objet temporairement avec une URL pré-signée",
+   "Rendre des données non supprimables avec Object Lock et MFA Delete",
+   "Restreindre un bucket à un VPC"
+  ],
+  "pointsCles": [
+   {
+    "id": "1.10-p1",
+    "section": "1.10-s2",
+    "texte": "Policies IAM et bucket policy ; ACL désactivées ; conditions HTTPS et organisation"
+   },
+   {
+    "id": "1.10-p2",
+    "section": "1.10-s3",
+    "texte": "Block Public Access l'emporte et se règle au compte ou au bucket"
+   },
+   {
+    "id": "1.10-p3",
+    "section": "1.10-s4",
+    "texte": "URL pré-signée : accès temporaire à un objet avec les droits du signataire"
+   },
+   {
+    "id": "1.10-p4",
+    "section": "1.10-s5",
+    "texte": "Versioning et marqueur de suppression"
+   },
+   {
+    "id": "1.10-p5",
+    "section": "1.10-s5",
+    "texte": "Object Lock governance, compliance et legal hold"
+   },
+   {
+    "id": "1.10-p6",
+    "section": "1.10-s5",
+    "texte": "MFA Delete activé par root"
+   },
+   {
+    "id": "1.10-p7",
+    "section": "1.10-s6",
+    "texte": "Restreindre un bucket à un VPC endpoint et limiter par endpoint policy"
+   }
+  ],
+  "sections": [
+   {
+    "id": "1.10-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La presse annonce chaque mois une fuite de données venue d'un bucket public. La boutique veut éviter d'en être. Elle doit aussi envoyer à un client sa facture sans lui créer de compte, conserver ses documents comptables de façon **inaltérable** pendant dix ans, et garantir que les données de paie ne soient lues que depuis le réseau interne."
+     },
+     {
+      "type": "texte",
+      "texte": "Un bucket est **privé par défaut**. Les incidents viennent presque toujours d'une ouverture volontaire mal maîtrisée."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s2",
+    "titre": "Qui peut accéder : IAM, bucket policy, ACL",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "L'accès à S3 se règle avec les **policies IAM** (pour les identités du compte) et la **bucket policy** (policy de ressource : autres comptes, conditions, refus globaux). Les **ACL** sont l'ancien système ; elles sont **désactivées par défaut** sur les nouveaux buckets (option Object Ownership « propriétaire du bucket imposé »), et AWS recommande de les laisser ainsi."
+     },
+     {
+      "type": "texte",
+      "texte": "Des conditions utiles dans une bucket policy :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Refuser si **aws:SecureTransport** est faux : HTTPS obligatoire",
+       "Refuser un envoi sans le **chiffrement** attendu",
+       "N'accepter que les principals de **son organisation** (aws:PrincipalOrgID)",
+       "N'accepter que depuis un **VPC endpoint** ou une adresse IP"
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Les **S3 Access Points** donnent à un bucket partagé plusieurs points d'entrée, chacun avec sa propre policy : pratique quand de nombreuses équipes utilisent le même jeu de données."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s3",
+    "titre": "S3 Block Public Access",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Block Public Access** est un interrupteur de sécurité qui **l'emporte sur les policies et les ACL** qui rendraient des données publiques. Il s'active au niveau d'un **bucket** ou de **tout le compte** (et peut être imposé à l'organisation). Il est **activé par défaut** sur les nouveaux buckets."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour empêcher les équipes de le retirer, on ajoute une **SCP** qui interdit de modifier ce réglage."
+     },
+     {
+      "type": "exemple",
+      "texte": "« Aucun bucket de l'entreprise ne doit jamais devenir public, même par erreur. » Réponse : activer Block Public Access au niveau du compte et verrouiller le réglage avec une SCP. Surveiller avec AWS Config ne fait que constater."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s4",
+    "titre": "Les URL pré-signées",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une **URL pré-signée** donne à celui qui la possède un accès **temporaire** à **un objet précis**, pour le télécharger ou l'envoyer. Elle porte les droits de l'identité qui l'a signée, et rien de plus. Le bucket reste privé."
+     },
+     {
+      "type": "texte",
+      "texte": "Sa durée est choisie à la création, jusqu'à **7 jours** au maximum. Si elle est signée avec des identifiants temporaires d'un rôle, elle meurt quand ces identifiants expirent."
+     },
+     {
+      "type": "exemple",
+      "texte": "La boutique génère une URL valable 15 minutes quand le client clique sur « Télécharger ma facture ». Pour un envoi, l'application fournit une URL pré-signée de type PUT : le fichier va directement dans S3 sans passer par le serveur."
+     },
+     {
+      "type": "piege",
+      "texte": "« Des milliers de contenus payants distribués dans le monde » → plutôt **URL ou cookies signés CloudFront**. L'URL pré-signée S3 vise un accès direct et ponctuel à S3."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s5",
+    "titre": "Versioning, Object Lock et MFA Delete",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le **versioning** conserve toutes les versions. Une suppression simple ajoute un **marqueur de suppression** : l'objet reste récupérable. Une fois activé, on peut le suspendre mais pas revenir à l'état « jamais versionné »."
+     },
+     {
+      "type": "texte",
+      "texte": "**S3 Object Lock** applique le modèle **WORM** (écrire une fois, lire souvent) à des **versions** d'objets. Il exige le versioning."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Mode",
+       "Qui peut supprimer avant l'échéance",
+       "Usage"
+      ],
+      "lignes": [
+       [
+        "Governance",
+        "Les identités ayant une permission spéciale de contournement",
+        "Protéger contre les erreurs, tester"
+       ],
+       [
+        "Compliance",
+        "Personne, même le root ; la durée ne peut pas être réduite",
+        "Obligation légale"
+       ],
+       [
+        "Legal hold",
+        "Pas de date de fin ; levé par qui a la permission",
+        "Litige ou enquête en cours"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "**MFA Delete** exige un code MFA pour **supprimer définitivement une version** ou changer l'état du versioning. Il ne peut être activé que par l'**utilisateur root**, avec la CLI ou l'API."
+     },
+     {
+      "type": "retenir",
+      "texte": "« Personne ne doit pouvoir supprimer, y compris les administrateurs » → Object Lock en mode **compliance**. « Certains responsables peuvent lever le verrou » → mode **governance**. « Durée inconnue » → **legal hold**."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s6",
+    "titre": "Réserver le bucket à un VPC",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les instances joignent S3 en privé par un **gateway endpoint**. Pour que le bucket **refuse tout le reste**, la bucket policy contient un Deny quand **aws:SourceVpce** (l'endpoint) ou **aws:SourceVpc** n'est pas celui attendu. Dans l'autre sens, l'**endpoint policy** limite les buckets que le VPC peut atteindre, ce qui empêche de copier des données vers un bucket extérieur."
+     },
+     {
+      "type": "schema",
+      "id": "1.10-sch1"
+     },
+     {
+      "type": "piege",
+      "texte": "Un Deny fondé sur le VPC endpoint bloque aussi la **console** et les administrateurs venant d'Internet. Prévois une exception pour un rôle d'administration."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s7",
+    "titre": "Journaliser et surveiller",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les **S3 server access logs** et les **événements de données CloudTrail** tracent les accès. **Macie** repère les données sensibles. **IAM Access Analyzer** signale les buckets partagés à l'extérieur."
+     },
+     {
+      "type": "schema",
+      "id": "1.10-sch2"
+     },
+     {
+      "type": "motscles",
+      "texte": "« partage temporaire sans compte AWS » → URL pré-signée. « jamais public » → Block Public Access. « WORM », « immuable » → Object Lock. « même le root ne peut pas » → compliance. « MFA pour supprimer » → MFA Delete. « uniquement depuis le VPC » → bucket policy avec aws:SourceVpce."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s8",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Un hôpital dépose des examens dans S3. Les médecins les consultent depuis l'application, les patients reçoivent un lien temporaire, la loi impose de les garder sans modification, et rien ne doit jamais être public. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Application** : un rôle IAM avec les droits sur le préfixe nécessaire. **Patients** : une URL pré-signée courte générée à la demande. **Sans modification** : versioning et Object Lock, en mode compliance si personne ne doit pouvoir contourner. **Jamais public** : Block Public Access au niveau du compte. **Chiffrement** : SSE-KMS avec une clé customer managed pour contrôler et auditer l'accès."
+     },
+     {
+      "type": "texte",
+      "texte": "Chaque exigence correspond à un mécanisme distinct : une réponse qui n'en couvre qu'une partie est fausse, même si ce qu'elle dit est exact."
+     }
+    ]
+   },
+   {
+    "id": "1.10-s9",
+    "titre": "Les erreurs fréquentes",
+    "blocs": [
+     {
+      "type": "liste",
+      "elements": [
+       "Croire que le chiffrement rend un bucket privé : un objet public chiffré avec SSE-S3 reste lisible par tous.",
+       "Croire que le versioning empêche la suppression : une personne autorisée peut effacer une version précise. Seuls Object Lock ou MFA Delete ajoutent un vrai verrou.",
+       "Créer une URL pré-signée avec une identité très puissante et une longue durée : quiconque récupère le lien peut l'utiliser jusqu'à son expiration.",
+       "Oublier la clé KMS : pour lire un objet en SSE-KMS, il faut le droit sur l'objet **et** le droit de déchiffrer avec la clé."
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "Pour un accès refusé sur un objet chiffré par KMS alors que la policy S3 est correcte, regarde la key policy."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "1.10-sch1",
+    "titre": "Deux verrous entre un VPC et S3",
+    "aRegarder": "La bucket policy contrôle qui entre ; l'endpoint policy contrôle où le VPC peut aller.",
+    "legende": "L'accès venant d'Internet est refusé par la bucket policy.",
+    "cadres": [
+     {
+      "c": 0.0,
+      "r": 0.0,
+      "w": 3.0,
+      "h": 2.0,
+      "nom": "VPC"
+     }
+    ],
+    "boites": [
+     {
+      "id": "e",
+      "c": 0.2,
+      "r": 0.0,
+      "w": 2.6,
+      "famille": "calcul",
+      "titre": "Instances",
+      "detail": "paie"
+     },
+     {
+      "id": "g",
+      "c": 0.2,
+      "r": 1.0,
+      "w": 2.6,
+      "famille": "reseau",
+      "titre": "Gateway endpoint",
+      "detail": "endpoint policy"
+     },
+     {
+      "id": "s",
+      "c": 3.7,
+      "r": 1.0,
+      "w": 2.3,
+      "famille": "donnees",
+      "titre": "Bucket S3",
+      "detail": "bucket policy"
+     },
+     {
+      "id": "x",
+      "c": 3.7,
+      "r": 0.0,
+      "w": 2.3,
+      "famille": "neutre",
+      "titre": "Internet",
+      "detail": "refusé"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "e",
+      "vers": "g",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "g",
+      "vers": "s",
+      "nom": "oui",
+      "pointille": false
+     },
+     {
+      "de": "x",
+      "vers": "s",
+      "nom": "non",
+      "pointille": true
+     }
+    ]
+   },
+   {
+    "id": "1.10-sch2",
+    "titre": "Quel outil pour quel risque",
+    "aRegarder": "Chaque flèche relie un risque à sa protection.",
+    "legende": "Les protections se cumulent : on en combine souvent plusieurs.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Exposition publique",
+      "detail": ""
+     },
+     {
+      "id": "b",
+      "c": 3.2,
+      "r": 0.0,
+      "w": 2.8,
+      "famille": "securite",
+      "titre": "Block Public Access",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Suppression ou modification",
+      "detail": ""
+     },
+     {
+      "id": "d",
+      "c": 3.2,
+      "r": 1.0,
+      "w": 2.8,
+      "famille": "securite",
+      "titre": "Versioning + Object Lock",
+      "detail": ""
+     },
+     {
+      "id": "e",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Partage ponctuel",
+      "detail": ""
+     },
+     {
+      "id": "f",
+      "c": 3.2,
+      "r": 2.0,
+      "w": 2.8,
+      "famille": "securite",
+      "titre": "URL pré-signée",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "e",
+      "vers": "f",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L1.10-Q1",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s4",
+   "points": [
+    "1.10-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Un cabinet doit permettre à un client sans compte AWS de télécharger un seul rapport pendant une heure. Le bucket doit rester privé.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Rendre l'objet public puis supprimer ce réglage à la main une heure plus tard",
+    "Créer un utilisateur IAM pour le client avec une access key valable une heure",
+    "Envoyer au client le lien de l'objet protégé par le chiffrement SSE-S3",
+    "Générer une URL pré-signée valable une heure pour cet objet"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "L'objet est exposé à tous et dépend d'une action manuelle.",
+    "Les access keys n'expirent pas seules et créent un compte inutile.",
+    "Le chiffrement ne donne aucun droit d'accès temporaire.",
+    "Accès temporaire, limité à l'objet, sans rendre le bucket public."
+   ],
+   "motsCles": [
+    "sans compte AWS",
+    "une heure",
+    "privé"
+   ]
+  },
+  {
+   "id": "L1.10-Q2",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s5",
+   "points": [
+    "1.10-p5"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une réglementation impose que des relevés soient conservés cinq ans sans qu'aucune identité, même root, puisse les supprimer ou raccourcir la durée.",
+   "question": "Quel réglage utiliser ?",
+   "choix": [
+    "S3 Object Lock en mode governance avec une rétention de cinq ans",
+    "S3 Object Lock en mode compliance avec une rétention de cinq ans",
+    "Une bucket policy refusant la suppression, gérée par l'administrateur du compte",
+    "Un legal hold posé sur chaque relevé au moment de son envoi"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Des identités autorisées peuvent contourner ce mode.",
+    "Aucun utilisateur ne peut contourner ce mode.",
+    "Un administrateur peut modifier la policy.",
+    "Le legal hold peut être retiré par qui en a la permission."
+   ],
+   "motsCles": [
+    "même root",
+    "raccourcir",
+    "cinq ans"
+   ]
+  },
+  {
+   "id": "L1.10-Q3",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s3",
+   "points": [
+    "1.10-p2"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une développeuse ajoute à un bucket une policy qui autorise la lecture à tout le monde. L'envoi de la policy est refusé alors qu'elle a le droit de la modifier.",
+   "question": "Quelle est l'explication la plus probable ?",
+   "choix": [
+    "S3 Block Public Access est actif et interdit toute policy rendant le bucket public",
+    "Le bucket est chiffré avec SSE-S3, ce qui interdit la lecture publique par policy",
+    "Les ACL du bucket sont désactivées, donc aucune bucket policy n'est acceptée",
+    "Le versioning est activé et bloque les changements de policy sur le bucket"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Ce réglage l'emporte sur les policies.",
+    "SSE-S3 est compatible avec la lecture publique.",
+    "La désactivation des ACL n'empêche pas les bucket policies.",
+    "Le versioning ne concerne que les objets."
+   ],
+   "motsCles": [
+    "lecture à tout le monde",
+    "refusé"
+   ]
+  },
+  {
+   "id": "L1.10-Q4",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s6",
+   "points": [
+    "1.10-p7"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3",
+    "VPC",
+    "IAM"
+   ],
+   "scenario": "Les fichiers de paie ne doivent être accessibles que par les applications d'un VPC donné. Même un utilisateur autorisé par IAM ne doit pas les lire depuis Internet.",
+   "question": "Quelle solution répond au besoin ?",
+   "choix": [
+    "Une bucket policy autorisant les adresses IP privées des instances du VPC",
+    "Un security group attaché au bucket qui n'autorise que la plage du VPC",
+    "Un gateway endpoint seul, qui bloque automatiquement les accès venant d'Internet vers le bucket",
+    "Un gateway endpoint et une bucket policy refusant toute requête hors de cet endpoint"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Un Allow n'empêche pas les autres accès et les IP privées ne conviennent pas à cette condition.",
+    "Un bucket n'a pas de security group.",
+    "L'endpoint ouvre un chemin privé mais ne ferme pas les autres.",
+    "Le Deny conditionnel s'applique quelles que soient les permissions IAM."
+   ],
+   "motsCles": [
+    "que depuis un VPC",
+    "même autorisé par IAM"
+   ]
+  },
+  {
+   "id": "L1.10-Q5",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s5",
+   "points": [
+    "1.10-p6",
+    "1.10-p4"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3",
+    "IAM"
+   ],
+   "scenario": "Une équipe veut qu'un code MFA soit exigé pour effacer définitivement une version d'objet dans un bucket de sauvegardes.",
+   "question": "Que faut-il faire ?",
+   "choix": [
+    "Cocher MFA Delete dans la console avec un utilisateur IAM administrateur",
+    "Activer Object Lock sans versioning et demander un code MFA à chaque lecture",
+    "Activer le versioning puis MFA Delete avec les identifiants root, par la CLI",
+    "Ajouter une règle de cycle de vie qui réclame la MFA avant d'expirer un objet"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Il ne s'active ni par un utilisateur IAM ni par la console.",
+    "Object Lock exige le versioning et ne demande pas de code.",
+    "C'est la seule façon d'activer MFA Delete.",
+    "Le cycle de vie ne demande jamais de MFA."
+   ],
+   "motsCles": [
+    "code MFA",
+    "effacer définitivement une version"
+   ]
+  },
+  {
+   "id": "L1.10-Q6",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s2",
+   "points": [
+    "1.10-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3",
+    "Organizations"
+   ],
+   "scenario": "Un bucket partagé entre 15 comptes d'une organisation ne doit accepter que des principals de cette organisation, uniquement en HTTPS. La liste des comptes change souvent.",
+   "question": "Quelle bucket policy demande le MOINS d'entretien ?",
+   "choix": [
+    "La liste des 15 numéros de compte, mise à jour à chaque arrivée ou départ",
+    "Une condition sur aws:PrincipalOrgID, avec un refus quand aws:SecureTransport est faux",
+    "Un accès public limité aux requêtes qui connaissent le nom exact des objets à lire",
+    "Une ACL accordant l'accès à chaque compte, plus un certificat sur le bucket"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Entretien permanent et rien sur le HTTPS.",
+    "Les nouveaux comptes sont couverts sans modification et le HTTPS est imposé.",
+    "Ce n'est pas un contrôle d'accès.",
+    "Les ACL sont déconseillées et un bucket ne reçoit pas de certificat."
+   ],
+   "motsCles": [
+    "organisation",
+    "HTTPS",
+    "liste qui change"
+   ]
+  },
+  {
+   "id": "L1.10-Q7",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s3",
+   "points": [
+    "1.10-p2",
+    "1.10-p3"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Une entreprise veut qu'aucun bucket du compte ne puisse devenir public, tout en permettant à des partenaires de déposer ponctuellement un fichier sans compte AWS.",
+   "question": "Quelles mesures répondent à ces besoins ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Fournir aux partenaires des URL pré-signées de dépôt à durée courte",
+    "Créer un bucket public en écriture réservé aux dépôts des partenaires",
+    "Partager avec les partenaires l'access key d'un utilisateur commun",
+    "Activer le versioning pour empêcher qu'un bucket devienne public",
+    "Activer S3 Block Public Access au niveau du compte"
+   ],
+   "bonnes": [
+    0,
+    4
+   ],
+   "explications": [
+    "Le dépôt reste authentifié par la signature, sans accès public.",
+    "Cela contredit la première exigence et ouvre à tous.",
+    "Identifiant durable partagé, non traçable.",
+    "Le versioning n'a aucun lien avec l'exposition.",
+    "Aucune policy ni ACL publique ne prendra effet."
+   ],
+   "motsCles": [
+    "aucun bucket public",
+    "sans compte AWS"
+   ]
+  },
+  {
+   "id": "L1.10-Q8",
+   "lesson_id": "1.10",
+   "section_id": "1.10-s5",
+   "points": [
+    "1.10-p5",
+    "1.10-p7",
+    "1.10-p4",
+    "1.10-p1"
+   ],
+   "domaine": 1,
+   "domain": "Sécurité",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "S3",
+    "VPC"
+   ],
+   "scenario": "Des contrats sont écrits depuis un VPC dans un bucket. Ils doivent rester immuables dix ans, être lisibles seulement depuis ce VPC par les applications, et rester récupérables en cas de suppression accidentelle d'autres objets du bucket non verrouillés. Les administrateurs ne doivent avoir aucun moyen de contourner l'immuabilité.",
+   "question": "Quelle configuration convient ?",
+   "choix": [
+    "Versioning, Object Lock en governance, et gateway endpoint sans condition dans la bucket policy pour restreindre les accès",
+    "MFA Delete sans versioning, et une ACL limitée aux adresses privées du VPC",
+    "Versioning, Object Lock en compliance sur les contrats, et Deny hors du VPC endpoint avec rôle d'admin excepté",
+    "Legal hold sans date, et accès public restreint à la plage d'adresses du VPC"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "La governance est contournable et l'accès depuis Internet reste possible.",
+    "MFA Delete exige le versioning et les ACL ne filtrent pas par VPC.",
+    "Les versions protègent, le mode compliance interdit tout contournement et la policy limite le chemin.",
+    "Le legal hold est retirable et un accès public est contraire au besoin."
+   ],
+   "motsCles": [
+    "immuables dix ans",
+    "seulement depuis ce VPC",
+    "aucun contournement"
+   ]
+  }
+ ]
+}

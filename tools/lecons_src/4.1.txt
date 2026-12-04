@@ -1,0 +1,190 @@
+@lecon 4.1 | Les options d'achat EC2 | 14
+@objectifs
+- Comparer On-Demand, Reserved, Savings Plans, Spot et Dedicated
+- Choisir l'engagement qui correspond à une charge
+- Utiliser Spot sans mettre l'application en danger
+- Distinguer remise et réservation de capacité
+
+@section Le problème d'abord
+La facture EC2 de la boutique explose. Tous les serveurs sont au tarif à la demande : le site qui tourne jour et nuit depuis deux ans, le traitement d'images qui peut attendre, et le serveur ajouté pour trois jours de soldes. Pourtant, ces trois charges n'ont **pas le même profil**.
+
+Dans le domaine des coûts, la question à se poser est toujours la même : **la charge est-elle stable, flexible, interruptible, ou soumise à une licence ?**
+
+@section On-Demand
+On paie à la seconde ou à l'heure, **sans engagement**. C'est le tarif le plus cher à l'unité, mais le plus souple. Il convient aux charges **courtes, imprévisibles** ou nouvelles, dont on ne connaît pas encore la taille, et qui **ne peuvent pas être interrompues**.
+
+@section Reserved Instances et Savings Plans
+En échange d'un **engagement de 1 ou 3 ans**, AWS accorde une remise. Plus l'engagement est long et plus on paie d'avance (tout, une partie ou rien), plus la remise est forte.
+
+| Option | Engagement sur | Remise maximale annoncée | Souplesse |
+| Compute Savings Plans | Une dépense horaire en dollars | Environ 66 % | Famille, taille, région, OS ; aussi Fargate et Lambda |
+| EC2 Instance Savings Plans | Une dépense horaire sur une famille dans une région | Environ 72 % | Taille, OS et zone libres |
+| Reserved Instance Standard | Des attributs d'instance | Environ 72 % | Modifications limitées ; revendable sur la Marketplace |
+| Reserved Instance Convertible | Des attributs échangeables | Environ 66 % | Échange contre une autre famille |
+
+!retenir **Le plus souple** (changer de famille, de région, passer à Fargate ou Lambda) → Compute Savings Plans. **La plus grosse remise** sur une famille connue dans une région → EC2 Instance Savings Plans ou Standard RI.
+
+Une Reserved Instance **régionale** s'applique à toute zone de la région (avec une souplesse de taille sous Linux) mais **ne réserve pas de capacité**. Une RI **zonale** réserve la capacité dans une zone. Les **On-Demand Capacity Reservations** garantissent aussi la capacité, sans engagement de durée, mais **sans remise** par elles-mêmes ; on les combine avec des Savings Plans.
+
+!piege Un Savings Plan **ne garantit aucune capacité**. « Il faut être sûr de pouvoir lancer les instances dans cette zone » demande une réservation de capacité.
+
+@section Les instances Spot
+Les **instances Spot** utilisent la capacité inoccupée, avec jusqu'à **90 % de remise**. AWS peut les **reprendre avec un préavis de deux minutes**. Une **recommandation de rééquilibrage** peut prévenir un peu plus tôt.
+
+Elles conviennent aux charges **tolérantes aux pannes** : traitements par lots, calcul relançable, rendu, tests, workers lisant une file, serveurs sans état en complément. Elles ne conviennent pas à une base de données unique ni à un traitement impossible à reprendre.
+
+Pour limiter les interruptions : **diversifier** les types et les zones, utiliser la stratégie d'allocation **price-capacity-optimized**, enregistrer des **points de reprise**, retirer proprement l'instance pendant les deux minutes.
+
+[schema 1]
+
+@section Dedicated Hosts et Dedicated Instances
+Un **Dedicated Host** est un **serveur physique entier** pour toi. On voit ses **sockets et cœurs** : c'est la réponse pour des **licences existantes liées au matériel** (BYOL par socket ou par cœur) et certaines exigences de conformité. Une **Dedicated Instance** tourne sur du matériel non partagé avec d'autres clients, mais sans contrôle du placement ni vue des cœurs.
+
+| Besoin | Option |
+| Charge courte ou imprévisible | On-Demand |
+| Charge stable un à trois ans | Savings Plans ou Reserved |
+| Charge interruptible | Spot |
+| Licences par cœur ou socket | Dedicated Host |
+| Capacité garantie pour un événement | Capacity Reservation |
+
+[schema 2]
+
+@section Un cas d'examen pas à pas
+« Une application tourne en permanence depuis un an. L'équipe prévoit de passer à une autre famille d'instances et de déplacer une partie sur Fargate dans les prochains mois. Elle veut réduire le coût. »
+
+**Charge permanente** : un engagement est rentable. **Changement de famille et Fargate** : seul le **Compute Savings Plan** suit. Une Standard RI ou un EC2 Instance Savings Plan enfermeraient dans une famille. Spot n'est pas adapté à une application qui doit tourner sans interruption.
+
+@section Raisonner sur la rentabilité
+Un engagement se paie **même si l'instance est éteinte**. Pour une machine qui tourne huit heures par jour en semaine, soit environ un quart du temps, un engagement d'un an à 40 % de remise coûte plus cher que le tarif à la demande avec arrêt automatique. Il faut que l'utilisation soit **assez continue** pour que la remise dépasse les heures payées pour rien.
+
+On engage donc la **base permanente**, celle qui est toujours là, et on couvre le reste avec On-Demand ou Spot. Acheter pour le pic maximal est l'erreur classique : la majorité de l'année, l'engagement dort.
+
+!exemple Une plateforme utilise au minimum 10 instances et jusqu'à 30 aux heures de pointe : engagement pour 10, On-Demand ou Spot pour le reste.
+
+@section Suivre ses engagements
+Cost Explorer recommande des achats et montre deux mesures. La **couverture** est la part de ta consommation qui bénéficie d'une remise. L'**utilisation** est la part de l'engagement réellement consommée. Une utilisation faible signale un engagement trop grand ; une couverture faible signale des économies encore possibles. Dans une organisation, les remises non utilisées par un compte profitent aux autres, sauf si ce partage est désactivé.
+
+!motscles « interruptible, tolérant aux pannes, le moins cher » → Spot. « stable 3 ans, flexibilité de famille et région » → Compute Savings Plans. « licences par socket » → Dedicated Host. « garantir la capacité » → réservation zonale ou Capacity Reservation. « courte durée, sans interruption » → On-Demand.
+
+@section Modalités de paiement et revente
+Pour les Reserved Instances comme pour les Savings Plans, trois modes de paiement existent. **All Upfront** : tout d'avance, remise la plus forte. **Partial Upfront** : un acompte puis des mensualités. **No Upfront** : rien au départ, remise la plus faible. La durée de trois ans donne une remise plus forte qu'un an, mais enferme plus longtemps.
+
+Un engagement ne s'annule pas librement. Seules les **Standard Reserved Instances** peuvent être proposées à la revente sur la **Reserved Instance Marketplace**. Une **Convertible** s'échange mais ne se revend pas. C'est pourquoi on évite de s'engager sur une charge dont l'avenir est incertain.
+
+!exemple Une jeune entreprise veut une remise sans sortir de trésorerie : un Compute Savings Plan d'un an en No Upfront.
+
+@schema 1 | Choisir selon le profil de la charge
+regarder: Deux questions suffisent le plus souvent : stable ? interruptible ?
+legende: Chaque réponse mène à une option d'achat différente.
+boite q 1.5 0 3 neutre | Quel profil ?
+boite a 0 1.2 2 calcul | Stable | 1 à 3 ans
+boite b 2 1.2 2 calcul | Interruptible
+boite c 4 1.2 2 calcul | Imprévisible | ou court
+boite d 0 2.4 2 donnees | Savings Plans | ou Reserved
+boite e 2 2.4 2 donnees | Spot | jusqu'à 90 %
+boite f 4 2.4 2 donnees | On-Demand
+fleche q a
+fleche q b
+fleche q c
+fleche a d
+fleche b e
+fleche c f
+
+@schema 2 | Empiler les options sur une charge
+regarder: La base est engagée, les pointes restent souples.
+legende: On lit de bas en haut : du plus stable au plus variable.
+boite s 1 0 4 calcul | Pointes tolérantes | Spot
+boite o 1 1 4 calcul | Pointes sensibles | On-Demand
+boite b 1 2 4 donnees | Base permanente | Savings Plans
+fleche b o | puis
+fleche o s | puis
+
+@points
+p1 s2 On-Demand : sans engagement, pour l'imprévisible
+p2 s3 Compute et EC2 Instance Savings Plans, Standard et Convertible RI
+p3 s3 Remise contre réservation de capacité
+p4 s4 Spot : remise, préavis de deux minutes, charges tolérantes
+p5 s4 Réduire les interruptions Spot
+p6 s5 Dedicated Host pour les licences liées au matériel
+p7 s7 N'engager que la base ; couverture et utilisation
+
+@q comprehension s4 p4 d1
+S: Une équipe envisage les instances Spot pour la première fois.
+Q: Que doit-elle prévoir ?
++ AWS peut reprendre une instance avec un préavis de deux minutes :: L'application doit tolérer l'interruption.
+- Les instances Spot exigent un engagement d'au moins un an :: Elles sont sans engagement.
+- Elles ne peuvent jamais être interrompues une fois lancées :: Elles peuvent être reprises.
+- Elles ne fonctionnent qu'avec des licences par socket :: Cela concerne les Dedicated Hosts.
+M: Spot ; prévoir
+V: EC2
+
+@q comprehension s5 p6 d1
+S: Un éditeur vend des licences liées au nombre de cœurs physiques du serveur, que l'entreprise veut réutiliser dans AWS.
+Q: Quelle option choisir ?
++ Un EC2 Dedicated Host :: Il donne la visibilité sur les sockets et les cœurs.
+- Des instances Spot de grande taille :: Aucun contrôle des cœurs physiques.
+- Un Compute Savings Plan de trois ans :: Il ne fournit pas de serveur dédié.
+- Un placement group de type spread :: Il sépare le matériel sans le dédier.
+M: licences ; cœurs physiques
+V: EC2
+
+@q comprehension s3 p3 d2
+S: Une entreprise a acheté un Savings Plan et craint tout de même de ne pas pouvoir lancer ses instances dans une zone lors d'un événement critique.
+Q: Que doit-elle ajouter ?
++ Une On-Demand Capacity Reservation dans la zone visée :: Elle garantit la capacité, la remise du plan s'appliquant.
+- Un second Savings Plan avec un montant horaire plus élevé :: Aucun plan ne réserve de capacité.
+- Une Reserved Instance régionale pour la même famille :: Une RI régionale ne réserve pas de capacité.
+- Des instances Spot supplémentaires maintenues dans la zone :: Elles peuvent justement être reprises.
+M: Savings Plan ; sûr de pouvoir lancer
+V: EC2
+
+@q scenario s3 p2 d2
+S: Une charge EC2 permanente changera probablement de famille et de région l'an prochain, et une partie passera sur Lambda.
+Q: Quel engagement offre la réduction la plus adaptée ?
++ Un Compute Savings Plan :: Il s'applique quels que soient famille, région et service de calcul couvert.
+- Un EC2 Instance Savings Plan de trois ans :: Il est lié à une famille et une région.
+- Des Reserved Instances Standard zonales :: Les moins souples.
+- Des instances Spot pour toute la charge :: Interruptions et pas un engagement.
+M: changera de famille et de région ; Lambda
+V: EC2, Savings Plans
+
+@q scenario s4 p4,p5 d2
+S: Un rendu vidéo découpé en milliers de tâches indépendantes, reprises possibles, doit coûter le moins cher possible.
+Q: Quelle configuration convient ?
++ Des instances Spot de plusieurs types et zones qui lisent les tâches dans une file :: Remise maximale et reprise des tâches interrompues.
+- Des instances Spot d'un seul type dans une seule zone sans file :: Interruptions fréquentes et travail perdu.
+- Des Reserved Instances de trois ans dimensionnées au maximum :: Engagement coûteux pour des lots.
+- Des Dedicated Hosts allumés en permanence pour le rendu :: L'option la plus chère.
+M: indépendantes ; reprises ; moins cher
+V: EC2, SQS
+
+@q scenario s7 p7,p1 d2
+S: Un environnement de test fonctionne seulement huit heures par jour ouvré et peut être arrêté le reste du temps. Il ne doit pas être interrompu pendant les tests.
+Q: Quelle approche est la plus économique et la plus sûre ?
++ Des instances On-Demand arrêtées automatiquement hors des heures de travail :: On ne paie le calcul que lorsqu'il sert.
+- Des Reserved Instances de trois ans laissées allumées en continu :: Les heures inutiles sont payées.
+- Un Savings Plan dimensionné pour fonctionner jour et nuit :: Trois quarts de l'engagement seraient perdus.
+- Des Dedicated Hosts partagés entre tous les testeurs :: Bien trop cher.
+M: huit heures ; arrêté ; pas interrompu
+V: EC2
+
+@q choix2 s7 p7,p2 d2
+S: Une plateforme utilise en permanence au moins 20 instances d'une famille stable dans une région, et monte jusqu'à 60 de façon irrégulière avec des traitements relançables.
+Q: Quels choix réduisent le coût ?
++ Couvrir la base de 20 instances par un EC2 Instance Savings Plan :: Forte remise sur une base stable et connue.
++ Utiliser des instances Spot pour les traitements relançables au-delà de la base :: Pointes très économiques.
+- Acheter un engagement couvrant les 60 instances du pic :: Une grande partie resterait inutilisée.
+- Placer la base permanente entière sur des instances Spot :: Risque d'interrompre le service de base.
+- Garder 60 instances On-Demand allumées toute l'année :: L'option la plus coûteuse.
+M: au moins 20 ; jusqu'à 60 ; relançables
+V: EC2, Savings Plans
+
+@q difficile s3 p2,p3,p6,p4 d3
+S: Une entreprise a : une base sous licence par socket, des serveurs web stables dont la famille peut changer, un calcul nocturne relançable, et un lancement de produit d'une semaine exigeant une capacité garantie.
+Q: Quelle combinaison est correcte ?
++ Dedicated Host, Compute Savings Plan, Spot, On-Demand Capacity Reservation :: Chaque contrainte reçoit son option.
+- Spot, EC2 Instance Savings Plan, Dedicated Host, Reserved Instance de trois ans :: Base interruptible et engagement long pour une semaine.
+- Dedicated Instance, Reserved Standard zonale, On-Demand, Compute Savings Plan :: Pas de vue des sockets et aucune capacité garantie pour le lancement.
+- Dedicated Host, Spot, Spot, instances On-Demand sans réservation :: Les serveurs web seraient interruptibles et la capacité non garantie.
+M: licence par socket ; famille peut changer ; relançable ; capacité garantie
+V: EC2, Savings Plans

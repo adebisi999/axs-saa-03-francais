@@ -54,7 +54,9 @@ function etatVide() {
     serieEnCours: null,    // série non terminée, pour la reprendre après une actualisation
     questionDuJour: null,  // { date, id, sel, ok }
     cours: {},             // id de section -> { meilleur, dernier, tentatives, date }
-    reglages: { dateExamen: "2026-12-15" },
+    lecons: {},            // id de leçon -> { lue, dernier, meilleur, tentatives, date }
+    revisions: {},         // id de question -> { etape, base, due }
+    reglages: { dateExamen: "2026-12-17" },
   };
 }
 function chargerEtat() {
@@ -63,6 +65,7 @@ function chargerEtat() {
     const brut = localStorage.getItem(CLE_STOCKAGE);
     if (!brut) return vide;
     const e = JSON.parse(brut);
+    if (e.reglages?.dateExamen === "2026-12-15") e.reglages.dateExamen = vide.reglages.dateExamen; // ancienne valeur par défaut
     return { ...vide, ...e, reglages: { ...vide.reglages, ...(e.reglages || {}) } };
   } catch {
     return vide;
@@ -111,6 +114,7 @@ function enregistrer(q, ok) {
   if (ok) r.ok++;
   r.dernier = ok;
   r.t = Date.now();
+  noterRevision(q, ok);
   if (!ok) etat.erreurs[q.id] = 0;
   else if (q.id in etat.erreurs) {
     etat.erreurs[q.id]++;
@@ -143,7 +147,7 @@ function erreursParSujet() {
   const s = {};
   for (const [id, r] of Object.entries(etat.reponses)) {
     const q = PAR_ID[id];
-    if (q && r.n > r.ok) s[q.sujet] = (s[q.sujet] || 0) + (r.n - r.ok);
+    if (q?.sujet && r.n > r.ok) s[q.sujet] = (s[q.sujet] || 0) + (r.n - r.ok);
   }
   return Object.entries(s).sort((a, b) => b[1] - a[1]);
 }
@@ -243,18 +247,18 @@ function poolMode(c) {
 }
 function poolBase(c) {
   switch (c.mode) {
-    case "rapide": return Q.filter((q) => !c.difficulte || q.difficulte === c.difficulte);
-    case "faible": return Q;
+    case "rapide": return poolEtude().filter((q) => !c.difficulte || q.difficulte === c.difficulte);
+    case "faible": return poolEtude();
     case "erreurs": return Q.filter((q) => q.id in etat.erreurs);
     case "marquees": return etat.drapeaux.map((id) => PAR_ID[id]).filter(Boolean);
     case "sujet": return Q.filter((q) => q.sujet === c.sujet);
-    case "faibles": return Q.filter((q) => q.services.some((sv) => c.services.includes(sv)));
+    case "faibles": return poolEtude().filter((q) => q.services.some((sv) => c.services.includes(sv)));
     case "cours": return SECTIONS[c.section] ? questionsSection(SECTIONS[c.section]) : [];
     default: return [];
   }
 }
 function questionDuJourId() {
-  const ids = Q.map((q) => q.id).sort();
+  const ids = poolEtude().map((q) => q.id).sort();
   // permutation fixe, puis une position par jour : une question différente chaque jour
   let graine = 2026;
   const alea = () => ((graine = (graine * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -301,7 +305,8 @@ function rendreAccueil() {
   const nbMarquees = etat.drapeaux.filter((id) => PAR_ID[id]).length;
   const faibles = servicesFaibles();
   const sv = serieSauvee();
-  const sp = statsParcours();
+  const sp = statsLecons();
+  const dues = revisionsDues().length;
   const qj = etat.questionDuJour?.date === dateLocale() ? etat.questionDuJour : null;
   const ex = etat.examenEnCours;
 
@@ -356,15 +361,16 @@ function rendreAccueil() {
     </div>
 
     <h2 class="section-titre">Modes d'étude</h2>
-    ${mode("cours", "📘", "Cours", sp.total ? `${sp.validees} / ${sp.total} sections validées${sp.prochaine ? ` · suite : ${esc(sp.prochaine.titre)}` : ""}` : "Leçons et quiz par section")}
+    ${mode("cours", "📘", "Cours", `${sp.validees} / ${sp.total} leçons validées${sp.prochaine ? ` · suite : ${esc(sp.prochaine.titre)}` : ""}`)}
+    ${mode("revision", "🗓️", "Révision du jour", dues ? `${pluriel(dues, "question")} à revoir aujourd'hui` : revisionsAVenir() ? "Rien aujourd'hui, reviens demain" : "Les questions ratées reviennent à J+1, J+3 et J+7", !dues)}
     ${mode("jour", "☀️", "Question du jour", qj ? (qj.ok ? "Réussie aujourd'hui ✓" : "Faite aujourd'hui · à revoir") : "Une nouvelle question chaque jour")}
     ${mode("rapide", "⚡", "Quiz rapide", "5 à 20 questions, domaine et difficulté au choix")}
     ${mode("faible", "🎯", "Domaine le plus faible", `D${faible} · ${DOMAINES[faible].nom} (${sd[faible].taux === null ? "pas encore travaillé" : sd[faible].taux + " %"})`)}
     ${mode("faibles", "🩹", "Réviser mes points faibles", faibles.length ? faibles.join(" · ") : "Réponds à quelques questions pour les repérer", !faibles.length)}
     ${mode("erreurs", "🔁", "Mes erreurs", nbErreurs ? `${pluriel(nbErreurs, "question")} à retravailler` : "Aucune erreur à retravailler", !nbErreurs)}
     ${mode("marquees", "🚩", "Questions marquées", nbMarquees ? pluriel(nbMarquees, "question") : "Aucune question marquée", !nbMarquees)}
-    ${mode("examen", "📝", ex ? "Reprendre l'examen blanc" : "Examen blanc", ex ? `<span class="reste-examen">${duree(ex.fin - Date.now())}</span> restantes` : `${EXAMEN.total} questions · ${EXAMEN.minutes} minutes`)}
-    <p class="note" style="margin-top:20px">${Q.length} questions dans la banque</p>
+    ${mode("examen", "📝", ex ? "Reprendre l'examen blanc" : "Examen blanc", ex ? `<span class="reste-examen">${duree(ex.fin - Date.now())}</span> restantes` : `${sp.fini ? "" : "🔒 après les leçons · "}${EXAMEN.total} questions · ${EXAMEN.minutes} minutes`)}
+    <p class="note" style="margin-top:20px">${Q.length} questions dans la banque, dont ${Q.filter((q) => q.lesson_id).length} liées aux leçons</p>
   `);
 }
 
@@ -393,7 +399,8 @@ const TITRES_MODES = { faibles: "Mes points faibles", rapide: "Quiz rapide", fai
 function ouvrirMode(m) {
   if (m === "cours") return allerOnglet("cours");
   if (m === "jour") return lancerQuestionDuJour();
-  if (m === "examen") return lancerExamen();
+  if (m === "examen") return ouvrirExamen();
+  if (m === "revision") return lancerRevision();
   if (m === "marquees") return demarrerSerie({ mode: "marquees", taille: 999 });
   config = { mode: m, taille: config?.taille || 10, domaine: 0, difficulte: 0 };
   if (m === "faible") config.domaine = domaineFaible();
@@ -465,7 +472,7 @@ function demarrer(ids, titre, mode = "pratique", origine = null) {
   sauverSerie();
   rendreQuestion();
 }
-const CHAMPS_SERIE = ["mode", "titre", "ids", "i", "rep", "sel", "debut", "origine", "ordres", "quizSection"];
+const CHAMPS_SERIE = ["mode", "titre", "ids", "i", "rep", "sel", "debut", "origine", "ordres", "quizSection", "quizLecon"];
 // Sauvegarde la série d'entraînement en cours (pas la question du jour ni la revue d'examen).
 function sauverSerie() {
   if (session?.mode !== "pratique") return;
@@ -555,9 +562,7 @@ function rendreQuestion(garder = false) {
 
     ${multiple && !r ? `<div class="boutons-fin"><button class="btn btn-principal btn-bloc" data-action="valider" ${s.sel.length === q.nbReponses ? "" : "disabled"}>Valider (${s.sel.length}/${q.nbReponses})</button></div>` : ""}
 
-    ${r ? `
-      <div class="astuce"><div class="astuce-titre">💡 Astuce</div>${esc(q.astuce)}</div>
-      <p style="margin-top:14px"><button class="lien" data-action="cours" data-sujet="${esc(q.sujet)}">📘 Mini-cours : ${esc(titreSujet(q.sujet))}</button></p>` : ""}
+    ${r ? blocAide(q) : ""}
 
     <div class="barre-actions"><div class="interieur">
       <button class="btn" data-action="precedente" ${s.i === 0 ? "disabled" : ""}>‹ Précédente</button>
@@ -664,8 +669,7 @@ function blocRate(q, num, sel, faibles, ordre = null) {
       ${mauvais.map((k) => ligne(k, false)).join("")}
       <h4>Bonne${q.bonnes.length > 1 ? "s" : ""} réponse${q.bonnes.length > 1 ? "s" : ""}</h4>
       ${q.bonnes.map((k) => ligne(k, true)).join("")}
-      <div class="astuce"><div class="astuce-titre">💡 Astuce</div>${esc(q.astuce)}</div>
-      <p style="margin-top:12px"><button class="lien" data-action="cours" data-sujet="${esc(q.sujet)}">📘 Mini-cours : ${esc(titreSujet(q.sujet))}</button></p>
+      ${blocAide(q)}
     </div>
   </details>`;
 }
@@ -710,6 +714,7 @@ function rendreFinSerie() {
   if (!s.enregistre) {
     ajouterHistorique(a, s.titre);
     if (s.quizSection) s.resultatCours = noterQuizSection(s.quizSection, pct(a.bons, a.total));
+    if (s.quizLecon) s.resultatLecon = noterQuizLecon(s.quizLecon, pct(a.bons, a.total));
     s.enregistre = true;
   }
   if (s.mode === "pratique") effacerSerie(); // série terminée : plus rien à reprendre
@@ -722,6 +727,7 @@ function rendreFinSerie() {
     <h1 class="resultat-titre ${p >= 72 ? "ok" : "ko"}" style="margin-top:12px">${p >= 72 ? "Bien joué !" : "Continue, tu progresses"}</h1>
     <div class="score-cercle" style="--p:${p};--c:${p >= 72 ? "var(--vert)" : "var(--rouge)"}"><div><strong>${bons}/${total}</strong><span>${p} % de réussite</span></div></div>
     ${s.quizSection ? blocResultatCours(s.quizSection, s.resultatCours) : ""}
+    ${s.quizLecon ? blocResultatLecon(s.quizLecon, s.resultatLecon) : ""}
     <div class="carte">
       <div class="ligne-stat"><span>Temps passé</span><span>${duree(s.fin - s.debut)}</span></div>
       <div class="ligne-stat"><span>Temps moyen par question</span><span>${duree((s.fin - s.debut) / total)}</span></div>
@@ -748,8 +754,8 @@ function rendreFinSerie() {
         <span>Réviser mes points faibles${faibles.length ? `<small class="btn-sous">${esc(faibles.join(" · "))}</small>` : ""}</span>
       </button>
       <button class="btn" data-action="refaire-erreurs" ${rates.length ? "" : "disabled"}>Refaire mes erreurs</button>
-      <button class="btn" data-action="nouvelle-serie">${s.quizSection ? "Refaire le quiz" : "Nouvelle série"}</button>
-      ${s.origine?.mode === "cours" ? `<button class="btn" data-action="parcours">Retour au cours</button>` : ""}
+      <button class="btn" data-action="nouvelle-serie">${s.quizSection || s.quizLecon ? "Refaire le quiz" : "Nouvelle série"}</button>
+      ${["cours", "lecon", "fin-domaine"].includes(s.origine?.mode) ? `<button class="btn" data-action="parcours">Retour au cours</button>` : ""}
       <button class="btn" data-action="accueil">Accueil</button>
     </div>
   `, { nav: false });
@@ -1118,7 +1124,7 @@ function questionsSection(sec) {
   return Q.filter((q) => ids.has(q.id) || ((c.sujets || []).includes(q.sujet) && (!c.domaines || c.domaines.includes(q.domaine))));
 }
 const sectionValidee = (id) => (etat.cours[id]?.meilleur ?? 0) >= COURS_CFG.seuil;
-const sectionOuverte = () => true; // tous les cours sont ouverts, sans score minimum
+const sectionOuverte = () => true; // toutes les leçons sont ouvertes
 function statsParcours() {
   const toutes = Object.values(SECTIONS);
   return { total: toutes.length, validees: toutes.filter((s) => sectionValidee(s.id)).length, prochaine: toutes.find((s) => sectionOuverte(s) && !sectionValidee(s.id)) };
@@ -1145,7 +1151,11 @@ function lancerQuizSection(id) {
 }
 
 function rendreParcours() {
-  const sp = statsParcours();
+  const sp = statsLecons();
+  const ancienne = Object.values(SECTIONS).find((s) => !REECRITS.has(s.domaine) && !sectionValidee(s.id));
+  const suite = sp.prochaine
+    ? { action: "ouvrir-lecon", id: sp.prochaine.id, texte: `Leçon ${sp.prochaine.id} : ${sp.prochaine.titre}` }
+    : ancienne && { action: "lecon", id: ancienne.id, texte: `D${ancienne.domaine} : ${ancienne.titre}` };
   const ligneSection = (sec) => {
     const r = etat.cours[sec.id], ok = sectionValidee(sec.id), ouverte = sectionOuverte(sec);
     const statut = ok ? `Validée · meilleur score ${r.meilleur} %`
@@ -1159,12 +1169,13 @@ function rendreParcours() {
   };
   afficher(`
     <header class="entete"><div><h1>Cours</h1>
-      <p class="sous-titre">${sp.validees} / ${sp.total} sections validées · tous les cours sont ouverts</p></div></header>
-    ${sp.prochaine ? `<button class="mode" data-action="lecon" data-id="${esc(sp.prochaine.id)}">
+      <p class="sous-titre">${sp.validees} / ${sp.total} leçons validées · lire, faire le quiz, revoir ses erreurs</p></div></header>
+    ${suite ? `<button class="mode" data-action="${suite.action}" data-id="${esc(suite.id)}">
         <span class="mode-icone" aria-hidden="true">▶️</span>
-        <span class="mode-texte"><strong>Continuer</strong><span>D${sp.prochaine.domaine} · Section ${sp.prochaine.numero} : ${esc(sp.prochaine.titre)}</span></span>
+        <span class="mode-texte"><strong>Continuer</strong><span>${esc(suite.texte)}</span></span>
         <span class="mode-fleche" aria-hidden="true">›</span></button>` : ""}
     ${[1, 2, 3, 4].map((d) => {
+      if (REECRITS.has(d)) return blocLeconsDomaine(d);
       const dom = PARCOURS.find((x) => x.domaine === d);
       if (!dom) return `<section class="cours-domaine"><div class="cours-domaine-tete">${pastille(d)}</div>
         <p class="note" style="text-align:left">Leçons en cours de rédaction.</p></section>`;
@@ -1225,7 +1236,7 @@ function rendreLecon(id) {
     <h2 class="section-titre">Quiz de la section</h2>
     <div class="carte quiz-section">
       <p>${pluriel(nb, "question")} sur cette section, avec l'explication de chaque réponse.
-        ${COURS_CFG.seuil} % ou plus valide la section.</p>
+        ${COURS_CFG.seuil} % ou plus ${suivante ? "débloque la section suivante" : "valide la section"}.</p>
       ${r ? `<p class="detail">Meilleur score : <strong class="${r.meilleur >= COURS_CFG.seuil ? "score-ok" : "score-ko"}">${r.meilleur} %</strong> · ${pluriel(r.tentatives, "tentative")}</p>` : ""}
       <button class="btn btn-principal btn-bloc" data-action="quiz-section" data-id="${esc(id)}" ${nb ? "" : "disabled"}>${r ? "Refaire le quiz" : "Commencer le quiz"}</button>
     </div>
@@ -1245,7 +1256,7 @@ function blocResultatCours(id, res) {
   return `<div class="carte bilan-cours ${ok ? "ok" : "ko"}" role="status">
     <strong>${ok ? "Section validée ✓" : "Section pas encore validée"}</strong>
     <p>${esc(sec.titre)} · ton score ${res.score} % (${COURS_CFG.seuil} % requis) · meilleur ${etat.cours[id].meilleur} %${res.record && etat.cours[id].tentatives > 1 ? " · nouveau record" : ""}</p>
-    <p>${ok ? (suivante ? `À suivre : Section ${suivante.numero} · ${esc(suivante.titre)}` : "C'était la dernière section de ce domaine.")
+    <p>${ok ? (suivante ? `${res.debloque ? "Débloquée" : "Ouverte"} : Section ${suivante.numero} · ${esc(suivante.titre)}` : "C'était la dernière section de ce domaine.")
       : "Relis la leçon, surtout les pièges, puis refais le quiz."}</p>
     <div class="grille-2" style="margin-top:12px">
       <button class="btn" data-action="lecon" data-id="${esc(id)}">Relire la leçon</button>
@@ -1257,6 +1268,7 @@ function blocResultatCours(id, res) {
 
 /* ---------- Actions ---------- */
 const ACTIONS = {
+  ...ACTIONS_LECONS,
   mode: (d) => ouvrirMode(d.mode),
   reglages: () => rendreReglages(),
   "sauver-reglages": () => {
@@ -1293,7 +1305,10 @@ const ACTIONS = {
   evo: (d) => { const el = $(`#evo-val-${d.d}`); if (el) el.textContent = d.info; },
   "reprendre-serie": () => reprendreSerie(),
   "abandonner-serie": () => { effacerSerie(); rendreAccueil(); },
-  "nouvelle-serie": () => (session.origine?.mode === "cours" ? lancerQuizSection(session.origine.section)
+  "nouvelle-serie": () => (session.origine?.mode === "lecon" ? lancerQuizLecon(session.origine.id)
+    : session.origine?.mode === "fin-domaine" ? lancerQuizDomaine(session.origine.domaine)
+    : session.origine?.mode === "revision" ? (revisionsDues().length ? lancerRevision() : allerOnglet("etude"))
+    : session.origine?.mode === "cours" ? lancerQuizSection(session.origine.section)
     : session.origine ? demarrerSerie(session.origine) : allerOnglet("etude")),
   parcours: () => allerOnglet("cours"),
   lecon: (d) => allerOnglet("cours", () => rendreLecon(d.id)),
@@ -1365,7 +1380,7 @@ async function demarrerApp() {
   try {
     const index = await lireJson("data/index.json");
     const lots = await Promise.all(index.lots.map((l) => lireJson("data/" + l)));
-    Q = lots.flat();
+    Q = [...lots.flat(), ...(await chargerLecons())];
     for (const q of Q) {
       // « domain » (nom) et « domaine » (numéro) : l'un se déduit de l'autre
       q.domaine ??= +Object.keys(DOMAINES).find((d) => DOMAINES[d].nom === q.domain);

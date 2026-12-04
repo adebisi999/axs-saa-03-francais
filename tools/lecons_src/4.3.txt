@@ -1,0 +1,193 @@
+@lecon 4.3 | S3 : classes de stockage et cycle de vie | 15
+@objectifs
+- Choisir une classe S3 selon la fréquence d'accès et le délai acceptable
+- Retenir les durées minimales et les délais de récupération
+- Écrire des règles de cycle de vie
+- Savoir quand Intelligent-Tiering est la meilleure réponse
+
+@section Le problème d'abord
+La boutique garde tout en S3 Standard : les photos vues chaque minute, les factures de l'an dernier consultées deux fois par an, et des journaux de cinq ans que seule une enquête pourrait réclamer. Elle paie le même prix pour tout.
+
+S3 propose plusieurs **classes de stockage**. La règle générale : **plus le stockage est bon marché, plus l'accès coûte** (frais de récupération, durée minimale, parfois attente).
+
+@section Les classes pour des accès immédiats
+| Classe | Zones | Durée minimale | Pour quoi |
+| S3 Standard | 3 ou plus | Aucune | Données consultées souvent |
+| S3 Intelligent-Tiering | 3 ou plus | Aucune | Accès inconnus ou changeants |
+| S3 Standard-IA | 3 ou plus | 30 jours | Accès rares mais immédiats |
+| S3 One Zone-IA | 1 | 30 jours | Accès rares, données recréables |
+| S3 Glacier Instant Retrieval | 3 ou plus | 90 jours | Archives consultées rarement mais en millisecondes |
+| S3 Express One Zone | 1 | Aucune pratique | Performance maximale, pas l'économie |
+
+Les classes **IA** et Glacier Instant facturent des **frais de récupération** et une **taille minimale de 128 Ko** par objet. Si on supprime un objet avant la durée minimale, on paie quand même le reste.
+
+!piege One Zone-IA ne survit pas à la perte de sa zone. On ne l'utilise que pour des **copies** ou des données que l'on peut **reproduire**.
+
+@section Les classes d'archive différée
+| Classe | Durée minimale | Délais de récupération |
+| Glacier Flexible Retrieval | 90 jours | Expedited : 1 à 5 minutes ; Standard : 3 à 5 heures ; Bulk : 5 à 12 heures |
+| Glacier Deep Archive | 180 jours | Standard : sous 12 heures ; Bulk : sous 48 heures |
+
+Un objet archivé doit être **restauré** avant d'être lu : on obtient une copie temporaire. **Deep Archive** est la classe la **moins chère**, faite pour la conservation réglementaire longue.
+
+!retenir Besoin en **millisecondes** → Standard, IA ou Glacier Instant. Quelques **minutes ou heures** acceptées → Flexible Retrieval. **12 heures** ou plus acceptées et prix minimal → Deep Archive.
+
+[schema 1]
+
+@section Intelligent-Tiering
+**S3 Intelligent-Tiering** déplace lui-même chaque objet selon son usage : niveau fréquent, puis peu fréquent après **30 jours** sans accès, puis archive instantanée après **90 jours**. Un accès le ramène au niveau fréquent. **Pas de frais de récupération**, mais un petit **frais de surveillance par objet**. Les objets de moins de 128 Ko ne sont pas surveillés ni déplacés. Des niveaux d'archive différée peuvent être activés en option.
+
+!exemple Des fichiers dont personne ne sait s'ils seront relus : Intelligent-Tiering. Des journaux dont on sait qu'ils ne servent plus après un mois : une règle de cycle de vie, sans frais de surveillance.
+
+@section Les règles de cycle de vie
+Une **lifecycle configuration** agit automatiquement selon l'âge, par préfixe, étiquette ou taille :
+
+- **transition** vers une classe moins chère ;
+- **expiration** (suppression) ;
+- traitement des **anciennes versions** d'un bucket versionné ;
+- suppression des **multipart uploads incomplets**.
+
+Le passage vers Standard-IA ou One Zone-IA exige au moins **30 jours** dans Standard. Les transitions vont du plus chaud vers le plus froid. Chaque transition a un coût par objet : déplacer des milliards de tout petits objets peut coûter plus que l'économie ; par défaut, les objets de moins de 128 Ko ne sont d'ailleurs plus transférés.
+
+[schema 2]
+
+Pour décider, **S3 Storage Class Analysis** observe les accès et **Storage Lens** donne la vue d'ensemble. **Requester Pays** fait payer les requêtes et le transfert à celui qui télécharge.
+
+@section Un cas d'examen pas à pas
+« Des rapports sont consultés souvent pendant 30 jours, rarement pendant un an mais immédiatement, puis conservés sept ans et consultables sous 12 heures. »
+
+**0 à 30 jours** : Standard. **30 jours à 1 an** : Standard-IA, accès immédiat. **Ensuite** : Glacier Deep Archive, puisque 12 heures suffisent. **À sept ans** : expiration. Une seule règle de cycle de vie fait tout. Mettre directement en Deep Archive violerait l'accès immédiat de la première année.
+
+@section Le coût total, pas seulement le prix au gigaoctet
+Une facture S3 additionne le **stockage**, les **requêtes**, les **récupérations**, les **transitions** et le **transfert sortant**. Une classe froide sur des données lues chaque jour peut coûter plus cher que Standard. Les versions anciennes d'un bucket versionné sont des objets entiers, facturés : sans règle pour les expirer, la facture grossit sans bruit.
+
+!exemple Un bucket versionné où un fichier de 1 Go est réécrit chaque jour conserve 30 Go après un mois. Une règle « supprimer les versions anciennes après 7 jours » limite ce volume.
+
+@section Comment raisonner devant une question
+Cherche trois informations : la **fréquence** d'accès (connue ou non), le **délai** acceptable pour obtenir la donnée, la possibilité de la **recréer**. Fréquence inconnue : Intelligent-Tiering. Délai : il élimine les classes d'archive trop lentes. Recréable : One Zone-IA devient possible. Vérifie enfin que la durée de conservation respecte la durée minimale de la classe.
+
+!motscles « accès imprévisible ou inconnu » → Intelligent-Tiering. « rare mais immédiat » → Standard-IA ou Glacier Instant. « reproductible, peu consulté » → One Zone-IA. « archive 7 à 10 ans, 12 heures acceptées » → Deep Archive. « automatiser selon l'âge » → lifecycle.
+
+@section Les petits objets
+Les classes IA et Glacier Instant facturent au minimum **128 Ko** par objet : un fichier de 4 Ko y est compté comme 128 Ko. Les classes Glacier Flexible et Deep Archive ajoutent environ **40 Ko** de métadonnées par objet, dont une partie au tarif Standard. Avec des millions de tout petits fichiers, mieux vaut les **regrouper** en grosses archives avant de les faire descendre.
+
+La **récupération en masse** (Bulk) est la moins chère et la plus lente, l'**Expedited** la plus rapide et la plus chère ; elle n'existe pas pour Deep Archive. Pour garantir l'Expedited à tout moment, on achète de la capacité provisionnée.
+
+!exemple Dix millions de journaux de 2 Ko doivent être archivés. Les regrouper par jour avant la transition évite de payer dix millions de transitions et un surcoût de métadonnées par fichier.
+
+@section Garder, protéger et copier
+Le cycle de vie gère le coût, pas la protection. Le **versioning** permet de retrouver une version effacée, **Object Lock** empêche la suppression pendant une durée, et la **réplication** crée une copie ailleurs, qui peut utiliser une classe moins chère que la source. Chaque copie reste une dépense à justifier.
+
+@schema 1 | De la donnée chaude à l'archive
+regarder: En descendant, le stockage coûte moins et l'accès coûte plus.
+legende: La durée minimale s'allonge avec la froideur de la classe.
+boite a 1 0 4 donnees | Standard | accès fréquent
+boite b 1 1 4 donnees | Standard-IA | 30 j minimum
+boite c 1 2 4 donnees | Glacier Instant | 90 j, millisecondes
+boite d 1 3 4 donnees | Glacier Flexible | 90 j, minutes ou heures
+boite e 1 4 4 donnees | Deep Archive | 180 j, heures
+fleche a b
+fleche b c
+fleche c d
+fleche d e
+
+@schema 2 | Une règle de cycle de vie
+regarder: L'objet change de classe tout seul à mesure qu'il vieillit.
+legende: La dernière étape supprime l'objet.
+boite s 0 0 1.6 donnees | Jour 0 | Standard
+boite i 2.2 0 1.6 donnees | Jour 30 | Standard-IA
+boite d 4.4 0 1.6 donnees | Jour 365 | Deep Archive
+boite x 4.4 1 1.6 neutre | Année 7 | expiration
+fleche s i
+fleche i d
+fleche d x
+
+@points
+p1 s2 Standard, Standard-IA, One Zone-IA et Glacier Instant
+p2 s2 Durées minimales, frais de récupération et taille minimale
+p3 s3 Délais de Flexible Retrieval et Deep Archive
+p4 s4 Intelligent-Tiering
+p5 s5 Règles de cycle de vie : transition, expiration, versions, uploads incomplets
+p6 s5 Outils d'analyse et Requester Pays
+p7 s7 Coût total et anciennes versions
+
+@q comprehension s3 p3 d1
+S: Des archives doivent être conservées dix ans au prix le plus bas. Une récupération en 12 heures est acceptable.
+Q: Quelle classe choisir ?
++ S3 Glacier Deep Archive :: La moins chère, avec une récupération standard sous 12 heures.
+- S3 Glacier Instant Retrieval :: Plus chère car l'accès est immédiat.
+- S3 Standard-IA :: Bien plus chère pour de l'archive.
+- S3 One Zone-IA :: Plus chère et limitée à une zone.
+M: dix ans ; plus bas ; 12 heures
+V: S3
+
+@q comprehension s2 p2 d2
+S: Des objets sont placés en Standard-IA puis supprimés au bout de dix jours.
+Q: Quelle conséquence sur la facture ?
++ Le stockage est facturé jusqu'à la durée minimale de 30 jours :: La suppression anticipée n'annule pas cette durée.
+- Seuls les dix jours réellement passés sont facturés :: La durée minimale s'applique.
+- La suppression est refusée avant le trentième jour :: Elle est possible mais payée.
+- Les objets repassent automatiquement en Standard :: Cela n'arrive pas.
+M: Standard-IA ; supprimés au bout de dix jours
+V: S3
+
+@q comprehension s4 p4 d1
+S: Une équipe ignore à quelle fréquence ses fichiers seront relus, et ne veut ni analyse manuelle ni frais de récupération.
+Q: Quelle classe est la plus adaptée ?
++ S3 Intelligent-Tiering :: Les objets sont déplacés selon leur usage réel.
+- S3 Standard-IA :: Frais de récupération si les accès sont fréquents.
+- S3 Glacier Flexible Retrieval :: Restauration nécessaire avant lecture.
+- S3 One Zone-IA :: Frais de récupération et une seule zone.
+M: ignore la fréquence ; ni frais de récupération
+V: S3
+
+@q scenario s2 p1 d2
+S: Des miniatures peuvent être régénérées à tout moment à partir des originaux. Elles sont rarement consultées mais doivent s'afficher immédiatement.
+Q: Quelle classe minimise le coût de façon raisonnable ?
++ S3 One Zone-IA :: Accès immédiat, moins cher, et les données sont recréables.
+- S3 Standard :: Plus chère pour des accès rares.
+- S3 Glacier Deep Archive :: Les miniatures ne seraient pas immédiates.
+- S3 Glacier Flexible Retrieval :: Restauration trop lente.
+M: régénérées ; rarement ; immédiatement
+V: S3
+
+@q scenario s5 p5,p1 d2
+S: Des journaux sont analysés pendant 30 jours, puis presque jamais, mais doivent rester un an avec un accès en quelques millisecondes, avant suppression.
+Q: Quelle règle de cycle de vie convient ?
++ Standard, puis Glacier Instant Retrieval à 30 jours, expiration à 365 jours :: Accès en millisecondes et coût réduit.
+- Standard, puis Deep Archive à 30 jours, expiration à 365 jours :: Plus d'accès en millisecondes.
+- One Zone-IA dès le premier jour, sans aucune expiration :: Accès fréquents payés cher et données jamais supprimées.
+- Standard pendant un an, puis suppression par un script manuel :: Aucune économie et effort inutile.
+M: 30 jours ; un an ; millisecondes ; suppression
+V: S3
+
+@q scenario s7 p7,p5 d2
+S: La facture d'un bucket versionné ne cesse de grossir alors que le nombre d'objets visibles est stable.
+Q: Quelle mesure répond le mieux ?
++ Une règle de cycle de vie qui expire les versions non courantes et les uploads incomplets :: Ce sont eux qui occupent la place cachée.
+- Une transition des seules versions courantes vers S3 Standard :: Les anciennes versions restent.
+- L'activation de Transfer Acceleration sur le bucket :: Sans effet sur le stockage.
+- La désactivation du versioning, qui efface les anciennes versions :: La suspension ne supprime pas les versions existantes.
+M: versionné ; grossit ; objets visibles stables
+V: S3
+
+@q choix2 s5 p6,p5 d2
+S: Une société veut savoir quand passer ses données en accès peu fréquent, et faire payer le téléchargement d'un gros jeu public aux comptes AWS qui le demandent.
+Q: Quelles fonctions utiliser ?
++ S3 Storage Class Analysis pour observer les accès :: Elle aide à fixer le moment de la transition.
++ L'option Requester Pays sur le bucket :: Le demandeur paie requêtes et transfert.
+- S3 Object Lock pour mesurer la fréquence des lectures :: Il verrouille les objets.
+- Transfer Acceleration pour facturer les téléchargeurs :: Il accélère les transferts.
+- Un bucket public anonyme pour reporter les frais :: Les anonymes ne paient rien.
+M: quand passer ; faire payer
+V: S3
+
+@q difficile s5 p4,p3,p1,p2 d3
+S: Quatre jeux de données : des fichiers d'usage imprévisible, des copies secondaires recréables rarement lues, des dossiers médicaux consultés une fois par an en millisecondes, et des bandes numérisées à garder dix ans, récupérables en deux jours.
+Q: Quelle affectation est la plus économique et conforme ?
++ Intelligent-Tiering, One Zone-IA, Glacier Instant Retrieval, Glacier Deep Archive :: Chaque classe respecte la contrainte au moindre coût.
+- Standard-IA, Deep Archive, Glacier Flexible Retrieval, Standard :: Les copies et dossiers ne seraient plus immédiats et les bandes coûteraient cher.
+- One Zone-IA, Standard, Deep Archive, Intelligent-Tiering :: Données principales sur une zone et dossiers trop lents.
+- Intelligent-Tiering, Standard-IA, Standard, Glacier Instant Retrieval :: Conforme en délais mais nettement plus cher.
+M: imprévisible ; recréables ; millisecondes ; dix ans
+V: S3

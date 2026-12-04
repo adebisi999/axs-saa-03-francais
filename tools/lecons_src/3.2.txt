@@ -1,0 +1,208 @@
+@lecon 3.2 | Lambda et serverless | 14
+@objectifs
+- Connaître les limites de Lambda qui décident d'une réponse
+- Réduire les cold starts avec provisioned concurrency et SnapStart
+- Utiliser la reserved concurrency pour protéger un système
+- Choisir et configurer une API Gateway
+
+@section Le problème d'abord
+La boutique redimensionne les photos des vendeurs. Le serveur dédié dort 95 % du temps, puis s'effondre lors des imports massifs. Léa voudrait payer **seulement quand une photo arrive**, sans gérer de machine.
+
+C'est le **serverless** : tu fournis le code, AWS gère les serveurs et la montée en charge. **AWS Lambda** exécute une **fonction** en réponse à un événement : dépôt dans S3, message SQS, requête d'API, planification EventBridge. La facturation dépend du nombre d'invocations et de la durée multipliée par la mémoire.
+
+@section Les limites à connaître
+| Limite | Valeur |
+| Durée maximale | 15 minutes |
+| Mémoire | De 128 Mo à 10 240 Mo ; le CPU augmente avec elle |
+| Disque temporaire /tmp | De 512 Mo à 10 Go |
+| Paquet | 250 Mo décompressé, ou image conteneur jusqu'à 10 Go |
+| Charge utile synchrone | 6 Mo |
+| Concurrence par défaut | 1 000 exécutions simultanées par région, quota relevable |
+
+!retenir Traitement de **plus de 15 minutes** → pas Lambda : AWS Batch, ECS ou Fargate, ou découpage avec Step Functions.
+
+Pour accélérer une fonction limitée par le processeur, on **augmente la mémoire**. Une exécution plus courte peut même coûter autant ou moins.
+
+!piege Il n'existe pas de réglage de CPU séparé : « ajouter des vCPU à la fonction » se fait en augmentant la mémoire.
+
+@section Cold starts et concurrence
+Quand aucun environnement n'est prêt, Lambda en crée un, charge le code et l'initialise : c'est le **cold start**, un délai supplémentaire. Les remèdes :
+
+- **Provisioned concurrency** : un nombre d'environnements **préchauffés en permanence**, avec une latence stable. Payant même sans trafic ; il peut suivre un horaire ou la charge.
+- **SnapStart** : AWS prend une image de l'environnement après l'initialisation et la restaure au démarrage. Disponible pour Java, puis Python et .NET.
+- Réduire la taille du paquet et initialiser les connexions **hors du gestionnaire** pour les réutiliser.
+
+La **reserved concurrency** est différente : elle **réserve** une part du quota à une fonction et **la plafonne** à cette valeur. Elle ne préchauffe rien.
+
+[schema 1]
+
+| Réglage | Ce qu'il garantit | Cold start | Coût propre |
+| Reserved concurrency | Une part réservée et un plafond | Inchangé | Aucun |
+| Provisioned concurrency | Des environnements prêts | Supprimé pour ces environnements | Oui |
+
+!exemple Une fonction ouvre des connexions vers une petite base : on la plafonne avec la **reserved concurrency** (et on ajoute RDS Proxy). Une API de paiement sensible à la latence, avec un pic à 9 h : **provisioned concurrency** planifiée.
+
+@section Lambda dans un VPC
+Pour joindre une base privée, on rattache la fonction à des sous-réseaux et à un security group du **VPC**. Elle **perd alors l'accès direct à Internet** : il faut une **NAT Gateway** pour sortir, ou des **VPC endpoints** pour joindre les services AWS.
+
+Les invocations **asynchrones** (S3, SNS) sont réessayées automatiquement ; on configure une **destination d'échec** ou une DLQ pour ne rien perdre.
+
+@section Amazon API Gateway
+**API Gateway** publie des API devant Lambda, un service HTTP ou un service AWS.
+
+| Type | Quand le choisir |
+| HTTP API | Simple, moins chère, faible latence ; JWT intégré |
+| REST API | Fonctions avancées : clés et usage plans, cache, WAF, validation |
+| WebSocket API | Communication dans les deux sens : discussion, notifications en direct |
+
+Fonctions utiles : **throttling** (limiter le débit, pour protéger l'arrière-plan), **usage plans et clés d'API** pour des quotas par client, **cache** des réponses (REST), autorisation par **IAM, Cognito ou une fonction d'autorisation**. Le délai d'intégration est par défaut limité à **29 secondes** : pour un traitement long, on répond tout de suite et on travaille en asynchrone via une file.
+
+Un endpoint **edge-optimized** passe par CloudFront pour des clients dispersés ; **regional** pour des clients proches ou avec sa propre distribution ; **private** pour n'être joignable que depuis un VPC.
+
+[schema 2]
+
+@section Un cas d'examen pas à pas
+« Une API sans serveur doit répondre rapidement à chaque requête pendant les heures de bureau, limiter chaque client à un quota et ne pas saturer la base. »
+
+**Réponse rapide constante** : provisioned concurrency, planifiée sur les heures de bureau. **Quota par client** : REST API avec usage plans et clés. **Ne pas saturer la base** : reserved concurrency et RDS Proxy. La seule augmentation de mémoire ne répond à aucun des trois.
+
+!motscles « moins de 15 minutes, événementiel, sans serveur » → Lambda. « éliminer les cold starts » → provisioned concurrency ou SnapStart. « limiter la fonction », « préserver du quota » → reserved concurrency. « quotas par client » → usage plans. « temps réel bidirectionnel » → WebSocket.
+
+@section Les événements et leurs erreurs
+La façon dont Lambda est appelée change le traitement des erreurs.
+
+- **Synchrone** (API Gateway, ALB) : l'appelant attend la réponse et reçoit l'erreur ; c'est à lui de réessayer.
+- **Asynchrone** (S3, SNS, EventBridge) : Lambda met l'événement en file interne, réessaie deux fois, puis l'envoie vers la destination d'échec ou la DLQ.
+- **Par interrogation** (SQS, Kinesis, DynamoDB Streams) : Lambda lit des **lots**. Avec SQS, un message en échec redevient visible puis finit dans la DLQ de la file. On peut signaler seulement les éléments en échec d'un lot pour ne pas tout rejouer.
+
+Comme un événement peut être livré plus d'une fois, le traitement doit être **idempotent** : le rejouer ne doit pas facturer deux fois un client.
+
+@section Partager du code et des données
+Une **layer** regroupe des bibliothèques partagées entre plusieurs fonctions. Les **variables d'environnement** portent la configuration ; les secrets restent dans Secrets Manager ou Parameter Store. Pour des fichiers volumineux et partagés entre exécutions, une fonction placée dans un VPC peut monter **EFS** ; /tmp ne sert qu'à l'environnement courant.
+
+Les **versions** figent le code et un **alias** pointe vers une version. Un alias peut répartir le trafic entre deux versions pour un déploiement **canary** : 10 % sur la nouvelle, puis tout si les erreurs restent basses.
+
+!exemple Une fonction traite des commandes venues de SQS. Un doublon arrive : elle vérifie l'identifiant de commande dans DynamoDB avec une écriture conditionnelle avant d'agir.
+
+@section Quand ne pas choisir Lambda
+Évite Lambda si le travail dure plus de quinze minutes, exige un GPU, un système d'exploitation particulier, ou tourne à charge **forte et constante** jour et nuit : des conteneurs ou des instances réservées coûtent alors souvent moins cher. Évite aussi de faire attendre une fonction qui en appelle une autre : **Step Functions** enchaîne les étapes, gère les reprises et ne facture pas une fonction qui patiente.
+
+!exemple Une fonction qui interroge une base **Aurora** est concernée de la même façon : concurrence plafonnée et RDS Proxy protègent les connexions.
+
+@schema 1 | Reserved et provisioned concurrency
+regarder: L'une fixe un plafond, l'autre prépare des environnements.
+legende: On peut combiner les deux sur une même fonction.
+boite q 1.5 0 3 neutre | Quota de la région | 1 000 par défaut
+boite r 0 1 3 securite | Reserved | réserve et plafonne
+boite p 3 1 3 calcul | Provisioned | préchauffe
+boite a 0 2 3 donnees | Base protégée | peu de connexions
+boite b 3 2 3 neutre | Latence stable | sans cold start
+fleche q r
+fleche q p
+fleche r a
+fleche p b
+
+@schema 2 | Une API sans serveur
+regarder: Les demandes longues partent dans une file au lieu de faire attendre.
+legende: API Gateway protège et répartit, Lambda calcule, DynamoDB stocke.
+boite c 1.5 0 3 neutre | Client
+boite g 1.5 1 3 reseau | API Gateway | quotas, cache
+boite l 0 2 3 calcul | Lambda | réponse rapide
+boite q 3 2 3 reseau | File SQS | travail long
+boite d 0 3 3 donnees | DynamoDB
+boite w 3 3 3 calcul | Workers
+fleche c g
+fleche g l
+fleche g q
+fleche l d
+fleche q w
+
+@points
+p1 s2 Limite de 15 minutes et limites de mémoire et de paquet
+p2 s2 Le CPU augmente avec la mémoire
+p3 s3 Provisioned concurrency et SnapStart contre les cold starts
+p4 s3 Reserved concurrency : réserver et plafonner
+p5 s4 Lambda dans un VPC perd Internet sans NAT ou endpoints
+p6 s5 Types d'API Gateway et d'endpoints
+p7 s5 Throttling, usage plans, cache et délai de 29 secondes
+
+@q comprehension s2 p1 d1
+S: Un rapport financier demande quarante minutes de calcul continu, impossible à découper.
+Q: Pourquoi Lambda ne convient-il pas ?
++ Une exécution Lambda est limitée à quinze minutes :: Il faut un conteneur ou AWS Batch.
+- Lambda ne peut pas dépasser 512 Mo de mémoire par fonction :: La mémoire va jusqu'à 10 240 Mo.
+- Lambda ne peut pas écrire de résultats dans Amazon S3 :: Il le peut très bien.
+- Lambda ne fonctionne qu'en réponse à une requête HTTP :: De nombreuses sources existent.
+M: quarante minutes ; impossible à découper
+V: Lambda
+
+@q comprehension s2 p2 d1
+S: Une fonction de compression est limitée par le processeur et s'exécute trop lentement avec 256 Mo.
+Q: Quel réglage lui donne plus de CPU ?
++ Augmenter la mémoire allouée à la fonction :: La puissance de calcul croît avec la mémoire.
+- Augmenter le nombre de vCPU dans la configuration réseau :: Ce réglage n'existe pas.
+- Augmenter la taille du disque temporaire /tmp :: Cela n'ajoute pas de calcul.
+- Augmenter la reserved concurrency de la fonction :: Cela n'accélère pas une exécution.
+M: limitée par le processeur ; plus de CPU
+V: Lambda
+
+@q comprehension s4 p5 d2
+S: Une fonction rattachée à un VPC pour joindre une base privée ne parvient plus à appeler une API publique sur Internet.
+Q: Quelle correction apporter ?
++ Router les sous-réseaux privés de la fonction vers une NAT Gateway :: Une fonction dans un VPC n'a pas d'accès direct à Internet.
+- Placer la fonction dans un sous-réseau public qui possède une Internet Gateway :: La fonction ne reçoit pas d'IP publique, cela ne suffit pas.
+- Augmenter le délai maximal de la fonction à quinze minutes :: Le problème est le routage.
+- Ouvrir le trafic entrant du security group de la fonction :: Elle n'a pas besoin de connexions entrantes.
+M: rattachée à un VPC ; ne peut plus appeler
+V: Lambda, VPC
+
+@q scenario s3 p3 d2
+S: Une API Java sur Lambda subit des délais de plusieurs secondes au démarrage des environnements. L'équipe veut les réduire avec peu de changements et un coût minimal.
+Q: Quelle solution étudier en premier ?
++ Activer SnapStart sur les versions publiées de la fonction :: L'environnement initialisé est restauré à partir d'une image, sans payer des environnements permanents.
+- Réserver une concurrence de mille pour la fonction :: La reserved concurrency ne préchauffe rien.
+- Réécrire l'API pour la faire tourner sur des instances EC2 :: Beaucoup de changements et de gestion.
+- Appeler la fonction chaque seconde depuis un script externe :: Bricolage peu fiable face aux pics.
+M: Java ; démarrage ; peu de changements ; coût minimal
+V: Lambda
+
+@q scenario s3 p4 d2
+S: Une fonction déclenchée en rafale ouvre trop de connexions vers une petite base et consomme tout le quota de la région, bloquant d'autres fonctions.
+Q: Quel réglage répond à ces deux problèmes ?
++ Définir une reserved concurrency modérée sur cette fonction :: Elle plafonne la fonction et préserve le quota des autres.
+- Définir une provisioned concurrency égale au quota de la région :: Cela accaparerait le quota et coûterait cher.
+- Augmenter la mémoire de la fonction à 10 240 Mo :: Le nombre d'exécutions simultanées resterait élevé.
+- Allonger le délai d'expiration de chaque exécution :: Les connexions resteraient ouvertes plus longtemps.
+M: en rafale ; tout le quota ; petite base
+V: Lambda, RDS
+
+@q scenario s5 p7 d2
+S: Un éditeur ouvre son API à des partenaires. Chacun doit avoir son propre quota mensuel et un débit limité.
+Q: Quelle solution convient ?
++ Une REST API avec des usage plans associés à des clés d'API :: Quotas et débit par client sont gérés.
+- Une HTTP API protégée par un seul secret partagé entre partenaires :: Impossible de distinguer les quotas.
+- Une fonction Lambda avec une reserved concurrency par partenaire :: Cela ne gère pas de quota mensuel.
+- Un Application Load Balancer avec une règle par partenaire :: Aucun quota intégré.
+M: partenaires ; quota ; débit limité
+V: API Gateway
+
+@q choix2 s5 p6,p7 d2
+S: Une application de discussion en direct doit pousser des messages vers les navigateurs. Une autre partie du système génère des exports de deux minutes à la demande.
+Q: Quelles conceptions sont adaptées ?
++ Une WebSocket API pour la discussion en direct :: Elle permet au serveur de pousser des messages.
++ Pour les exports, accepter la demande puis traiter en asynchrone via une file :: On évite le délai d'intégration d'API Gateway.
+- Attendre la fin de l'export dans la requête synchrone de l'API :: Le délai d'intégration par défaut est de 29 secondes.
+- Faire interroger la discussion chaque seconde par une API REST avec cache :: Latence et trafic inutiles.
+- Utiliser un endpoint privé pour pousser les messages vers Internet :: Un endpoint privé n'est joignable que depuis un VPC.
+M: pousser des messages ; exports de deux minutes
+V: API Gateway, SQS
+
+@q difficile s6 p3,p4,p5,p7 d3
+S: Une API de réservation sur Lambda, dans un VPC, interroge Aurora et envoie des messages à SQS sans NAT Gateway. Elle doit garder une latence stable de 8 h à 20 h, ne pas saturer la base et mettre en cache les recherches fréquentes.
+Q: Quelle configuration répond à tout ?
++ Provisioned concurrency planifiée, concurrence plafonnée avec RDS Proxy, interface endpoint SQS, cache REST API :: Latence, base, accès à SQS et cache sont couverts.
+- Reserved concurrency seule, connexions directes à Aurora, gateway endpoint SQS, HTTP API avec cache :: Pas de préchauffage, pas de gateway endpoint pour SQS.
+- SnapStart désactivé, mémoire maximale, IP publiques sur les fonctions, cache dans /tmp :: Les fonctions n'ont pas d'IP publique et /tmp n'est pas un cache partagé.
+- Provisioned concurrency permanente à 1 000, sortie de la fonction hors du VPC, base rendue publique :: Coût et exposition inacceptables.
+M: latence stable ; sans NAT ; ne pas saturer ; cache
+V: Lambda, API Gateway, RDS Proxy, SQS

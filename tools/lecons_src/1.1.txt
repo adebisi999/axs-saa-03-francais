@@ -1,0 +1,193 @@
+@lecon 1.1 | IAM : les bases | 12
+@objectifs
+- Choisir entre utilisateur, groupe et rôle IAM
+- Lire une policy et distinguer policy d'identité et policy de ressource
+- Prévoir la décision d'AWS quand plusieurs policies s'appliquent
+- Protéger le compte root et imposer la MFA
+
+@section Le problème d'abord
+Léa lance une boutique en ligne sur AWS. Au début, elle partage son adresse e-mail et son mot de passe avec ses deux collègues. Un matin, un serveur coûteux a été créé dans une région qu'elle n'utilise pas, et personne ne sait qui l'a fait. En plus, la clé d'accès de l'application est écrite en clair dans le code, sur un dépôt Git.
+
+Trois questions se posent : **qui** fait l'action, **qu'a-t-il le droit** de faire, et comment éviter les mots de passe qui traînent. C'est le rôle d'**IAM (Identity and Access Management)**. IAM est un service **global** : il ne se configure pas région par région, et il est gratuit.
+
+@section Utilisateurs, groupes et rôles
+Un **utilisateur IAM** représente une personne ou un programme précis. Il possède des identifiants **durables** : un mot de passe pour la console, et au maximum deux clés d'accès (access keys) pour l'API. Deux clés permettent d'en créer une nouvelle avant de désactiver l'ancienne.
+
+Un **groupe IAM** rassemble des utilisateurs pour leur donner les mêmes droits. Léa crée le groupe « Développeurs », y attache les permissions, puis ajoute les personnes. Un groupe ne contient pas d'autre groupe, il ne se connecte pas, et on ne peut pas le désigner comme « Principal » dans une policy.
+
+Un **rôle IAM** est une identité sans mot de passe ni clé permanente. On l'**endosse** (assume), et AWS fournit alors des **identifiants temporaires** qui expirent tout seuls. Un rôle peut être endossé par un service AWS (EC2, Lambda, ECS), par un utilisateur d'un autre compte ou par une identité externe.
+
+!exemple L'application de la boutique tourne sur une instance EC2 et doit écrire des images dans S3. La bonne solution : attacher un **rôle IAM à l'instance** (via un instance profile). Le code ne contient aucun secret ; le SDK AWS récupère des identifiants temporaires et les renouvelle seul.
+
+| Identité | Identifiants | Pour qui | Quand l'éviter |
+| Utilisateur | Durables (mot de passe, clés) | Un cas précis qui ne peut pas utiliser de rôle | Pour du code qui tourne dans AWS |
+| Groupe | Aucun | Gérer les droits d'une équipe | Pour désigner un accès dans une policy de ressource |
+| Rôle | Temporaires | Services AWS, accès entre comptes, fédération | Presque jamais : c'est le choix par défaut |
+
+!piege Quand un énoncé propose de stocker des access keys dans un fichier, une variable d'environnement, l'AMI ou le code d'une instance EC2, la réponse est presque toujours fausse. La bonne réponse est un **rôle IAM**.
+
+@section Les policies : écrire les droits
+Une **policy** est un document JSON composé d'instructions. Chaque instruction contient :
+
+- **Effect** : Allow ou Deny
+- **Action** : les appels d'API concernés, par exemple s3:GetObject
+- **Resource** : les ARN visés, par exemple les objets d'un bucket
+- **Condition** (facultatif) : adresse IP, présence de la MFA, région demandée, tag
+- **Principal** (seulement dans les policies de ressource) : qui est concerné
+
+Il existe deux grandes familles. La **policy d'identité** (identity-based) s'attache à un utilisateur, un groupe ou un rôle : « cette identité peut faire ceci ». La **policy de ressource** (resource-based) s'attache à la ressource elle-même : bucket policy S3, file SQS, topic SNS, clé KMS, fonction Lambda. Elle dit « tel principal peut faire ceci sur moi ».
+
+[schema 1]
+
+AWS fournit des **policies gérées** (AWS managed), pratiques mais souvent trop larges. Les **policies gérées par le client** sont réutilisables et versionnées. Les policies **inline** sont collées à une seule identité. L'examen attend le **moindre privilège** (least privilege) : seulement les actions nécessaires, sur les ressources nécessaires.
+
+Une condition permet d'affiner. Avec aws:MultiFactorAuthPresent, on autorise la suppression seulement après une MFA. Avec aws:SourceIp, on limite à l'adresse du bureau. Avec aws:RequestedRegion, on interdit les régions inutilisées. Avec les **tags** (contrôle d'accès par attributs, ABAC), une seule policy suffit pour que chaque équipe n'agisse que sur les ressources portant son nom de projet.
+
+@section Comment AWS décide : l'ordre d'évaluation
+Pour chaque requête, AWS applique des règles simples, dans cet ordre :
+
+- Tout est **refusé par défaut** (deny implicite).
+- S'il existe un **Deny explicite**, dans n'importe quelle policy, la requête est refusée. Rien ne peut l'annuler.
+- Les **garde-fous** (SCP d'Organizations, permission boundary) doivent autoriser l'action. Ils limitent, mais n'accordent rien.
+- Il faut enfin un **Allow** dans une policy d'identité ou de ressource.
+
+[schema 2]
+
+Dans **un même compte**, un Allow d'un seul côté suffit en général : la bucket policy peut autoriser un utilisateur qui n'a aucune policy S3. **Entre deux comptes**, il faut un Allow des **deux côtés** : le compte propriétaire de la ressource accepte, et le compte de l'appelant autorise son identité. Les clés KMS font exception : la key policy doit toujours ouvrir la porte (leçon 1.4).
+
+!retenir Deny explicite > tout le reste. Pas d'Allow = refusé. Même compte : un Allow suffit. Comptes différents : un Allow de chaque côté.
+
+!exemple Karim appartient au groupe « Admins » qui autorise tout sur S3. Une bucket policy contient un Deny sur s3:DeleteObject pour tout le monde. Karim peut lire et écrire, mais **ne peut pas supprimer** : le Deny explicite gagne, même contre un administrateur.
+
+!exemple Une bucket policy contient un Deny pour toute requête qui ne passe pas par un **VPC endpoint** précis (un VPC est ton réseau privé dans AWS ; le endpoint est sa porte privée vers S3). Une fonction Lambda qui n'est **pas rattachée à ce VPC** reçoit « Access Denied », même si son rôle autorise S3 : le Deny explicite gagne. Ajouter des droits au rôle ne change rien ; il faut rattacher la fonction au VPC pour que ses requêtes passent par le endpoint. La même Lambda peut continuer à lire une table DynamoDB, que ce Deny ne concerne pas.
+
+@section Le compte root, la MFA et les bons réflexes
+L'**utilisateur root** est le compte créé avec l'adresse e-mail. Ses droits sont illimités dans son compte, et une policy IAM ne peut pas les réduire. Les bons réflexes sont les suivants :
+
+- Activer la **MFA** (double authentification) sur root immédiatement
+- Ne créer **aucune access key** root, et supprimer celles qui existent
+- Utiliser root seulement pour les rares tâches qui l'exigent : changer certains réglages du compte, fermer le compte, activer MFA Delete sur un bucket
+- Travailler au quotidien avec des rôles ou des utilisateurs aux droits limités
+
+Pour les utilisateurs, la **politique de mot de passe** impose longueur et complexité. La MFA peut être une application d'authentification, une clé de sécurité FIDO ou un boîtier matériel.
+
+Pour vérifier les droits, IAM propose plusieurs outils. Le **Credential report** liste tous les utilisateurs du compte avec l'âge des mots de passe et des clés et l'état de la MFA. Les **dernières informations d'accès** (last accessed) montrent les services qu'une identité n'utilise jamais. **IAM Access Analyzer** signale les ressources partagées avec l'extérieur du compte et aide à produire des policies de moindre privilège.
+
+!piege Un utilisateur IAM administrateur n'est pas root. Si l'énoncé demande de « restreindre root », une policy IAM ne le fait pas : seule une SCP d'Organizations peut limiter le root d'un compte membre (leçon 1.3).
+
+!motscles « sans stocker d'identifiants » → rôle IAM. « identifiants temporaires » → rôle et STS. « moindre privilège » → policy précise sur des ARN précis. « bloquer même les administrateurs » → Deny explicite. « quels utilisateurs n'ont pas la MFA » → Credential report. « ressources exposées à l'extérieur » → IAM Access Analyzer.
+
+!exemple Pour un partage de bucket entre comptes avec le chiffrement par défaut **SSE-S3**, les deux autorisations (bucket policy et policy d'identité) suffisent : aucune permission sur une clé n'est à ajouter.
+
+@schema 1 | Deux endroits pour écrire un droit
+regarder: La flèche part de l'identité vers la ressource ; chaque côté peut porter sa propre policy.
+legende: La policy d'identité suit la personne ou le rôle. La policy de ressource reste collée au bucket, à la file ou à la clé.
+boite u 0 0 2 securite | Utilisateur ou rôle | policy d'identité
+boite r 4 0 2 donnees | Bucket S3 | policy de ressource
+boite g 0 1 2 securite | Groupe | policy partagée
+fleche u r | requête
+fleche g u | droits | pointille
+
+@schema 2 | La décision d'AWS, étape par étape
+regarder: Le Deny explicite est examiné en premier : s'il existe, on s'arrête là.
+legende: Pour passer, une requête doit éviter tout Deny, respecter les garde-fous et trouver au moins un Allow.
+boite a 1 0 4 neutre | Requête reçue | refusée par défaut
+boite b 1 1 4 securite | 1. Un Deny explicite ? | oui : refus définitif
+boite c 1 2 4 securite | 2. Les garde-fous autorisent ? | SCP, boundary : sinon refus
+boite d 1 3 4 securite | 3. Un Allow existe ? | identité ou ressource
+boite e 1 4 4 donnees | Accès accordé
+fleche a b
+fleche b c | non
+fleche c d | oui
+fleche d e | oui
+
+@points
+p1 s2 Un rôle donne des identifiants temporaires ; c'est le choix pour EC2 et les services
+p2 s2 Un groupe regroupe des utilisateurs, ne s'imbrique pas et n'est pas un principal
+p3 s3 Policy d'identité contre policy de ressource
+p4 s3 Moindre privilège et conditions (MFA, IP, région, tags)
+p5 s4 Un Deny explicite l'emporte toujours
+p6 s4 Même compte : un Allow suffit ; entre comptes : deux Allow
+p7 s5 Root : MFA, pas d'access keys, usage exceptionnel
+p8 s5 Credential report et IAM Access Analyzer
+
+@q comprehension s2 p1,p2 d1
+S: Une application sur une instance EC2 doit lire des fichiers dans un bucket S3. Le développeur propose de copier des access keys dans un fichier de configuration. L'équipe sécurité refuse tout identifiant durable sur le serveur.
+Q: Quelle solution faut-il mettre en place ?
++ Attacher à l'instance un rôle IAM autorisant la lecture du bucket :: Le SDK obtient des identifiants temporaires renouvelés automatiquement : aucun secret durable sur le serveur.
+- Créer un utilisateur IAM dédié et chiffrer ses access keys sur le disque :: Les clés restent durables et doivent être déchiffrées sur le serveur : l'exigence n'est pas respectée.
+- Créer un groupe IAM pour les serveurs et y ajouter l'instance EC2 :: Un groupe ne contient que des utilisateurs IAM, jamais une instance.
+- Passer les access keys à l'instance par les données utilisateur (user data) :: Les user data restent lisibles depuis l'instance et les clés sont toujours durables.
+M: aucun identifiant durable ; instance EC2
+V: IAM, EC2, S3
+
+@q comprehension s4 p5 d1
+S: Une utilisatrice appartient à un groupe qui autorise toutes les actions S3. Une policy attachée directement à son utilisateur contient un Deny sur la suppression d'objets d'un bucket. La bucket policy de ce bucket l'autorise explicitement à supprimer.
+Q: Que se passe-t-il quand elle tente de supprimer un objet ?
++ La suppression est refusée, car un Deny explicite l'emporte sur tous les Allow :: Le Deny explicite est évalué en priorité, quelle que soit la policy qui autorise.
+- La suppression réussit, car la bucket policy est plus proche de la ressource que le groupe :: La proximité avec la ressource ne donne aucune priorité face à un Deny.
+- La suppression réussit, car deux Allow pèsent plus lourd qu'un seul Deny :: AWS ne compte pas les Allow : un seul Deny suffit à refuser.
+- La suppression dépend de l'ordre dans lequel les policies ont été attachées :: L'ordre d'attachement n'a aucun effet sur l'évaluation.
+M: Deny ; autorise explicitement
+V: IAM, S3
+
+@q comprehension s3 p3 d1
+S: Une équipe veut qu'une file SQS accepte les messages envoyés par un rôle d'un autre compte. Le rôle de cet autre compte dispose déjà d'une policy l'autorisant à envoyer vers la file. Les envois sont pourtant refusés.
+Q: Que manque-t-il ?
++ Une policy de ressource sur la file, qui désigne le rôle externe comme Principal :: Entre deux comptes, le propriétaire de la ressource doit aussi autoriser l'appelant, ici avec la queue policy.
+- Une policy d'identité sur la file, qui désigne le compte propriétaire comme Principal :: Une file n'est pas une identité et une policy d'identité ne contient pas de Principal.
+- Un groupe IAM dans le compte propriétaire, contenant le rôle de l'autre compte :: Un groupe ne contient ni rôle ni identité d'un autre compte.
+- Une access key de la file, à enregistrer dans la configuration du rôle externe :: Une file SQS n'a pas d'access key ; l'accès se règle par des policies.
+M: autre compte ; envois refusés
+V: IAM, SQS
+
+@q scenario s5 p7 d2
+S: Une jeune entreprise vient d'ouvrir son compte AWS. Les trois fondateurs utilisent tous l'identifiant root, et un script de déploiement emploie une access key root. L'auditeur exige de réduire ce risque rapidement.
+Q: Quel ensemble de mesures répond le MIEUX à l'exigence ?
++ Activer la MFA sur root, supprimer son access key et donner à chacun un accès nominatif limité :: Root est protégé et n'est plus utilisé au quotidien ; chaque action devient attribuable à une personne.
+- Garder root pour les trois fondateurs, changer le mot de passe chaque mois et faire tourner sa clé :: Root reste partagé et le script garde des droits illimités.
+- Attacher à root une policy IAM qui interdit les suppressions, puis conserver sa clé pour le script :: Une policy IAM ne peut pas restreindre root, et la clé root reste un risque majeur.
+- Créer un groupe IAM nommé root, activer la MFA sur ce groupe et y partager un seul utilisateur :: La MFA s'active par identité et le partage d'un utilisateur empêche toute traçabilité.
+M: root ; access key root ; auditeur
+V: IAM
+
+@q scenario s5 p8 d2
+S: Une société compte 80 utilisateurs IAM dans un compte. La conformité demande la liste de ceux qui n'ont pas activé la MFA et dont les clés d'accès sont anciennes. L'équipe veut aussi le faire sans développer de script.
+Q: Quelle fonctionnalité demande le MOINS d'effort ?
++ Générer le Credential report d'IAM et filtrer les colonnes sur la MFA et l'âge des clés :: Le rapport liste en un fichier tous les utilisateurs avec l'état de la MFA, des mots de passe et des clés.
+- Activer IAM Access Analyzer et consulter ses résultats sur les accès provenant de l'extérieur :: Access Analyzer signale les partages avec l'extérieur, pas la MFA de chaque utilisateur.
+- Ouvrir chaque utilisateur dans la console et noter à la main l'état de la MFA et des clés :: Possible mais long et source d'erreurs pour 80 comptes.
+- Écrire une fonction Lambda qui interroge l'API IAM chaque nuit et construit un tableau :: Cela demande du développement, que l'énoncé veut éviter.
+M: liste des utilisateurs sans MFA ; sans développer
+V: IAM
+
+@q scenario s3 p4 d2
+S: Les administrateurs d'une entreprise gèrent des instances EC2 avec leurs utilisateurs IAM. La sécurité veut que l'arrêt ou la suppression d'une instance de production exige une double authentification. Les autres actions doivent rester inchangées.
+Q: Quelle approche respecte le moindre privilège avec le MOINS de changements ?
++ Ajouter une policy qui refuse ces deux actions sur la production quand la MFA est absente :: Une condition sur la présence de la MFA cible exactement les actions et ressources sensibles.
+- Retirer les droits d'arrêt à tous et confier ces opérations à l'utilisateur root protégé par MFA :: Utiliser root pour des tâches courantes va contre les bonnes pratiques.
+- Imposer une politique de mot de passe plus longue avec un renouvellement tous les 30 jours :: Un mot de passe plus fort n'est pas une double authentification.
+- Créer un second compte administrateur partagé, avec MFA, réservé aux instances de production :: Un compte partagé détruit la traçabilité et change l'organisation sans nécessité.
+M: exige une double authentification ; actions précises
+V: IAM, EC2
+
+@q choix2 s4 p6,p3 d2
+S: Un rôle du compte A doit télécharger des objets d'un bucket situé dans le compte B. Les objets sont chiffrés avec SSE-S3. Aucun accès public n'est permis.
+Q: Quelles actions sont nécessaires ?
++ Autoriser s3:GetObject sur le bucket dans la policy d'identité du rôle du compte A :: Le compte de l'appelant doit autoriser son identité à faire l'action.
++ Autoriser le rôle du compte A dans la bucket policy du bucket du compte B :: Le propriétaire de la ressource doit aussi accepter ce principal externe.
+- Rendre les objets publics en lecture et protéger leur adresse par une URL difficile à deviner :: L'énoncé interdit tout accès public.
+- Créer dans le compte B un groupe IAM contenant le rôle du compte A :: Un groupe ne peut pas contenir un rôle ni une identité externe.
+- Copier les access keys d'un utilisateur du compte B dans le code exécuté par le compte A :: Cela introduit des identifiants durables partagés, une mauvaise pratique.
+M: entre comptes ; aucun accès public
+V: IAM, S3
+
+@q difficile s4 p5,p6,p1 d3
+S: Une fonction Lambda utilise un rôle qui autorise la lecture d'une table DynamoDB et d'un bucket S3 du même compte. La bucket policy contient un Deny pour toute requête qui ne passe pas par un VPC endpoint précis. La fonction n'est pas rattachée à un VPC et reçoit « Access Denied » sur S3, alors que DynamoDB répond.
+Q: Quelle explication et quelle correction sont justes ?
++ Le Deny du bucket s'applique : rattacher la fonction au VPC qui utilise le endpoint autorisé :: Le Deny explicite l'emporte sur l'Allow du rôle ; la requête doit satisfaire la condition en passant par ce endpoint.
+- Le rôle est trop faible : lui attacher la policy gérée qui donne tous les droits sur S3 :: Aucun Allow supplémentaire ne peut annuler un Deny explicite.
+- Lambda ne peut pas lire S3 avec un rôle : lui fournir les access keys d'un utilisateur autorisé :: Lambda utilise normalement un rôle, et les clés subiraient le même Deny.
+- La table DynamoDB bloque S3 : séparer les deux permissions dans deux rôles distincts :: DynamoDB n'a aucun effet sur la décision S3.
+M: Deny ; VPC endpoint ; Access Denied
+V: Lambda, IAM, S3, DynamoDB, VPC

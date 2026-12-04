@@ -1,0 +1,190 @@
+@lecon 1.5 | Secrets et certificats | 12
+@objectifs
+- Choisir entre Secrets Manager et Systems Manager Parameter Store
+- Expliquer la rotation automatique d'un secret
+- Obtenir et renouveler un certificat TLS avec ACM
+- Placer le certificat dans la bonne région
+
+@section Le problème d'abord
+Le code de la boutique contient le mot de passe de la base : « motdepasse = Soleil2024 ». Il est dans Git, connu de tous les anciens stagiaires, et personne n'ose le changer car il faudrait redéployer. La même semaine, le site affiche « connexion non sécurisée » : le certificat HTTPS acheté il y a un an a expiré un dimanche.
+
+Deux problèmes, deux familles d'outils : un **coffre pour les secrets** et un **gestionnaire de certificats**.
+
+@section AWS Secrets Manager
+**Secrets Manager** stocke des secrets (identifiants de base, clés d'API, jetons) chiffrés avec KMS. L'application les demande par l'API au moment où elle en a besoin, avec les droits de son rôle IAM. Plus rien n'est écrit dans le code.
+
+Sa grande force est la **rotation automatique** : à intervalle régulier, le mot de passe est changé à la fois dans le secret et dans la base. Elle est intégrée pour **RDS, Aurora, Redshift et DocumentDB**. Pour d'autres systèmes, une **fonction Lambda** réalise la rotation. RDS peut même gérer directement le mot de passe principal de la base dans Secrets Manager.
+
+Autres capacités : **réplication du secret vers d'autres régions** (utile en reprise après sinistre), policy de ressource pour le partage entre comptes, génération de mots de passe aléatoires. Le service est **payant par secret** et par appel.
+
+[schema 1]
+
+!exemple La boutique place le mot de passe de sa base Aurora dans Secrets Manager avec une rotation tous les 30 jours. La fonction Lambda lit le secret au démarrage et le garde en cache quelques minutes. Le mot de passe change sans redéploiement et sans interruption.
+
+@section Systems Manager Parameter Store
+**Parameter Store** range des paramètres de configuration en arborescence, par exemple /boutique/prod/url-base. Les types sont String, StringList et **SecureString** (chiffré avec KMS). Il conserve les versions, et les droits IAM s'appliquent par chemin.
+
+Le niveau **standard** est gratuit, avec des valeurs jusqu'à 4 Ko. Le niveau **advanced** est payant, va jusqu'à 8 Ko et ajoute des politiques comme l'expiration d'un paramètre. Il n'y a **pas de rotation automatique intégrée** : il faudrait la construire soi-même avec EventBridge et Lambda.
+
+| Critère | Secrets Manager | Parameter Store |
+| Rotation automatique intégrée | Oui | Non |
+| Coût | Payant par secret et par appel | Gratuit en standard |
+| Réplication entre régions | Oui | Non intégrée |
+| Usage typique | Mots de passe de base, clés d'API sensibles | Configuration, URL, drapeaux, secrets simples |
+
+!retenir « Rotation automatique » → Secrets Manager. « Configuration et secrets simples au moindre coût » → Parameter Store (SecureString).
+
+!piege Les deux chiffrent avec KMS : le chiffrement ne départage donc pas les réponses. Cherche la contrainte de **rotation** ou de **coût**. Les variables d'environnement d'une Lambda, même chiffrées, ne font aucune rotation.
+
+@section AWS Certificate Manager (ACM)
+Un **certificat TLS** prouve l'identité d'un site et permet le HTTPS. **ACM** fournit des certificats publics **gratuits** pour les services intégrés : **Elastic Load Balancing, CloudFront, API Gateway** et quelques autres.
+
+Avant d'émettre un certificat, ACM vérifie que tu possèdes le domaine :
+
+- **Validation DNS** (recommandée) : tu ajoutes un enregistrement CNAME, en un clic si le domaine est dans Route 53. Tant qu'il reste en place, le **renouvellement est automatique**.
+- **Validation par e-mail** : quelqu'un doit approuver à chaque renouvellement.
+
+Un certificat **importé** (acheté ailleurs) peut être utilisé dans ACM, mais **n'est pas renouvelé automatiquement**. Pour être prévenu, on utilise l'événement d'expiration proche dans **EventBridge** (vers SNS) ou la règle **AWS Config** acm-certificate-expiration-check.
+
+Pour des certificats internes (entre microservices, appareils), **AWS Private CA** crée une autorité de certification privée, payante.
+
+Avec les certificats gratuits classiques, la clé privée reste dans ACM : tu ne peux pas la copier sur un serveur Nginx d'une instance EC2. AWS propose depuis 2025 des certificats publics exportables, mais payants. Pour l'examen, la réponse habituelle est de terminer le TLS sur un load balancer avec un certificat ACM.
+
+@section La région du certificat
+Un certificat ACM est **régional** : il ne s'utilise que dans la région où il a été créé.
+
+- Pour un **Application Load Balancer** à Paris, le certificat doit être à Paris (eu-west-3).
+- Pour **CloudFront**, qui est global, le certificat doit **obligatoirement** être dans **us-east-1** (Virginie du Nord).
+- Pour une même application servie par des ALB dans trois régions, il faut un certificat dans chacune.
+
+[schema 2]
+
+!exemple La boutique place CloudFront devant un ALB parisien. Il faut deux certificats : un en us-east-1 pour la connexion visiteur vers CloudFront, un à Paris pour la connexion CloudFront vers l'ALB.
+
+@section Chiffrer le trajet de bout en bout
+Un load balancer peut **terminer le TLS** : il déchiffre la requête puis la transmet en HTTP aux instances. C'est simple et soulage les serveurs. Si l'énoncé exige un chiffrement **de bout en bout**, l'ALB doit rechiffrer vers les cibles en HTTPS, avec un certificat sur les instances. Pour que le load balancer ne déchiffre jamais, on utilise un **Network Load Balancer en TCP** (passthrough) : les instances gèrent elles-mêmes le certificat.
+
+!motscles « rotation automatique des identifiants de base » → Secrets Manager. « stocker la configuration gratuitement » → Parameter Store. « renouvellement automatique du certificat » → ACM avec validation DNS. « certificat pour CloudFront » → us-east-1. « certificat importé qui expire » → alerte Config ou EventBridge. « le trafic ne doit pas être déchiffré par le load balancer » → NLB en TCP.
+
+@section Un cas d'examen pas à pas
+« Une application lit une base RDS. La sécurité veut que le mot de passe change automatiquement, que le code ne contienne aucun secret, et que le site reste en HTTPS sans intervention humaine. »
+
+**Mot de passe qui change automatiquement** : Secrets Manager avec rotation. **Aucun secret dans le code** : l'application s'authentifie auprès de Secrets Manager avec son rôle IAM, puis lit la valeur. Il faut donc une policy qui autorise secretsmanager:GetSecretValue sur ce seul secret, et le déchiffrement KMS si une clé customer managed est utilisée. **HTTPS sans intervention** : certificat ACM validé par DNS sur le load balancer.
+
+Un détail important : après une rotation, une application qui garde l'ancien mot de passe en mémoire échoue. Elle doit relire le secret quand la connexion est refusée, ou après un court délai de cache. **RDS Proxy** peut aussi lire le secret pour elle et gérer les connexions.
+
+!retenir Les réponses qui « chiffrent le mot de passe dans un fichier » protègent la lecture, mais ne résolvent ni la rotation ni la distribution du secret.
+
+@schema 1 | La rotation d'un secret
+regarder: La rotation change la base et le coffre ; l'application relit simplement le secret.
+legende: Le code ne contient jamais le mot de passe, seulement le nom du secret.
+boite r 4 0 2 calcul | Rotation | fonction Lambda
+boite s 2 1 2 securite | Secrets Manager | secret chiffré KMS
+boite a 0 2 2 calcul | Application | rôle IAM
+boite b 4 2 2 donnees | Base Aurora | mot de passe
+fleche r s | met à jour
+fleche r b | change
+fleche a s | lit
+fleche a b | connexion
+
+@schema 2 | Où placer les certificats
+regarder: Le certificat de CloudFront est en us-east-1, celui de l'ALB dans sa propre région.
+legende: Chaque liaison HTTPS a son certificat, dans la région attendue par le service.
+boite v 1.5 0 3 neutre | Visiteur | navigateur
+boite c 1.5 1 3 reseau | CloudFront | certificat en us-east-1
+cadre 0.5 2 5 2 | Région eu-west-3 (Paris)
+boite l 1.5 2 3 reseau | Load balancer ALB | certificat à Paris
+boite e 1.5 3 3 calcul | Instances EC2 | application
+fleche v c | HTTPS
+fleche c l | HTTPS
+fleche l e
+
+@points
+p1 s2 Secrets Manager assure la rotation automatique, via Lambda au besoin
+p2 s2 Réplication d'un secret vers d'autres régions
+p3 s3 Parameter Store : configuration et SecureString, gratuit en standard, sans rotation intégrée
+p4 s4 ACM renouvelle automatiquement avec validation DNS
+p5 s4 Un certificat importé n'est pas renouvelé : mettre une alerte
+p6 s5 CloudFront exige un certificat en us-east-1, l'ALB dans sa région
+p7 s6 Terminaison TLS, rechiffrement et passthrough NLB
+
+@q comprehension s5 p6 d1
+S: Un site est distribué par CloudFront avec un nom de domaine personnalisé. L'origine est un Application Load Balancer en Irlande.
+Q: Où doit se trouver le certificat ACM utilisé par CloudFront pour ce domaine ?
++ Dans la région us-east-1, quelle que soit la région de l'origine :: CloudFront n'accepte que les certificats ACM de Virginie du Nord.
+- Dans la région d'Irlande, la même que celle du load balancer d'origine :: Ce certificat peut servir à l'ALB, pas à CloudFront.
+- Dans la région la plus proche de la majorité des visiteurs du site :: La position des visiteurs n'intervient pas.
+- Dans chacune des régions qui contiennent un point de présence CloudFront :: Les points de présence sont servis à partir du seul certificat en us-east-1.
+M: CloudFront ; certificat ; domaine personnalisé
+V: CloudFront, ACM, ELB
+
+@q comprehension s3 p3 d1
+S: Une équipe veut centraliser des centaines de valeurs de configuration, dont quelques mots de passe chiffrés. Aucune rotation n'est demandée et le budget doit être minimal.
+Q: Quel service choisir ?
++ Systems Manager Parameter Store, avec des paramètres SecureString pour les mots de passe :: Gratuit en standard, hiérarchique et chiffré avec KMS.
+- AWS Secrets Manager, avec un secret distinct pour chaque valeur de configuration sans aucune rotation :: Chaque secret est facturé : coût inutile sans besoin de rotation.
+- AWS Certificate Manager, avec une entrée par valeur de configuration :: ACM ne gère que des certificats.
+- Un fichier chiffré dans l'AMI, reconstruite à chaque changement de valeur :: Lourd à maintenir et les secrets voyagent avec l'image.
+M: configuration ; aucune rotation ; budget minimal
+V: Systems Manager
+
+@q comprehension s4 p4 d1
+S: Les certificats publics d'une entreprise sont créés dans ACM pour ses load balancers. Elle ne veut plus aucune action manuelle lors des renouvellements.
+Q: Quel choix permet cela ?
++ La validation DNS, en laissant l'enregistrement CNAME demandé dans la zone :: ACM renouvelle seul tant que l'enregistrement existe et que le certificat est utilisé.
+- La validation par e-mail, avec une liste de diffusion qui reçoit les demandes :: Une approbation humaine reste nécessaire.
+- L'import de certificats achetés chez un fournisseur externe pour deux ans :: Les certificats importés ne sont pas renouvelés automatiquement.
+- Une fonction Lambda planifiée qui recrée un certificat chaque mois :: Inutile et risqué alors qu'ACM le fait seul.
+M: aucune action manuelle ; renouvellement
+V: ACM, Route 53
+
+@q scenario s2 p1 d2
+S: Une application sur ECS se connecte à une base Amazon RDS. La politique impose de changer le mot de passe tous les 30 jours sans redéployer l'application.
+Q: Quelle solution demande le MOINS de charge opérationnelle ?
++ Garder les identifiants dans Secrets Manager avec la rotation automatique pour RDS :: La rotation est intégrée et l'application lit le secret à l'exécution.
+- Garder les identifiants dans Parameter Store et écrire sa propre rotation planifiée :: Cela oblige à développer et maintenir la rotation.
+- Placer le mot de passe dans la définition de tâche ECS et la mettre à jour chaque mois :: Chaque changement impose un nouveau déploiement.
+- Chiffrer le mot de passe avec KMS et l'inclure dans l'image du conteneur :: La rotation exigerait de reconstruire l'image.
+M: tous les 30 jours ; sans redéployer
+V: Secrets Manager, RDS, ECS
+
+@q scenario s4 p5 d2
+S: Une entreprise a importé dans ACM un certificat acheté auprès d'une autorité externe. L'an dernier, il a expiré sans que personne le remarque.
+Q: Quelle mesure évite que cela se reproduise avec peu d'effort ?
++ Créer une règle EventBridge sur l'expiration proche qui alerte l'équipe par SNS :: Un certificat importé doit être remplacé à la main ; l'alerte prévient à temps.
+- Attendre le renouvellement automatique qu'ACM applique à tous ses certificats qu'il héberge :: ACM ne renouvelle pas les certificats importés.
+- Passer ce certificat en validation DNS pour qu'ACM le renouvelle ensuite :: La validation DNS ne s'applique pas à un certificat importé.
+- Activer GuardDuty pour détecter les certificats arrivant à expiration :: GuardDuty détecte des menaces, pas des échéances.
+M: importé ; expiré sans être remarqué
+V: ACM, EventBridge, SNS
+
+@q scenario s6 p7 d2
+S: Un organisme de santé veut que le trafic TLS de ses clients ne soit déchiffré que sur ses instances EC2, qui détiennent son certificat. Il faut répartir la charge sur plusieurs AZ.
+Q: Quelle solution convient ?
++ Un Network Load Balancer avec un listener TCP sur le port 443 vers les instances :: Le trafic passe sans être déchiffré et les instances terminent le TLS.
+- Un Application Load Balancer avec un certificat ACM et des cibles en HTTP :: L'ALB déchiffre et le trafic interne passe en clair.
+- Un Application Load Balancer qui rechiffre en HTTPS vers les instances :: L'ALB déchiffre tout de même le trafic au passage.
+- Une distribution CloudFront avec un certificat en us-east-1 devant les instances :: CloudFront termine le TLS à ses points de présence.
+M: déchiffré seulement sur les instances
+V: ELB, EC2
+
+@q choix2 s5 p6,p4 d2
+S: Une boutique utilise CloudFront devant un ALB situé à Francfort. Les deux liaisons doivent être en HTTPS avec des certificats renouvelés automatiquement.
+Q: Quels certificats faut-il demander ?
++ Un certificat ACM en us-east-1, validé par DNS, pour la distribution CloudFront :: Région imposée par CloudFront et renouvellement automatique.
++ Un certificat ACM à Francfort, validé par DNS, pour le listener de l'ALB :: L'ALB utilise un certificat de sa propre région.
+- Un seul certificat ACM à Francfort, partagé par CloudFront et par l'ALB :: CloudFront ne peut pas utiliser un certificat de Francfort.
+- Un certificat ACM public exporté sur chaque instance derrière l'ALB seulement du groupe :: Cela ne sécurise pas les deux liaisons demandées.
+- Un certificat importé en us-east-1 et renouvelé par le fournisseur externe :: Un certificat importé n'est pas renouvelé automatiquement.
+M: deux liaisons HTTPS ; renouvelés automatiquement
+V: ACM, CloudFront, ELB
+
+@q difficile s2 p2,p1,p6 d3
+S: Une application est active à Paris avec une base Aurora Global Database et un secours en Irlande. Elle lit les identifiants de la base à chaque démarrage et un ALB sert HTTPS dans chaque région. Les identifiants doivent tourner automatiquement et rester disponibles en Irlande si Paris tombe.
+Q: Quelle conception répond à ces exigences avec le MOINS d'effort ?
++ Secrets Manager avec rotation et réplica du secret en Irlande, et un certificat ACM par région :: Le secret répliqué reste lisible en Irlande et chaque ALB a son certificat régional.
+- Parameter Store à Paris, lu depuis l'Irlande, et un certificat ACM unique créé à Paris :: Si Paris tombe, les paramètres sont perdus et le certificat n'est pas utilisable en Irlande.
+- Secrets Manager à Paris sans réplica, avec le mot de passe copié dans l'AMI irlandaise :: La copie dans l'AMI devient fausse à la première rotation.
+- Deux secrets créés à la main dans les deux régions et un certificat en us-east-1 pour les ALB :: Les secrets divergent et un ALB hors de Virginie ne peut pas utiliser ce certificat.
+M: tourner automatiquement ; disponibles en Irlande
+V: Secrets Manager, Aurora, ACM, ELB

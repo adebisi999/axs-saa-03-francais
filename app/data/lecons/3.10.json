@@ -1,0 +1,803 @@
+{
+ "lecon": {
+  "id": "3.10",
+  "domaine": 3,
+  "ordre": 10,
+  "titre": "Ingestion et analytique",
+  "duree": 15,
+  "objectifs": [
+   "Choisir entre Kinesis Data Streams, Firehose et MSK",
+   "Construire un lac de données avec S3, Glue, Athena et Lake Formation",
+   "Réduire le coût et la durée des requêtes Athena",
+   "Savoir quand utiliser EMR, Redshift, OpenSearch et QuickSight"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.10-p1",
+    "section": "3.10-s2",
+    "texte": "Kinesis Data Streams : shards, ordre, rétention, relecture"
+   },
+   {
+    "id": "3.10-p2",
+    "section": "3.10-s2",
+    "texte": "Firehose : livraison sans code, quasi temps réel"
+   },
+   {
+    "id": "3.10-p3",
+    "section": "3.10-s2",
+    "texte": "MSK pour Kafka et Flink pour le calcul sur flux"
+   },
+   {
+    "id": "3.10-p4",
+    "section": "3.10-s3",
+    "texte": "Glue : crawler, Data Catalog, ETL"
+   },
+   {
+    "id": "3.10-p5",
+    "section": "3.10-s3",
+    "texte": "Lake Formation : permissions fines"
+   },
+   {
+    "id": "3.10-p6",
+    "section": "3.10-s4",
+    "texte": "Athena : Parquet, compression, partitionnement"
+   },
+   {
+    "id": "3.10-p7",
+    "section": "3.10-s5",
+    "texte": "EMR, Redshift, OpenSearch et QuickSight"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.10-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique produit des millions de clics par heure. Le marketing veut des graphiques, la sécurité veut chercher dans les journaux, les analystes veulent du SQL sur trois ans d'historique, et un tableau de bord doit signaler les fraudes en quelques secondes."
+     },
+     {
+      "type": "texte",
+      "texte": "La chaîne analytique se lit en quatre étapes : **collecter**, **stocker**, **transformer**, **interroger et montrer**."
+     }
+    ]
+   },
+   {
+    "id": "3.10-s2",
+    "titre": "Collecter en continu",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon Kinesis Data Streams** reçoit des flux d'enregistrements découpés en **shards**. Chaque shard accepte environ **1 Mo/s ou 1 000 enregistrements par seconde** en écriture et fournit **2 Mo/s** en lecture. La **clé de partition** choisit le shard ; l'ordre est garanti à l'intérieur d'un shard. Les données sont conservées 24 heures par défaut, jusqu'à 365 jours, et **plusieurs applications** peuvent relire le même flux. Le mode **à la demande** évite de gérer les shards ; l'**enhanced fan-out** donne un débit dédié à chaque consommateur."
+     },
+     {
+      "type": "texte",
+      "texte": "**Amazon Data Firehose** **livre** des flux vers **S3, Redshift, OpenSearch** ou des partenaires, **sans serveur ni code de consommateur**. Il regroupe en tampons, peut convertir en **Parquet** et appeler Lambda pour transformer. Il est **quasi temps réel** (quelques dizaines de secondes ou plus selon le tampon) et **ne permet pas de relire**."
+     },
+     {
+      "type": "texte",
+      "texte": "**Amazon MSK** est un **Apache Kafka** géré : pour qui utilise déjà Kafka et ses outils."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "Data Streams",
+       "Firehose",
+       "MSK"
+      ],
+      "lignes": [
+       [
+        "Rôle",
+        "Flux à consommer soi-même",
+        "Livraison automatique",
+        "Kafka géré"
+       ],
+       [
+        "Relecture",
+        "Oui",
+        "Non",
+        "Oui"
+       ],
+       [
+        "Latence",
+        "Sous la seconde environ",
+        "Quasi temps réel",
+        "Faible"
+       ],
+       [
+        "Mot-clé",
+        "Temps réel, plusieurs consommateurs",
+        "Charger dans S3 sans code",
+        "Kafka existant"
+       ]
+      ]
+     },
+     {
+      "type": "piege",
+      "texte": "« Temps réel avec relecture et plusieurs consommateurs » → Data Streams. « Livrer vers S3 avec le moins d'effort » → Firehose."
+     },
+     {
+      "type": "texte",
+      "texte": "Pour **calculer sur un flux** en continu (fenêtres, agrégats) : **Amazon Managed Service for Apache Flink**."
+     },
+     {
+      "type": "schema",
+      "id": "3.10-sch1"
+     }
+    ]
+   },
+   {
+    "id": "3.10-s3",
+    "titre": "Le lac de données",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un **lac de données** garde les données brutes et préparées dans **S3**, pas cher et sans limite pratique."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**AWS Glue** : un **crawler** découvre les schémas et remplit le **Data Catalog** ; des **jobs ETL** sans serveur (Spark) nettoient et convertissent.",
+       "**AWS Lake Formation** : gère les **permissions fines** sur le lac (tables, colonnes, lignes) et le partage entre comptes, au-dessus du catalogue.",
+       "**Glue DataBrew** : préparation visuelle sans code."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3.10-s4",
+    "titre": "Interroger avec Athena",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon Athena** exécute du **SQL directement sur S3**, sans serveur. On paie surtout les **données lues**. Trois leviers réduisent coût et durée :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "des formats **en colonnes** comme **Parquet** ou ORC : seules les colonnes demandées sont lues ;",
+       "la **compression** ;",
+       "le **partitionnement** (par date, région) : seuls les dossiers utiles sont parcourus."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "On évite aussi une multitude de **tout petits fichiers**, qu'on regroupe."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une requête sur « ventes de décembre » avec des données CSV non partitionnées lit tout l'historique. En Parquet partitionné par mois, elle lit une petite fraction."
+     }
+    ]
+   },
+   {
+    "id": "3.10-s5",
+    "titre": "Les moteurs d'analyse",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Service",
+       "Usage"
+      ],
+      "lignes": [
+       [
+        "Athena",
+        "Requêtes ponctuelles sur S3, sans infrastructure"
+       ],
+       [
+        "Redshift",
+        "Entrepôt pour requêtes complexes et répétées, tableaux de bord"
+       ],
+       [
+        "EMR",
+        "Grappes Hadoop et Spark, contrôle du framework, existant à migrer"
+       ],
+       [
+        "OpenSearch",
+        "Recherche plein texte, analyse de journaux, tableaux en quasi temps réel"
+       ],
+       [
+        "QuickSight",
+        "Tableaux de bord et visualisation pour les métiers"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "**EMR** peut utiliser des instances **Spot** pour les nœuds de calcul, qui ne stockent pas les données ; il existe aussi EMR Serverless. **QuickSight** s'appuie sur le moteur en mémoire **SPICE** pour accélérer les tableaux de bord. **AWS Data Exchange** donne accès à des jeux de données de tiers."
+     },
+     {
+      "type": "schema",
+      "id": "3.10-sch2"
+     }
+    ]
+   },
+   {
+    "id": "3.10-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Des capteurs envoient des mesures en continu. Elles doivent être archivées dans S3 avec le moins d'administration, puis interrogées en SQL à faible coût, avec des graphiques pour la direction. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Arrivée dans S3 sans code** : Firehose, avec conversion en Parquet. **Catalogue** : crawler Glue. **SQL sans serveur** : Athena sur données partitionnées. **Graphiques** : QuickSight. Un cluster Redshift ou EMR permanent coûterait plus et demanderait plus de gestion."
+     }
+    ]
+   },
+   {
+    "id": "3.10-s7",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Repère d'abord le **délai attendu** : à la seconde (Data Streams, Flink), à la minute (Firehose), à l'heure ou plus (jobs Glue ou EMR). Puis **qui consomme** : un seul entrepôt, plusieurs applications, des analystes. Puis la **gestion** acceptée : sans serveur (Firehose, Glue, Athena) ou contrôle d'un framework (EMR, MSK)."
+     },
+     {
+      "type": "motscles",
+      "texte": "« livrer vers S3 sans code » → Firehose. « rejouer les données, plusieurs applications » → Data Streams. « Kafka » → MSK. « SQL sur S3 sans serveur » → Athena. « découvrir le schéma » → crawler Glue. « permissions par colonne sur le lac » → Lake Formation. « Spark ou Hadoop existant » → EMR. « recherche dans les journaux » → OpenSearch."
+     }
+    ]
+   },
+   {
+    "id": "3.10-s8",
+    "titre": "Transformer les données",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Entre la collecte et l'interrogation, les données sont souvent **nettoyées**. Un **job Glue** lit des fichiers bruts, corrige les types, supprime les doublons et écrit du Parquet partitionné. Les **job bookmarks** lui évitent de retraiter les fichiers déjà vus. Pour une petite transformation à l'arrivée d'un fichier, une fonction Lambda suffit ; pour des heures de calcul distribué, Glue ou EMR."
+     },
+     {
+      "type": "retenir",
+      "texte": "Les quatre étapes : **collecter** (Kinesis, Firehose, MSK, DataSync), **stocker** (S3), **transformer** (Glue, EMR, Lambda), **interroger et montrer** (Athena, Redshift, OpenSearch, QuickSight)."
+     }
+    ]
+   },
+   {
+    "id": "3.10-s9",
+    "titre": "Dimensionner un flux",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Pour Data Streams en mode provisionné, on calcule les shards à partir du débit. Avec 5 Mo par seconde et 3 000 enregistrements par seconde en écriture, il en faut au moins cinq, car la limite en volume est la plus contraignante. Une **clé de partition** peu variée envoie tout sur un shard, qui sature alors que les autres sont vides : l'erreur typique est **ProvisionedThroughputExceededException**. On choisit une clé aux nombreuses valeurs, ou on ajoute des shards."
+     },
+     {
+      "type": "texte",
+      "texte": "SQS et Kinesis se ressemblent mais ne servent pas la même chose. Dans une file, un message traité est **supprimé** et les consommateurs se partagent le travail. Dans un flux, les données **restent** pendant la rétention et chaque application lit tout, à sa position."
+     }
+    ]
+   },
+   {
+    "id": "3.10-s10",
+    "titre": "Sécuriser et partager l'analyse",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les données du lac sont chiffrées avec KMS. Athena écrit ses résultats dans un bucket, à protéger lui aussi. Les **workgroups** Athena séparent les équipes et fixent des limites de données lues, pour qu'une requête mal écrite ne coûte pas une fortune. Les requêtes **fédérées** permettent à Athena d'interroger d'autres sources que S3, grâce à des connecteurs."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.10-sch1",
+    "titre": "Trois façons de recevoir un flux",
+    "aRegarder": "Streams se lit à plusieurs, Firehose livre tout seul.",
+    "legende": "Le choix dépend de la relecture, du code à écrire et de l'existant.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "p",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Producteurs",
+      "detail": "capteurs, clics"
+     },
+     {
+      "id": "k",
+      "c": 0.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "Data Streams",
+      "detail": "shards"
+     },
+     {
+      "id": "f",
+      "c": 2.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "Firehose",
+      "detail": "livraison"
+     },
+     {
+      "id": "m",
+      "c": 4.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "MSK",
+      "detail": "Kafka"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 2.4,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Applications",
+      "detail": "à plusieurs"
+     },
+     {
+      "id": "s",
+      "c": 2.0,
+      "r": 2.4,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "S3",
+      "detail": "Parquet"
+     },
+     {
+      "id": "t",
+      "c": 4.0,
+      "r": 2.4,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Outils Kafka",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "p",
+      "vers": "k",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "f",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "p",
+      "vers": "m",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "k",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "f",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "m",
+      "vers": "t",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.10-sch2",
+    "titre": "Un lac de données interrogeable",
+    "aRegarder": "Les données restent dans S3 et le catalogue les décrit.",
+    "legende": "Lake Formation contrôle qui lit quoi.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "S3",
+      "detail": "lac de données"
+     },
+     {
+      "id": "g",
+      "c": 0.0,
+      "r": 1.2,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Glue",
+      "detail": "crawler, ETL"
+     },
+     {
+      "id": "l",
+      "c": 3.0,
+      "r": 1.2,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "Lake Formation",
+      "detail": "permissions"
+     },
+     {
+      "id": "a",
+      "c": 1.5,
+      "r": 2.4,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Athena",
+      "detail": "SQL"
+     },
+     {
+      "id": "q",
+      "c": 1.5,
+      "r": 3.4,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "QuickSight",
+      "detail": "tableaux de bord"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "g",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "g",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "q",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.10-Q1",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "points": [
+    "3.10-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Data Firehose",
+    "S3"
+   ],
+   "scenario": "Une équipe veut déposer un flux de journaux dans S3 sans écrire ni exploiter de consommateur.",
+   "question": "Quel service choisir ?",
+   "choix": [
+    "Amazon Data Firehose",
+    "Amazon Athena avec des requêtes planifiées",
+    "Amazon Kinesis Data Streams avec des instances consommatrices",
+    "Amazon MSK avec des connecteurs maison"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Il livre automatiquement vers S3.",
+    "Il interroge, il n'ingère pas.",
+    "Il faudrait écrire et gérer des consommateurs.",
+    "Beaucoup plus de gestion."
+   ],
+   "motsCles": [
+    "sans écrire de consommateur",
+    "dans S3"
+   ]
+  },
+  {
+   "id": "L3.10-Q2",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s4",
+   "points": [
+    "3.10-p6"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Athena",
+    "S3"
+   ],
+   "scenario": "Des requêtes Athena sur des fichiers CSV coûtent cher car elles lisent tout.",
+   "question": "Quel changement a le plus d'effet ?",
+   "choix": [
+    "Déplacer les fichiers vers la classe Glacier Deep Archive",
+    "Augmenter la mémoire d'un serveur Athena dédié",
+    "Convertir en Parquet compressé et partitionner les données",
+    "Découper les CSV en millions de très petits fichiers"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Ils ne seraient plus interrogeables directement.",
+    "Athena est sans serveur.",
+    "Beaucoup moins d'octets sont lus.",
+    "Cela ralentit les requêtes."
+   ],
+   "motsCles": [
+    "CSV",
+    "lisent tout",
+    "coûtent cher"
+   ]
+  },
+  {
+   "id": "L3.10-Q3",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s3",
+   "points": [
+    "3.10-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Glue"
+   ],
+   "scenario": "De nouveaux fichiers arrivent dans S3 et leur schéma doit être découvert et référencé pour être interrogé.",
+   "question": "Quel outil utiliser ?",
+   "choix": [
+    "Amazon Data Firehose pour parcourir les anciens fichiers",
+    "Un crawler AWS Glue qui alimente le Data Catalog",
+    "Amazon QuickSight pour créer les tables du catalogue",
+    "AWS Lake Formation pour deviner les colonnes à la lecture"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Il livre des flux.",
+    "Le schéma devient disponible pour Athena.",
+    "Il visualise les données.",
+    "Il gère surtout les permissions."
+   ],
+   "motsCles": [
+    "schéma découvert",
+    "référencé"
+   ]
+  },
+  {
+   "id": "L3.10-Q4",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s2",
+   "points": [
+    "3.10-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Kinesis"
+   ],
+   "scenario": "Des transactions doivent être traitées en moins de quelques secondes par une application antifraude et relues par une seconde application, avec possibilité de rejouer les trois derniers jours.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Une file SQS standard partagée par les deux applications",
+    "Amazon Data Firehose vers S3 avec un tampon de plusieurs minutes",
+    "Kinesis Data Streams avec une rétention allongée et deux consommateurs",
+    "Des fichiers déposés chaque heure dans un bucket S3"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Un message traité est supprimé et non rejouable.",
+    "Ni relecture ni temps réel strict.",
+    "Temps réel, plusieurs lecteurs et relecture.",
+    "Beaucoup trop lent."
+   ],
+   "motsCles": [
+    "quelques secondes",
+    "seconde application",
+    "rejouer"
+   ]
+  },
+  {
+   "id": "L3.10-Q5",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s3",
+   "points": [
+    "3.10-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Lake Formation"
+   ],
+   "scenario": "Plusieurs équipes interrogent un lac de données. Chacune ne doit voir que certaines colonnes et lignes, avec une gestion centralisée.",
+   "question": "Quelle solution est la plus adaptée ?",
+   "choix": [
+    "AWS Lake Formation avec des permissions fines sur le Data Catalog",
+    "Des bucket policies détaillant chaque colonne des fichiers",
+    "Une copie filtrée des données pour chaque équipe dans des buckets",
+    "Un security group distinct par équipe devant Athena"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Colonnes et lignes sont contrôlées centralement.",
+    "Elles ne descendent pas au niveau des colonnes.",
+    "Duplication difficile à maintenir.",
+    "Il ne filtre pas les données."
+   ],
+   "motsCles": [
+    "certaines colonnes et lignes",
+    "centralisée"
+   ]
+  },
+  {
+   "id": "L3.10-Q6",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s5",
+   "points": [
+    "3.10-p7",
+    "3.10-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EMR"
+   ],
+   "scenario": "Une entreprise migre des traitements Apache Spark existants et veut garder le contrôle du framework, en réduisant le coût des nœuds sans données persistantes.",
+   "question": "Quelle solution choisir ?",
+   "choix": [
+    "Amazon Redshift avec des procédures qui imitent Spark",
+    "Amazon OpenSearch avec des pipelines de recherche",
+    "Amazon Athena avec les scripts Spark copiés dans des requêtes",
+    "Amazon EMR avec des nœuds de tâche en instances Spot"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Réécriture complète.",
+    "Ce n'est pas un moteur Spark.",
+    "Il faudrait réécrire en SQL.",
+    "Spark géré et économies sur les nœuds sans stockage."
+   ],
+   "motsCles": [
+    "Spark existant",
+    "contrôle",
+    "coût des nœuds"
+   ]
+  },
+  {
+   "id": "L3.10-Q7",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s5",
+   "points": [
+    "3.10-p7",
+    "3.10-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "OpenSearch",
+    "QuickSight"
+   ],
+   "scenario": "Une équipe veut rechercher en texte libre dans ses journaux récents et offrir à la direction des tableaux de bord interactifs sur des données de S3.",
+   "question": "Quels services utiliser ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Amazon MSK pour rechercher du texte dans les journaux",
+    "Amazon Data Firehose comme outil de visualisation",
+    "AWS Glue crawler pour dessiner les graphiques",
+    "Amazon OpenSearch Service pour la recherche dans les journaux",
+    "Amazon QuickSight pour les tableaux de bord de la direction"
+   ],
+   "bonnes": [
+    3,
+    4
+   ],
+   "explications": [
+    "Kafka transporte, il ne recherche pas.",
+    "Il livre des données.",
+    "Il découvre des schémas.",
+    "Recherche plein texte et analyse quasi temps réel.",
+    "Visualisation gérée pour les métiers."
+   ],
+   "motsCles": [
+    "texte libre",
+    "tableaux de bord"
+   ]
+  },
+  {
+   "id": "L3.10-Q8",
+   "lesson_id": "3.10",
+   "section_id": "3.10-s4",
+   "points": [
+    "3.10-p1",
+    "3.10-p2",
+    "3.10-p6",
+    "3.10-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "Kinesis",
+    "Data Firehose",
+    "Athena",
+    "Glue",
+    "S3"
+   ],
+   "scenario": "Des clics arrivent en continu. Une alerte doit réagir en quelques secondes, l'historique doit être archivé dans S3 avec peu de code, et les analystes lancent des requêtes SQL occasionnelles au moindre coût.",
+   "question": "Quelle architecture est la plus appropriée ?",
+   "choix": [
+    "SQS vers une base RDS qui conserve tout l'historique et sert les analystes",
+    "MSK sur de nouvelles instances, fichiers CSV sans partitions et EMR permanent",
+    "Firehose seul vers un cluster Redshift permanent qui calcule aussi les alertes",
+    "Kinesis Data Streams, consommateur d'alerte, Firehose vers S3 en Parquet partitionné, Glue et Athena"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Base inadaptée au volume et à l'analyse.",
+    "Gestion lourde et requêtes chères.",
+    "Alertes trop lentes et cluster coûteux.",
+    "Temps réel, archivage simple et SQL économique."
+   ],
+   "motsCles": [
+    "quelques secondes",
+    "peu de code",
+    "SQL occasionnel"
+   ]
+  }
+ ]
+}

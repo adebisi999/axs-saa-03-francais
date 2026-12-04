@@ -1,0 +1,717 @@
+{
+ "lecon": {
+  "id": "2.5",
+  "domaine": 2,
+  "ordre": 5,
+  "titre": "SQS : les files d'attente",
+  "duree": 13,
+  "objectifs": [
+   "Expliquer pourquoi une file rend une architecture résiliente",
+   "Choisir entre file standard et file FIFO",
+   "Régler visibility timeout, long polling et rétention",
+   "Isoler les messages en échec avec une Dead Letter Queue"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.5-p1",
+    "section": "2.5-s1",
+    "texte": "Une file découple producteurs et consommateurs"
+   },
+   {
+    "id": "2.5-p2",
+    "section": "2.5-s2",
+    "texte": "Un message reste jusqu'à sa suppression ; rétention 4 jours par défaut, 14 au maximum ; gros contenus dans S3"
+   },
+   {
+    "id": "2.5-p3",
+    "section": "2.5-s3",
+    "texte": "File standard : au moins une fois, ordre non garanti, consommateur idempotent"
+   },
+   {
+    "id": "2.5-p4",
+    "section": "2.5-s3",
+    "texte": "File FIFO : ordre par message group ID, déduplication, débit limité"
+   },
+   {
+    "id": "2.5-p5",
+    "section": "2.5-s4",
+    "texte": "Visibility timeout et traitements en double"
+   },
+   {
+    "id": "2.5-p6",
+    "section": "2.5-s4",
+    "texte": "Long polling pour réduire les réponses vides"
+   },
+   {
+    "id": "2.5-p7",
+    "section": "2.5-s5",
+    "texte": "DLQ et maxReceiveCount"
+   },
+   {
+    "id": "2.5-p8",
+    "section": "2.5-s6",
+    "texte": "La file amortit les pics et protège un système en aval"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.5-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Quand un client valide sa commande, le site appelle directement le service de facturation, puis l'entrepôt. Le jour des soldes, la facturation ralentit : toutes les pages attendent. Quand elle plante, les commandes sont **perdues**."
+     },
+     {
+      "type": "texte",
+      "texte": "La solution est de **découpler** : le site dépose un message dans une **file**, répond tout de suite au client, et la facturation traite à son rythme. **Amazon SQS (Simple Queue Service)** est cette file, entièrement gérée, répartie sur plusieurs zones."
+     },
+     {
+      "type": "schema",
+      "id": "2.5-sch1"
+     }
+    ]
+   },
+   {
+    "id": "2.5-s2",
+    "titre": "La vie d'un message",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un **producteur** envoie un message. Un **consommateur** (instance, conteneur, Lambda) **interroge** la file, reçoit le message, le traite, puis **le supprime**. Tant qu'il n'est pas supprimé, le message n'est pas perdu."
+     },
+     {
+      "type": "texte",
+      "texte": "Un message est lu par **un** consommateur à la fois. SQS n'est pas fait pour envoyer la même information à plusieurs systèmes différents : pour cela, il y a SNS (leçon 2.6)."
+     },
+     {
+      "type": "texte",
+      "texte": "La **rétention** d'un message est de **4 jours par défaut**, réglable de 1 minute à **14 jours**. La taille maximale est passée à 1 Mio en 2025 (256 Ko auparavant, valeur encore citée dans beaucoup de questions). Pour de plus gros contenus, on met le fichier dans **S3** et on envoie seulement sa référence."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s3",
+    "titre": "Standard ou FIFO",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "Standard",
+       "FIFO"
+      ],
+      "lignes": [
+       [
+        "Ordre",
+        "Au mieux, non garanti",
+        "Garanti dans un groupe de messages"
+       ],
+       [
+        "Livraison",
+        "Au moins une fois (doublons possibles)",
+        "Traitement sans doublon grâce à la déduplication"
+       ],
+       [
+        "Débit",
+        "Quasi illimité",
+        "300 messages par seconde, 3 000 par lots, davantage en mode haut débit"
+       ],
+       [
+        "Nom",
+        "Libre",
+        "Se termine par .fifo"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Dans une file **FIFO**, le **message group ID** définit les groupes : les messages d'un même groupe sortent dans l'ordre, des groupes différents sont traités en parallèle. La **déduplication** écarte les envois identiques pendant 5 minutes."
+     },
+     {
+      "type": "exemple",
+      "texte": "Les opérations d'un compte bancaire doivent rester dans l'ordre, mais deux comptes sont indépendants : file FIFO avec le numéro de compte comme message group ID."
+     },
+     {
+      "type": "piege",
+      "texte": "Avec une file standard, un consommateur doit être **idempotent** : traiter deux fois le même message ne doit rien casser. « Ordre strict » ou « jamais deux fois » → FIFO."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s4",
+    "titre": "Visibility timeout et long polling",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Quand un message est reçu, il devient **invisible** pour les autres pendant le **visibility timeout** : **30 secondes par défaut**, jusqu'à **12 heures**. Si le consommateur le supprime à temps, tout va bien. Sinon, le message **réapparaît** et un autre le traite."
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "Timeout **trop court** : un message encore en cours de traitement réapparaît et est traité **en double**.",
+       "Timeout **trop long** : après la panne d'un consommateur, le message attend longtemps avant d'être repris."
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Un consommateur peut **prolonger** le délai pendant un long traitement (ChangeMessageVisibility)."
+     },
+     {
+      "type": "schema",
+      "id": "2.5-sch2"
+     },
+     {
+      "type": "texte",
+      "texte": "Le **long polling** demande à SQS d'attendre jusqu'à **20 secondes** qu'un message arrive avant de répondre. Il réduit les réponses vides, donc le **coût** et la latence. Le **short polling** répond immédiatement, même à vide."
+     },
+     {
+      "type": "texte",
+      "texte": "Une **delay queue** retarde la disponibilité de tous les nouveaux messages, jusqu'à 15 minutes."
+     },
+     {
+      "type": "retenir",
+      "texte": "Messages traités deux fois → augmenter le **visibility timeout**. Beaucoup de requêtes vides et facture inutile → **long polling**."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s5",
+    "titre": "La Dead Letter Queue",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un message mal formé fait échouer le consommateur, réapparaît, échoue encore… indéfiniment. Une **Dead Letter Queue (DLQ)** reçoit les messages qui ont été reçus plus de fois que le seuil **maxReceiveCount**. La file principale continue de se vider, et l'équipe analyse les cas à part. Une fois le bug corrigé, on peut **renvoyer (redrive)** les messages vers la file d'origine."
+     },
+     {
+      "type": "texte",
+      "texte": "La DLQ d'une file FIFO doit être elle-même FIFO. Donne à la DLQ une rétention longue et une alarme CloudWatch sur son nombre de messages."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s6",
+    "titre": "SQS comme amortisseur",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La file **absorbe les pics** : devant une base qui n'accepte que 500 écritures par seconde, on place une file et des consommateurs au rythme supportable. Rien n'est refusé, les écritures sont simplement étalées. L'Auto Scaling peut ajuster le nombre de consommateurs selon le retard."
+     },
+     {
+      "type": "texte",
+      "texte": "Avec **Lambda**, SQS déclenche la fonction par lots. Une concurrence maximale réglée sur la source protège le système en aval, et le visibility timeout doit être nettement plus long que la durée de la fonction."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Des commandes sont perdues quand le service de traitement tombe. Certaines commandes mal formées bloquent les autres. L'ordre n'importe pas. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Ne rien perdre** : une file entre le site et le traitement. **Messages mal formés** : une DLQ. **Ordre sans importance** : file standard, au débit maximal. Une réponse avec appel direct et nouvelles tentatives ne conserve rien si le service reste en panne."
+     },
+     {
+      "type": "motscles",
+      "texte": "« découpler », « absorber les pics », « ne perdre aucune demande » → SQS. « ordre garanti », « exactement une fois » → FIFO. « traités deux fois » → visibility timeout. « réponses vides » → long polling. « messages qui échouent sans fin » → DLQ."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s8",
+    "titre": "Ce qu'il faut surveiller",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Quelques métriques CloudWatch racontent la santé d'une file :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "**ApproximateNumberOfMessagesVisible** : les messages en attente. Une hausse continue signifie que les consommateurs ne suivent pas.",
+       "**ApproximateAgeOfOldestMessage** : l'âge du plus ancien message. C'est le meilleur indicateur du retard ressenti.",
+       "Le nombre de messages dans la **DLQ** : il devrait rester à zéro, et mérite une alarme."
+      ]
+     },
+     {
+      "type": "exemple",
+      "texte": "L'âge du plus ancien message atteint trois jours alors que la rétention est de quatre : sans réaction, des commandes vont disparaître. Il faut ajouter des consommateurs et, par sécurité, allonger la rétention."
+     }
+    ]
+   },
+   {
+    "id": "2.5-s9",
+    "titre": "Sécurité et accès",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une file se protège avec des policies IAM et une **queue policy**, qui autorise par exemple un topic SNS, un bucket S3 ou un autre compte à y envoyer des messages. Les messages sont chiffrés au repos, avec des clés gérées par SQS ou par KMS, et transportés en HTTPS. Depuis un VPC privé, on joint la file par un interface endpoint."
+     },
+     {
+      "type": "retenir",
+      "texte": "Une file n'est ni une base de données ni un archivage : on ne cherche pas un message précis, et il disparaît après sa durée de rétention."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.5-sch1",
+    "titre": "Une file entre le site et la facturation",
+    "aRegarder": "Le site n'attend plus la facturation : il dépose et repart.",
+    "legende": "Si la facturation tombe, les commandes patientent dans la file.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Site web",
+      "detail": "producteur"
+     },
+     {
+      "id": "q",
+      "c": 2.0,
+      "r": 1.0,
+      "w": 2.0,
+      "famille": "reseau",
+      "titre": "File SQS",
+      "detail": "conserve"
+     },
+     {
+      "id": "f",
+      "c": 4.0,
+      "r": 0.0,
+      "w": 2.0,
+      "famille": "calcul",
+      "titre": "Facturation",
+      "detail": "consommateur"
+     },
+     {
+      "id": "d",
+      "c": 2.0,
+      "r": 2.2,
+      "w": 2.0,
+      "famille": "securite",
+      "titre": "DLQ",
+      "detail": "échecs répétés"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "q",
+      "nom": "envoie",
+      "pointille": false
+     },
+     {
+      "de": "f",
+      "vers": "q",
+      "nom": "lit",
+      "pointille": false
+     },
+     {
+      "de": "q",
+      "vers": "d",
+      "nom": "après N essais",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.5-sch2",
+    "titre": "Le visibility timeout",
+    "aRegarder": "Le message revient dans la file si personne ne le supprime à temps.",
+    "legende": "La suppression par le consommateur est la seule preuve du succès.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.0,
+      "r": 0.0,
+      "w": 4.0,
+      "famille": "reseau",
+      "titre": "Message dans la file",
+      "detail": "visible"
+     },
+     {
+      "id": "b",
+      "c": 1.0,
+      "r": 1.0,
+      "w": 4.0,
+      "famille": "calcul",
+      "titre": "Reçu par un consommateur",
+      "detail": "invisible pendant le délai"
+     },
+     {
+      "id": "c",
+      "c": 0.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Supprimé à temps",
+      "detail": "terminé"
+     },
+     {
+      "id": "d",
+      "c": 3.0,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "securite",
+      "titre": "Délai dépassé",
+      "detail": "redevient visible"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.5-Q1",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s4",
+   "points": [
+    "2.5-p5"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Un traitement d'image dure environ deux minutes. La file SQS garde le visibility timeout par défaut. Des images sont traitées plusieurs fois.",
+   "question": "Quelle correction faut-il apporter ?",
+   "choix": [
+    "Activer le long polling avec une attente de vingt secondes par requête",
+    "Ajouter une delay queue qui retarde de deux minutes chaque nouveau message",
+    "Porter la rétention des messages au maximum de quatorze jours",
+    "Porter le visibility timeout au-delà de la durée maximale du traitement"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Le long polling réduit les réponses vides.",
+    "Le retard initial ne protège pas le message en cours de traitement.",
+    "La rétention ne change pas la réapparition après 30 secondes.",
+    "Le message reste invisible jusqu'à sa suppression."
+   ],
+   "motsCles": [
+    "traitées plusieurs fois",
+    "deux minutes",
+    "défaut"
+   ]
+  },
+  {
+   "id": "L2.5-Q2",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s4",
+   "points": [
+    "2.5-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Des consommateurs interrogent sans cesse une file souvent vide. La facture SQS est gonflée par des requêtes qui ne rapportent rien.",
+   "question": "Quel réglage réduit ce gaspillage ?",
+   "choix": [
+    "Activer le long polling avec une attente allant jusqu'à vingt secondes",
+    "Passer la file en FIFO pour limiter le débit des consommateurs",
+    "Réduire la rétention des messages à une minute dans la file",
+    "Réduire le visibility timeout à zéro seconde sur la file"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "SQS attend un message avant de répondre.",
+    "Les réponses vides subsisteraient.",
+    "Des messages seraient perdus.",
+    "Cela provoque des doublons sans réduire les requêtes."
+   ],
+   "motsCles": [
+    "file souvent vide",
+    "requêtes inutiles"
+   ]
+  },
+  {
+   "id": "L2.5-Q3",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s2",
+   "points": [
+    "2.5-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Un consommateur est arrêté pendant cinq jours pour une panne. La file garde les réglages par défaut.",
+   "question": "Qu'arrive-t-il aux messages envoyés le premier jour ?",
+   "choix": [
+    "Ils sont supprimés, car la rétention par défaut est de quatre jours",
+    "Ils sont conservés quatorze jours, valeur appliquée par défaut",
+    "Ils restent indéfiniment jusqu'à la reprise du consommateur",
+    "Ils sont automatiquement copiés dans une Dead Letter Queue"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Il fallait allonger la rétention, jusqu'à 14 jours.",
+    "Quatorze jours est le maximum, pas la valeur par défaut.",
+    "La rétention est toujours limitée.",
+    "La DLQ concerne les réceptions répétées, et doit être configurée."
+   ],
+   "motsCles": [
+    "arrêté cinq jours",
+    "réglages par défaut"
+   ]
+  },
+  {
+   "id": "L2.5-Q4",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s3",
+   "points": [
+    "2.5-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Les mises à jour de stock d'un même article doivent être appliquées dans leur ordre d'arrivée et sans doublon. Des milliers d'articles différents peuvent être traités en parallèle.",
+   "question": "Quelle configuration convient ?",
+   "choix": [
+    "Une file standard avec un consommateur unique et un long polling",
+    "Une file FIFO avec un seul message group ID pour tous les articles",
+    "Une file standard avec une DLQ pour écarter les messages en désordre",
+    "Une file FIFO avec l'identifiant de l'article comme message group ID"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Ni l'ordre ni l'absence de doublon ne sont garantis.",
+    "L'ordre est garanti mais tout est traité en série.",
+    "La DLQ ne rétablit aucun ordre.",
+    "Ordre garanti par article et parallélisme entre articles."
+   ],
+   "motsCles": [
+    "ordre par article",
+    "sans doublon",
+    "en parallèle"
+   ]
+  },
+  {
+   "id": "L2.5-Q5",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s5",
+   "points": [
+    "2.5-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Quelques messages au format invalide sont relus sans fin et ralentissent le traitement. L'équipe veut les isoler pour les examiner.",
+   "question": "Quelle solution demande le MOINS de développement ?",
+   "choix": [
+    "Écrire une fonction qui parcourt la file et recopie les messages suspects",
+    "Faire supprimer par le consommateur tout message qui provoque une erreur",
+    "Configurer une Dead Letter Queue avec un nombre maximal de réceptions",
+    "Augmenter le visibility timeout à douze heures pour ces messages"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Du développement inutile.",
+    "Les messages seraient perdus sans analyse.",
+    "SQS déplace seul les messages fautifs.",
+    "Ils reviendraient toujours."
+   ],
+   "motsCles": [
+    "relus sans fin",
+    "isoler"
+   ]
+  },
+  {
+   "id": "L2.5-Q6",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s6",
+   "points": [
+    "2.5-p8",
+    "2.5-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "SQS",
+    "RDS"
+   ],
+   "scenario": "Un formulaire reçoit par moments dix fois plus de demandes que la base de données ne peut en écrire. Les utilisateurs acceptent un enregistrement différé, mais rien ne doit être perdu.",
+   "question": "Quelle architecture convient ?",
+   "choix": [
+    "Agrandir la base pour le pic maximal, utilisée à plein quelques minutes",
+    "Déposer les demandes dans une file SQS, consommée au rythme de la base",
+    "Ajouter des read replicas à la base pour absorber les écritures",
+    "Faire réessayer le navigateur jusqu'à ce que la base accepte l'écriture"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Coûteux et sans garantie au-delà du pic prévu.",
+    "La file amortit le pic et conserve tout.",
+    "Les replicas n'acceptent pas d'écritures.",
+    "Les demandes se perdent si l'utilisateur ferme la page."
+   ],
+   "motsCles": [
+    "dix fois plus",
+    "différé",
+    "rien perdu"
+   ]
+  },
+  {
+   "id": "L2.5-Q7",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s3",
+   "points": [
+    "2.5-p3",
+    "2.5-p5"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "SQS"
+   ],
+   "scenario": "Une file standard déclenche l'envoi d'un e-mail de confirmation. Certains clients reçoivent deux fois le même e-mail. L'ordre n'a pas d'importance et le débit est très élevé.",
+   "question": "Quelles mesures corrigent ou neutralisent ce problème ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Supprimer la Dead Letter Queue pour éviter la redistribution des messages",
+    "Activer le short polling pour relire la file plus souvent après l'envoi",
+    "Rendre le consommateur idempotent en enregistrant les commandes déjà traitées",
+    "Régler le visibility timeout au-delà du temps d'envoi de l'e-mail",
+    "Réduire le visibility timeout pour que les messages reviennent plus vite"
+   ],
+   "bonnes": [
+    2,
+    3
+   ],
+   "explications": [
+    "La DLQ n'est pas la cause.",
+    "Aucun effet sur les doublons.",
+    "Un message livré deux fois n'a alors aucun effet.",
+    "On évite la réapparition pendant le traitement.",
+    "Cela augmente les doublons."
+   ],
+   "motsCles": [
+    "deux fois",
+    "file standard",
+    "débit élevé"
+   ]
+  },
+  {
+   "id": "L2.5-Q8",
+   "lesson_id": "2.5",
+   "section_id": "2.5-s6",
+   "points": [
+    "2.5-p8",
+    "2.5-p5",
+    "2.5-p7",
+    "2.5-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "SQS",
+    "Lambda",
+    "S3"
+   ],
+   "scenario": "Des documents de 50 Mo sont analysés par une fonction Lambda qui appelle une API partenaire limitée à 10 appels simultanés. L'analyse dure jusqu'à cinq minutes. Les échecs doivent être conservés pour examen.",
+   "question": "Quelle conception répond à ces contraintes ?",
+   "choix": [
+    "Documents envoyés entiers dans SQS, Lambda sans limite, délai de visibilité de 30 secondes",
+    "Documents dans DynamoDB, file FIFO à un seul groupe et fonction relancée à la main",
+    "Documents dans S3, référence dans SQS, concurrence limitée à 10, délai de visibilité long et DLQ",
+    "Documents dans S3, appel direct de Lambda à chaque dépôt, sans file ni file d'échec"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "La taille dépasse la limite, l'API est saturée et les doublons se multiplient.",
+    "La taille d'un élément est trop petite et le traitement est manuel.",
+    "La taille, la limite du partenaire, la durée et les échecs sont tous traités.",
+    "La limite de 10 appels n'est pas maîtrisée et les échecs se perdent."
+   ],
+   "motsCles": [
+    "50 Mo",
+    "10 appels simultanés",
+    "cinq minutes",
+    "échecs conservés"
+   ]
+  }
+ ]
+}

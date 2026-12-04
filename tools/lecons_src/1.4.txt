@@ -1,0 +1,193 @@
+@lecon 1.4 | Chiffrement : KMS, CloudHSM et S3 | 15
+@objectifs
+- Choisir entre clé AWS managed, clé customer managed et CloudHSM
+- Expliquer le chiffrement d'enveloppe et le rôle de la key policy
+- Choisir entre SSE-S3, SSE-KMS, SSE-C et le chiffrement côté client
+- Chiffrer une base RDS ou un volume EBS qui ne l'est pas encore
+
+@section Le problème d'abord
+Une clinique stocke des dossiers de patients dans S3, une base RDS et des disques EBS. La loi impose que tout soit **chiffré au repos** (sur disque) et **en transit** (sur le réseau, avec TLS). L'auditeur ajoute : « Prouvez-moi qui a utilisé les clés, et montrez que vous pouvez couper l'accès aux données. »
+
+Chiffrer est facile. La vraie question d'examen est : **qui gère la clé**, qui peut l'utiliser, et quel effort cela demande.
+
+@section AWS KMS et les types de clés
+**AWS KMS (Key Management Service)** crée et protège des clés de chiffrement dans des modules matériels. La clé ne sort jamais de KMS en clair. Chaque utilisation est enregistrée dans **CloudTrail**.
+
+| Type de clé | Qui la contrôle | Rotation | Quand la choisir |
+| AWS owned | AWS, invisible pour toi | Gérée par AWS | Chiffrement par défaut, aucun contrôle demandé |
+| AWS managed (aws/s3, aws/rds) | AWS ; tu la vois mais tu ne modifies pas sa policy | Automatique chaque année | Chiffrer sans rien gérer |
+| Customer managed | Toi : policy, désactivation, suppression | À activer, un an par défaut, période réglable | Contrôle, audit, partage entre comptes |
+
+Une clé customer managed est payante (environ 1 dollar par mois, plus les requêtes). On ne la supprime pas instantanément : la suppression est programmée avec un **délai de 7 à 30 jours**. On peut aussi simplement la **désactiver**, ce qui est réversible. Pendant ce temps, les données chiffrées sont illisibles.
+
+La **rotation** crée un nouveau matériel de clé. L'ancien est conservé pour déchiffrer les anciennes données : rien n'est rechiffré, et l'identifiant de la clé ne change pas. Une clé dont tu as **importé** le matériel ne tourne pas automatiquement.
+
+@section La key policy et les grants
+Chaque clé KMS a une **key policy**, une policy de ressource obligatoire. C'est une particularité : même un administrateur IAM ne peut utiliser la clé que si la key policy le permet, directement ou en déléguant les droits à IAM du compte.
+
+On distingue les **administrateurs** de la clé (gérer, désactiver) et ses **utilisateurs** (chiffrer, déchiffrer). Pour un usage depuis un autre compte, il faut deux choses : la key policy autorise le compte externe, et une policy IAM de ce compte autorise son identité. Une clé AWS managed ne peut donc pas servir à partager des données chiffrées entre comptes. Les **grants** donnent des droits temporaires, souvent utilisés par les services AWS.
+
+!piege « Partager un snapshot chiffré avec un autre compte » : impossible s'il est chiffré avec la clé aws/ebs ou aws/rds. Il faut le recopier avec une clé **customer managed**, partager le snapshot et autoriser l'autre compte dans la key policy.
+
+@section Le chiffrement d'enveloppe
+KMS ne chiffre directement que de petites données (4 Ko au maximum). Pour les gros volumes, on utilise le **chiffrement d'enveloppe** :
+
+- L'application demande à KMS une **clé de données** (GenerateDataKey).
+- KMS renvoie la clé en clair et sa version chiffrée.
+- L'application chiffre le fichier avec la clé en clair, puis l'efface de la mémoire.
+- Elle stocke le fichier chiffré à côté de la clé de données chiffrée.
+- Pour lire, elle demande à KMS de déchiffrer la clé de données, puis déchiffre le fichier.
+
+[schema 1]
+
+Les grosses données ne voyagent jamais vers KMS : c'est rapide et économique. KMS impose des **quotas de requêtes par seconde** ; un très grand nombre d'appels peut provoquer des erreurs de limitation (throttling).
+
+@section Clés multi-régions et CloudHSM
+Une clé KMS est **régionale**. Les **clés multi-régions** sont des copies liées, avec le même matériel dans plusieurs régions : on chiffre dans une région et on déchiffre dans une autre sans appel entre régions. Utile pour la reprise après sinistre, DynamoDB Global Tables ou le chiffrement côté client répliqué.
+
+**AWS CloudHSM** fournit des modules matériels **dédiés à un seul client** (single-tenant) dans ton VPC. Toi seul gères les clés et les utilisateurs du module : AWS ne peut pas y accéder. Il supporte les interfaces standard PKCS#11, JCE et CNG. En contrepartie, tu gères la haute disponibilité (plusieurs HSM sur plusieurs AZ) et le coût est élevé. KMS peut aussi s'appuyer sur CloudHSM grâce à un **custom key store**.
+
+!retenir KMS : intégré aux services, peu de gestion. CloudHSM : matériel dédié, contrôle exclusif, interfaces standard, plus de travail.
+
+@section Chiffrer dans S3
+Depuis 2023, S3 chiffre par défaut tout nouvel objet avec **SSE-S3**.
+
+| Méthode | Clé gérée par | Points clés |
+| SSE-S3 | S3 entièrement (AES-256) | Rien à faire, aucun contrôle ni suivi par clé |
+| SSE-KMS | KMS | Contrôle par key policy, audit CloudTrail, rotation ; requêtes soumises aux quotas KMS |
+| SSE-C | Le client, qui envoie la clé à chaque requête | HTTPS obligatoire, AWS ne garde pas la clé |
+| Chiffrement côté client | Le client, avant l'envoi | AWS ne voit jamais les données en clair |
+
+Avec beaucoup d'objets en SSE-KMS, activer les **S3 Bucket Keys** réduit fortement les appels à KMS, donc le coût et le risque de limitation. AWS a aussi annoncé la désactivation par défaut de SSE-C sur les nouveaux buckets à partir de 2026 : il faut l'autoriser explicitement.
+
+Pour **imposer** un type de chiffrement, la bucket policy refuse les envois sans le bon en-tête. Pour imposer le TLS, elle refuse les requêtes où aws:SecureTransport vaut false.
+
+!exemple La clinique doit pouvoir rendre les dossiers illisibles et savoir qui les déchiffre. Réponse : SSE-KMS avec une clé customer managed. Désactiver la clé bloque la lecture, et CloudTrail montre chaque appel.
+
+@section Chiffrer une base ou un disque existant
+On **ne peut pas activer** le chiffrement sur une instance RDS déjà créée sans chiffrement. La méthode :
+
+- Prendre un **snapshot** de la base.
+- **Copier** ce snapshot en activant le chiffrement avec une clé KMS.
+- **Restaurer** une nouvelle instance à partir de la copie.
+- Basculer l'application vers le nouveau point de terminaison, puis supprimer l'ancienne.
+
+[schema 2]
+
+Pour un volume **EBS** non chiffré : snapshot, puis copie chiffrée (ou création directe d'un volume chiffré depuis le snapshot), et remplacement du volume. L'option **EBS encryption by default**, activée par région, chiffre tous les nouveaux volumes. Un read replica d'une base non chiffrée ne peut pas être chiffré.
+
+!motscles « contrôler la clé, la désactiver, auditer son usage » → clé customer managed. « sans aucune gestion » → SSE-S3 ou clé AWS managed. « matériel dédié, contrôle exclusif, PKCS#11 » → CloudHSM. « le client fournit sa clé à chaque requête » → SSE-C. « déchiffrer dans une autre région » → clé multi-régions. « base RDS existante non chiffrée » → copie chiffrée du snapshot.
+
+@schema 1 | Le chiffrement d'enveloppe
+regarder: Seule la petite clé de données passe par KMS ; le gros fichier reste dans l'application.
+legende: On range ensemble le fichier chiffré et la clé de données chiffrée ; la clé en clair est effacée.
+boite a 0 0 2 calcul | Application | chiffre le fichier
+boite k 4 0 2 securite | AWS KMS | clé KMS protégée
+boite s 0 2 6 donnees | Stockage | fichier chiffré + clé de données chiffrée
+fleche a k | 1. demande
+fleche k a
+fleche a s | 3. écrit
+boite n 4 1 2 neutre | 2. Réponse | clé claire + chiffrée
+fleche k n
+
+@schema 2 | Chiffrer une base RDS existante
+regarder: Le chiffrement s'ajoute au moment de la copie du snapshot, pas sur la base.
+legende: La nouvelle base a une autre adresse : il faut rediriger l'application.
+boite a 1 0 4 donnees | Base RDS non chiffrée | en production
+boite b 1 1 4 donnees | Snapshot non chiffré
+boite c 1 2 4 securite | Copie du snapshot | chiffrée avec une clé KMS
+boite d 1 3 4 donnees | Nouvelle base chiffrée | nouveau point d'accès
+fleche a b | 1
+fleche b c | 2
+fleche c d | 3
+
+@points
+p1 s2 Clés AWS managed contre customer managed : contrôle, désactivation, rotation
+p2 s3 La key policy gouverne l'accès, y compris entre comptes
+p3 s4 Chiffrement d'enveloppe avec clé de données
+p4 s5 CloudHSM : matériel dédié et contrôle exclusif
+p5 s5 Clés multi-régions pour déchiffrer dans une autre région
+p6 s6 SSE-S3, SSE-KMS, SSE-C et chiffrement côté client
+p7 s6 S3 Bucket Keys réduisent les appels KMS
+p8 s7 Chiffrer une base RDS ou un volume EBS existant passe par un snapshot copié
+
+@q comprehension s4 p3 d1
+S: Une application doit chiffrer des fichiers vidéo de plusieurs gigaoctets avec une clé protégée par AWS KMS.
+Q: Comment procède le chiffrement d'enveloppe ?
++ KMS fournit une clé de données qui chiffre le fichier localement, puis on la garde chiffrée :: Seule la clé de données passe par KMS ; le fichier reste dans l'application.
+- L'application envoie le fichier entier à KMS, qui le renvoie chiffré par la clé :: KMS ne chiffre directement que de très petites données.
+- L'application télécharge la clé KMS en clair et l'enregistre à côté des fichiers :: La clé KMS ne sort jamais de KMS en clair.
+- S3 découpe le fichier et chaque morceau est chiffré par une nouvelle clé KMS facturée à chacun des envois :: KMS ne crée pas une clé KMS par morceau.
+M: plusieurs gigaoctets ; clé protégée par KMS
+V: KMS
+
+@q comprehension s2 p1 d1
+S: Une équipe chiffre un bucket avec la clé AWS managed aws/s3. La conformité demande maintenant de pouvoir désactiver la clé et de modifier sa policy.
+Q: Que faut-il faire ?
++ Créer une clé customer managed et l'utiliser pour chiffrer les objets :: Seule une clé customer managed permet de modifier la policy et de désactiver la clé.
+- Modifier la key policy de aws/s3 puis la désactiver au besoin :: Une clé AWS managed ne peut être ni modifiée ni désactivée.
+- Activer la rotation manuelle sur aws/s3 pour en prendre le contrôle et de sa policy :: La rotation d'une clé AWS managed est gérée par AWS et ne donne aucun contrôle.
+- Revenir à SSE-S3, qui donne la maîtrise complète des clés :: SSE-S3 offre encore moins de contrôle.
+M: désactiver la clé ; modifier sa policy
+V: KMS, S3
+
+@q comprehension s6 p6 d2
+S: Une entreprise veut que S3 effectue le chiffrement, mais refuse qu'AWS conserve la clé. Elle gère ses clés sur site.
+Q: Quelle méthode convient ?
++ SSE-C, avec la clé fournie dans chaque requête en HTTPS :: S3 chiffre puis oublie la clé, que le client garde.
+- SSE-S3, avec les clés créées et conservées par Amazon S3 :: AWS conserve alors les clés.
+- SSE-KMS, avec une clé customer managed stockée dans KMS :: La clé reste conservée dans KMS.
+- Chiffrement côté client, avant l'envoi des objets déjà chiffrés :: La clé reste chez le client, mais ce n'est pas S3 qui chiffre.
+M: S3 effectue le chiffrement ; AWS ne conserve pas la clé
+V: S3
+
+@q scenario s6 p7,p6 d2
+S: Un bucket reçoit des dizaines de millions de petits objets chiffrés avec SSE-KMS. La facture KMS explose et des erreurs de limitation apparaissent. Le contrôle par la clé customer managed doit être conservé.
+Q: Quelle solution demande le MOINS d'effort ?
++ Activer les S3 Bucket Keys sur le bucket pour réduire les appels à KMS :: Une clé au niveau du bucket diminue fortement les requêtes KMS tout en gardant SSE-KMS.
+- Passer le bucket en SSE-S3 pour supprimer tous les appels à KMS :: Le contrôle par la clé customer managed serait perdu.
+- Créer une clé KMS différente pour chaque préfixe et répartir les écritures :: Les quotas de requêtes sont par compte et région, et la gestion se complique.
+- Chiffrer les objets dans l'application avec une clé fixe écrite dans le code :: Réécriture et secret exposé.
+M: facture KMS ; limitation ; conserver le contrôle
+V: S3, KMS
+
+@q scenario s7 p8 d2
+S: Un audit découvre qu'une base Amazon RDS en production n'est pas chiffrée. Une courte fenêtre de maintenance est autorisée.
+Q: Quelle démarche chiffre les données au repos ?
++ Copier un snapshot avec chiffrement activé, restaurer une nouvelle base et rediriger l'application :: C'est la méthode prise en charge pour chiffrer une base existante.
+- Modifier l'instance et cocher le chiffrement, puis appliquer le changement immédiatement avec la clé aws/rds :: Le chiffrement ne s'active pas sur une instance existante.
+- Créer un read replica chiffré de la base, puis le promouvoir en base principale :: Un replica d'une base non chiffrée ne peut pas être chiffré.
+- Activer EBS encryption by default dans la région et redémarrer la base :: Ce réglage ne modifie pas les stockages RDS existants.
+M: base RDS non chiffrée ; au repos
+V: RDS, KMS
+
+@q scenario s5 p4 d2
+S: Un organisme financier doit générer et conserver ses clés dans un matériel dédié qu'il administre seul. Ses applications utilisent l'interface PKCS#11.
+Q: Quel service répond à ces exigences ?
++ AWS CloudHSM, déployé avec plusieurs modules dans différentes AZ :: Matériel single-tenant, contrôle exclusif et interface PKCS#11.
+- AWS KMS avec des clés customer managed et une rotation annuelle :: KMS est un service partagé et n'est pas administré comme un HSM dédié via PKCS#11.
+- AWS Secrets Manager avec chiffrement par une clé multi-régions :: Il stocke des secrets, ce n'est pas un HSM.
+- AWS Certificate Manager avec des certificats privés par application :: ACM gère des certificats, pas des clés d'application en PKCS#11.
+M: matériel dédié ; administre seul ; PKCS#11
+V: CloudHSM
+
+@q choix2 s3 p2,p8 d2
+S: Le compte A doit transmettre au compte B un snapshot EBS chiffré avec la clé aws/ebs, pour que B crée un volume.
+Q: Quelles actions sont nécessaires ?
++ Copier le snapshot en le chiffrant avec une clé customer managed du compte A :: Une clé AWS managed ne peut pas être partagée.
++ Partager la copie et autoriser le compte B dans la key policy de la nouvelle clé :: B a besoin du snapshot et du droit d'utiliser la clé.
+- Ajouter le compte B dans la key policy de la clé aws/ebs du compte A :: La policy d'une clé AWS managed n'est pas modifiable.
+- Rendre le snapshot public pendant une heure puis le repasser en privé :: Un snapshot chiffré ne peut pas être rendu public.
+- Envoyer au compte B le matériel de la clé aws/ebs par un canal chiffré puis l'y importer :: Le matériel d'une clé KMS n'est pas exportable.
+M: autre compte ; aws/ebs ; snapshot chiffré
+V: EBS, KMS
+
+@q difficile s5 p5,p2,p6 d3
+S: Une application chiffre des champs sensibles côté client avant de les écrire dans une table DynamoDB répliquée entre Paris et la Virginie. Les fonctions Lambda de chaque région doivent déchiffrer localement, même si l'autre région est indisponible. La sécurité veut garder la maîtrise des droits et suivre chaque usage dans CloudTrail.
+Q: Quelle solution convient ?
++ Une clé KMS multi-régions customer managed, répliquée, avec des policies pour les rôles Lambda :: Chaque région déchiffre avec sa réplique, les droits sont maîtrisés et l'usage est tracé.
+- Une clé KMS mono-région à Paris, que les fonctions de Virginie appellent à travers les régions :: Si Paris est indisponible, la Virginie ne peut plus déchiffrer.
+- La clé AWS managed de DynamoDB dans chaque région, avec le chiffrement de la table :: Cela ne chiffre pas les champs côté client et la policy n'est pas maîtrisable.
+- Une clé SSE-C identique placée dans les variables d'environnement des deux fonctions :: SSE-C concerne S3 et la clé serait exposée, sans suivi d'usage.
+M: déchiffrer localement ; deux régions ; maîtrise des droits
+V: KMS, DynamoDB, Lambda, CloudTrail

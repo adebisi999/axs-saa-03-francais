@@ -1,0 +1,789 @@
+{
+ "lecon": {
+  "id": "3.7",
+  "domaine": 3,
+  "ordre": 7,
+  "titre": "Les caches",
+  "duree": 12,
+  "objectifs": [
+   "Expliquer pourquoi et où placer un cache",
+   "Choisir entre ElastiCache Redis ou Valkey, Memcached et DAX",
+   "Comparer Lazy Loading, Write-Through et TTL",
+   "Utiliser le cache d'API Gateway et de CloudFront à bon escient"
+  ],
+  "pointsCles": [
+   {
+    "id": "3.7-p1",
+    "section": "3.7-s1",
+    "texte": "Intérêt et limite d'un cache"
+   },
+   {
+    "id": "3.7-p2",
+    "section": "3.7-s3",
+    "texte": "Redis ou Valkey contre Memcached"
+   },
+   {
+    "id": "3.7-p3",
+    "section": "3.7-s3",
+    "texte": "Sessions et classements dans ElastiCache"
+   },
+   {
+    "id": "3.7-p4",
+    "section": "3.7-s4",
+    "texte": "Lazy Loading, Write-Through et TTL"
+   },
+   {
+    "id": "3.7-p5",
+    "section": "3.7-s5",
+    "texte": "DAX : microsecondes pour DynamoDB"
+   },
+   {
+    "id": "3.7-p6",
+    "section": "3.7-s6",
+    "texte": "Cache d'API Gateway et de CloudFront"
+   },
+   {
+    "id": "3.7-p7",
+    "section": "3.7-s2",
+    "texte": "Choisir la couche du cache"
+   }
+  ],
+  "sections": [
+   {
+    "id": "3.7-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La page d'accueil affiche les dix meilleures ventes. Chaque visiteur déclenche la même requête lourde : la base calcule dix mille fois la même réponse. Pendant les soldes, elle sature, alors que le classement ne change que quelques fois par heure."
+     },
+     {
+      "type": "texte",
+      "texte": "Un **cache** garde une réponse déjà calculée dans une mémoire rapide. On gagne en **latence**, on soulage la source et souvent on **réduit les coûts**. Le prix à payer : la donnée en cache peut être **un peu en retard**."
+     }
+    ]
+   },
+   {
+    "id": "3.7-s2",
+    "titre": "Où placer un cache",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Couche",
+       "Service",
+       "Ce qu'on met en cache"
+      ],
+      "lignes": [
+       [
+        "Près de l'utilisateur",
+        "CloudFront",
+        "Pages, images, vidéos, réponses HTTP"
+       ],
+       [
+        "Devant l'API",
+        "Cache d'API Gateway",
+        "Réponses des REST API"
+       ],
+       [
+        "Dans l'application",
+        "ElastiCache",
+        "Résultats de requêtes, sessions, classements"
+       ],
+       [
+        "Devant DynamoDB",
+        "DAX",
+        "Éléments et requêtes DynamoDB"
+       ]
+      ]
+     },
+     {
+      "type": "retenir",
+      "texte": "Plus le cache est près de l'utilisateur, moins la demande traverse ton système."
+     },
+     {
+      "type": "schema",
+      "id": "3.7-sch1"
+     }
+    ]
+   },
+   {
+    "id": "3.7-s3",
+    "titre": "ElastiCache : Redis ou Valkey, et Memcached",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Amazon ElastiCache** gère des caches en mémoire avec une latence inférieure à la milliseconde. Il demande de **modifier le code** de l'application, qui doit lire et écrire dans le cache."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "Redis OSS et Valkey",
+       "Memcached"
+      ],
+      "lignes": [
+       [
+        "Réplication et basculement Multi-AZ",
+        "Oui",
+        "Non pour les clusters classiques"
+       ],
+       [
+        "Sauvegarde et restauration",
+        "Oui",
+        "Non pour les clusters classiques"
+       ],
+       [
+        "Structures riches (classements, listes, pub/sub)",
+        "Oui",
+        "Non, simple clé-valeur"
+       ],
+       [
+        "Multithread et simplicité",
+        "Moins",
+        "Oui"
+       ],
+       [
+        "Authentification et chiffrement",
+        "Oui",
+        "Plus limités"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "**Valkey** est le successeur ouvert de Redis proposé par AWS ; pour l'examen, « Redis » désigne en pratique cette famille. **ElastiCache Serverless** évite de dimensionner les nœuds."
+     },
+     {
+      "type": "piege",
+      "texte": "« Haute disponibilité », « persistance », « classement en temps réel » → Redis ou Valkey. « Cache simple, multithread, sans besoin de survie des données » → Memcached."
+     },
+     {
+      "type": "exemple",
+      "texte": "Les **sessions utilisateur** de plusieurs serveurs web sont placées dans ElastiCache : un serveur peut disparaître sans déconnecter les clients. Le classement d'un jeu utilise les **sorted sets** de Redis."
+     }
+    ]
+   },
+   {
+    "id": "3.7-s4",
+    "titre": "Stratégies d'écriture et de fraîcheur",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**Lazy Loading** (ou cache-aside) : l'application cherche dans le cache ; en cas d'absence (**cache miss**), elle lit la base puis remplit le cache. Seules les données demandées sont chargées, mais le premier accès est plus lent et la donnée peut **devenir périmée**."
+     },
+     {
+      "type": "texte",
+      "texte": "**Write-Through** : à chaque écriture dans la base, on écrit aussi dans le cache. Les données y sont **à jour**, mais l'écriture est plus lente et le cache contient des données peut-être jamais lues."
+     },
+     {
+      "type": "texte",
+      "texte": "Le **TTL** (durée de vie) fait expirer les entrées : il limite le retard et libère de la place. On combine souvent Lazy Loading, Write-Through et TTL. Quand la mémoire est pleine, une politique d'**éviction** retire des entrées, souvent les moins récemment utilisées."
+     },
+     {
+      "type": "schema",
+      "id": "3.7-sch2"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Stratégie",
+       "Fraîcheur",
+       "Premier accès",
+       "Défaut"
+      ],
+      "lignes": [
+       [
+        "Lazy Loading",
+        "Peut être en retard",
+        "Lent",
+        "Données périmées"
+       ],
+       [
+        "Write-Through",
+        "À jour",
+        "Rapide",
+        "Écritures plus lentes, cache gonflé"
+       ],
+       [
+        "TTL",
+        "Retard borné",
+        "Lent après expiration",
+        "Réglage à choisir"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "3.7-s5",
+    "titre": "DAX",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**DynamoDB Accelerator (DAX)** est un cache **compatible avec l'API DynamoDB** : on change le client, presque pas la logique. La latence passe des millisecondes aux **microsecondes** pour les lectures à terme cohérentes, et les écritures traversent DAX vers la table (write-through). Il aide pour les **clés très demandées**. Il ne sert pas les lectures fortement cohérentes depuis son cache et n'accélère pas des écritures massives. Il vit dans un VPC, avec plusieurs nœuds pour la disponibilité."
+     },
+     {
+      "type": "piege",
+      "texte": "DAX ne fonctionne **qu'avec DynamoDB**. Pour une base RDS, c'est ElastiCache ou des read replicas."
+     }
+    ]
+   },
+   {
+    "id": "3.7-s6",
+    "titre": "Les caches d'API Gateway et de CloudFront",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Le **cache d'API Gateway** (REST API) conserve les réponses par étape, avec un TTL par défaut de 300 secondes et un maximum d'une heure. Il évite d'invoquer Lambda ou le backend ; il est facturé à l'heure selon sa taille."
+     },
+     {
+      "type": "texte",
+      "texte": "**CloudFront** respecte les en-têtes de cache et un TTL ; la **clé de cache** décide quelles requêtes partagent une réponse. Plus on y ajoute de paramètres ou de cookies, moins le cache est efficace. Une **invalidation** retire un objet avant l'expiration ; des **noms de fichiers versionnés** évitent d'en avoir besoin."
+     }
+    ]
+   },
+   {
+    "id": "3.7-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Une application lit sans cesse les mêmes fiches produit dans RDS MySQL. Les fiches changent rarement. La base est saturée en lecture et on veut la latence la plus faible. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Mêmes lectures répétées, latence minimale** : ElastiCache avec Lazy Loading et un TTL. **Read replica** soulagerait aussi la base, mais referait le calcul à chaque fois. **DAX** est exclu : ce n'est pas DynamoDB. Si l'énoncé interdisait de modifier le code, le replica ou un cache en amont deviendraient plus réalistes."
+     }
+    ]
+   },
+   {
+    "id": "3.7-s8",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Vérifie d'abord que les données sont **lues souvent et changent peu** : sinon le cache sert à rien. Identifie ensuite la **source** (DynamoDB, SQL, API, fichiers) pour désigner la couche. Enfin, regarde la **tolérance au retard** : si la donnée doit être exacte à l'instant, il faut écrire dans le cache à chaque changement ou ne pas cacher."
+     },
+     {
+      "type": "motscles",
+      "texte": "« microsecondes avec DynamoDB, peu de changements de code » → DAX. « sessions, classement, Multi-AZ » → ElastiCache Redis ou Valkey. « données toujours à jour dans le cache » → Write-Through. « ne charger que ce qui est demandé » → Lazy Loading. « éviter d'appeler le backend de l'API » → cache d'API Gateway."
+     }
+    ]
+   },
+   {
+    "id": "3.7-s9",
+    "titre": "Les pièges d'un cache",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Quand une entrée très demandée expire, des centaines de requêtes peuvent frapper la base en même temps : c'est la ruée sur le cache (**thundering herd**). On l'atténue en étalant les TTL avec une part aléatoire, ou en rafraîchissant les entrées populaires avant leur expiration."
+     },
+     {
+      "type": "texte",
+      "texte": "Un cache vide, après un redémarrage, laisse passer tout le trafic vers la source. Le **préchauffage** charge à l'avance les données les plus lues. Et un cache n'est pas la base : si un nœud disparaît, l'application doit savoir retrouver la donnée à la source."
+     },
+     {
+      "type": "exemple",
+      "texte": "Dix mille clés avec un TTL de 300 secondes exactement expirent ensemble. Avec un TTL tiré entre 270 et 330 secondes, les rechargements s'étalent."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une base **Aurora** soulagée par ElastiCache suit le même principe que RDS : l'application consulte d'abord le cache. Derrière un load balancer (**ALB**), les sessions placées dans le cache sont lisibles par tous les serveurs."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "3.7-sch1",
+    "titre": "Des caches à chaque étage",
+    "aRegarder": "Chaque couche peut répondre sans déranger la suivante.",
+    "legende": "Les caches réseau sont en haut, les caches de données en bas.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "u",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Utilisateur",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "CloudFront",
+      "detail": "contenu"
+     },
+     {
+      "id": "g",
+      "c": 1.5,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "API Gateway",
+      "detail": "réponses"
+     },
+     {
+      "id": "a",
+      "c": 1.5,
+      "r": 3.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Application",
+      "detail": ""
+     },
+     {
+      "id": "e",
+      "c": 0.0,
+      "r": 4.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "ElastiCache",
+      "detail": "SQL, sessions"
+     },
+     {
+      "id": "d",
+      "c": 3.0,
+      "r": 4.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "DAX",
+      "detail": "DynamoDB"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "u",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "g",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "g",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "e",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "3.7-sch2",
+    "titre": "Le Lazy Loading en trois temps",
+    "aRegarder": "La base n'est consultée que si le cache ne sait pas répondre.",
+    "legende": "En cas d'absence, l'application remplit elle-même le cache.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "a",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Application",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 0.0,
+      "r": 1.5,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Cache",
+      "detail": "1. chercher"
+     },
+     {
+      "id": "b",
+      "c": 3.0,
+      "r": 1.5,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Base",
+      "detail": "2. si absent"
+     },
+     {
+      "id": "r",
+      "c": 1.5,
+      "r": 3.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "3. remplir",
+      "detail": "avec un TTL"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "a",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "r",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "r",
+      "vers": "c",
+      "nom": "",
+      "pointille": true
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L3.7-Q1",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s4",
+   "points": [
+    "3.7-p4",
+    "3.7-p1"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "ElastiCache"
+   ],
+   "scenario": "Une application ne doit mettre en cache que les données réellement demandées.",
+   "question": "Quelle stratégie correspond ?",
+   "choix": [
+    "Le Write-Through, qui écrit dans le cache à chaque écriture",
+    "La sauvegarde automatique du cluster de cache",
+    "Le Lazy Loading, qui remplit le cache après une absence",
+    "La réplication Multi-AZ des nœuds de cache"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Il charge aussi des données jamais lues.",
+    "Ce n'est pas une stratégie de remplissage.",
+    "Seules les données lues y entrent.",
+    "Elle sert la disponibilité."
+   ],
+   "motsCles": [
+    "uniquement les données demandées"
+   ]
+  },
+  {
+   "id": "L3.7-Q2",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "points": [
+    "3.7-p2"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "ElastiCache"
+   ],
+   "scenario": "Un cache doit offrir réplication, basculement automatique et sauvegardes.",
+   "question": "Quel moteur choisir ?",
+   "choix": [
+    "Un instance store sur plusieurs serveurs",
+    "ElastiCache avec Redis OSS ou Valkey",
+    "ElastiCache avec un cluster Memcached classique",
+    "Le cache d'API Gateway sur une REST API"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Aucune réplication gérée.",
+    "Ces fonctions sont disponibles.",
+    "Ni réplication ni sauvegarde.",
+    "Ce n'est pas un cache de données général."
+   ],
+   "motsCles": [
+    "réplication",
+    "basculement",
+    "sauvegardes"
+   ]
+  },
+  {
+   "id": "L3.7-Q3",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s5",
+   "points": [
+    "3.7-p5"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "DAX"
+   ],
+   "scenario": "Une application DynamoDB a des clés très lues et exige des réponses en microsecondes, avec peu de changements de code.",
+   "question": "Que faut-il ajouter ?",
+   "choix": [
+    "Un read replica RDS placé devant la table",
+    "Un GSI supplémentaire sur les clés populaires",
+    "ElastiCache Memcached avec une nouvelle logique",
+    "DynamoDB Accelerator (DAX)"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Cela n'existe pas pour DynamoDB.",
+    "Il ne donne pas des microsecondes.",
+    "Plus de code à écrire.",
+    "Cache compatible avec l'API DynamoDB."
+   ],
+   "motsCles": [
+    "microsecondes",
+    "DynamoDB",
+    "peu de code"
+   ]
+  },
+  {
+   "id": "L3.7-Q4",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s3",
+   "points": [
+    "3.7-p3"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ElastiCache"
+   ],
+   "scenario": "Des serveurs web derrière un ALB gardent les sessions en mémoire locale. Les utilisateurs sont déconnectés quand un serveur est remplacé. La solution doit rester disponible si un nœud tombe.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Activer les sticky sessions et allonger leur durée",
+    "Stocker les sessions dans ElastiCache Redis ou Valkey avec réplicas Multi-AZ",
+    "Enregistrer les sessions sur l'instance store de chaque serveur",
+    "Stocker les sessions dans un cluster Memcached à un seul nœud"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "La session disparaît toujours avec le serveur.",
+    "Sessions partagées et résistantes à une panne.",
+    "Elles restent locales et éphémères.",
+    "Perdues si le nœud tombe."
+   ],
+   "motsCles": [
+    "déconnectés",
+    "sessions",
+    "nœud tombe"
+   ]
+  },
+  {
+   "id": "L3.7-Q5",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s6",
+   "points": [
+    "3.7-p6",
+    "3.7-p7"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "API Gateway",
+    "Lambda"
+   ],
+   "scenario": "Une REST API appelle Lambda pour renvoyer un catalogue identique pour tous et mis à jour toutes les heures. Le nombre d'invocations coûte cher.",
+   "question": "Quelle solution demande le MOINS de code ?",
+   "choix": [
+    "Activer le cache d'API Gateway avec un TTL adapté",
+    "Ajouter de la provisioned concurrency à la fonction",
+    "Réécrire la fonction pour stocker le catalogue dans /tmp",
+    "Placer DAX entre l'API Gateway et la fonction"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Les réponses sont servies sans invoquer Lambda.",
+    "Les invocations restent aussi nombreuses.",
+    "La fonction est toujours invoquée.",
+    "DAX ne sert que DynamoDB."
+   ],
+   "motsCles": [
+    "identique pour tous",
+    "invocations coûteuses"
+   ]
+  },
+  {
+   "id": "L3.7-Q6",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s4",
+   "points": [
+    "3.7-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ElastiCache"
+   ],
+   "scenario": "Une application affiche des soldes mis en cache. Les utilisateurs ne doivent jamais voir un solde périmé après une écriture faite par l'application.",
+   "question": "Quelle stratégie convient le mieux ?",
+   "choix": [
+    "Lazy Loading sans TTL pour garder les données",
+    "Augmenter la taille des nœuds du cache",
+    "Lazy Loading seul avec un TTL d'une journée",
+    "Write-Through : mettre le cache à jour à chaque écriture"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Elles ne seraient jamais rafraîchies.",
+    "Cela n'améliore pas la fraîcheur.",
+    "Les soldes resteraient périmés longtemps.",
+    "Le cache reflète les écritures."
+   ],
+   "motsCles": [
+    "jamais périmé",
+    "après une écriture"
+   ]
+  },
+  {
+   "id": "L3.7-Q7",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s6",
+   "points": [
+    "3.7-p6",
+    "3.7-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "CloudFront"
+   ],
+   "scenario": "Un site mondial sert des images et des pages via CloudFront. Le taux de cache est faible et les nouvelles versions des images tardent à apparaître.",
+   "question": "Quelles actions sont pertinentes ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Ajouter tous les cookies à la clé de cache de CloudFront",
+    "Remplacer CloudFront par un cluster DAX mondial",
+    "Publier les images avec des noms de fichiers versionnés",
+    "Réduire la clé de cache aux seuls paramètres qui changent la réponse",
+    "Fixer un TTL d'un an sur des fichiers dont le nom ne change jamais"
+   ],
+   "bonnes": [
+    2,
+    3
+   ],
+   "explications": [
+    "Le taux de cache chuterait encore.",
+    "DAX n'est pas un réseau de diffusion.",
+    "La nouvelle version est prise tout de suite.",
+    "Plus de requêtes partagent la même entrée.",
+    "Les mises à jour resteraient invisibles."
+   ],
+   "motsCles": [
+    "taux de cache faible",
+    "nouvelles versions"
+   ]
+  },
+  {
+   "id": "L3.7-Q8",
+   "lesson_id": "3.7",
+   "section_id": "3.7-s5",
+   "points": [
+    "3.7-p5",
+    "3.7-p2",
+    "3.7-p7",
+    "3.7-p4"
+   ],
+   "domaine": 3,
+   "domain": "Performance",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "DAX",
+    "ElastiCache",
+    "Aurora",
+    "DynamoDB"
+   ],
+   "scenario": "Un système a : des lectures répétées de profils dans DynamoDB, un classement de joueurs en temps réel résistant aux pannes, et des requêtes SQL lourdes sur Aurora dont les résultats tolèrent dix minutes de retard.",
+   "question": "Quelle architecture de cache convient ?",
+   "choix": [
+    "DAX pour les profils et le SQL d'Aurora, Memcached à un nœud pour le classement",
+    "Memcached pour les profils, cache d'API Gateway pour le classement, aucun TTL pour le SQL",
+    "DAX pour les profils, ElastiCache Redis Multi-AZ pour le classement et pour les résultats SQL avec TTL de dix minutes",
+    "Read replicas pour les profils, DAX pour le classement, CloudFront pour les écritures SQL"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "DAX ne cache pas Aurora et le classement serait fragile.",
+    "Pas de classement trié ni de fraîcheur maîtrisée.",
+    "Chaque cache correspond à sa source et à sa contrainte.",
+    "Outils sans rapport avec ces besoins."
+   ],
+   "motsCles": [
+    "DynamoDB",
+    "classement",
+    "SQL",
+    "dix minutes"
+   ]
+  }
+ ]
+}

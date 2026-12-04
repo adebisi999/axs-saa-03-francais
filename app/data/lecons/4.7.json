@@ -1,0 +1,794 @@
+{
+ "lecon": {
+  "id": "4.7",
+  "domaine": 4,
+  "ordre": 7,
+  "titre": "Migration et transfert de données",
+  "duree": 15,
+  "objectifs": [
+   "Calculer un temps de transfert et choisir réseau ou appareil physique",
+   "Choisir entre DataSync, Storage Gateway, Transfer Family, DMS et MGN",
+   "Migrer une base de données avec peu d'interruption",
+   "Reconnaître les stratégies de migration, les « R »"
+  ],
+  "pointsCles": [
+   {
+    "id": "4.7-p1",
+    "section": "4.7-s2",
+    "texte": "Calculer un temps de transfert"
+   },
+   {
+    "id": "4.7-p2",
+    "section": "4.7-s3",
+    "texte": "Snowball Edge et ses changements récents"
+   },
+   {
+    "id": "4.7-p3",
+    "section": "4.7-s4",
+    "texte": "DataSync, Transfer Family"
+   },
+   {
+    "id": "4.7-p4",
+    "section": "4.7-s4",
+    "texte": "Les types de Storage Gateway"
+   },
+   {
+    "id": "4.7-p5",
+    "section": "4.7-s5",
+    "texte": "DMS avec CDC et conversion de schéma"
+   },
+   {
+    "id": "4.7-p6",
+    "section": "4.7-s5",
+    "texte": "Application Migration Service"
+   },
+   {
+    "id": "4.7-p7",
+    "section": "4.7-s6",
+    "texte": "Les stratégies de migration"
+   }
+  ],
+  "sections": [
+   {
+    "id": "4.7-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique ferme son centre de données dans deux mois. Il faut déplacer 200 To de fichiers, une base Oracle qui ne peut pas s'arrêter plus de quelques minutes, trente serveurs applicatifs, et garder pendant la transition un accès local aux fichiers."
+     },
+     {
+      "type": "texte",
+      "texte": "Avant de choisir un outil, il faut **calculer**."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s2",
+    "titre": "Calculer le temps de transfert",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La formule : **temps = volume en bits / débit utile en bits par seconde**. Attention : les volumes sont en **octets** (8 bits)."
+     },
+     {
+      "type": "exemple",
+      "texte": "100 To sur 1 Gbit/s : 100 000 milliards d'octets × 8 = 800 000 milliards de bits. Divisés par 1 milliard de bits par seconde : 800 000 secondes, soit environ **9 jours** à 100 %, et près de **12 jours** si seuls 80 % du lien sont disponibles."
+     },
+     {
+      "type": "texte",
+      "texte": "Repères sur un lien utilisé à fond :"
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Volume",
+       "100 Mbit/s",
+       "1 Gbit/s",
+       "10 Gbit/s"
+      ],
+      "lignes": [
+       [
+        "1 To",
+        "environ 1 jour",
+        "environ 2 heures",
+        "environ 13 minutes"
+       ],
+       [
+        "100 To",
+        "environ 93 jours",
+        "environ 9 jours",
+        "environ 22 heures"
+       ],
+       [
+        "1 Po",
+        "des années",
+        "environ 93 jours",
+        "environ 9 jours"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Si le délai calculé **dépasse l'échéance**, ou si le réseau ne peut pas être monopolisé, on envisage un transport physique."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s3",
+    "titre": "La famille Snow et le transport physique",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un **appareil Snowball Edge** est expédié chez toi, rempli localement, chiffré, puis renvoyé à AWS qui charge les données dans S3. Il peut aussi exécuter du calcul sur un site isolé. Règle d'examen classique : **gros volume, réseau lent ou absent, délai court** → Snowball."
+     },
+     {
+      "type": "texte",
+      "texte": "Réalité de 2026 : AWS **n'ouvre plus Snowball Edge aux nouveaux clients** depuis novembre 2025, Snowcone a été retiré, et AWS oriente vers **DataSync**, **AWS Data Transfer Terminal** (un lieu où l'on apporte ses disques) ou des partenaires. L'examen SAA-C03 peut encore le présenter comme réponse."
+     },
+     {
+      "type": "schema",
+      "id": "4.7-sch1"
+     }
+    ]
+   },
+   {
+    "id": "4.7-s4",
+    "titre": "Les transferts par le réseau",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Service",
+       "Rôle",
+       "Mot-clé"
+      ],
+      "lignes": [
+       [
+        "AWS DataSync",
+        "Copie rapide, vérifiée et planifiable de fichiers et objets vers S3, EFS, FSx",
+        "« migrer ou synchroniser des fichiers NFS ou SMB »"
+       ],
+       [
+        "AWS Storage Gateway",
+        "Accès local continu à un stockage AWS",
+        "« hybride, cache local »"
+       ],
+       [
+        "AWS Transfer Family",
+        "Serveurs SFTP, FTPS, FTP gérés vers S3 ou EFS",
+        "« partenaires en SFTP »"
+       ],
+       [
+        "S3 Transfer Acceleration",
+        "Envois lointains vers S3",
+        "« longue distance »"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "**Storage Gateway** a plusieurs formes : **S3 File Gateway** (fichiers NFS ou SMB stockés en objets S3, avec cache), **Volume Gateway** (volumes iSCSI, en mode **cached** avec les données principales dans S3, ou **stored** avec les données principales sur site et sauvegardées), **Tape Gateway** (bandes virtuelles pour les logiciels de sauvegarde). FSx File Gateway n'est plus proposé aux nouveaux clients."
+     },
+     {
+      "type": "piege",
+      "texte": "**DataSync déplace** des données ; **Storage Gateway donne un accès permanent** depuis le site. Un énoncé qui dit « les applications continuent d'utiliser NFS localement » désigne la gateway."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s5",
+    "titre": "Migrer les bases et les serveurs",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "**AWS DMS** copie une base vers AWS pendant que la source reste active : chargement complet puis **capture des changements (CDC)**, ce qui réduit l'interruption à la bascule. Pour changer de moteur (**hétérogène**, par exemple Oracle vers Aurora PostgreSQL), on convertit d'abord le schéma et le code avec **SCT** ou **DMS Schema Conversion**. Pour le même moteur, la conversion est inutile."
+     },
+     {
+      "type": "texte",
+      "texte": "**AWS Application Migration Service (MGN)** réplique des serveurs entiers, bloc par bloc, vers EC2 pour un **rehost** avec courte bascule. **Application Discovery Service** inventorie le parc et **Migration Hub** suit la progression ; certains de ces outils sont désormais fermés aux nouveaux clients au profit d'AWS Transform."
+     },
+     {
+      "type": "schema",
+      "id": "4.7-sch2"
+     }
+    ]
+   },
+   {
+    "id": "4.7-s6",
+    "titre": "Les « R » de la migration",
+    "blocs": [
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Stratégie",
+       "Sens",
+       "Exemple"
+      ],
+      "lignes": [
+       [
+        "Rehost",
+        "Déplacer tel quel",
+        "Serveur vers EC2 avec MGN"
+       ],
+       [
+        "Replatform",
+        "Petites optimisations",
+        "MySQL vers RDS"
+       ],
+       [
+        "Refactor",
+        "Repenser pour le cloud",
+        "Monolithe vers serverless"
+       ],
+       [
+        "Repurchase",
+        "Changer de produit",
+        "CRM interne vers un SaaS"
+       ],
+       [
+        "Retire",
+        "Supprimer",
+        "Application inutilisée"
+       ],
+       [
+        "Retain",
+        "Garder sur place pour l'instant",
+        "Système trop dépendant"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "AWS ajoute souvent un septième R, **Relocate** : déplacer une plateforme entière, par exemple VMware, sans la modifier."
+     },
+     {
+      "type": "retenir",
+      "texte": "Le plus rapide et le moins modifié → **rehost**. Un gain sans réécriture → **replatform**. Le plus de bénéfices et d'efforts → **refactor**."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s7",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« 500 To à migrer en trois semaines depuis un site relié à 200 Mbit/s, partagé avec la production. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Calcul** : 500 To à 200 Mbit/s représentent plus de 200 jours. Le réseau est exclu. La réponse d'examen : **plusieurs appareils Snowball Edge** en parallèle. Un Direct Connect demanderait des semaines d'installation."
+     },
+     {
+      "type": "motscles",
+      "texte": "« semaines de transfert, réseau limité » → Snowball. « synchroniser NFS vers EFS » → DataSync. « bandes de sauvegarde » → Tape Gateway. « SFTP » → Transfer Family. « base, interruption minimale » → DMS avec CDC. « Oracle vers PostgreSQL » → conversion de schéma puis DMS."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s8",
+    "titre": "Préparer et réussir la bascule",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une migration ne se résume pas à copier. On **inventorie** les applications et leurs dépendances, on les regroupe en vagues, on commence par les moins risquées. Une première copie complète est suivie de synchronisations des seules modifications, puis d'une courte coupure pour la **bascule**, avec un plan de retour arrière."
+     },
+     {
+      "type": "texte",
+      "texte": "**DataSync** utilise un agent installé près de la source pour les systèmes sur site ; il vérifie l'intégrité, préserve les métadonnées, planifie les transferts et peut limiter la bande passante pour ne pas gêner la production. Il sait aussi copier entre services AWS, sans agent."
+     },
+     {
+      "type": "texte",
+      "texte": "Une migration combine souvent les outils : un transport physique pour l'énorme volume initial, puis DataSync ou DMS pour les changements survenus entre-temps."
+     },
+     {
+      "type": "exemple",
+      "texte": "On charge l'historique d'une base par un export massif, puis DMS capture les changements depuis ce point jusqu'à la bascule."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s9",
+    "titre": "Comment raisonner devant une question",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Identifie **ce qu'on déplace** : fichiers, base, serveur entier, ou accès continu. Puis **le temps et le réseau** disponibles. Puis le **degré de changement** accepté. La première information désigne la famille d'outils, la deuxième le transport, la troisième la stratégie."
+     }
+    ]
+   },
+   {
+    "id": "4.7-s10",
+    "titre": "La sécurité pendant le transfert",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les données migrées doivent rester chiffrées : DataSync chiffre en transit, les appareils Snow chiffrent avec des clés KMS, et DMS peut utiliser TLS vers les bases. Un VPN ou Direct Connect évite d'exposer la source sur Internet."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "4.7-sch1",
+    "titre": "Réseau ou appareil physique",
+    "aRegarder": "Le calcul du délai vient avant le choix de l'outil.",
+    "legende": "Le chemin physique sert quand le réseau ne tient pas l'échéance.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "q",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Volume et débit",
+      "detail": ""
+     },
+     {
+      "id": "c",
+      "c": 1.5,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "neutre",
+      "titre": "Délai calculé",
+      "detail": ""
+     },
+     {
+      "id": "d",
+      "c": 0.0,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "DataSync",
+      "detail": "si le délai tient"
+     },
+     {
+      "id": "s",
+      "c": 3.0,
+      "r": 2.2,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Snowball",
+      "detail": "sinon"
+     },
+     {
+      "id": "a",
+      "c": 1.5,
+      "r": 3.4,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Amazon S3",
+      "detail": ""
+     }
+    ],
+    "fleches": [
+     {
+      "de": "q",
+      "vers": "c",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "c",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "d",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "s",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "4.7-sch2",
+    "titre": "Migrer une base sans l'arrêter",
+    "aRegarder": "Le schéma est converti, puis les données suivent en continu.",
+    "legende": "La bascule a lieu quand la cible a rattrapé la source.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "s",
+      "c": 0.0,
+      "r": 0.0,
+      "w": 1.6,
+      "famille": "donnees",
+      "titre": "Source",
+      "detail": "Oracle sur site"
+     },
+     {
+      "id": "c",
+      "c": 2.2,
+      "r": 1.2,
+      "w": 1.6,
+      "famille": "neutre",
+      "titre": "SCT",
+      "detail": "schéma"
+     },
+     {
+      "id": "d",
+      "c": 2.2,
+      "r": 0.0,
+      "w": 1.6,
+      "famille": "reseau",
+      "titre": "DMS",
+      "detail": "CDC"
+     },
+     {
+      "id": "t",
+      "c": 4.4,
+      "r": 0.0,
+      "w": 1.6,
+      "famille": "donnees",
+      "titre": "Cible",
+      "detail": "Aurora"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "s",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "d",
+      "vers": "t",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "s",
+      "vers": "c",
+      "nom": "",
+      "pointille": true
+     },
+     {
+      "de": "c",
+      "vers": "t",
+      "nom": "",
+      "pointille": true
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L4.7-Q1",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s2",
+   "points": [
+    "4.7-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "S3"
+   ],
+   "scenario": "Il faut transférer 10 To sur un lien de 1 Gbit/s entièrement disponible.",
+   "question": "Quel est l'ordre de grandeur de la durée ?",
+   "choix": [
+    "Environ trois mois",
+    "Environ deux heures",
+    "Environ neuf jours",
+    "Un peu moins d'une journée"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "C'est l'ordre de grandeur pour 1 Po.",
+    "C'est l'ordre de grandeur pour 1 To.",
+    "C'est l'ordre de grandeur pour 100 To.",
+    "80 000 milliards de bits à 1 Gbit/s font environ 22 heures."
+   ],
+   "motsCles": [
+    "10 To",
+    "1 Gbit/s"
+   ]
+  },
+  {
+   "id": "L4.7-Q2",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s4",
+   "points": [
+    "4.7-p3"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "Transfer Family"
+   ],
+   "scenario": "Des partenaires déposent chaque jour des fichiers en SFTP. L'entreprise veut les recevoir dans S3 sans gérer de serveur SFTP.",
+   "question": "Quel service choisir ?",
+   "choix": [
+    "Tape Gateway installée chez chaque partenaire",
+    "AWS Transfer Family",
+    "Application Migration Service pour copier les fichiers",
+    "AWS DataSync avec un agent chez chaque partenaire"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Elle émule des bandes.",
+    "Un point d'accès SFTP géré vers S3.",
+    "Il réplique des serveurs.",
+    "Les partenaires veulent garder SFTP."
+   ],
+   "motsCles": [
+    "SFTP",
+    "sans gérer de serveur"
+   ]
+  },
+  {
+   "id": "L4.7-Q3",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s6",
+   "points": [
+    "4.7-p7"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "EC2"
+   ],
+   "scenario": "Une entreprise déplace ses serveurs vers EC2 sans modifier les applications.",
+   "question": "De quelle stratégie s'agit-il ?",
+   "choix": [
+    "Rehost",
+    "Repurchase",
+    "Refactor",
+    "Retire"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "On déplace tel quel.",
+    "Il faudrait changer de produit.",
+    "Il faudrait repenser l'application.",
+    "Il faudrait supprimer."
+   ],
+   "motsCles": [
+    "sans modifier",
+    "vers EC2"
+   ]
+  },
+  {
+   "id": "L4.7-Q4",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s4",
+   "points": [
+    "4.7-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Storage Gateway"
+   ],
+   "scenario": "Un logiciel de sauvegarde sur site écrit sur des bandes. L'entreprise veut supprimer la bibliothèque physique sans changer ce logiciel.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "S3 File Gateway présenté comme un lecteur de bandes",
+    "AWS DataSync copiant les bandes chaque année",
+    "AWS DMS configuré avec le logiciel de sauvegarde",
+    "AWS Storage Gateway en mode Tape Gateway"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Il présente des fichiers.",
+    "Il ne remplace pas une bibliothèque de bandes.",
+    "Il migre des bases.",
+    "Des bandes virtuelles stockées dans AWS."
+   ],
+   "motsCles": [
+    "bandes",
+    "sans changer le logiciel"
+   ]
+  },
+  {
+   "id": "L4.7-Q5",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s5",
+   "points": [
+    "4.7-p5"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "DMS",
+    "Aurora"
+   ],
+   "scenario": "Une base Oracle doit passer sur Aurora PostgreSQL avec une interruption de quelques minutes au plus.",
+   "question": "Quelle démarche est correcte ?",
+   "choix": [
+    "Exporter la base le soir et l'importer pendant tout le week-end",
+    "Copier les fichiers de la base avec DataSync vers Aurora",
+    "Convertir le schéma avec SCT ou DMS Schema Conversion, puis migrer avec DMS et CDC",
+    "Répliquer le serveur avec MGN puis le renommer en Aurora"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Interruption trop longue.",
+    "Aurora ne se remplit pas ainsi.",
+    "Moteur différent et source gardée active.",
+    "MGN ne change pas de moteur."
+   ],
+   "motsCles": [
+    "Oracle vers Aurora PostgreSQL",
+    "quelques minutes"
+   ]
+  },
+  {
+   "id": "L4.7-Q6",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s3",
+   "points": [
+    "4.7-p2",
+    "4.7-p1"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "Snow Family"
+   ],
+   "scenario": "Un site isolé doit envoyer 300 To en deux semaines avec une connexion de 50 Mbit/s. L'entreprise est déjà cliente de la famille Snow.",
+   "question": "Quelle solution choisir ?",
+   "choix": [
+    "Des appareils AWS Snowball Edge remplis sur place puis expédiés",
+    "Un envoi multipart vers S3 avec Transfer Acceleration",
+    "AWS DataSync à travers la liaison existante, limité aux heures creuses",
+    "Un VPN supplémentaire posé sur la même liaison Internet"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Le réseau demanderait bien plus que l'échéance.",
+    "Le débit du site reste le plafond.",
+    "Le délai se compte en années.",
+    "Aucun débit ajouté."
+   ],
+   "motsCles": [
+    "300 To",
+    "deux semaines",
+    "50 Mbit/s",
+    "déjà cliente"
+   ]
+  },
+  {
+   "id": "L4.7-Q7",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s5",
+   "points": [
+    "4.7-p6",
+    "4.7-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "MGN",
+    "Storage Gateway"
+   ],
+   "scenario": "Une entreprise doit migrer vite des serveurs entiers vers EC2, tandis que des applications restées sur site doivent continuer à lire en SMB des fichiers désormais stockés dans AWS.",
+   "question": "Quels services utiliser ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Tape Gateway pour partager les fichiers en SMB",
+    "AWS DMS pour convertir les serveurs en instances",
+    "AWS Transfer Family pour répliquer les disques système",
+    "AWS Application Migration Service pour les serveurs",
+    "Amazon S3 File Gateway pour l'accès SMB local"
+   ],
+   "bonnes": [
+    3,
+    4
+   ],
+   "explications": [
+    "Elle émule des bandes.",
+    "Il ne migre que des données de bases.",
+    "Il sert aux protocoles de transfert de fichiers.",
+    "Réplication continue et courte bascule.",
+    "Fichiers dans S3 avec cache sur site."
+   ],
+   "motsCles": [
+    "serveurs entiers",
+    "SMB depuis le site"
+   ]
+  },
+  {
+   "id": "L4.7-Q8",
+   "lesson_id": "4.7",
+   "section_id": "4.7-s6",
+   "points": [
+    "4.7-p7",
+    "4.7-p3",
+    "4.7-p5",
+    "4.7-p4"
+   ],
+   "domaine": 4,
+   "domain": "Coûts",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "RDS",
+    "DataSync",
+    "EFS"
+   ],
+   "scenario": "Un plan de migration comprend : une application inutilisée, un CRM maison remplacé par un SaaS, une base MySQL à confier à un service géré sans réécrire l'application, et 40 To de fichiers NFS à copier vers EFS avec vérification.",
+   "question": "Quelle affectation est correcte ?",
+   "choix": [
+    "Rehost, Repurchase, Retain sur site, copie par Transfer Family",
+    "Retire, Rehost, Refactor vers DynamoDB, accès par Volume Gateway",
+    "Retire, Repurchase, Replatform vers RDS, copie avec DataSync",
+    "Retain, Refactor, Rehost sur Lambda, copie avec Tape Gateway"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "L'inutile est déplacé et les fichiers mal transférés.",
+    "Le SaaS est un rachat et la base serait réécrite.",
+    "Chaque élément suit la bonne stratégie et le bon outil.",
+    "L'application inutile reste et les outils sont mal choisis."
+   ],
+   "motsCles": [
+    "inutilisée",
+    "SaaS",
+    "sans réécrire",
+    "NFS vers EFS"
+   ]
+  }
+ ]
+}

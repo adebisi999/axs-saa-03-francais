@@ -1,0 +1,200 @@
+@lecon 3.4 | Stockage bloc et fichier : EBS, instance store, EFS, FSx | 13
+@objectifs
+- Choisir un type de volume EBS selon IOPS ou débit
+- Savoir quand l'instance store est le meilleur choix
+- Régler les performances d'EFS
+- Choisir le bon système FSx
+
+@section Le problème d'abord
+La base de la boutique attend le disque. Le traitement des journaux, lui, lit d'énormes fichiers d'un bout à l'autre et paie des performances qu'il n'utilise pas. L'équipe bureautique a besoin d'un partage Windows, et les chercheurs d'un stockage capable de nourrir des centaines de processeurs.
+
+Deux mesures à distinguer : les **IOPS** (nombre d'opérations par seconde, important pour de petits accès aléatoires comme une base) et le **débit** en Mo par seconde (important pour de gros accès séquentiels).
+
+@section Les volumes EBS
+| Type | Famille | Atout | Usage typique |
+| gp3 | SSD généraliste | 3 000 IOPS et 125 Mo/s de base, réglables indépendamment de la taille | Le choix par défaut |
+| gp2 | SSD, génération précédente | IOPS liés à la taille (3 par Go) | À migrer vers gp3 |
+| io2 Block Express | SSD à IOPS provisionnés | Très hautes IOPS, latence faible et stable, durabilité 99,999 % | Bases critiques |
+| st1 | Disque dur optimisé débit | Débit séquentiel économique | Big data, journaux |
+| sc1 | Disque dur froid | Le moins cher | Données rarement lues |
+
+gp3 monte jusqu'à 16 000 IOPS selon la valeur généralement citée à l'examen ; AWS a relevé ce plafond à 80 000 fin 2025. io2 Block Express atteint 256 000 IOPS.
+
+!retenir Les volumes **st1 et sc1 ne peuvent pas être des volumes de démarrage**. Gros fichiers lus en séquence → st1. Petits accès aléatoires → SSD.
+
+!piege Avec gp2, certains agrandissent un volume juste pour gagner des IOPS. gp3 permet d'**acheter des IOPS sans acheter de capacité**.
+
+Les performances réelles dépendent aussi du **type d'instance** : une petite instance plafonne le débit vers EBS (choisir une instance **EBS-optimized** assez grande). Le **RAID 0** de plusieurs volumes additionne leurs performances, sans redondance.
+
+@section L'instance store
+L'**instance store** est un disque **physiquement attaché** à la machine. Il offre des performances et une latence imbattables, des millions d'IOPS sur certaines familles, et son prix est compris dans l'instance. Mais ses données **disparaissent** à l'arrêt, à la fin ou en cas de panne matérielle.
+
+!exemple Fichiers temporaires, caches, tampons, ou base distribuée qui réplique elle-même ses données entre nœuds : instance store. Une base unique qui doit survivre : EBS.
+
+[schema 1]
+
+@section Amazon EFS
+**EFS** est un système de fichiers **NFS** élastique pour **Linux**, partagé par des milliers de clients sur plusieurs zones, y compris Lambda, conteneurs et serveurs sur site reliés par liaison privée. Il grandit et rétrécit seul.
+
+- **Performance mode** : **General Purpose** (latence la plus faible, recommandé) ou **Max I/O** (ancien mode pour une très forte parallélisation, au prix de la latence).
+- **Throughput mode** : **Elastic** (le débit suit la demande, idéal si elle est imprévisible), **Provisioned** (débit fixé indépendamment de la taille), **Bursting** (débit lié au volume stocké).
+
+@section Amazon FSx
+| Service | Protocole et public | À reconnaître |
+| FSx for Windows File Server | SMB, Windows, Active Directory | Partages Windows, NTFS, DFS |
+| FSx for Lustre | Système parallèle pour Linux | HPC, apprentissage automatique, lien avec S3 |
+| FSx for NetApp ONTAP | NFS, SMB et iSCSI | Migration NetApp, multiprotocole |
+| FSx for OpenZFS | NFS | Migration de serveurs ZFS ou Linux |
+
+**FSx for Lustre** peut présenter les objets d'un bucket **S3** comme des fichiers, traiter à très haut débit, puis réécrire les résultats dans S3. Le déploiement **scratch** est économique pour des calculs temporaires ; **persistent** réplique les données pour la durée.
+
+[schema 2]
+
+@section Choisir
+| Besoin | Réponse |
+| Disque d'une instance, base classique | EBS gp3 |
+| Base critique aux IOPS très élevées et stables | EBS io2 |
+| Gros volumes séquentiels à bas prix | EBS st1 |
+| Données temporaires au débit maximal | Instance store |
+| Fichiers partagés Linux | EFS |
+| Partage Windows | FSx for Windows |
+| Calcul intensif sur données S3 | FSx for Lustre |
+| Même données en NFS et SMB | FSx for ONTAP |
+
+@section Un cas d'examen pas à pas
+« Une base nécessite 60 000 IOPS constantes avec une latence faible et ne doit pas perdre de données à l'arrêt de l'instance. »
+
+**Persistance** : l'instance store est exclu. **60 000 IOPS constantes et critiques** : volume à IOPS provisionnés io2. **st1** vise le débit séquentiel. La réponse mentionnera aussi une instance capable d'atteindre ces performances vers EBS.
+
+!motscles « IOPS indépendantes de la taille » → gp3. « IOPS très élevées, base critique » → io2. « journaux séquentiels économiques » → st1. « temporaire, performance maximale » → instance store. « partage SMB avec Active Directory » → FSx Windows. « HPC avec S3 » → FSx for Lustre. « débit imprévisible sur EFS » → Elastic Throughput.
+
+@section Protéger et faire évoluer les volumes
+Un volume EBS vit dans **une seule zone**. Ses **snapshots** sont incrémentaux, stockés dans la région, copiables ailleurs ; ils permettent de recréer le volume dans une autre zone. **Elastic Volumes** modifie la taille, le type ou les IOPS **sans détacher** le volume ; il reste ensuite à étendre le système de fichiers.
+
+Un volume restauré depuis un snapshot charge ses blocs à la demande : les premières lectures sont lentes. **Fast Snapshot Restore** supprime cet effet, contre un supplément.
+
+**Multi-Attach** (io1 et io2) attache un volume à plusieurs instances **de la même zone** ; l'application doit alors gérer les écritures concurrentes avec un système de fichiers de cluster.
+
+@section Comment raisonner devant une question
+Demande-toi d'abord **qui lit**. Une seule instance : EBS ou instance store. Plusieurs machines Linux : EFS. Des postes ou serveurs Windows : FSx for Windows. Ensuite, **quelle forme d'accès** : petits accès aléatoires (IOPS, SSD) ou grands flux (débit, st1, Lustre). Enfin, **que perd-on en cas d'arrêt** : si la réponse est « rien, on recalcule », l'instance store devient possible.
+
+!exemple Une application Linux sur dix instances doit voir les mêmes images envoyées par les utilisateurs : EFS, ou mieux S3 si l'application sait parler à une API objet. Un volume EBS ne répond pas.
+
+!piege « Haute performance » ne veut pas dire instance store si l'énoncé exige que les données **persistent**.
+
+@section Chiffrement des volumes et des partages
+Le chiffrement EBS avec KMS s'active à la création et couvre le volume, ses snapshots et les échanges avec l'instance, sans perte de performance notable. EFS et FSx chiffrent aussi les données au repos ; EFS peut en plus chiffrer le transport au moment du montage. On peut imposer le chiffrement EBS par défaut dans chaque région, pour ne pas dépendre de la vigilance de chacun.
+
+**FSx for Windows File Server** se déploie en **Multi-AZ** pour survivre à la panne d'une zone, ou en Single-AZ pour réduire le coût.
+
+@schema 1 | Bloc persistant ou local éphémère
+regarder: La première question : les données doivent-elles survivre à l'instance ?
+legende: La performance maximale se paie par l'absence de persistance.
+boite q 1.5 0 3 neutre | Les données doivent | survivre ?
+boite e 0 1 3 donnees | EBS | persistant, une zone
+boite i 3 1 3 calcul | Instance store | éphémère, rapide
+boite a 0 2 3 donnees | Bases, systèmes
+boite b 3 2 3 neutre | Caches, tampons
+fleche q e | oui
+fleche q i | non
+fleche e a
+fleche i b
+
+@schema 2 | FSx for Lustre entre S3 et le calcul
+regarder: Les données restent dans S3 et le calcul les lit à très haut débit.
+legende: Les résultats retournent ensuite dans le bucket.
+boite s 1.5 0 3 donnees | Bucket S3 | données brutes
+boite f 1.5 1 3 donnees | FSx for Lustre | fichiers rapides
+boite c 1.5 2 3 calcul | Grappe de calcul | Linux
+fleche s f | importe
+fleche f c
+
+@points
+p1 s1 IOPS contre débit
+p2 s2 gp3 : IOPS et débit indépendants de la taille
+p3 s2 io2 pour les bases critiques ; st1 et sc1 en disque dur, non amorçables
+p4 s2 Limite liée à l'instance et RAID 0
+p5 s3 Instance store : performance maximale et éphémère
+p6 s4 EFS : modes de performance et de débit
+p7 s5 FSx Windows, Lustre, ONTAP et OpenZFS
+
+@q comprehension s2 p2 d1
+S: Un volume gp2 de 200 Go manque d'IOPS, mais sa capacité est largement suffisante.
+Q: Quelle modification est la plus pertinente ?
++ Passer en gp3 et provisionner les IOPS nécessaires :: IOPS et capacité se règlent séparément.
+- Agrandir le volume gp2 à 2 To pour obtenir plus d'IOPS :: On paie de la capacité inutile.
+- Passer en st1, qui offre davantage de débit séquentiel :: Les disques durs offrent peu d'IOPS.
+- Passer en sc1, moins cher, avec les mêmes IOPS :: sc1 est le plus lent.
+M: manque d'IOPS ; capacité suffisante
+V: EBS
+
+@q comprehension s2 p1,p3 d1
+S: Un traitement lit chaque nuit d'énormes fichiers journaux de manière séquentielle. Le coût doit être faible.
+Q: Quel type de volume convient ?
++ Un volume st1, optimisé pour le débit séquentiel :: Débit élevé à bas prix.
+- Un volume io2, optimisé pour les IOPS aléatoires :: Très cher et inutile ici.
+- Un volume sc1 utilisé comme volume de démarrage :: Un sc1 ne peut pas démarrer une instance et il est plus lent.
+- Un volume gp2 très grand pour accumuler des IOPS :: Plus coûteux pour un besoin de débit.
+M: séquentielle ; énormes fichiers ; coût faible
+V: EBS
+
+@q comprehension s3 p5 d1
+S: Un système de tri écrit des fichiers intermédiaires recalculables et a besoin de la latence disque la plus faible.
+Q: Quel stockage choisir ?
++ L'instance store de l'instance de calcul :: Performance maximale pour des données temporaires.
+- Un volume EBS gp3 avec les IOPS par défaut :: Plus lent que le disque local.
+- Un système de fichiers EFS partagé en réseau :: La latence réseau est plus élevée.
+- Un bucket S3 Standard monté sur l'instance :: Latence bien supérieure.
+M: recalculables ; latence la plus faible
+V: EC2
+
+@q scenario s5 p7 d2
+S: Une entreprise migre des serveurs de fichiers Windows. Les utilisateurs doivent garder les droits NTFS et leur authentification Active Directory, avec haute disponibilité et peu de gestion.
+Q: Quelle solution convient ?
++ Amazon FSx for Windows File Server en déploiement Multi-AZ :: SMB, NTFS et Active Directory gérés.
+- Amazon EFS Regional monté sur les postes Windows :: EFS est un système NFS pour Linux.
+- Des volumes EBS partagés entre deux serveurs Windows de zones différentes :: Impossible entre zones et à gérer.
+- Un bucket S3 avec une URL pré-signée par fichier :: Ni SMB ni droits NTFS.
+M: NTFS ; Active Directory ; Windows ; peu de gestion
+V: FSx
+
+@q scenario s5 p7 d2
+S: Des chercheurs traitent des pétaoctets stockés dans S3 avec des centaines de nœuds Linux, pendant quelques jours, à très haut débit.
+Q: Quelle solution est la plus adaptée ?
++ FSx for Lustre en mode scratch lié au bucket S3 :: Système parallèle, relié à S3, économique pour du temporaire.
+- FSx for Windows File Server alimenté par une copie complète du bucket :: Protocole et performance inadaptés.
+- Un volume EBS io2 unique attaché à tous les nœuds :: Impossible à cette échelle.
+- Amazon EFS One Zone avec le débit en mode Bursting :: Moins performant pour ce type de calcul.
+M: S3 ; centaines de nœuds ; quelques jours ; très haut débit
+V: FSx, S3
+
+@q scenario s4 p6 d2
+S: Un système de fichiers EFS contient peu de données mais subit des pointes de débit très fortes et imprévisibles, avec des lenteurs.
+Q: Quel réglage convient le mieux ?
++ Le mode de débit Elastic, qui suit automatiquement la demande :: Le débit ne dépend plus du volume stocké.
+- Le mode de débit Bursting, avec des fichiers factices pour grossir :: Bricolage coûteux.
+- Le mode de performance Max I/O pour réduire la latence :: Il augmente la latence.
+- La classe One Zone pour augmenter le débit disponible :: Elle réduit le coût, pas ce problème.
+M: peu de données ; pointes imprévisibles
+V: EFS
+
+@q choix2 s2 p3,p4 d2
+S: Une base critique sur EC2 exige des IOPS très élevées et stables. Les tests montrent que le débit plafonne alors que le volume est loin de sa limite.
+Q: Quelles actions sont pertinentes ?
++ Utiliser un volume io2 avec les IOPS provisionnés nécessaires :: Performances élevées et constantes.
++ Choisir un type d'instance offrant davantage de bande passante vers EBS :: L'instance est le goulot d'étranglement.
+- Passer à un volume st1 pour augmenter les IOPS aléatoires :: st1 est fait pour le séquentiel.
+- Déplacer la base unique sur l'instance store pour la pérenniser :: Les données seraient perdues à l'arrêt.
+- Réduire la taille de l'instance pour concentrer le débit sur le volume :: Cela aggrave le plafond.
+M: IOPS très élevées ; débit plafonne
+V: EBS, EC2
+
+@q difficile s6 p5,p7,p2,p6 d3
+S: Quatre besoins : un cache reconstructible ultra rapide, un partage accessible en NFS et en SMB pour des données migrées de NetApp, un volume système peu coûteux avec IOPS ajustables, des fichiers Linux partagés entre zones à débit imprévisible.
+Q: Quelle affectation est correcte ?
++ Instance store, FSx for ONTAP, EBS gp3, EFS avec débit Elastic :: Chaque besoin reçoit le stockage adapté.
+- EBS sc1, FSx for Lustre, instance store, FSx for Windows :: sc1 est lent, Lustre n'offre pas SMB et l'instance store n'est pas un volume persistant.
+- Instance store, EFS, EBS st1, EBS gp3 avec Multi-Attach :: EFS n'offre pas SMB, st1 ne démarre pas et Multi-Attach reste dans une zone.
+- EFS, FSx for OpenZFS, EBS io2, S3 Standard monté :: Coûts excessifs et pas de SMB.
+M: reconstructible ; NFS et SMB ; IOPS ajustables ; débit imprévisible
+V: FSx, EBS, EFS, EC2

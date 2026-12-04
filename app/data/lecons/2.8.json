@@ -1,0 +1,753 @@
+{
+ "lecon": {
+  "id": "2.8",
+  "domaine": 2,
+  "ordre": 8,
+  "titre": "Applications sans état",
+  "duree": 12,
+  "objectifs": [
+   "Repérer l'état caché dans une application",
+   "Externaliser les sessions avec ElastiCache ou DynamoDB",
+   "Expliquer pourquoi les sticky sessions ne suffisent pas",
+   "Sortir les fichiers et la configuration des serveurs"
+  ],
+  "pointsCles": [
+   {
+    "id": "2.8-p1",
+    "section": "2.8-s2",
+    "texte": "Identifier l'état local : sessions, fichiers, base, configuration"
+   },
+   {
+    "id": "2.8-p2",
+    "section": "2.8-s3",
+    "texte": "Les sticky sessions ne protègent pas de la perte d'un serveur et déséquilibrent la charge"
+   },
+   {
+    "id": "2.8-p3",
+    "section": "2.8-s4",
+    "texte": "ElastiCache pour les sessions rapides, avec réplication multi-AZ"
+   },
+   {
+    "id": "2.8-p4",
+    "section": "2.8-s4",
+    "texte": "DynamoDB avec TTL pour des sessions sans serveur"
+   },
+   {
+    "id": "2.8-p5",
+    "section": "2.8-s4",
+    "texte": "Jeton signé vérifié sans mémoire côté serveur"
+   },
+   {
+    "id": "2.8-p6",
+    "section": "2.8-s5",
+    "texte": "Fichiers dans S3, ou EFS/FSx sans réécrire"
+   },
+   {
+    "id": "2.8-p7",
+    "section": "2.8-s6",
+    "texte": "EBS ne se partage pas entre zones"
+   },
+   {
+    "id": "2.8-p8",
+    "section": "2.8-s7",
+    "texte": "Travail long dans une file et planification externalisée"
+   }
+  ],
+  "sections": [
+   {
+    "id": "2.8-s1",
+    "titre": "Le problème d'abord",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "La boutique ajoute un deuxième serveur derrière un load balancer. Les ennuis commencent : un client met un article dans son panier, recharge la page, le panier est **vide**. Une photo envoyée par un vendeur apparaît une fois sur deux. Et quand l'Auto Scaling retire un serveur la nuit, des utilisateurs sont **déconnectés**."
+     },
+     {
+      "type": "texte",
+      "texte": "La cause est unique : chaque serveur garde pour lui des informations. C'est l'**état**."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s2",
+    "titre": "Où se cache l'état",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Avant de corriger, il faut dresser la liste de ce qui vit sur la machine :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "les **sessions** de connexion et les paniers en mémoire",
+       "les **fichiers envoyés** par les utilisateurs",
+       "un **cache** local indispensable au fonctionnement",
+       "une **base de données** installée sur le même serveur",
+       "la **configuration** modifiée à la main",
+       "les **journaux** qu'on ne retrouve nulle part ailleurs",
+       "les **tâches planifiées** qui ne doivent s'exécuter qu'une fois"
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Une application est **sans état** quand on peut détruire n'importe quel serveur à tout moment sans rien perdre d'important."
+     },
+     {
+      "type": "exemple",
+      "texte": "Un bon test mental : « Si ce serveur disparaît maintenant, qu'est-ce que le client remarque ? » La bonne réponse est : rien."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s3",
+    "titre": "Les sticky sessions : une rustine",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les **sticky sessions** (affinité de session) demandent au load balancer d'envoyer un même utilisateur toujours vers le même serveur, grâce à un **cookie**. Le panier réapparaît. Mais le problème de fond reste :"
+     },
+     {
+      "type": "liste",
+      "elements": [
+       "si le serveur **tombe** ou est retiré, la session est **perdue**",
+       "la charge se **répartit mal** : certains serveurs gardent les utilisateurs les plus actifs",
+       "les nouveaux serveurs restent peu utilisés après un ajout",
+       "les déploiements deviennent délicats"
+      ]
+     },
+     {
+      "type": "piege",
+      "texte": "« Les utilisateurs ne doivent pas perdre leur session quand une instance tombe » : les sticky sessions sont la **mauvaise** réponse. Il faut stocker les sessions à l'extérieur."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s4",
+    "titre": "Externaliser les sessions",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Deux magasins dominent l'examen."
+     },
+     {
+      "type": "texte",
+      "texte": "**Amazon ElastiCache** (Valkey ou Redis OSS) garde les sessions **en mémoire**, avec une latence inférieure à la milliseconde. Pour survivre à une panne, on active la **réplication avec bascule automatique sur plusieurs zones**. Memcached ne réplique pas : une panne de nœud fait perdre les données de ce nœud."
+     },
+     {
+      "type": "texte",
+      "texte": "**Amazon DynamoDB** stocke chaque session comme un élément. Il est sans serveur, réparti sur 3 zones, s'adapte à la charge, et le **TTL (Time To Live)** supprime automatiquement les sessions expirées."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Critère",
+       "ElastiCache (Valkey, Redis)",
+       "DynamoDB"
+      ],
+      "lignes": [
+       [
+        "Latence",
+        "Inférieure à la milliseconde",
+        "Quelques millisecondes"
+       ],
+       [
+        "Durabilité",
+        "En mémoire, répliquée si configuré",
+        "Durable sur 3 zones"
+       ],
+       [
+        "Gestion",
+        "Nœuds à dimensionner (ou mode serverless)",
+        "Aucune"
+       ],
+       [
+        "Expiration",
+        "TTL natif",
+        "TTL natif"
+       ],
+       [
+        "Multi-région",
+        "Global Datastore",
+        "Global Tables"
+       ]
+      ]
+     },
+     {
+      "type": "schema",
+      "id": "2.8-sch1"
+     },
+     {
+      "type": "texte",
+      "texte": "Une autre approche consiste à mettre l'identité dans un **jeton signé** (JWT), par exemple délivré par Cognito : le serveur vérifie le jeton sans rien mémoriser. Le panier, lui, reste à stocker quelque part."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s5",
+    "titre": "Les fichiers, la configuration et le reste",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Les **fichiers des utilisateurs** vont dans **Amazon S3** : durabilité très élevée, accessible par tous les serveurs, possibilité d'envoyer directement avec une URL pré-signée. Si l'application a besoin d'un vrai **système de fichiers** partagé qu'on ne peut pas remplacer sans réécrire, c'est **Amazon EFS** (Linux) ou **FSx for Windows File Server**."
+     },
+     {
+      "type": "tableau",
+      "colonnes": [
+       "Élément",
+       "Où le mettre"
+      ],
+      "lignes": [
+       [
+        "Sessions, paniers",
+        "ElastiCache ou DynamoDB"
+       ],
+       [
+        "Images, documents",
+        "S3"
+       ],
+       [
+        "Dossier partagé existant",
+        "EFS ou FSx"
+       ],
+       [
+        "Données métier",
+        "RDS, Aurora ou DynamoDB"
+       ],
+       [
+        "Configuration et secrets",
+        "Parameter Store, Secrets Manager"
+       ],
+       [
+        "Journaux",
+        "CloudWatch Logs ou S3"
+       ]
+      ]
+     },
+     {
+      "type": "texte",
+      "texte": "Le serveur lui-même se construit à partir d'une **AMI** et d'un **launch template** : il est jetable. On ne le répare pas, on le remplace."
+     },
+     {
+      "type": "schema",
+      "id": "2.8-sch2"
+     },
+     {
+      "type": "retenir",
+      "texte": "Instances jetables + état externe = Auto Scaling, déploiements sans coupure et résistance aux pannes de zone."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s6",
+    "titre": "Un cas d'examen pas à pas",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "« Un site PHP sur une seule instance stocke les sessions en mémoire et les images sur son disque. Il doit devenir hautement disponible avec un minimum de changements. »"
+     },
+     {
+      "type": "texte",
+      "texte": "**Hautement disponible** : plusieurs instances sur plusieurs zones avec ALB et Auto Scaling. **Images sur le disque** avec peu de changements : monter **EFS** à la place du dossier local ; si le code peut évoluer, **S3** est moins cher et plus élastique. **Sessions** : ElastiCache, que PHP sait utiliser par simple configuration. **Base** : la déplacer vers RDS en Multi-AZ."
+     },
+     {
+      "type": "piege",
+      "texte": "Un volume EBS ne se partage pas entre zones. « Attacher le même volume à toutes les instances » est faux dès que les serveurs sont répartis sur plusieurs AZ."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s7",
+    "titre": "Découpler le travail long",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Un traitement de plusieurs minutes lancé dans la requête de l'utilisateur est aussi un état : si le serveur disparaît, le travail est perdu. On dépose la demande dans une **file SQS**, des workers la traitent, et le résultat est écrit dans une base ou dans S3. Une **tâche planifiée** se confie à EventBridge plutôt qu'au cron d'un serveur, qui s'exécuterait en double sur plusieurs instances ou pas du tout si la machine est remplacée."
+     },
+     {
+      "type": "motscles",
+      "texte": "« conserver la session si une instance échoue » → ElastiCache ou DynamoDB. « latence sous la milliseconde » → ElastiCache. « sans serveur à gérer, expiration automatique » → DynamoDB avec TTL. « fichiers partagés sans modifier le code » → EFS. « images à grande échelle » → S3."
+     }
+    ]
+   },
+   {
+    "id": "2.8-s8",
+    "titre": "Vérifier que l'application est vraiment sans état",
+    "blocs": [
+     {
+      "type": "texte",
+      "texte": "Une fois la refonte faite, on le prouve : on arrête une instance au hasard pendant que des utilisateurs naviguent. Personne ne doit être déconnecté, aucun fichier ne doit manquer, aucun travail ne doit disparaître. On vérifie aussi qu'une instance neuve devient utile sans intervention : elle installe ou contient déjà l'application, lit sa configuration, obtient ses droits par son rôle IAM et s'enregistre auprès du load balancer."
+     },
+     {
+      "type": "exemple",
+      "texte": "Après la refonte, Léa remplace tous ses serveurs en pleine journée avec un instance refresh. Le trafic continue, les paniers restent. Avant, la même opération aurait vidé tous les paniers."
+     },
+     {
+      "type": "texte",
+      "texte": "Le magasin externe devient à son tour un composant important : il doit lui-même être redondant. Déplacer les sessions vers un cache à nœud unique ne ferait que concentrer le point de défaillance au lieu de le supprimer."
+     }
+    ]
+   }
+  ],
+  "schemas": [
+   {
+    "id": "2.8-sch1",
+    "titre": "Les sessions hors des serveurs",
+    "aRegarder": "Quel que soit le serveur choisi, la session se lit au même endroit.",
+    "legende": "La perte d'un serveur ne déconnecte personne.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "l",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "reseau",
+      "titre": "Load balancer",
+      "detail": "sans affinité"
+     },
+     {
+      "id": "a",
+      "c": 0.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Serveur 1",
+      "detail": "sans état"
+     },
+     {
+      "id": "b",
+      "c": 3.0,
+      "r": 1.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Serveur 2",
+      "detail": "sans état"
+     },
+     {
+      "id": "s",
+      "c": 1.5,
+      "r": 2.0,
+      "w": 3.0,
+      "famille": "donnees",
+      "titre": "Magasin de sessions",
+      "detail": "ElastiCache ou DynamoDB"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "l",
+      "vers": "a",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "l",
+      "vers": "b",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "a",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "b",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   },
+   {
+    "id": "2.8-sch2",
+    "titre": "Chaque type d'état à sa place",
+    "aRegarder": "Le serveur ne garde rien : tout part vers un service durable.",
+    "legende": "On peut détruire et recréer le serveur à volonté.",
+    "cadres": [],
+    "boites": [
+     {
+      "id": "w",
+      "c": 1.5,
+      "r": 0.0,
+      "w": 3.0,
+      "famille": "calcul",
+      "titre": "Serveur jetable",
+      "detail": "créé depuis une AMI"
+     },
+     {
+      "id": "s",
+      "c": 0.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "ElastiCache",
+      "detail": "sessions"
+     },
+     {
+      "id": "f",
+      "c": 2.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "S3 ou EFS",
+      "detail": "fichiers"
+     },
+     {
+      "id": "d",
+      "c": 4.0,
+      "r": 1.2,
+      "w": 2.0,
+      "famille": "donnees",
+      "titre": "RDS",
+      "detail": "données"
+     }
+    ],
+    "fleches": [
+     {
+      "de": "w",
+      "vers": "s",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "w",
+      "vers": "f",
+      "nom": "",
+      "pointille": false
+     },
+     {
+      "de": "w",
+      "vers": "d",
+      "nom": "",
+      "pointille": false
+     }
+    ]
+   }
+  ]
+ },
+ "questions": [
+  {
+   "id": "L2.8-Q1",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s3",
+   "points": [
+    "2.8-p2"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "ELB",
+    "EC2"
+   ],
+   "scenario": "Une application active les sticky sessions sur son ALB. Une instance est arrêtée pour panne.",
+   "question": "Qu'arrive-t-il aux utilisateurs qui lui étaient attachés, si leurs sessions étaient en mémoire ?",
+   "choix": [
+    "Le load balancer restaure la session à partir de ses propres journaux",
+    "Leur session est perdue, même s'ils sont redirigés vers une autre instance",
+    "Les requêtes restent en attente jusqu'au retour de l'instance arrêtée",
+    "Leur session suit automatiquement le cookie vers la nouvelle instance"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "Un ALB ne conserve pas les sessions applicatives.",
+    "L'affinité ne copie rien : l'état disparaît avec le serveur.",
+    "Elles sont envoyées à une instance saine.",
+    "Le cookie désigne un serveur, il ne contient pas la session."
+   ],
+   "motsCles": [
+    "sticky sessions",
+    "instance en panne"
+   ]
+  },
+  {
+   "id": "L2.8-Q2",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s4",
+   "points": [
+    "2.8-p4"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 1,
+   "services": [
+    "DynamoDB"
+   ],
+   "scenario": "Une équipe veut stocker ses sessions sans serveur à dimensionner, avec suppression automatique après expiration.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Un volume EBS attaché à chaque instance avec un script de nettoyage",
+    "Une table DynamoDB avec le TTL activé sur la date d'expiration",
+    "Une file SQS dans laquelle chaque session reste jusqu'à son expiration",
+    "Une base sur une instance EC2 avec une purge lancée par cron"
+   ],
+   "bonnes": [
+    1
+   ],
+   "explications": [
+    "L'état reste local et un script est à maintenir.",
+    "Sans serveur et nettoyage automatique.",
+    "Une file ne permet pas de retrouver une session précise.",
+    "Un serveur à gérer et un point unique de défaillance."
+   ],
+   "motsCles": [
+    "sans serveur",
+    "expiration automatique"
+   ]
+  },
+  {
+   "id": "L2.8-Q3",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s2",
+   "points": [
+    "2.8-p1"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "comprehension",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EC2",
+    "S3"
+   ],
+   "scenario": "Avant de placer une application derrière un Auto Scaling, une architecte cherche ce qui l'empêche d'être sans état.",
+   "question": "Quel élément pose problème ?",
+   "choix": [
+    "Les documents envoyés par les clients, enregistrés sur le disque de l'instance",
+    "Le code de l'application, installé à partir de la même AMI sur chaque instance",
+    "Les journaux envoyés en continu vers CloudWatch Logs par un agent",
+    "Les secrets lus dans Secrets Manager au démarrage de chaque instance"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Ils disparaissent avec l'instance et manquent aux autres.",
+    "Il est identique et reconstructible.",
+    "Ils sont déjà conservés à l'extérieur.",
+    "Ils sont externalisés."
+   ],
+   "motsCles": [
+    "empêche d'être sans état"
+   ]
+  },
+  {
+   "id": "L2.8-Q4",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s4",
+   "points": [
+    "2.8-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "ElastiCache"
+   ],
+   "scenario": "Un site à fort trafic doit conserver les sessions si une instance ou une zone tombe, avec une latence inférieure à la milliseconde.",
+   "question": "Quelle solution répond à ces exigences ?",
+   "choix": [
+    "ElastiCache pour Memcached avec un seul nœud dans chaque zone",
+    "Les sticky sessions de l'ALB avec des sessions gardées dans chaque instance",
+    "ElastiCache pour Redis OSS ou Valkey avec réplica et bascule sur plusieurs zones",
+    "Un fichier de sessions sur un volume EBS recopié toutes les heures dans S3"
+   ],
+   "bonnes": [
+    2
+   ],
+   "explications": [
+    "Aucune réplication : un nœud perdu emporte ses sessions.",
+    "La panne d'une instance perd ses sessions.",
+    "Mémoire très rapide et survie à la perte d'un nœud ou d'une zone.",
+    "Latence, perte et gestion inacceptables."
+   ],
+   "motsCles": [
+    "instance ou zone",
+    "sous la milliseconde"
+   ]
+  },
+  {
+   "id": "L2.8-Q5",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s5",
+   "points": [
+    "2.8-p6"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EFS",
+    "EC2"
+   ],
+   "scenario": "Une application Linux ancienne lit et écrit des fichiers dans un dossier local. Elle doit tourner sur plusieurs instances dans plusieurs zones sans modification du code.",
+   "question": "Quelle solution convient ?",
+   "choix": [
+    "Copier le dossier entre instances toutes les cinq minutes avec un script",
+    "Attacher un même volume EBS gp3 aux instances des différentes zones",
+    "Remplacer le dossier par des appels à l'API Amazon S3 dans le code",
+    "Monter un système de fichiers Amazon EFS à l'emplacement du dossier"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "Les données divergent et se perdent.",
+    "Un volume EBS appartient à une seule zone.",
+    "Cela exige de modifier le code.",
+    "Un système de fichiers partagé sur plusieurs zones, sans réécriture."
+   ],
+   "motsCles": [
+    "dossier local",
+    "plusieurs zones",
+    "sans modification"
+   ]
+  },
+  {
+   "id": "L2.8-Q6",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s7",
+   "points": [
+    "2.8-p8"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "scenario",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 2,
+   "services": [
+    "EventBridge",
+    "Auto Scaling"
+   ],
+   "scenario": "Sur chaque serveur d'un groupe, une tâche cron envoie un rapport à minuit. Avec quatre instances, les clients reçoivent quatre rapports.",
+   "question": "Quelle correction est la plus appropriée ?",
+   "choix": [
+    "Activer les sticky sessions pour réserver le cron à un seul serveur",
+    "Décaler l'heure du cron sur chaque instance pour étaler les envois",
+    "Ramener le groupe à une instance pour que le rapport ne parte qu'une fois",
+    "Confier la planification à EventBridge, qui lance une seule exécution"
+   ],
+   "bonnes": [
+    3
+   ],
+   "explications": [
+    "L'affinité concerne les requêtes des utilisateurs.",
+    "Les clients recevraient toujours quatre rapports.",
+    "On sacrifie la disponibilité.",
+    "La tâche ne dépend plus du nombre de serveurs."
+   ],
+   "motsCles": [
+    "quatre instances",
+    "quatre rapports"
+   ]
+  },
+  {
+   "id": "L2.8-Q7",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s5",
+   "points": [
+    "2.8-p6",
+    "2.8-p3"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "choix2",
+   "type": "multiple",
+   "nbReponses": 2,
+   "difficulte": 2,
+   "services": [
+    "ElastiCache",
+    "S3"
+   ],
+   "scenario": "Une boutique garde les paniers en mémoire et les photos produits sur le disque de son unique serveur. Le code peut être adapté. Elle doit monter en charge sur plusieurs zones.",
+   "question": "Quelles modifications faut-il faire ? (Choisissez DEUX réponses.)",
+   "choix": [
+    "Activer les sticky sessions et garder les paniers en mémoire locale",
+    "Placer les photos dans Amazon S3 et les servir depuis ce stockage",
+    "Placer les paniers dans un magasin externe tel qu'ElastiCache",
+    "Attacher le volume EBS des photos à toutes les nouvelles instances",
+    "Copier les photos dans l'AMI et recréer une image à chaque nouvel envoi"
+   ],
+   "bonnes": [
+    1,
+    2
+   ],
+   "explications": [
+    "La perte d'un serveur perd les paniers.",
+    "Stockage durable, partagé et élastique.",
+    "Tous les serveurs lisent le même panier.",
+    "Impossible entre zones.",
+    "Impraticable et jamais à jour."
+   ],
+   "motsCles": [
+    "paniers en mémoire",
+    "photos sur disque",
+    "plusieurs zones"
+   ]
+  },
+  {
+   "id": "L2.8-Q8",
+   "lesson_id": "2.8",
+   "section_id": "2.8-s7",
+   "points": [
+    "2.8-p5",
+    "2.8-p8",
+    "2.8-p6",
+    "2.8-p7"
+   ],
+   "domaine": 2,
+   "domain": "Résilience",
+   "genre": "difficile",
+   "type": "unique",
+   "nbReponses": 1,
+   "difficulte": 3,
+   "services": [
+    "SQS",
+    "S3",
+    "Auto Scaling",
+    "Cognito"
+   ],
+   "scenario": "Une API génère des rapports vidéo de dix minutes pendant la requête, stocke le résultat sur le disque local et garde l'identité de l'utilisateur en mémoire. Elle doit survivre au remplacement des instances et s'adapter à la charge sur deux zones.",
+   "question": "Quelle refonte convient ?",
+   "choix": [
+    "Jeton signé pour l'identité, demandes dans SQS, workers en Auto Scaling et rapports dans S3",
+    "Volume EBS partagé entre les deux zones pour l'identité et les rapports vidéo",
+    "Sticky sessions de longue durée, instances plus grosses et rapports sur un volume EBS",
+    "Délai d'inactivité de l'ALB allongé, rapports copiés la nuit vers une autre instance"
+   ],
+   "bonnes": [
+    0
+   ],
+   "explications": [
+    "Plus rien d'important ne dépend d'une instance et chaque partie s'adapte.",
+    "Un volume ne traverse pas les zones.",
+    "Le remplacement d'une instance perd travail, identité et fichiers.",
+    "Le travail en cours reste perdu au remplacement."
+   ],
+   "motsCles": [
+    "dix minutes pendant la requête",
+    "remplacement des instances",
+    "deux zones"
+   ]
+  }
+ ]
+}

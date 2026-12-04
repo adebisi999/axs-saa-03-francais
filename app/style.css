@@ -447,3 +447,60 @@ body.sans-nav .nav { display: none; }
 .bilan-cours.ko strong { color: var(--rouge); }
 .bilan-cours p { color: var(--texte-2); font-size: 14px; margin-top: 4px; }
 .bilan-cours .grille-2 .btn { width: 100%; }
+
+/* ---------- Leçons ---------- */
+.objectifs { margin-top: 14px; }
+.objectifs ul { margin-top: 8px; font-size: 15px; }
+.sommaire { margin-top: 10px; }
+.sommaire summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+.sommaire .lien { display: block; margin-top: 8px; text-decoration: none; }
+.l-section { margin-top: 32px; scroll-margin-top: 12px; }
+.l-section h2 { display: flex; gap: 10px; align-items: baseline; font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.l-section h2 span { color: var(--accent); }
+.l-texte { margin-top: 12px; font-size: 16.5px; line-height: 1.65; }
+.l-liste { margin-top: 12px; line-height: 1.6; }
+.encadre { margin-top: 14px; padding: 12px 14px; border-radius: var(--rayon); border: 1px solid; border-left-width: 5px; font-size: 15.5px; line-height: 1.55; }
+.encadre-titre { font-weight: 800; margin-bottom: 4px; }
+.encadre.retenir { border-color: var(--vert); background: rgba(61, 220, 151, .08); }
+.encadre.retenir .encadre-titre { color: var(--vert); }
+.encadre.piege { border-color: var(--rouge); background: rgba(255, 107, 122, .08); }
+.encadre.piege .encadre-titre { color: var(--rouge); }
+.encadre.motscles { border-color: var(--accent); background: rgba(255, 180, 84, .09); }
+.encadre.motscles .encadre-titre { color: var(--accent); }
+.encadre.exemple { border-color: var(--bleu); background: rgba(108, 182, 255, .08); }
+.encadre.exemple .encadre-titre { color: var(--bleu); }
+.l-tableau { margin-top: 14px; overflow-x: auto; }
+.l-tableau table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.l-tableau th, .l-tableau td { border: 1px solid var(--bord); padding: 8px; text-align: left; vertical-align: top; }
+.l-tableau th { background: var(--carte-2); }
+.l-tableau td:first-child { font-weight: 700; }
+@media (max-width: 480px) {
+  .l-tableau thead { display: none; }
+  .l-tableau table, .l-tableau tbody, .l-tableau tr, .l-tableau td { display: block; }
+  .l-tableau tr { margin-bottom: 10px; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); overflow: hidden; }
+  .l-tableau td { border: 0; padding: 6px 12px; }
+  .l-tableau td:first-child { background: var(--carte-2); color: var(--accent); padding: 8px 12px; }
+  .l-tableau td:not(:first-child)::before { content: attr(data-col); display: block; font-size: 12px; color: var(--texte-2); font-weight: 700; }
+}
+.quiz-section .btn + .btn { margin-top: 8px; }
+
+/* ---------- Schémas SVG ---------- */
+.schema-svg { margin: 16px 0 0; padding: 12px 8px; }
+.schema-svg figcaption { font-weight: 800; padding: 0 4px; }
+.a-regarder { font-size: 14px; color: var(--texte-2); margin: 6px 4px 10px; }
+.schema-svg svg { display: block; width: 100%; height: auto; }
+.sv-cadre { fill: rgba(143, 163, 181, .05); stroke: var(--texte-2); stroke-width: 1; stroke-dasharray: 5 4; }
+.sv-cadre-nom { fill: var(--texte-2); font-size: 10px; font-weight: 700; }
+.sv-boite rect { fill: var(--carte-2); stroke: var(--texte-2); stroke-width: 1.6; }
+.sv-boite.calcul rect { stroke: #ff9f43; fill: #3a2c1c; }
+.sv-boite.donnees rect { stroke: #3ddc97; fill: #16372f; }
+.sv-boite.reseau rect { stroke: #b99cff; fill: #2a2747; }
+.sv-boite.securite rect { stroke: #ff6b7a; fill: #3b222c; }
+.sv-boite text { text-anchor: middle; }
+.sv-titre { fill: var(--texte); font-size: 11.5px; font-weight: 700; }
+.sv-detail { fill: #b8c7d4; font-size: 10px; }
+.sv-fleche { stroke: var(--texte-2); stroke-width: 1.6; }
+.sv-fleche.pointille { stroke-dasharray: 4 4; }
+.sv-pointe { fill: var(--texte-2); }
+.sv-etiquette { fill: var(--accent); font-size: 10px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--carte); stroke-width: 4px; stroke-linejoin: round; }
+.schema-svg .schema-legende { padding: 0 4px; margin-top: 8px; }

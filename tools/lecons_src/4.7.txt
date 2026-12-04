@@ -1,0 +1,201 @@
+@lecon 4.7 | Migration et transfert de données | 15
+@objectifs
+- Calculer un temps de transfert et choisir réseau ou appareil physique
+- Choisir entre DataSync, Storage Gateway, Transfer Family, DMS et MGN
+- Migrer une base de données avec peu d'interruption
+- Reconnaître les stratégies de migration, les « R »
+
+@section Le problème d'abord
+La boutique ferme son centre de données dans deux mois. Il faut déplacer 200 To de fichiers, une base Oracle qui ne peut pas s'arrêter plus de quelques minutes, trente serveurs applicatifs, et garder pendant la transition un accès local aux fichiers.
+
+Avant de choisir un outil, il faut **calculer**.
+
+@section Calculer le temps de transfert
+La formule : **temps = volume en bits / débit utile en bits par seconde**. Attention : les volumes sont en **octets** (8 bits).
+
+!exemple 100 To sur 1 Gbit/s : 100 000 milliards d'octets × 8 = 800 000 milliards de bits. Divisés par 1 milliard de bits par seconde : 800 000 secondes, soit environ **9 jours** à 100 %, et près de **12 jours** si seuls 80 % du lien sont disponibles.
+
+Repères sur un lien utilisé à fond :
+
+| Volume | 100 Mbit/s | 1 Gbit/s | 10 Gbit/s |
+| 1 To | environ 1 jour | environ 2 heures | environ 13 minutes |
+| 100 To | environ 93 jours | environ 9 jours | environ 22 heures |
+| 1 Po | des années | environ 93 jours | environ 9 jours |
+
+Si le délai calculé **dépasse l'échéance**, ou si le réseau ne peut pas être monopolisé, on envisage un transport physique.
+
+@section La famille Snow et le transport physique
+Un **appareil Snowball Edge** est expédié chez toi, rempli localement, chiffré, puis renvoyé à AWS qui charge les données dans S3. Il peut aussi exécuter du calcul sur un site isolé. Règle d'examen classique : **gros volume, réseau lent ou absent, délai court** → Snowball.
+
+Réalité de 2026 : AWS **n'ouvre plus Snowball Edge aux nouveaux clients** depuis novembre 2025, Snowcone a été retiré, et AWS oriente vers **DataSync**, **AWS Data Transfer Terminal** (un lieu où l'on apporte ses disques) ou des partenaires. L'examen SAA-C03 peut encore le présenter comme réponse.
+
+[schema 1]
+
+@section Les transferts par le réseau
+| Service | Rôle | Mot-clé |
+| AWS DataSync | Copie rapide, vérifiée et planifiable de fichiers et objets vers S3, EFS, FSx | « migrer ou synchroniser des fichiers NFS ou SMB » |
+| AWS Storage Gateway | Accès local continu à un stockage AWS | « hybride, cache local » |
+| AWS Transfer Family | Serveurs SFTP, FTPS, FTP gérés vers S3 ou EFS | « partenaires en SFTP » |
+| S3 Transfer Acceleration | Envois lointains vers S3 | « longue distance » |
+
+**Storage Gateway** a plusieurs formes : **S3 File Gateway** (fichiers NFS ou SMB stockés en objets S3, avec cache), **Volume Gateway** (volumes iSCSI, en mode **cached** avec les données principales dans S3, ou **stored** avec les données principales sur site et sauvegardées), **Tape Gateway** (bandes virtuelles pour les logiciels de sauvegarde). FSx File Gateway n'est plus proposé aux nouveaux clients.
+
+!piege **DataSync déplace** des données ; **Storage Gateway donne un accès permanent** depuis le site. Un énoncé qui dit « les applications continuent d'utiliser NFS localement » désigne la gateway.
+
+@section Migrer les bases et les serveurs
+**AWS DMS** copie une base vers AWS pendant que la source reste active : chargement complet puis **capture des changements (CDC)**, ce qui réduit l'interruption à la bascule. Pour changer de moteur (**hétérogène**, par exemple Oracle vers Aurora PostgreSQL), on convertit d'abord le schéma et le code avec **SCT** ou **DMS Schema Conversion**. Pour le même moteur, la conversion est inutile.
+
+**AWS Application Migration Service (MGN)** réplique des serveurs entiers, bloc par bloc, vers EC2 pour un **rehost** avec courte bascule. **Application Discovery Service** inventorie le parc et **Migration Hub** suit la progression ; certains de ces outils sont désormais fermés aux nouveaux clients au profit d'AWS Transform.
+
+[schema 2]
+
+@section Les « R » de la migration
+| Stratégie | Sens | Exemple |
+| Rehost | Déplacer tel quel | Serveur vers EC2 avec MGN |
+| Replatform | Petites optimisations | MySQL vers RDS |
+| Refactor | Repenser pour le cloud | Monolithe vers serverless |
+| Repurchase | Changer de produit | CRM interne vers un SaaS |
+| Retire | Supprimer | Application inutilisée |
+| Retain | Garder sur place pour l'instant | Système trop dépendant |
+
+AWS ajoute souvent un septième R, **Relocate** : déplacer une plateforme entière, par exemple VMware, sans la modifier.
+
+!retenir Le plus rapide et le moins modifié → **rehost**. Un gain sans réécriture → **replatform**. Le plus de bénéfices et d'efforts → **refactor**.
+
+@section Un cas d'examen pas à pas
+« 500 To à migrer en trois semaines depuis un site relié à 200 Mbit/s, partagé avec la production. »
+
+**Calcul** : 500 To à 200 Mbit/s représentent plus de 200 jours. Le réseau est exclu. La réponse d'examen : **plusieurs appareils Snowball Edge** en parallèle. Un Direct Connect demanderait des semaines d'installation.
+
+!motscles « semaines de transfert, réseau limité » → Snowball. « synchroniser NFS vers EFS » → DataSync. « bandes de sauvegarde » → Tape Gateway. « SFTP » → Transfer Family. « base, interruption minimale » → DMS avec CDC. « Oracle vers PostgreSQL » → conversion de schéma puis DMS.
+
+@section Préparer et réussir la bascule
+Une migration ne se résume pas à copier. On **inventorie** les applications et leurs dépendances, on les regroupe en vagues, on commence par les moins risquées. Une première copie complète est suivie de synchronisations des seules modifications, puis d'une courte coupure pour la **bascule**, avec un plan de retour arrière.
+
+**DataSync** utilise un agent installé près de la source pour les systèmes sur site ; il vérifie l'intégrité, préserve les métadonnées, planifie les transferts et peut limiter la bande passante pour ne pas gêner la production. Il sait aussi copier entre services AWS, sans agent.
+
+Une migration combine souvent les outils : un transport physique pour l'énorme volume initial, puis DataSync ou DMS pour les changements survenus entre-temps.
+
+!exemple On charge l'historique d'une base par un export massif, puis DMS capture les changements depuis ce point jusqu'à la bascule.
+
+@section Comment raisonner devant une question
+Identifie **ce qu'on déplace** : fichiers, base, serveur entier, ou accès continu. Puis **le temps et le réseau** disponibles. Puis le **degré de changement** accepté. La première information désigne la famille d'outils, la deuxième le transport, la troisième la stratégie.
+
+@section La sécurité pendant le transfert
+Les données migrées doivent rester chiffrées : DataSync chiffre en transit, les appareils Snow chiffrent avec des clés KMS, et DMS peut utiliser TLS vers les bases. Un VPN ou Direct Connect évite d'exposer la source sur Internet.
+
+@schema 1 | Réseau ou appareil physique
+regarder: Le calcul du délai vient avant le choix de l'outil.
+legende: Le chemin physique sert quand le réseau ne tient pas l'échéance.
+boite q 1.5 0 3 neutre | Volume et débit
+boite c 1.5 1 3 neutre | Délai calculé
+boite d 0 2.2 3 reseau | DataSync | si le délai tient
+boite s 3 2.2 3 calcul | Snowball | sinon
+boite a 1.5 3.4 3 donnees | Amazon S3
+fleche q c
+fleche c d
+fleche c s
+fleche d a
+fleche s a
+
+@schema 2 | Migrer une base sans l'arrêter
+regarder: Le schéma est converti, puis les données suivent en continu.
+legende: La bascule a lieu quand la cible a rattrapé la source.
+boite s 0 0 1.6 donnees | Source | Oracle sur site
+boite c 2.2 1.2 1.6 neutre | SCT | schéma
+boite d 2.2 0 1.6 reseau | DMS | CDC
+boite t 4.4 0 1.6 donnees | Cible | Aurora
+fleche s d
+fleche d t
+fleche s c | | pointille
+fleche c t | | pointille
+
+@points
+p1 s2 Calculer un temps de transfert
+p2 s3 Snowball Edge et ses changements récents
+p3 s4 DataSync, Transfer Family
+p4 s4 Les types de Storage Gateway
+p5 s5 DMS avec CDC et conversion de schéma
+p6 s5 Application Migration Service
+p7 s6 Les stratégies de migration
+
+@q comprehension s2 p1 d2
+S: Il faut transférer 10 To sur un lien de 1 Gbit/s entièrement disponible.
+Q: Quel est l'ordre de grandeur de la durée ?
++ Un peu moins d'une journée :: 80 000 milliards de bits à 1 Gbit/s font environ 22 heures.
+- Environ deux heures :: C'est l'ordre de grandeur pour 1 To.
+- Environ neuf jours :: C'est l'ordre de grandeur pour 100 To.
+- Environ trois mois :: C'est l'ordre de grandeur pour 1 Po.
+M: 10 To ; 1 Gbit/s
+V: S3
+
+@q comprehension s4 p3 d1
+S: Des partenaires déposent chaque jour des fichiers en SFTP. L'entreprise veut les recevoir dans S3 sans gérer de serveur SFTP.
+Q: Quel service choisir ?
++ AWS Transfer Family :: Un point d'accès SFTP géré vers S3.
+- AWS DataSync avec un agent chez chaque partenaire :: Les partenaires veulent garder SFTP.
+- Tape Gateway installée chez chaque partenaire :: Elle émule des bandes.
+- Application Migration Service pour copier les fichiers :: Il réplique des serveurs.
+M: SFTP ; sans gérer de serveur
+V: Transfer Family
+
+@q comprehension s6 p7 d1
+S: Une entreprise déplace ses serveurs vers EC2 sans modifier les applications.
+Q: De quelle stratégie s'agit-il ?
++ Rehost :: On déplace tel quel.
+- Refactor :: Il faudrait repenser l'application.
+- Repurchase :: Il faudrait changer de produit.
+- Retire :: Il faudrait supprimer.
+M: sans modifier ; vers EC2
+V: EC2
+
+@q scenario s4 p4 d2
+S: Un logiciel de sauvegarde sur site écrit sur des bandes. L'entreprise veut supprimer la bibliothèque physique sans changer ce logiciel.
+Q: Quelle solution convient ?
++ AWS Storage Gateway en mode Tape Gateway :: Des bandes virtuelles stockées dans AWS.
+- AWS DataSync copiant les bandes chaque année :: Il ne remplace pas une bibliothèque de bandes.
+- S3 File Gateway présenté comme un lecteur de bandes :: Il présente des fichiers.
+- AWS DMS configuré avec le logiciel de sauvegarde :: Il migre des bases.
+M: bandes ; sans changer le logiciel
+V: Storage Gateway
+
+@q scenario s5 p5 d2
+S: Une base Oracle doit passer sur Aurora PostgreSQL avec une interruption de quelques minutes au plus.
+Q: Quelle démarche est correcte ?
++ Convertir le schéma avec SCT ou DMS Schema Conversion, puis migrer avec DMS et CDC :: Moteur différent et source gardée active.
+- Exporter la base le soir et l'importer pendant tout le week-end :: Interruption trop longue.
+- Répliquer le serveur avec MGN puis le renommer en Aurora :: MGN ne change pas de moteur.
+- Copier les fichiers de la base avec DataSync vers Aurora :: Aurora ne se remplit pas ainsi.
+M: Oracle vers Aurora PostgreSQL ; quelques minutes
+V: DMS, Aurora
+
+@q scenario s3 p2,p1 d2
+S: Un site isolé doit envoyer 300 To en deux semaines avec une connexion de 50 Mbit/s. L'entreprise est déjà cliente de la famille Snow.
+Q: Quelle solution choisir ?
++ Des appareils AWS Snowball Edge remplis sur place puis expédiés :: Le réseau demanderait bien plus que l'échéance.
+- AWS DataSync à travers la liaison existante, limité aux heures creuses :: Le délai se compte en années.
+- Un envoi multipart vers S3 avec Transfer Acceleration :: Le débit du site reste le plafond.
+- Un VPN supplémentaire posé sur la même liaison Internet :: Aucun débit ajouté.
+M: 300 To ; deux semaines ; 50 Mbit/s ; déjà cliente
+V: Snow Family
+
+@q choix2 s5 p6,p4 d2
+S: Une entreprise doit migrer vite des serveurs entiers vers EC2, tandis que des applications restées sur site doivent continuer à lire en SMB des fichiers désormais stockés dans AWS.
+Q: Quels services utiliser ?
++ AWS Application Migration Service pour les serveurs :: Réplication continue et courte bascule.
++ Amazon S3 File Gateway pour l'accès SMB local :: Fichiers dans S3 avec cache sur site.
+- AWS DMS pour convertir les serveurs en instances :: Il ne migre que des données de bases.
+- Tape Gateway pour partager les fichiers en SMB :: Elle émule des bandes.
+- AWS Transfer Family pour répliquer les disques système :: Il sert aux protocoles de transfert de fichiers.
+M: serveurs entiers ; SMB depuis le site
+V: MGN, Storage Gateway
+
+@q difficile s6 p7,p3,p5,p4 d3
+S: Un plan de migration comprend : une application inutilisée, un CRM maison remplacé par un SaaS, une base MySQL à confier à un service géré sans réécrire l'application, et 40 To de fichiers NFS à copier vers EFS avec vérification.
+Q: Quelle affectation est correcte ?
++ Retire, Repurchase, Replatform vers RDS, copie avec DataSync :: Chaque élément suit la bonne stratégie et le bon outil.
+- Retain, Refactor, Rehost sur Lambda, copie avec Tape Gateway :: L'application inutile reste et les outils sont mal choisis.
+- Retire, Rehost, Refactor vers DynamoDB, accès par Volume Gateway :: Le SaaS est un rachat et la base serait réécrite.
+- Rehost, Repurchase, Retain sur site, copie par Transfer Family :: L'inutile est déplacé et les fichiers mal transférés.
+M: inutilisée ; SaaS ; sans réécrire ; NFS vers EFS
+V: RDS, DataSync, EFS

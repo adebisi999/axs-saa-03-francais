@@ -1,0 +1,208 @@
+@lecon 2.11 | Réseau résilient : NAT, Route 53, Global Accelerator | 13
+@objectifs
+- Rendre la sortie Internet résiliente avec des NAT Gateways
+- Choisir un routage Route 53 de basculement, simple, pondéré ou multivaleur
+- Configurer des health checks
+- Savoir quand Global Accelerator remplace le DNS
+
+@section Le problème d'abord
+La boutique est bien répartie sur deux zones. Pourtant, quand la première tombe, les serveurs de la seconde ne peuvent plus télécharger leurs mises à jour ni appeler la banque : leur unique **NAT Gateway** était dans la zone en panne. Et lorsqu'une région entière flanche, les clients continuent d'être envoyés vers elle.
+
+La résilience du réseau se joue à la sortie, au DNS et à l'entrée mondiale.
+
+@section Les NAT Gateways
+Une **NAT Gateway** permet aux instances d'un sous-réseau **privé** de sortir vers Internet sans être joignables depuis l'extérieur. Elle se place dans un sous-réseau **public**.
+
+Une NAT Gateway classique (zonale) est redondante **à l'intérieur de sa zone seulement**. L'architecture résiliente consiste à en créer **une par zone**, et à donner à chaque sous-réseau privé une table de routage qui vise **la NAT de sa propre zone**. On évite aussi les frais de trafic entre zones. AWS a ajouté fin 2025 un mode de NAT Gateway **régional** qui s'étend sur les zones ; les questions d'examen raisonnent encore le plus souvent avec une NAT par zone.
+
+[schema 1]
+
+| Critère | NAT Gateway | Instance NAT |
+| Gestion | Par AWS | Par toi : correctifs, bascule |
+| Capacité | S'adapte automatiquement | Limitée par le type d'instance |
+| Disponibilité | Redondante dans sa zone | Une machine, à doubler soi-même |
+| Coût | À l'heure et au Go | Instance, moins chère pour un petit trafic |
+
+!piege « Une NAT Gateway dans la zone a, utilisée par les deux zones » est un point unique de défaillance.
+
+@section Route 53 : les routages de base
+**Amazon Route 53** est le DNS d'AWS, avec un service très hautement disponible. Un enregistrement répond à la question « quelle adresse pour ce nom ? » selon une **politique de routage** :
+
+- **Simple** : une réponse, sans health check pour choisir.
+- **Weighted (pondéré)** : répartit selon des poids, par exemple 90 % / 10 % pour tester une nouvelle version.
+- **Failover** : un enregistrement **principal** et un **secondaire** ; le secondaire est servi quand le principal est déclaré malade.
+- **Multivalue answer** : renvoie jusqu'à huit adresses **saines** ; ce n'est pas un load balancer.
+
+Les routages géographiques et par latence sont détaillés dans la leçon 3.8.
+
+Un enregistrement **Alias** pointe vers une ressource AWS (ALB, CloudFront, site S3). Il fonctionne à la **racine du domaine**, contrairement au CNAME, et ses requêtes vers les ressources AWS sont gratuites.
+
+Le **TTL** indique combien de temps la réponse est gardée en cache : plus il est long, plus la bascule est lente à être vue.
+
+@section Les health checks
+Un **health check** Route 53 peut :
+
+- interroger un **point de terminaison** public (HTTP, HTTPS, TCP)
+- combiner d'autres health checks (**calculated**)
+- suivre l'état d'une **alarme CloudWatch**, seule façon de surveiller une ressource **privée**
+
+Pour un Alias vers un load balancer, l'option **Evaluate Target Health** s'appuie sur la santé de ses cibles.
+
+[schema 2]
+
+!exemple Basculement d'un site vers une page statique : enregistrement failover principal vers l'ALB avec health check, secondaire vers un site statique S3 ou CloudFront affichant « maintenance ».
+
+!retenir Une base privée ne peut pas être testée directement par Route 53 : on crée une alarme CloudWatch et un health check qui la suit.
+
+@section AWS Global Accelerator
+**Global Accelerator** donne **deux adresses IP statiques anycast** à ton application. Les utilisateurs entrent sur le **réseau mondial d'AWS** par le point le plus proche, puis sont dirigés vers le meilleur **endpoint sain** (ALB, NLB, instance, Elastic IP) dans une ou plusieurs régions.
+
+La bascule se fait en général **en moins d'une minute** et **ne dépend pas du cache DNS** des clients, puisque l'adresse ne change pas. Il traite **TCP et UDP**. Des **traffic dials** et des poids règlent la part de trafic par région et par endpoint. Il ne met rien en cache : pour cela, il y a CloudFront.
+
+| Critère | Route 53 failover | Global Accelerator |
+| Mécanisme | Réponse DNS différente | Même IP, trafic redirigé sur le réseau AWS |
+| Dépend du cache DNS | Oui | Non |
+| Adresses fixes | Non | Oui, deux IP anycast |
+| Protocoles | Tout, c'est du DNS | TCP et UDP |
+
+!piege « Des clients gardent en cache l'ancienne adresse » ou « les partenaires doivent autoriser des IP fixes pour une application multi-région » → Global Accelerator.
+
+@section Les liaisons hybrides résilientes
+Un **Site-to-Site VPN** comporte **deux tunnels** vers des points différents côté AWS ; il faut configurer les deux. Pour **Direct Connect**, on obtient la résilience avec une **seconde connexion** dans un autre emplacement, ou un **VPN en secours**, moins cher mais au débit plus faible (détails à la leçon 3.9).
+
+@section Un cas d'examen pas à pas
+« Une application TCP tourne dans deux régions. Les clients sont des machines qui ne respectent pas le TTL DNS. La bascule doit prendre moins d'une minute. »
+
+**Clients ignorant le TTL** : le DNS est inadapté. **TCP, deux régions, bascule rapide** : Global Accelerator avec un groupe d'endpoints par région. Un routage failover Route 53 échouerait sur la première contrainte.
+
+!motscles « sortie Internet malgré la panne d'une zone » → une NAT par zone. « basculer vers un site de secours » → failover. « envoyer 10 % du trafic » → weighted. « domaine racine vers un ALB » → Alias. « surveiller une ressource privée » → alarme CloudWatch. « IP statiques, bascule sans cache DNS » → Global Accelerator.
+
+@section Les couches de la bascule
+Une application résiliente combine plusieurs niveaux, chacun avec son mécanisme :
+
+- **Entre instances** : le load balancer retire les cibles malades.
+- **Entre zones** : le load balancer et l'Auto Scaling couvrent plusieurs zones, avec une NAT Gateway dans chacune.
+- **Entre régions** : Route 53 ou Global Accelerator redirigent les utilisateurs.
+- **Entre le siège et AWS** : plusieurs tunnels ou plusieurs liaisons.
+
+!exemple Une panne d'instance est réglée en quelques secondes par l'ALB, sans que le DNS change. Route 53 n'intervient que si toute la pile d'une région est déclarée malade.
+
+!piege Le DNS n'est pas un load balancer : les clients gardent les réponses en cache et rien ne garantit une répartition fine. Pour répartir à l'intérieur d'une région, utilise Elastic Load Balancing.
+
+!retenir Choisis le mécanisme au niveau où la panne se produit. Un basculement régional ne corrige pas une zone mal conçue.
+
+@schema 1 | Une NAT Gateway par zone
+regarder: Chaque sous-réseau privé sort par la NAT de sa propre zone.
+legende: La panne de la zone a ne coupe pas la sortie de la zone b.
+boite i 1.5 0 3 neutre | Internet
+cadre 0 1 3 2 | Zone a
+cadre 3 1 3 2 | Zone b
+boite n 0.3 1 2.4 reseau | NAT Gateway a | sous-réseau public
+boite m 3.3 1 2.4 reseau | NAT Gateway b | sous-réseau public
+boite p 0.3 2 2.4 calcul | Instances | privées
+boite q 3.3 2 2.4 calcul | Instances | privées
+fleche p n
+fleche q m
+fleche n i
+fleche m i
+
+@schema 2 | Route 53 en basculement
+regarder: Le pointillé n'est suivi que si le health check échoue.
+legende: Le TTL court permet aux clients de voir le changement rapidement.
+boite c 1.5 0 3 neutre | Client | demande le nom
+boite r 1.5 1 3 reseau | Route 53 | health check
+boite p 0 2 3 calcul | Principal | ALB région A
+boite s 3 2 3 donnees | Secondaire | région B
+fleche c r
+fleche r p | si sain
+fleche r s |  | pointille
+
+@points
+p1 s2 Une NAT Gateway par zone avec routes locales
+p2 s2 NAT Gateway contre instance NAT
+p3 s3 Routages simple, pondéré, failover et multivaleur
+p4 s3 Alias à la racine et effet du TTL
+p5 s4 Health checks, y compris par alarme CloudWatch pour le privé
+p6 s5 Global Accelerator : IP anycast, bascule sans cache DNS, TCP et UDP
+p7 s6 Deux tunnels VPN et secours de Direct Connect
+
+@q comprehension s2 p1 d1
+S: Des instances privées réparties sur deux zones sortent toutes par une unique NAT Gateway située dans la première zone.
+Q: Que faut-il faire pour que la panne d'une zone ne coupe pas la sortie de l'autre ?
++ Créer une NAT Gateway dans chaque zone et y router les sous-réseaux locaux :: Chaque zone devient autonome.
+- Agrandir la NAT Gateway existante pour qu'elle supporte les deux zones :: Elle reste liée à sa zone.
+- Déplacer la NAT Gateway dans un sous-réseau privé de la seconde zone :: Elle doit être en sous-réseau public et resterait unique.
+- Ajouter une seconde table de routage visant la même NAT Gateway :: La dépendance reste identique.
+M: unique NAT Gateway ; panne d'une zone
+V: VPC
+
+@q comprehension s3 p4 d1
+S: Le domaine racine exemple.com doit pointer vers un Application Load Balancer.
+Q: Quel enregistrement Route 53 utiliser ?
++ Un enregistrement Alias vers le load balancer :: Il est permis à la racine et suit les adresses de l'ALB.
+- Un enregistrement CNAME vers le nom DNS du load balancer :: Un CNAME est interdit à la racine du domaine.
+- Un enregistrement A contenant les adresses IP actuelles de l'ALB :: Ces adresses changent.
+- Un enregistrement MX désignant le nom DNS du load balancer :: MX concerne la messagerie.
+M: domaine racine ; load balancer
+V: Route 53, ELB
+
+@q comprehension s4 p5 d2
+S: Route 53 doit basculer vers un site de secours quand une base de données dans un sous-réseau privé cesse de répondre.
+Q: Comment surveiller cette base ?
++ Créer une alarme CloudWatch sur la base et un health check qui suit cette alarme :: Les vérificateurs Route 53 ne joignent pas les ressources privées.
+- Créer un health check HTTP vers l'adresse IP privée de la base :: Cette adresse n'est pas joignable depuis les vérificateurs.
+- Activer Evaluate Target Health sur un enregistrement A de la base :: L'option concerne des Alias vers certaines ressources.
+- Réduire le TTL de l'enregistrement de la base à zéro seconde :: Le TTL ne vérifie aucune santé.
+M: base privée ; basculer
+V: Route 53, CloudWatch
+
+@q scenario s3 p3 d2
+S: Une nouvelle version d'un site doit recevoir 5 % du trafic, puis davantage progressivement. Les deux versions ont chacune leur load balancer.
+Q: Quelle politique de routage utiliser ?
++ Routage pondéré avec des poids ajustés au fil du temps :: Il répartit selon la proportion voulue.
+- Routage failover avec la nouvelle version en secondaire :: Le secondaire ne reçoit rien tant que le principal est sain.
+- Routage simple avec les deux adresses dans un même enregistrement :: La proportion n'est pas maîtrisée.
+- Routage multivaleur avec un health check sur chaque version :: Il ne permet pas de fixer 5 %.
+M: 5 % du trafic ; progressivement
+V: Route 53
+
+@q scenario s5 p6 d2
+S: Un service de jeu en UDP fonctionne dans deux régions. Les joueurs doivent garder les mêmes adresses IP et être redirigés rapidement si une région tombe.
+Q: Quelle solution convient ?
++ AWS Global Accelerator avec des endpoints dans les deux régions :: IP fixes, UDP et bascule rapide indépendante du DNS.
+- Amazon CloudFront avec les deux régions en origines de secours :: CloudFront sert du HTTP, pas de l'UDP.
+- Route 53 en failover avec un TTL de soixante secondes :: L'adresse change et dépend des caches.
+- Un Application Load Balancer unique répartissant entre les régions :: Un ALB est régional et ne traite pas l'UDP.
+M: UDP ; mêmes adresses IP ; redirigés rapidement
+V: Global Accelerator
+
+@q scenario s6 p7 d2
+S: Une entreprise relie son siège par une seule connexion Direct Connect. Elle veut un secours rapide à mettre en place et peu coûteux, en acceptant un débit plus faible.
+Q: Quelle solution convient ?
++ Ajouter un Site-to-Site VPN en secours et configurer ses deux tunnels :: Rapide, économique et redondant côté tunnels.
+- Commander une seconde liaison Direct Connect dans un autre emplacement :: Plus robuste mais plus long et plus cher.
+- Ajouter une NAT Gateway dans chaque zone pour remplacer la liaison :: Une NAT ne relie pas le siège en privé.
+- Créer un VPC peering entre le siège et le VPC principal :: Le peering ne relie que des VPC.
+M: secours ; peu coûteux ; débit plus faible
+V: Direct Connect, VPN
+
+@q choix2 s4 p5,p3 d2
+S: Un site principal derrière un ALB doit basculer automatiquement vers une page de maintenance statique en cas de panne.
+Q: Quelles configurations sont nécessaires ?
++ Des enregistrements failover principal vers l'ALB et secondaire vers le site statique :: Route 53 sert le secondaire quand le principal est malade.
++ Une évaluation de santé sur le principal, par health check ou santé de la cible :: Sans elle, la panne n'est pas détectée.
+- Un routage pondéré à parts égales entre l'ALB et la page de maintenance :: La moitié des clients verrait la maintenance en permanence.
+- Un TTL d'une semaine pour stabiliser les réponses des résolveurs :: La bascule serait vue bien trop tard.
+- Un enregistrement CNAME à la racine pointant vers les deux destinations :: Impossible à la racine et sans basculement.
+M: basculer automatiquement ; page de maintenance
+V: Route 53, ELB, S3
+
+@q difficile s7 p1,p6,p2,p4 d3
+S: Une application TCP tourne dans deux régions sur trois zones chacune. Les partenaires autorisent des IP fixes et ignorent le TTL DNS. Les instances privées appellent une API externe même si une zone tombe, sans serveur à maintenir.
+Q: Quelle architecture convient ?
++ Global Accelerator devant les deux régions et une NAT Gateway par zone :: Adresses fixes, bascule sans DNS et sortie résiliente gérée.
+- Route 53 failover entre les régions et une instance NAT dans une seule zone :: Le TTL est ignoré et l'instance NAT est un point unique à maintenir.
+- Global Accelerator et une seule NAT Gateway partagée par les trois zones :: La panne de sa zone coupe la sortie.
+- Alias Route 53 avec TTL court et instances publiques sans NAT Gateway :: Pas d'IP fixes et instances exposées.
+M: IP fixes ; ignorent le TTL ; zone en panne ; sans serveur à maintenir
+V: Global Accelerator, VPC, Route 53

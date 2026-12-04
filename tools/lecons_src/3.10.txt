@@ -1,0 +1,203 @@
+@lecon 3.10 | Ingestion et analytique | 15
+@objectifs
+- Choisir entre Kinesis Data Streams, Firehose et MSK
+- Construire un lac de données avec S3, Glue, Athena et Lake Formation
+- Réduire le coût et la durée des requêtes Athena
+- Savoir quand utiliser EMR, Redshift, OpenSearch et QuickSight
+
+@section Le problème d'abord
+La boutique produit des millions de clics par heure. Le marketing veut des graphiques, la sécurité veut chercher dans les journaux, les analystes veulent du SQL sur trois ans d'historique, et un tableau de bord doit signaler les fraudes en quelques secondes.
+
+La chaîne analytique se lit en quatre étapes : **collecter**, **stocker**, **transformer**, **interroger et montrer**.
+
+@section Collecter en continu
+**Amazon Kinesis Data Streams** reçoit des flux d'enregistrements découpés en **shards**. Chaque shard accepte environ **1 Mo/s ou 1 000 enregistrements par seconde** en écriture et fournit **2 Mo/s** en lecture. La **clé de partition** choisit le shard ; l'ordre est garanti à l'intérieur d'un shard. Les données sont conservées 24 heures par défaut, jusqu'à 365 jours, et **plusieurs applications** peuvent relire le même flux. Le mode **à la demande** évite de gérer les shards ; l'**enhanced fan-out** donne un débit dédié à chaque consommateur.
+
+**Amazon Data Firehose** **livre** des flux vers **S3, Redshift, OpenSearch** ou des partenaires, **sans serveur ni code de consommateur**. Il regroupe en tampons, peut convertir en **Parquet** et appeler Lambda pour transformer. Il est **quasi temps réel** (quelques dizaines de secondes ou plus selon le tampon) et **ne permet pas de relire**.
+
+**Amazon MSK** est un **Apache Kafka** géré : pour qui utilise déjà Kafka et ses outils.
+
+| Critère | Data Streams | Firehose | MSK |
+| Rôle | Flux à consommer soi-même | Livraison automatique | Kafka géré |
+| Relecture | Oui | Non | Oui |
+| Latence | Sous la seconde environ | Quasi temps réel | Faible |
+| Mot-clé | Temps réel, plusieurs consommateurs | Charger dans S3 sans code | Kafka existant |
+
+!piege « Temps réel avec relecture et plusieurs consommateurs » → Data Streams. « Livrer vers S3 avec le moins d'effort » → Firehose.
+
+Pour **calculer sur un flux** en continu (fenêtres, agrégats) : **Amazon Managed Service for Apache Flink**.
+
+[schema 1]
+
+@section Le lac de données
+Un **lac de données** garde les données brutes et préparées dans **S3**, pas cher et sans limite pratique.
+
+- **AWS Glue** : un **crawler** découvre les schémas et remplit le **Data Catalog** ; des **jobs ETL** sans serveur (Spark) nettoient et convertissent.
+- **AWS Lake Formation** : gère les **permissions fines** sur le lac (tables, colonnes, lignes) et le partage entre comptes, au-dessus du catalogue.
+- **Glue DataBrew** : préparation visuelle sans code.
+
+@section Interroger avec Athena
+**Amazon Athena** exécute du **SQL directement sur S3**, sans serveur. On paie surtout les **données lues**. Trois leviers réduisent coût et durée :
+
+- des formats **en colonnes** comme **Parquet** ou ORC : seules les colonnes demandées sont lues ;
+- la **compression** ;
+- le **partitionnement** (par date, région) : seuls les dossiers utiles sont parcourus.
+
+On évite aussi une multitude de **tout petits fichiers**, qu'on regroupe.
+
+!exemple Une requête sur « ventes de décembre » avec des données CSV non partitionnées lit tout l'historique. En Parquet partitionné par mois, elle lit une petite fraction.
+
+@section Les moteurs d'analyse
+| Service | Usage |
+| Athena | Requêtes ponctuelles sur S3, sans infrastructure |
+| Redshift | Entrepôt pour requêtes complexes et répétées, tableaux de bord |
+| EMR | Grappes Hadoop et Spark, contrôle du framework, existant à migrer |
+| OpenSearch | Recherche plein texte, analyse de journaux, tableaux en quasi temps réel |
+| QuickSight | Tableaux de bord et visualisation pour les métiers |
+
+**EMR** peut utiliser des instances **Spot** pour les nœuds de calcul, qui ne stockent pas les données ; il existe aussi EMR Serverless. **QuickSight** s'appuie sur le moteur en mémoire **SPICE** pour accélérer les tableaux de bord. **AWS Data Exchange** donne accès à des jeux de données de tiers.
+
+[schema 2]
+
+@section Un cas d'examen pas à pas
+« Des capteurs envoient des mesures en continu. Elles doivent être archivées dans S3 avec le moins d'administration, puis interrogées en SQL à faible coût, avec des graphiques pour la direction. »
+
+**Arrivée dans S3 sans code** : Firehose, avec conversion en Parquet. **Catalogue** : crawler Glue. **SQL sans serveur** : Athena sur données partitionnées. **Graphiques** : QuickSight. Un cluster Redshift ou EMR permanent coûterait plus et demanderait plus de gestion.
+
+@section Comment raisonner devant une question
+Repère d'abord le **délai attendu** : à la seconde (Data Streams, Flink), à la minute (Firehose), à l'heure ou plus (jobs Glue ou EMR). Puis **qui consomme** : un seul entrepôt, plusieurs applications, des analystes. Puis la **gestion** acceptée : sans serveur (Firehose, Glue, Athena) ou contrôle d'un framework (EMR, MSK).
+
+!motscles « livrer vers S3 sans code » → Firehose. « rejouer les données, plusieurs applications » → Data Streams. « Kafka » → MSK. « SQL sur S3 sans serveur » → Athena. « découvrir le schéma » → crawler Glue. « permissions par colonne sur le lac » → Lake Formation. « Spark ou Hadoop existant » → EMR. « recherche dans les journaux » → OpenSearch.
+
+@section Transformer les données
+Entre la collecte et l'interrogation, les données sont souvent **nettoyées**. Un **job Glue** lit des fichiers bruts, corrige les types, supprime les doublons et écrit du Parquet partitionné. Les **job bookmarks** lui évitent de retraiter les fichiers déjà vus. Pour une petite transformation à l'arrivée d'un fichier, une fonction Lambda suffit ; pour des heures de calcul distribué, Glue ou EMR.
+
+!retenir Les quatre étapes : **collecter** (Kinesis, Firehose, MSK, DataSync), **stocker** (S3), **transformer** (Glue, EMR, Lambda), **interroger et montrer** (Athena, Redshift, OpenSearch, QuickSight).
+
+@section Dimensionner un flux
+Pour Data Streams en mode provisionné, on calcule les shards à partir du débit. Avec 5 Mo par seconde et 3 000 enregistrements par seconde en écriture, il en faut au moins cinq, car la limite en volume est la plus contraignante. Une **clé de partition** peu variée envoie tout sur un shard, qui sature alors que les autres sont vides : l'erreur typique est **ProvisionedThroughputExceededException**. On choisit une clé aux nombreuses valeurs, ou on ajoute des shards.
+
+SQS et Kinesis se ressemblent mais ne servent pas la même chose. Dans une file, un message traité est **supprimé** et les consommateurs se partagent le travail. Dans un flux, les données **restent** pendant la rétention et chaque application lit tout, à sa position.
+
+@section Sécuriser et partager l'analyse
+Les données du lac sont chiffrées avec KMS. Athena écrit ses résultats dans un bucket, à protéger lui aussi. Les **workgroups** Athena séparent les équipes et fixent des limites de données lues, pour qu'une requête mal écrite ne coûte pas une fortune. Les requêtes **fédérées** permettent à Athena d'interroger d'autres sources que S3, grâce à des connecteurs.
+
+@schema 1 | Trois façons de recevoir un flux
+regarder: Streams se lit à plusieurs, Firehose livre tout seul.
+legende: Le choix dépend de la relecture, du code à écrire et de l'existant.
+boite p 1.5 0 3 neutre | Producteurs | capteurs, clics
+boite k 0 1.2 2 reseau | Data Streams | shards
+boite f 2 1.2 2 reseau | Firehose | livraison
+boite m 4 1.2 2 reseau | MSK | Kafka
+boite a 0 2.4 2 calcul | Applications | à plusieurs
+boite s 2 2.4 2 donnees | S3 | Parquet
+boite t 4 2.4 2 calcul | Outils Kafka
+fleche p k
+fleche p f
+fleche p m
+fleche k a
+fleche f s
+fleche m t
+
+@schema 2 | Un lac de données interrogeable
+regarder: Les données restent dans S3 et le catalogue les décrit.
+legende: Lake Formation contrôle qui lit quoi.
+boite s 1.5 0 3 donnees | S3 | lac de données
+boite g 0 1.2 3 reseau | Glue | crawler, ETL
+boite l 3 1.2 3 securite | Lake Formation | permissions
+boite a 1.5 2.4 3 calcul | Athena | SQL
+boite q 1.5 3.4 3 neutre | QuickSight | tableaux de bord
+fleche s g
+fleche l a
+fleche g a
+fleche a q
+
+@points
+p1 s2 Kinesis Data Streams : shards, ordre, rétention, relecture
+p2 s2 Firehose : livraison sans code, quasi temps réel
+p3 s2 MSK pour Kafka et Flink pour le calcul sur flux
+p4 s3 Glue : crawler, Data Catalog, ETL
+p5 s3 Lake Formation : permissions fines
+p6 s4 Athena : Parquet, compression, partitionnement
+p7 s5 EMR, Redshift, OpenSearch et QuickSight
+
+@q comprehension s2 p2 d1
+S: Une équipe veut déposer un flux de journaux dans S3 sans écrire ni exploiter de consommateur.
+Q: Quel service choisir ?
++ Amazon Data Firehose :: Il livre automatiquement vers S3.
+- Amazon Kinesis Data Streams avec des instances consommatrices :: Il faudrait écrire et gérer des consommateurs.
+- Amazon MSK avec des connecteurs maison :: Beaucoup plus de gestion.
+- Amazon Athena avec des requêtes planifiées :: Il interroge, il n'ingère pas.
+M: sans écrire de consommateur ; dans S3
+V: Data Firehose, S3
+
+@q comprehension s4 p6 d1
+S: Des requêtes Athena sur des fichiers CSV coûtent cher car elles lisent tout.
+Q: Quel changement a le plus d'effet ?
++ Convertir en Parquet compressé et partitionner les données :: Beaucoup moins d'octets sont lus.
+- Découper les CSV en millions de très petits fichiers :: Cela ralentit les requêtes.
+- Déplacer les fichiers vers la classe Glacier Deep Archive :: Ils ne seraient plus interrogeables directement.
+- Augmenter la mémoire d'un serveur Athena dédié :: Athena est sans serveur.
+M: CSV ; lisent tout ; coûtent cher
+V: Athena, S3
+
+@q comprehension s3 p4 d1
+S: De nouveaux fichiers arrivent dans S3 et leur schéma doit être découvert et référencé pour être interrogé.
+Q: Quel outil utiliser ?
++ Un crawler AWS Glue qui alimente le Data Catalog :: Le schéma devient disponible pour Athena.
+- AWS Lake Formation pour deviner les colonnes à la lecture :: Il gère surtout les permissions.
+- Amazon QuickSight pour créer les tables du catalogue :: Il visualise les données.
+- Amazon Data Firehose pour parcourir les anciens fichiers :: Il livre des flux.
+M: schéma découvert ; référencé
+V: Glue
+
+@q scenario s2 p1 d2
+S: Des transactions doivent être traitées en moins de quelques secondes par une application antifraude et relues par une seconde application, avec possibilité de rejouer les trois derniers jours.
+Q: Quelle solution convient ?
++ Kinesis Data Streams avec une rétention allongée et deux consommateurs :: Temps réel, plusieurs lecteurs et relecture.
+- Amazon Data Firehose vers S3 avec un tampon de plusieurs minutes :: Ni relecture ni temps réel strict.
+- Une file SQS standard partagée par les deux applications :: Un message traité est supprimé et non rejouable.
+- Des fichiers déposés chaque heure dans un bucket S3 :: Beaucoup trop lent.
+M: quelques secondes ; seconde application ; rejouer
+V: Kinesis
+
+@q scenario s3 p5 d2
+S: Plusieurs équipes interrogent un lac de données. Chacune ne doit voir que certaines colonnes et lignes, avec une gestion centralisée.
+Q: Quelle solution est la plus adaptée ?
++ AWS Lake Formation avec des permissions fines sur le Data Catalog :: Colonnes et lignes sont contrôlées centralement.
+- Une copie filtrée des données pour chaque équipe dans des buckets :: Duplication difficile à maintenir.
+- Des bucket policies détaillant chaque colonne des fichiers :: Elles ne descendent pas au niveau des colonnes.
+- Un security group distinct par équipe devant Athena :: Il ne filtre pas les données.
+M: certaines colonnes et lignes ; centralisée
+V: Lake Formation
+
+@q scenario s5 p7,p3 d2
+S: Une entreprise migre des traitements Apache Spark existants et veut garder le contrôle du framework, en réduisant le coût des nœuds sans données persistantes.
+Q: Quelle solution choisir ?
++ Amazon EMR avec des nœuds de tâche en instances Spot :: Spark géré et économies sur les nœuds sans stockage.
+- Amazon Athena avec les scripts Spark copiés dans des requêtes :: Il faudrait réécrire en SQL.
+- Amazon Redshift avec des procédures qui imitent Spark :: Réécriture complète.
+- Amazon OpenSearch avec des pipelines de recherche :: Ce n'est pas un moteur Spark.
+M: Spark existant ; contrôle ; coût des nœuds
+V: EMR
+
+@q choix2 s5 p7,p3 d2
+S: Une équipe veut rechercher en texte libre dans ses journaux récents et offrir à la direction des tableaux de bord interactifs sur des données de S3.
+Q: Quels services utiliser ?
++ Amazon OpenSearch Service pour la recherche dans les journaux :: Recherche plein texte et analyse quasi temps réel.
++ Amazon QuickSight pour les tableaux de bord de la direction :: Visualisation gérée pour les métiers.
+- Amazon MSK pour rechercher du texte dans les journaux :: Kafka transporte, il ne recherche pas.
+- AWS Glue crawler pour dessiner les graphiques :: Il découvre des schémas.
+- Amazon Data Firehose comme outil de visualisation :: Il livre des données.
+M: texte libre ; tableaux de bord
+V: OpenSearch, QuickSight
+
+@q difficile s4 p1,p2,p6,p4 d3
+S: Des clics arrivent en continu. Une alerte doit réagir en quelques secondes, l'historique doit être archivé dans S3 avec peu de code, et les analystes lancent des requêtes SQL occasionnelles au moindre coût.
+Q: Quelle architecture est la plus appropriée ?
++ Kinesis Data Streams, consommateur d'alerte, Firehose vers S3 en Parquet partitionné, Glue et Athena :: Temps réel, archivage simple et SQL économique.
+- Firehose seul vers un cluster Redshift permanent qui calcule aussi les alertes :: Alertes trop lentes et cluster coûteux.
+- SQS vers une base RDS qui conserve tout l'historique et sert les analystes :: Base inadaptée au volume et à l'analyse.
+- MSK sur de nouvelles instances, fichiers CSV sans partitions et EMR permanent :: Gestion lourde et requêtes chères.
+M: quelques secondes ; peu de code ; SQL occasionnel
+V: Kinesis, Data Firehose, Athena, Glue, S3
