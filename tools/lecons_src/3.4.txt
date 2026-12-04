@@ -85,6 +85,8 @@ Demande-toi d'abord **qui lit**. Une seule instance : EBS ou instance store. Plu
 @section Chiffrement des volumes et des partages
 Le chiffrement EBS avec KMS s'active à la création et couvre le volume, ses snapshots et les échanges avec l'instance, sans perte de performance notable. EFS et FSx chiffrent aussi les données au repos ; EFS peut en plus chiffrer le transport au moment du montage. On peut imposer le chiffrement EBS par défaut dans chaque région, pour ne pas dépendre de la vigilance de chacun.
 
+**FSx for Windows File Server** se déploie en **Multi-AZ** pour survivre à la panne d'une zone, ou en Single-AZ pour réduire le coût.
+
 @schema 1 | Bloc persistant ou local éphémère
 regarder: La première question : les données doivent-elles survivre à l'instance ?
 legende: La performance maximale se paie par l'absence de persistance.

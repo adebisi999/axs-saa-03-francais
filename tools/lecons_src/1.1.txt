@@ -77,6 +77,8 @@ Pour vérifier les droits, IAM propose plusieurs outils. Le **Credential report*
 
 !motscles « sans stocker d'identifiants » → rôle IAM. « identifiants temporaires » → rôle et STS. « moindre privilège » → policy précise sur des ARN précis. « bloquer même les administrateurs » → Deny explicite. « quels utilisateurs n'ont pas la MFA » → Credential report. « ressources exposées à l'extérieur » → IAM Access Analyzer.
 
+!exemple Pour un partage de bucket entre comptes avec le chiffrement par défaut **SSE-S3**, les deux autorisations (bucket policy et policy d'identité) suffisent : aucune permission sur une clé n'est à ajouter.
+
 @schema 1 | Deux endroits pour écrire un droit
 regarder: La flèche part de l'identité vers la ressource ; chaque côté peut porter sa propre policy.
 legende: La policy d'identité suit la personne ou le rôle. La policy de ressource reste collée au bucket, à la file ou à la clé.

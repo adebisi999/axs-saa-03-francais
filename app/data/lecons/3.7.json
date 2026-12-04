@@ -286,6 +286,10 @@
      {
       "type": "exemple",
       "texte": "Dix mille clés avec un TTL de 300 secondes exactement expirent ensemble. Avec un TTL tiré entre 270 et 330 secondes, les rechargements s'étalent."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une base **Aurora** soulagée par ElastiCache suit le même principe que RDS : l'application consulte d'abord le cache. Derrière un load balancer (**ALB**), les sessions placées dans le cache sont lisibles par tous les serveurs."
      }
     ]
    }

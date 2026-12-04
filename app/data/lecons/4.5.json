@@ -249,6 +249,10 @@
      {
       "type": "texte",
       "texte": "Allonger la rétention ou copier les sauvegardes dans une autre région augmente la facture : on fixe ces durées d'après l'objectif de reprise réellement exigé, pas par habitude. Pour une base de test que l'on peut reconstruire, une rétention courte suffit. Un snapshot manuel pris avant une opération risquée devrait porter une date de suppression."
+     },
+     {
+      "type": "retenir",
+      "texte": "Une base de test se contente d'un déploiement **Single-AZ** ; la production garde le **Multi-AZ**."
      }
     ]
    }

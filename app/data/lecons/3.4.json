@@ -313,6 +313,10 @@
      {
       "type": "texte",
       "texte": "Le chiffrement EBS avec KMS s'active à la création et couvre le volume, ses snapshots et les échanges avec l'instance, sans perte de performance notable. EFS et FSx chiffrent aussi les données au repos ; EFS peut en plus chiffrer le transport au moment du montage. On peut imposer le chiffrement EBS par défaut dans chaque région, pour ne pas dépendre de la vigilance de chacun."
+     },
+     {
+      "type": "texte",
+      "texte": "**FSx for Windows File Server** se déploie en **Multi-AZ** pour survivre à la panne d'une zone, ou en Single-AZ pour réduire le coût."
      }
     ]
    }

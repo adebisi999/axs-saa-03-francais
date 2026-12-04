@@ -250,6 +250,10 @@
      {
       "type": "retenir",
       "texte": "Annoncer un fait à des intéressés : SNS ou EventBridge. Conserver des tâches : SQS. Piloter un processus : Step Functions."
+     },
+     {
+      "type": "retenir",
+      "texte": "Une **Dead Letter Queue** (DLQ) recueille les messages qui échouent à chaque essai ; une alarme prévient quand elle se remplit."
      }
     ]
    }

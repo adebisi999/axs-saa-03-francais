@@ -78,6 +78,8 @@ Un cache vide, après un redémarrage, laisse passer tout le trafic vers la sour
 
 !exemple Dix mille clés avec un TTL de 300 secondes exactement expirent ensemble. Avec un TTL tiré entre 270 et 330 secondes, les rechargements s'étalent.
 
+!exemple Une base **Aurora** soulagée par ElastiCache suit le même principe que RDS : l'application consulte d'abord le cache. Derrière un load balancer (**ALB**), les sessions placées dans le cache sont lisibles par tous les serveurs.
+
 @schema 1 | Des caches à chaque étage
 regarder: Chaque couche peut répondre sans déranger la suivante.
 legende: Les caches réseau sont en haut, les caches de données en bas.

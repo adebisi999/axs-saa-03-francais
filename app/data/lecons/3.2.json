@@ -289,6 +289,10 @@
      {
       "type": "texte",
       "texte": "Évite Lambda si le travail dure plus de quinze minutes, exige un GPU, un système d'exploitation particulier, ou tourne à charge **forte et constante** jour et nuit : des conteneurs ou des instances réservées coûtent alors souvent moins cher. Évite aussi de faire attendre une fonction qui en appelle une autre : **Step Functions** enchaîne les étapes, gère les reprises et ne facture pas une fonction qui patiente."
+     },
+     {
+      "type": "exemple",
+      "texte": "Une fonction qui interroge une base **Aurora** est concernée de la même façon : concurrence plafonnée et RDS Proxy protègent les connexions."
      }
     ]
    }

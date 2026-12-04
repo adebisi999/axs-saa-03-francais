@@ -83,6 +83,8 @@ EventBridge et SNS **annoncent** qu'une chose s'est passée, sans suivre la suit
 
 !retenir Annoncer un fait à des intéressés : SNS ou EventBridge. Conserver des tâches : SQS. Piloter un processus : Step Functions.
 
+!retenir Une **Dead Letter Queue** (DLQ) recueille les messages qui échouent à chaque essai ; une alarme prévient quand elle se remplit.
+
 @schema 1 | Fan-out : SNS vers plusieurs files
 regarder: Un seul message publié devient une copie dans chaque file.
 legende: Chaque équipe a sa réserve : la panne de l'une ne touche pas les autres.

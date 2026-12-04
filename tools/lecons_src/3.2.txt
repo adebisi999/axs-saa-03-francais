@@ -87,6 +87,8 @@ Les **versions** figent le code et un **alias** pointe vers une version. Un alia
 @section Quand ne pas choisir Lambda
 Évite Lambda si le travail dure plus de quinze minutes, exige un GPU, un système d'exploitation particulier, ou tourne à charge **forte et constante** jour et nuit : des conteneurs ou des instances réservées coûtent alors souvent moins cher. Évite aussi de faire attendre une fonction qui en appelle une autre : **Step Functions** enchaîne les étapes, gère les reprises et ne facture pas une fonction qui patiente.
 
+!exemple Une fonction qui interroge une base **Aurora** est concernée de la même façon : concurrence plafonnée et RDS Proxy protègent les connexions.
+
 @schema 1 | Reserved et provisioned concurrency
 regarder: L'une fixe un plafond, l'autre prépare des environnements.
 legende: On peut combiner les deux sur une même fonction.

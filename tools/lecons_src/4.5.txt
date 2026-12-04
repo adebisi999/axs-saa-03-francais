@@ -73,6 +73,8 @@ Commence par le **rythme d'utilisation** : permanent, régulier, irrégulier ou 
 @section Sauvegardes et reprise au juste prix
 Allonger la rétention ou copier les sauvegardes dans une autre région augmente la facture : on fixe ces durées d'après l'objectif de reprise réellement exigé, pas par habitude. Pour une base de test que l'on peut reconstruire, une rétention courte suffit. Un snapshot manuel pris avant une opération risquée devrait porter une date de suppression.
 
+!retenir Une base de test se contente d'un déploiement **Single-AZ** ; la production garde le **Multi-AZ**.
+
 @schema 1 | Quel profil pour quelle base
 regarder: La régularité d'utilisation décide de l'option.
 legende: Plus la base est permanente, plus l'engagement est rentable.
