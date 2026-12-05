@@ -19,7 +19,7 @@ SOURCE = RACINE / "app"
 SORTIE = RACINE / "publication"
 DOCUMENTS = RACINE / "sources"
 
-COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "manifest.json", "icons", "data/lecons", "data/jeux"]
+COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/jeux"]
 # Fichiers attendus par l'application, publiés vides.
 VIDES = {"data/index.json": {"lots": []}, "data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
 

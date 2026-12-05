@@ -1462,7 +1462,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ---------- Chargement ---------- */
+const CHARGES = new Set(); // fichiers de données lus : gardés pour le mode hors ligne
 async function lireJson(chemin) {
+  CHARGES.add(chemin);
   const r = await fetch(chemin, { cache: "no-cache" });
   if (!r.ok) throw new Error(`${chemin} (${r.status})`);
   return r.json();
@@ -1486,11 +1488,21 @@ async function demarrerApp() {
     $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Lance le site avec lancer.bat (le fichier ne s'ouvre pas en double-cliquant sur index.html).</p>`;
     return;
   }
+  activerHorsLigne();
   ecarterIllisibles();
   const examenFini = examenExpire(); // l'accueil va afficher son résumé : ne pas le recouvrir
   allerOnglet("etude");
   if (!serieSauvee()) { if (etat.serieEnCours) effacerSerie(); } // série illisible (questions supprimées)
   else if (!examenFini) reprendreSerie(); // reprend exactement là où la série s'était arrêtée
   // sinon : la série reste sauvegardée, sa carte « Série en cours » est sur l'accueil
+}
+// Mode hors ligne (service worker) : le navigateur ne l'accepte qu'en HTTPS ou sur localhost.
+async function activerHorsLigne() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("sw.js");
+    const pret = await navigator.serviceWorker.ready;
+    pret.active?.postMessage({ type: "garder", urls: [...CHARGES] });
+  } catch { /* site servi en http sur le réseau local : pas de mode hors ligne, le reste marche */ }
 }
 demarrerApp();

@@ -23,19 +23,19 @@ python tools/verifier_jeux.py
 ## Lancer le site
 
 1. Double-clique sur **`lancer.bat`**.
-2. La fenêtre affiche l'adresse à ouvrir sur ton téléphone, par exemple `http://192.168.1.112:8080`.
+2. La fenêtre affiche l'adresse à ouvrir sur ton téléphone, par exemple `http://192.168.1.112:8081`.
    Si plusieurs adresses apparaissent (cartes réseau VMware ou VirtualBox), prends celle du Wi-Fi, souvent en `192.168.1.x`.
 3. Sur ton téléphone, connecté au **même Wi-Fi**, ouvre cette adresse.
 4. Pour arrêter le serveur, ferme la fenêtre noire.
 
 Il faut que Python soit installé sur le PC (c'est déjà le cas).
 
-## Autoriser le port 8080 dans le pare-feu Windows (une seule fois)
+## Autoriser le port 8081 dans le pare-feu Windows (une seule fois)
 
 Ouvre **PowerShell en administrateur** (clic droit sur le menu Démarrer → « Terminal (administrateur) »), puis colle :
 
 ```powershell
-New-NetFirewallRule -DisplayName "QCM SAA" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "QCM SAA" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow -Profile Private
 ```
 
 Le Wi-Fi doit être réglé sur **« Réseau privé »** dans Windows :
@@ -48,7 +48,15 @@ Sur un réseau « Public », le téléphone ne pourra pas joindre le PC.
 
 **Android (Chrome)** : ouvre l'adresse → menu **⋮** → **« Ajouter à l'écran d'accueil »** (ou « Installer l'application »).
 
-L'icône lance le site en plein écran. Le PC doit être allumé, avec `lancer.bat` ouvert, pour que le site fonctionne.
+L'icône lance le site en plein écran.
+
+## Mode hors ligne
+
+Le site garde une copie de lui-même dans le téléphone (service worker) : ouvre-le **une fois avec Internet**, puis il fonctionne **sans réseau** (métro, avion…). En ligne, il récupère toujours la dernière version.
+
+- Ça marche avec l'adresse **Netlify** (https) et sur le PC avec `http://localhost:8081`.
+- Avec l'adresse du Wi-Fi (`http://192.168.x.x:8081`), le navigateur refuse le mode hors ligne (il exige https) : le PC doit alors être allumé avec `lancer.bat` ouvert.
+- **iPhone** : l'icône de l'écran d'accueil a sa propre mémoire, séparée de Safari. Après l'ajout, ouvre-la une fois avec Internet. Ta progression faite dans Safari n'y est pas : passe-la avec l'export et l'import.
 
 ## Ta progression
 
