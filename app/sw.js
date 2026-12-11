@@ -3,7 +3,7 @@
    sans réseau, ou si le réseau traîne, on sert la copie gardée. Rien ne peut donc rester périmé. */
 const CACHE = "qcm-saa";
 const DELAI = 4000; // ms avant de servir la copie quand le réseau ne répond pas
-const COQUILLE = ["./", "index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js",
+const COQUILLE = ["./", "index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js",
   "manifest.json", "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const POLICES = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
@@ -58,6 +58,6 @@ async function copieDabord(requete) {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin) e.respondWith(reseauDabord(e));
+  if (url.origin === location.origin && !url.pathname.includes("/sauvegarde") && !url.pathname.includes("/api/")) e.respondWith(reseauDabord(e));
   else if (POLICES.includes(url.hostname)) e.respondWith(copieDabord(e.request));
 });

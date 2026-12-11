@@ -19,7 +19,7 @@ SOURCE = RACINE / "app"
 SORTIE = RACINE / "publication"
 DOCUMENTS = RACINE / "sources"
 
-COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/jeux"]
+COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/jeux", "data/flashcards.json"]
 # Fichiers attendus par l'application, publiés vides.
 VIDES = {"data/index.json": {"lots": []}, "data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
 
@@ -101,7 +101,8 @@ def comparer_aux_documents():
         m = mots(f.read_text(encoding="utf-8", errors="ignore"))
         connues.update(tuple(m[i:i + SUITE]) for i in range(len(m) - SUITE + 1))
     communes = []
-    for f in sorted([*(SORTIE / "data" / "lecons").glob("*.json"), *(SORTIE / "data" / "jeux").glob("*.json")]):
+    for f in sorted([*(SORTIE / "data" / "lecons").glob("*.json"), *(SORTIE / "data" / "jeux").glob("*.json"),
+                     SORTIE / "data" / "flashcards.json"]):
         for chaine in chaines(json.loads(f.read_text(encoding="utf-8"))):
             m = mots(chaine)
             trouve = next((m[i:i + SUITE] for i in range(len(m) - SUITE + 1) if tuple(m[i:i + SUITE]) in connues), None)

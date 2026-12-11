@@ -57,6 +57,7 @@ function etatVide() {
     lecons: {},            // id de leçon -> { lue, dernier, meilleur, tentatives, date }
     revisions: {},         // id de question -> { etape, base, due }
     jeux: {},              // { cartes: id -> { serie, due, sortie, vu, ok }, points, record, taille, historique }
+    flashcards: {},        // { cartes: id -> { ph, step, ivl, ease, due, lapses }, limite, jour, nouvelles, faites }
     reglages: { dateExamen: "2026-12-17" },
   };
 }
@@ -74,6 +75,59 @@ function chargerEtat() {
 }
 function sauver() {
   try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat)); } catch { /* stockage indisponible */ }
+  programmerSauvegardePC();
+  marquerSynchroSale(); // part en ligne à la prochaine minute (synchro.js)
+}
+
+/* ---------- Sauvegarde automatique sur le PC (serveur local) ----------
+   Chaque modification part vers tools/serveur.py, qui l'écrit dans sauvegardes/ sur le PC.
+   Si ce navigateur a perdu sa progression (données effacées, autre adresse), on la restaure de là.
+   Sur une adresse sans serveur local (Netlify), l'envoi échoue sans bruit : l'export reste le seul recours. */
+const CLE_APPAREIL = "qcmSaa.appareil";
+let sauvegardePC = null;   // null : pas encore essayé ; { ok, t } ensuite
+let minuteurPC = null;
+function idAppareil() {
+  let id = null;
+  try { id = localStorage.getItem(CLE_APPAREIL); } catch { /* stockage indisponible */ }
+  if (!/^[a-z0-9-]{8,40}$/.test(id || "")) {
+    id = "app-" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+    try { localStorage.setItem(CLE_APPAREIL, id); } catch { /* stockage indisponible */ }
+  }
+  return id;
+}
+function programmerSauvegardePC() {
+  clearTimeout(minuteurPC);
+  minuteurPC = setTimeout(envoyerSauvegardePC, 1500);
+}
+async function envoyerSauvegardePC() {
+  clearTimeout(minuteurPC);
+  minuteurPC = null;
+  const contenu = JSON.stringify({ application: "qcm-saa", version: 1, date: new Date().toISOString(), etat });
+  try {
+    const r = await fetch("sauvegarde/" + idAppareil(), {
+      method: "PUT", body: contenu, headers: { "Content-Type": "application/json" }, keepalive: contenu.length < 60000,
+    });
+    sauvegardePC = { ok: r.ok, t: Date.now() };
+  } catch {
+    sauvegardePC = { ok: false, t: Date.now() };
+  }
+}
+// L'onglet passe en arrière-plan ou se ferme : on envoie tout de suite ce qui attendait.
+document.addEventListener("visibilitychange", () => { if (document.hidden && minuteurPC) envoyerSauvegardePC(); });
+const etatSansProgression = (e) => !Object.keys(e.reponses).length && !e.jours.length && !Object.keys(e.lecons).length
+  && !Object.keys(e.flashcards?.cartes || {}).length && !Object.keys(e.jeux?.cartes || {}).length;
+async function restaurerDepuisPC() {
+  if (!etatSansProgression(etat)) return;
+  try {
+    const r = await fetch("sauvegarde", { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return;
+    const recupere = lireProgression(await r.text());
+    if (etatSansProgression(recupere)) return;
+    etat = recupere;
+    try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat)); } catch { /* stockage indisponible */ }
+    etat = chargerEtat();
+    messageImport = "Progression restaurée automatiquement depuis la sauvegarde du PC.";
+  } catch { /* pas de serveur local : rien à restaurer */ }
 }
 
 /* ---------- Utilitaires ---------- */
@@ -284,7 +338,7 @@ function allerOnglet(o, rendu = null) {
   session = null;
   ongletActif = o;
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === o));
-  (rendu || { etude: rendreAccueil, stats: rendreStats, cours: rendreParcours, jeux: rendreJeux }[o])();
+  (rendu || { etude: rendreAccueil, stats: rendreStats, cours: rendreParcours, jeux: rendreJeux, cartes: rendreFlashcards }[o])();
 }
 const pastille = (d) => `<span class="pastille d${d}">D${d} · ${DOMAINES[d].nom}</span>`;
 const jauge = (v, cls = "") => `<div class="jauge ${cls}"><i style="width:${v ?? 0}%"></i></div>`;
@@ -327,6 +381,7 @@ function rendreAccueil() {
       </div>
       <button class="btn-icone" data-action="reglages" aria-label="Réglages">${ICONES.reglages}</button>
     </header>
+    ${rappelSauvegarde()}
 
     ${sv ? `
     <div class="carte reprise" role="region" aria-label="Série en cours">
@@ -1085,37 +1140,78 @@ let importEnAttente = null;   // progression lue dans un fichier, en attente de 
 let messageImport = "";
 
 // Les boutons Exporter et Importer sont dans Stats et dans Jeux.
-const rafraichirSauvegarde = () => (ongletActif === "jeux" ? rendreJeux() : rendreStats());
+const rafraichirSauvegarde = () => ({ jeux: rendreJeux, cartes: rendreFlashcards, etude: rendreAccueil }[ongletActif] || rendreStats)();
 function blocSauvegarde() {
   const imp = importEnAttente;
-  return `<div class="carte" style="margin-bottom:12px">
-    <p class="note" style="text-align:left;margin-top:0">Ta progression reste dans ce navigateur. Exporte-la dans un fichier pour la sauvegarder ou la reprendre sur une autre adresse.</p>
+  return `${blocSynchro()}<div class="carte" style="margin-bottom:12px">
+    <p class="note" style="text-align:left;margin-top:0">${!sauvegardePC ? "Ta progression est enregistrée dans ce navigateur."
+      : sauvegardePC.ok ? `✓ Sauvegarde automatique sur ton PC à jour (${new Date(sauvegardePC.t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}). Si ce navigateur perd sa progression, elle revient toute seule.`
+      : "Pas de sauvegarde automatique sur cette adresse (site en ligne, ou PC éteint) : appuie sur Sauvegarder après chaque révision."}
+      ${texteDerniereSauvegarde()}</p>
     <div class="grille-2" style="margin-top:12px">
-      <button class="btn" data-action="exporter">Exporter</button>
-      <button class="btn" data-action="importer">Importer</button>
+      <button class="btn btn-principal" data-action="exporter">💾 Sauvegarder</button>
+      <button class="btn" data-action="importer">Restaurer</button>
     </div>
+    <p class="note" style="text-align:left">Sauvegarder crée un fichier : sur iPhone ou iPad, choisis « Enregistrer dans Fichiers » (iCloud Drive). Restaurer le relit, sur cet appareil ou un autre.</p>
     <input type="file" id="fichier-import" accept=".json,application/json" hidden>
     ${messageImport ? `<p role="status" style="margin-top:12px">${esc(messageImport)}</p>` : ""}
   </div>
   ${imp ? `<div class="confirmation" role="alert" style="margin-bottom:12px">
-    <p><strong>Remplacer la progression de ce navigateur ?</strong> Le fichier contient ${pluriel(Object.keys(imp.reponses).length, "question")} avec réponse et ${pluriel(Object.keys(imp.lecons).length, "leçon")} commencée(s). La progression actuelle sera perdue.</p>
+    <p><strong>Remplacer la progression de ce navigateur ?</strong> Le fichier contient ${pluriel(Object.keys(imp.reponses).length, "question")} avec réponse, ${pluriel(Object.keys(imp.lecons).length, "leçon")} commencée(s) et ${pluriel(Object.keys(imp.flashcards?.cartes || {}).length, "flashcard")} vue(s). La progression actuelle sera perdue.</p>
     <div class="grille-2">
       <button class="btn" data-action="import-annuler">Annuler</button>
       <button class="btn btn-danger plein" data-action="import-confirmer">Oui, remplacer</button>
     </div>
   </div>` : ""}`;
 }
-function exporterProgression() {
+const UN_JOUR = 86400000;
+function texteDerniereSauvegarde() {
+  const t = etat.reglages.derniereSauvegarde;
+  if (!t) return "Aucun fichier de sauvegarde pour l'instant.";
+  const j = Math.floor((Date.now() - t) / UN_JOUR);
+  const quand = j === 0 ? `aujourd'hui à ${new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : j === 1 ? "hier" : `il y a ${j} jours`;
+  return `Dernier fichier de sauvegarde : ${quand}.`;
+}
+// Rappel affiché sur l'accueil et dans Cartes quand rien ne protège la progression depuis plus d'un jour.
+function rappelSauvegarde() {
+  if (sauvegardePC?.ok || synchro?.ok || etatSansProgression(etat)) return "";
+  if (Date.now() - (etat.reglages.derniereSauvegarde || 0) < UN_JOUR) return "";
+  return `<div class="carte rappel-sauvegarde" role="note">
+    <p><strong>💾 Pense à sauvegarder</strong> · ${esc(texteDerniereSauvegarde())}</p>
+    <button class="btn btn-principal btn-bloc" style="margin-top:10px" data-action="exporter">Sauvegarder ma progression</button>
+  </div>`;
+}
+// Sur iPhone et iPad : menu de partage (Enregistrer dans Fichiers, iCloud Drive, AirDrop…). Ailleurs : téléchargement.
+async function exporterProgression() {
   const contenu = JSON.stringify({ application: "qcm-saa", version: 1, date: new Date().toISOString(), etat }, null, 1);
+  const nom = `qcm-saa-progression-${dateLocale()}.json`;
+  const fichier = new File([contenu], nom, { type: "application/json" });
+  if (minuteurPC || sauvegardePC?.ok) envoyerSauvegardePC(); // et tout de suite sur le PC s'il est joignable
+  if (navigator.canShare?.({ files: [fichier] })) {
+    try {
+      await navigator.share({ files: [fichier], title: "Progression QCM SAA" });
+      messageImport = "Sauvegarde faite. Garde le fichier dans Fichiers ou iCloud Drive.";
+    } catch (err) {
+      if (err.name === "AbortError") return; // menu fermé sans rien choisir
+      telechargerFichier(fichier);
+      messageImport = `Fichier « ${nom} » enregistré dans tes téléchargements.`;
+    }
+  } else {
+    telechargerFichier(fichier);
+    messageImport = `Fichier « ${nom} » enregistré dans tes téléchargements.`;
+  }
+  etat.reglages.derniereSauvegarde = Date.now();
+  sauver();
+  rafraichirSauvegarde();
+}
+function telechargerFichier(fichier) {
   const lien = document.createElement("a");
-  lien.href = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
-  lien.download = `qcm-saa-progression-${dateLocale()}.json`;
+  lien.href = URL.createObjectURL(fichier);
+  lien.download = fichier.name;
   document.body.appendChild(lien);
   lien.click();
   lien.remove();
   setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
-  messageImport = `Fichier « ${lien.download} » envoyé dans tes téléchargements.`;
-  rafraichirSauvegarde();
 }
 // Refuse un fichier qui n'a pas la forme d'une progression : chaque champ connu doit garder son type.
 function lireProgression(texte) {
@@ -1356,6 +1452,8 @@ function blocResultatCours(id, res) {
 const ACTIONS = {
   ...ACTIONS_LECONS,
   ...ACTIONS_JEUX,
+  ...ACTIONS_FC,
+  ...ACTIONS_SYNCHRO,
   mode: (d) => ouvrirMode(d.mode),
   reglages: () => rendreReglages(),
   "sauver-reglages": () => {
@@ -1470,6 +1568,9 @@ async function lireJson(chemin) {
   return r.json();
 }
 async function demarrerApp() {
+  navigator.storage?.persist?.().catch(() => {}); // demande au navigateur de ne pas effacer les données tout seul
+  await restaurerDepuisPC();
+  await synchroniser({ envoyer: false }); // récupère ce que tes autres appareils ont fait
   try {
     const index = await lireJson("data/index.json");
     const lots = await Promise.all(index.lots.map((l) => lireJson("data/" + l)));
@@ -1484,12 +1585,14 @@ async function demarrerApp() {
     COURS = await lireJson("data/cours.json");
     await chargerParcours();
     await chargerJeux();
+    await chargerFlashcards();
   } catch (err) {
     $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Lance le site avec lancer.bat (le fichier ne s'ouvre pas en double-cliquant sur index.html).</p>`;
     return;
   }
   activerHorsLigne();
   ecarterIllisibles();
+  envoyerSauvegardePC(); // première sauvegarde de la visite, et affiche l'état de la sauvegarde
   const examenFini = examenExpire(); // l'accueil va afficher son résumé : ne pas le recouvrir
   allerOnglet("etude");
   if (!serieSauvee()) { if (etat.serieEnCours) effacerSerie(); } // série illisible (questions supprimées)

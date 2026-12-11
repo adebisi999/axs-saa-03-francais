@@ -8,3 +8,10 @@ __pycache__/
 
 # Copie générée pour GitHub Pages (dépôt séparé)
 publication/
+
+# Sauvegardes automatiques de la progression (écrites par tools/serveur.py)
+sauvegardes/
+
+# Dépendances de la fonction Netlify, et lien local vers le site Netlify
+node_modules/
+.netlify/

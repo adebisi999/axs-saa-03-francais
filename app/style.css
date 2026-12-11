@@ -552,3 +552,32 @@ body.sans-nav .nav { display: none; }
 .briques + p { margin-bottom: 8px; }
 .roles { padding-left: 22px; margin: 0 0 14px; }
 .roles li { margin-bottom: 8px; }
+
+/* ---------- Flashcards (onglet Cartes) ---------- */
+.fc-legende, .fc-compteurs { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+.fc-legende { justify-content: flex-end; font-size: 12px; color: var(--texte-2); padding: 0 14px 6px; }
+.fc-legende span, .fc-compteurs span { min-width: 30px; text-align: center; }
+.fc-compteurs { font-weight: 700; }
+.fc-n { color: var(--bleu); } .fc-l { color: var(--rouge); } .fc-r { color: var(--vert); }
+.fc-compteurs .zero { opacity: .35; }
+.fc-compteurs .actif { text-decoration: underline; text-underline-offset: 3px; }
+.fc-paquet { display: flex; align-items: center; min-height: var(--tactile); padding: 0 14px; margin-top: 8px; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); }
+.fc-paquet.sous { margin-left: 20px; }
+.fc-plier { width: 28px; color: var(--texte-2); font-size: 20px; font-weight: 700; cursor: pointer; }
+.fc-paquet-nom { flex: 1; min-height: var(--tactile); text-align: left; background: none; border: 0; color: inherit; font: inherit; font-weight: 600; }
+.fc-carte { text-align: center; min-height: 220px; }
+.fc-tag { font-size: 13px; color: var(--texte-2); }
+.fc-titre { font-size: 19px; font-weight: 800; margin: 10px 0; }
+.fc-question { line-height: 1.6; }
+.fc-trou { color: var(--bleu); font-weight: 700; }
+.fc-trou-rep { color: var(--vert); font-weight: 700; }
+.fc-dos { border-top: 1px solid var(--bord); margin-top: 16px; padding-top: 16px; line-height: 1.6; }
+.fc-dos code { background: var(--fond); padding: 1px 5px; border-radius: 4px; }
+.fc-notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fc-note { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; font-size: 14px; }
+.fc-note small { color: var(--texte-2); font-size: 12px; }
+.fc-note.n1 { border-color: var(--rouge); } .fc-note.n4 { border-color: var(--vert); }
+.rappel-sauvegarde { border-color: var(--accent); margin-bottom: 16px; }
+.synchro p + p { margin-top: 6px; }
+.code-synchro { font: 700 20px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; padding: 10px; border-radius: var(--rayon); background: var(--fond); user-select: all; -webkit-user-select: all; }
+.champ-code { width: 100%; min-height: var(--tactile); margin-top: 6px; padding: 0 12px; border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--fond); color: var(--texte); font: 600 17px ui-monospace, Menlo, Consolas, monospace; }

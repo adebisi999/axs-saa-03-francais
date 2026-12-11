@@ -20,6 +20,10 @@ python tools/construire_jeux.py
 python tools/verifier_jeux.py
 ```
 
+## Flashcards (onglet « Cartes »)
+
+789 cartes sur les 4 domaines, en 5 types (besoin → service, que se passe-t-il si, différence entre services, trace le chemin, faits à trous). Répétition espacée façon Anki : après la réponse, « À revoir », « Difficile », « Correct » ou « Facile » fixe la prochaine révision. Clavier : Espace pour la réponse, 1 à 4 pour noter. Nombre de nouvelles cartes par jour réglable (100 par défaut). La progression suit l'export et l'import ; une progression exportée depuis l'ancien fichier `flashcards.html` s'importe dans l'onglet. Les cartes sont dans `app/data/flashcards.json`.
+
 ## Lancer le site
 
 1. Double-clique sur **`lancer.bat`**.
@@ -63,6 +67,10 @@ Le site garde une copie de lui-même dans le téléphone (service worker) : ouvr
 Elle est enregistrée **dans le navigateur du téléphone** (localStorage) : réponses, erreurs, drapeaux, série de jours, examens blancs et historique des 100 dernières séries.
 Si tu changes de téléphone, de navigateur ou si tu effaces les données du site, tu repars de zéro.
 Le bouton « Réinitialiser ma progression » se trouve dans l'onglet **Stats**.
+
+**Synchro en ligne (iPhone, tablette)** : dans le bloc Sauvegarde (onglets Cartes, Jeux, Stats), « Activer » crée un code secret ; entre ce code sur l'autre appareil (« J'ai déjà un code »). Ensuite la progression part toute seule en ligne chaque minute s'il y a du nouveau, et à chaque retour dans l'app ; les progressions des appareils sont fusionnées (la version la plus récente de chaque carte ou question gagne, rien n'est écrasé). Garde le code quelque part : il permet de tout retrouver sur un appareil vidé. La synchro passe par une fonction Netlify (`netlify/functions/progression.mjs`, stockage Netlify Blobs, une copie par jour gardée 60 jours) : il faut donc publier avec **`publier-netlify.bat`** et non plus en glissant le dossier (le glisser-déposer ne publie pas les fonctions). La première fois, le script ouvre la connexion à ton compte Netlify et te demande de choisir ton site.
+
+**Sauvegarde automatique sur le PC** : quand le site est ouvert depuis `lancer.bat` (sur le PC ou le téléphone en Wi-Fi), chaque réponse et chaque flashcard notée est aussi enregistrée dans le dossier `sauvegardes/` du PC, avec une copie par jour dans `sauvegardes/historique/` (60 jours gardés). Si le navigateur perd sa progression (données effacées, nouvelle adresse), le site la restaure tout seul au chargement suivant. La restauration n'a lieu que si le navigateur est vide : elle n'écrase jamais une progression existante. Sur l'adresse Netlify, il n'y a pas de sauvegarde automatique : utilise Exporter / Importer. Le dossier `sauvegardes/` n'est ni publié ni versionné.
 
 ## Générer de nouvelles questions plus tard
 
