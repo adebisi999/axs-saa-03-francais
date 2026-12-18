@@ -1,0 +1,240 @@
+{
+ "L4.6-Q1": {
+  "pourquoi_bonne": "Les données entrant d'Internet vers AWS ne sont généralement pas facturées. Les frais portent surtout sur le trafic sortant vers Internet, sur le trafic entre régions et sur celui qui traverse des zones de disponibilité. L'entrée gratuite est une règle de base de la facturation.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le trafic sortant vers les internautes est le poste de transfert principal, donc facturé.",
+    "serait_bonne_si": "Le volume restait dans l'allocation gratuite mensuelle."
+   },
+   "1": {
+    "pourquoi_fausse": "Le trafic entre deux régions AWS est facturé.",
+    "serait_bonne_si": "Le transfert était vers CloudFront depuis S3, où il est gratuit."
+   },
+   "2": {
+    "pourquoi_fausse": "Le trafic entre deux zones est facturé (par gigaoctet, dans chaque sens).",
+    "serait_bonne_si": "Les ressources étaient dans la même zone avec adresses privées."
+   }
+  },
+  "piege": "Entrer est gratuit, sortir est payant : la direction compte.",
+  "pour_retenir": "Entrée gratuite. Sortie vers Internet, inter-régions et inter-zones : payantes.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Trafic entrant",
+    "diff": "Gratuit en général."
+   },
+   {
+    "service": "Trafic sortant",
+    "diff": "Facturé au gigaoctet, avec une petite part gratuite."
+   }
+  ]
+ },
+ "L4.6-Q2": {
+  "pourquoi_bonne": "Une NAT Gateway facture un forfait horaire et un traitement par gigaoctet. Avec de gros volumes vers S3, ce traitement coûte cher. Un gateway endpoint pour S3 est gratuit : le trafic passe par le réseau AWS sans traverser la NAT, et la facture de traitement disparaît pour ces transferts.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Donner une IP publique expose les instances et ajoute des frais d'adresses IPv4.",
+    "serait_bonne_si": "Les instances étaient dans un sous-réseau public par conception."
+   },
+   "2": {
+    "pourquoi_fausse": "Une seconde NAT Gateway ajoute un forfait horaire : les frais augmentent.",
+    "serait_bonne_si": "Le but était la résilience entre zones."
+   },
+   "3": {
+    "pourquoi_fausse": "Un interface endpoint par instance est payant et inutile ici, car le gateway endpoint S3 est gratuit.",
+    "serait_bonne_si": "Il fallait joindre S3 depuis un réseau sur site."
+   }
+  },
+  "piege": "Le gateway endpoint (S3, DynamoDB) est gratuit ; l'interface endpoint est payant.",
+  "pour_retenir": "Gros trafic vers S3 depuis un VPC : gateway endpoint, plus de NAT pour ce flux.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Gateway endpoint",
+    "diff": "S3 et DynamoDB, gratuit."
+   },
+   {
+    "service": "NAT Gateway",
+    "diff": "Facturée à l'heure et au Go traité."
+   }
+  ]
+ },
+ "L4.6-Q3": {
+  "pourquoi_bonne": "Entre deux instances d'une même zone, le trafic par adresses privées est gratuit. Passer par des adresses IP publiques fait sortir le trafic du réseau privé et peut être facturé comme un transfert. Il faut utiliser les adresses privées.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les déplacer dans deux régions rendrait le transfert plus cher, car le trafic inter-régions est facturé.",
+    "serait_bonne_si": "Il fallait de la résilience entre régions."
+   },
+   "1": {
+    "pourquoi_fausse": "C'est l'inverse : les IP publiques sont facturées en trafic, les privées sont gratuites dans la même zone.",
+    "serait_bonne_si": "Les instances étaient dans des VPC sans route privée entre elles."
+   },
+   "3": {
+    "pourquoi_fausse": "Faire passer le trafic par une NAT Gateway ajoute des frais de traitement.",
+    "serait_bonne_si": "Les instances devaient sortir sur Internet."
+   }
+  },
+  "piege": "Même zone et adresses privées : gratuit. Dès qu'on sort du privé, on paie.",
+  "pour_retenir": "Trafic interne : toujours les adresses privées.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Adresse privée, même zone",
+    "diff": "Gratuit."
+   },
+   {
+    "service": "Adresse publique",
+    "diff": "Peut être facturée comme un transfert vers Internet."
+   }
+  ]
+ },
+ "L4.6-Q4": {
+  "pourquoi_bonne": "CloudFront met les vidéos populaires en cache près des spectateurs du monde entier. Le transfert depuis S3 vers CloudFront est gratuit, et le tarif de sortie de CloudFront est généralement plus bas que celui de S3 vers Internet. Le cache réduit aussi les requêtes vers S3.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Servir depuis des instances EC2 derrière une NAT ajoute des coûts et de la gestion.",
+    "serait_bonne_si": "Le contenu devait être généré dynamiquement par l'application."
+   },
+   "2": {
+    "pourquoi_fausse": "Transfer Acceleration est un supplément facturé qui n'apporte aucune mise en cache.",
+    "serait_bonne_si": "Il s'agissait d'accélérer des envois lointains vers S3."
+   },
+   "3": {
+    "pourquoi_fausse": "Répliquer le bucket dans toutes les régions multiplie stockage et réplication.",
+    "serait_bonne_si": "Des exigences de souveraineté ou de reprise l'imposaient."
+   }
+  },
+  "piege": "Pour un public mondial, le cache en bordure réduit à la fois la latence et la facture de sortie.",
+  "pour_retenir": "Vidéos populaires et sortie élevée : CloudFront devant S3.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "CloudFront",
+    "diff": "Cache en bordure, sortie moins chère."
+   },
+   {
+    "service": "Transfer Acceleration",
+    "diff": "Accélère les envois vers S3, sans cache."
+   }
+  ]
+ },
+ "L4.6-Q5": {
+  "pourquoi_bonne": "Une NAT Gateway facture un forfait horaire par passerelle. Dans un environnement de développement où une interruption occasionnelle est sans conséquence, une seule NAT Gateway pour les trois zones suffit : on paie moins d'heures, au prix d'un risque accepté (une panne de sa zone coupe la sortie des autres, et du trafic inter-zones peut être facturé).",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Ajouter deux NAT instances par zone multiplie les ressources à payer et à gérer.",
+    "serait_bonne_si": "La production exigeait une forte redondance."
+   },
+   "2": {
+    "pourquoi_fausse": "Une Internet Gateway ne traduit pas les adresses : des instances privées sans IP publique n'accèdent pas à Internet par elle.",
+    "serait_bonne_si": "Les instances avaient des adresses publiques dans un sous-réseau public."
+   },
+   "3": {
+    "pourquoi_fausse": "Une Transit Gateway ne remplace pas une NAT et ajoute des frais d'attachement.",
+    "serait_bonne_si": "Il s'agissait d'interconnecter plusieurs VPC."
+   }
+  },
+  "piege": "Le coût de la résilience se justifie en production, pas forcément en développement.",
+  "pour_retenir": "Dev tolérant aux pannes : une seule NAT Gateway ; production : une par zone.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "NAT par zone",
+    "diff": "Résilient, plus cher, pour la production."
+   },
+   {
+    "service": "NAT unique",
+    "diff": "Économique, acceptable pour le développement."
+   }
+  ]
+ },
+ "L4.6-Q6": {
+  "pourquoi_bonne": "Un VPC peering entre deux VPC d'une même région n'a ni coût fixe ni frais de traitement par attachement : le trafic entre zones d'une même région est facturé, mais à un tarif bas, et il n'y a pas de frais par gigaoctet traité. Pour deux VPC seulement, c'est la liaison la plus économique avec des dizaines de téraoctets.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un VPN par Internet est plus lent et le trafic sortant est facturé.",
+    "serait_bonne_si": "Les deux réseaux étaient un site sur place et un VPC."
+   },
+   "2": {
+    "pourquoi_fausse": "Des NLB publics et des appels par Internet exposent le trafic et ajoutent des coûts.",
+    "serait_bonne_si": "Les VPC étaient dans des comptes sans liaison privée possible."
+   },
+   "3": {
+    "pourquoi_fausse": "Une Transit Gateway facture par attachement et par gigaoctet traité : bien plus cher pour deux VPC.",
+    "serait_bonne_si": "Beaucoup de VPC devaient communiquer."
+   }
+  },
+  "piege": "La Transit Gateway est pratique pour beaucoup de VPC, mais plus chère pour une simple paire.",
+  "pour_retenir": "Deux VPC, gros volume : VPC peering. Beaucoup de VPC : Transit Gateway.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "VPC peering",
+    "diff": "Sans frais de traitement par Go, pour peu de VPC."
+   },
+   {
+    "service": "Transit Gateway",
+    "diff": "Frais par attachement et par Go, pour beaucoup de VPC."
+   }
+  ]
+ },
+ "L4.6-Q7": {
+  "pourquoi_bonne": "Il faut d'abord diagnostiquer l'origine de la hausse : Cost Explorer, groupé par type d'utilisation, et les VPC Flow Logs indiquent quel trajet est responsable. Pour un trafic massif et régulier vers le siège, Direct Connect offre un tarif de transfert sortant plus bas que Internet, ce qui compense son coût fixe si le volume est élevé.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Supprimer toutes les NAT de production sans diagnostic risque une panne.",
+    "serait_bonne_si": "Le diagnostic avait prouvé qu'elles étaient inutiles."
+   },
+   "1": {
+    "pourquoi_vraie": "Un tarif sortant plus bas, rentable quand le volume est massif et régulier."
+   },
+   "2": {
+    "pourquoi_fausse": "Passer toutes les instances en IP publiques augmente l'exposition et les frais.",
+    "serait_bonne_si": "Les instances devaient être joignables depuis Internet."
+   },
+   "3": {
+    "pourquoi_vraie": "On identifie le trajet responsable avant d'agir."
+   },
+   "4": {
+    "pourquoi_fausse": "Transfer Acceleration ajoute un supplément : il ne réduit pas la facture.",
+    "serait_bonne_si": "Des envois lointains vers S3 étaient trop lents."
+   }
+  },
+  "piege": "Agir sans diagnostic coûte plus cher que de comprendre d'abord.",
+  "pour_retenir": "Facture de transfert qui monte : diagnostiquer (Cost Explorer, Flow Logs), puis traiter le trajet.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cost Explorer",
+    "diff": "Analyse des coûts par service et type d'usage."
+   },
+   {
+    "service": "VPC Flow Logs",
+    "diff": "Analyse du trafic réseau par source et destination."
+   }
+  ]
+ },
+ "L4.6-Q8": {
+  "pourquoi_bonne": "Les gros flux vers S3 et DynamoDB passent par des gateway endpoints gratuits : ils quittent la NAT. Une NAT Gateway par zone reste pour l'API externe, ce qui préserve la disponibilité. CloudFront devant les fichiers publics réduit la sortie. Le coût baisse sans perte de disponibilité.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Supprimer les NAT rend l'API externe injoignable, les interface endpoints sont payants, et répliquer partout coûte cher.",
+    "serait_bonne_si": "Aucun appel à une API externe n'existait."
+   },
+   "1": {
+    "pourquoi_fausse": "Une Transit Gateway ajoute des frais, des NAT instances uniques sont des points de panne, et Transfer Acceleration est un supplément.",
+    "serait_bonne_si": "Il s'agissait de relier de nombreux VPC."
+   },
+   "3": {
+    "pourquoi_fausse": "Une seule NAT pour tout réduit la disponibilité, et sans endpoint les flux S3 et DynamoDB passent par la NAT, coûteuse.",
+    "serait_bonne_si": "L'environnement était un laboratoire sans exigence."
+   }
+  },
+  "piege": "Réduire le coût en gardant la disponibilité : endpoints gratuits, NAT par zone, cache en bordure.",
+  "pour_retenir": "Gateway endpoints pour S3 et DynamoDB + NAT par zone + CloudFront.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Gateway endpoints",
+    "diff": "Gratuits, retirent S3 et DynamoDB de la NAT."
+   },
+   {
+    "service": "NAT Gateway par zone",
+    "diff": "Garde la sortie résiliente pour le reste."
+   }
+  ]
+ }
+}

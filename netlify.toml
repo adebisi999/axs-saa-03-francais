@@ -1,4 +1,0 @@
-# Publication : python tools/preparer_pages.py, puis publier-netlify.bat (netlify deploy --prod).
-[build]
-  publish = "publication"
-  functions = "netlify/functions"

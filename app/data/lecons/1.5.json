@@ -424,7 +424,44 @@
     "CloudFront",
     "certificat",
     "domaine personnalisé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "CloudFront est un service global et n'accepte que les certificats ACM créés en région us-east-1 (Virginie du Nord). La région de l'origine, ici l'Irlande, n'a aucune influence. Le certificat de CloudFront doit donc être demandé en us-east-1, même si le load balancer d'origine est ailleurs.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Les points de présence sont servis à partir du seul certificat de us-east-1, pas de copies par région.",
+      "serait_bonne_si": "CloudFront stockait un certificat dans chaque région, ce qui n'est pas le cas."
+     },
+     "2": {
+      "pourquoi_fausse": "La position des visiteurs n'intervient pas dans le choix de la région du certificat.",
+      "serait_bonne_si": "Le service était un load balancer régional servant des visiteurs locaux."
+     },
+     "3": {
+      "pourquoi_fausse": "Ce certificat de la région de l'ALB peut servir à l'ALB, pas à CloudFront.",
+      "serait_bonne_si": "La question concernait le listener HTTPS de l'ALB."
+     }
+    },
+    "piege": "Le certificat de CloudFront est en us-east-1, celui de l'ALB dans la région de l'ALB : deux endroits.",
+    "pour_retenir": "CloudFront : certificat ACM toujours en us-east-1.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Certificat pour CloudFront",
+      "diff": "Obligatoirement créé en us-east-1."
+     },
+     {
+      "service": "Certificat pour un ALB",
+      "diff": "Créé dans la région de l'ALB."
+     }
+    ],
+    "mots_cles": [
+     "CloudFront",
+     "certificat",
+     "domaine personnalisé"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s5",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q2",
@@ -463,7 +500,44 @@
     "configuration",
     "aucune rotation",
     "budget minimal"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Systems Manager Parameter Store stocke des centaines de valeurs de configuration dans une hiérarchie. Les paramètres standard sont gratuits, et les mots de passe peuvent être en SecureString, chiffrés avec KMS. Sans besoin de rotation, c'est la solution la moins chère.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un fichier chiffré dans l'AMI est lourd à maintenir : il faut reconstruire l'image à chaque changement, et les secrets voyagent avec l'image.",
+      "serait_bonne_si": "Les valeurs ne changeaient jamais."
+     },
+     "1": {
+      "pourquoi_fausse": "Chaque secret de Secrets Manager est facturé : un coût inutile sans besoin de rotation.",
+      "serait_bonne_si": "Une rotation automatique des mots de passe était demandée."
+     },
+     "2": {
+      "pourquoi_fausse": "ACM ne gère que des certificats, pas des valeurs de configuration.",
+      "serait_bonne_si": "Il s'agissait de gérer des certificats TLS."
+     }
+    },
+    "piege": "Secrets Manager n'est pas toujours le bon choix : sans rotation et avec peu de budget, Parameter Store suffit.",
+    "pour_retenir": "Configuration et secrets simples, sans rotation : Parameter Store.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Parameter Store",
+      "diff": "Gratuit en standard, hiérarchique, sans rotation native."
+     },
+     {
+      "service": "Secrets Manager",
+      "diff": "Payant par secret, avec rotation automatique."
+     }
+    ],
+    "mots_cles": [
+     "configuration",
+     "aucune rotation",
+     "budget minimal"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s3",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q3",
@@ -502,7 +576,43 @@
    "motsCles": [
     "aucune action manuelle",
     "renouvellement"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Avec la validation DNS, ACM demande de créer un enregistrement CNAME dans la zone DNS. Tant que cet enregistrement existe et que le certificat est utilisé, ACM renouvelle seul le certificat avant son expiration. Aucune action manuelle n'est nécessaire.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une Lambda qui recrée un certificat chaque mois est inutile et risquée alors qu'ACM renouvelle seul.",
+      "serait_bonne_si": "Les certificats étaient importés et non gérés par ACM."
+     },
+     "1": {
+      "pourquoi_fausse": "La validation par e-mail demande une approbation humaine à chaque renouvellement.",
+      "serait_bonne_si": "Aucune zone DNS n'était accessible pour valider."
+     },
+     "3": {
+      "pourquoi_fausse": "Les certificats importés ne sont pas renouvelés automatiquement par ACM.",
+      "serait_bonne_si": "Un fournisseur externe imposait ses propres certificats."
+     }
+    },
+    "piege": "Le renouvellement automatique dépend du mode de validation : DNS oui, e-mail non.",
+    "pour_retenir": "Renouvellement ACM sans intervention : validation DNS.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Validation DNS",
+      "diff": "Un CNAME à garder : renouvellement automatique."
+     },
+     {
+      "service": "Validation e-mail",
+      "diff": "Approbation manuelle à chaque renouvellement."
+     }
+    ],
+    "mots_cles": [
+     "aucune action manuelle",
+     "renouvellement"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s4",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q4",
@@ -542,7 +652,43 @@
    "motsCles": [
     "tous les 30 jours",
     "sans redéployer"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Secrets Manager propose la rotation automatique des identifiants RDS, avec une fonction de rotation prête à l'emploi. L'application lit le secret à l'exécution : le mot de passe change tous les 30 jours sans redéployer l'application. C'est la solution qui demande le moins d'exploitation.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Parameter Store n'a pas de rotation native : il faudrait développer et maintenir la rotation.",
+      "serait_bonne_si": "Aucune rotation n'était exigée."
+     },
+     "2": {
+      "pourquoi_fausse": "Un mot de passe dans la définition de tâche impose un nouveau déploiement à chaque changement.",
+      "serait_bonne_si": "Le mot de passe ne changeait jamais."
+     },
+     "3": {
+      "pourquoi_fausse": "Un mot de passe dans l'image du conteneur exige de reconstruire l'image à chaque rotation.",
+      "serait_bonne_si": "Aucune rotation ni confidentialité n'était demandée."
+     }
+    },
+    "piege": "Mot de passe en dur dans l'image ou la définition de tâche : toujours un redéploiement à chaque changement.",
+    "pour_retenir": "Rotation automatique d'un mot de passe RDS : Secrets Manager.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Secrets Manager",
+      "diff": "Rotation intégrée pour RDS et d'autres services."
+     },
+     {
+      "service": "Parameter Store",
+      "diff": "Stockage sans rotation automatique native."
+     }
+    ],
+    "mots_cles": [
+     "tous les 30 jours",
+     "sans redéployer"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s2",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q5",
@@ -582,7 +728,43 @@
    "motsCles": [
     "importé",
     "expiré sans être remarqué"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "ACM renouvelle seul ses propres certificats, mais jamais ceux qui ont été importés : c'est au propriétaire de les remplacer. Une règle EventBridge sur l'événement d'expiration proche du certificat envoie une alerte par SNS : l'équipe est prévenue à temps pour importer le nouveau certificat.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "GuardDuty détecte des menaces de sécurité, pas des échéances de certificats.",
+      "serait_bonne_si": "Le risque était une activité malveillante dans le compte."
+     },
+     "2": {
+      "pourquoi_fausse": "ACM ne renouvelle pas les certificats importés, seulement ses propres certificats.",
+      "serait_bonne_si": "Le certificat avait été émis par ACM lui-même."
+     },
+     "3": {
+      "pourquoi_fausse": "La validation DNS ne s'applique pas à un certificat importé.",
+      "serait_bonne_si": "Le certificat était demandé auprès d'ACM."
+     }
+    },
+    "piege": "Un certificat importé n'est pas géré par ACM : l'alerte d'expiration est le seul filet.",
+    "pour_retenir": "Certificat importé : alerte d'expiration EventBridge, remplacement manuel.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Certificat émis par ACM",
+      "diff": "Renouvelé automatiquement."
+     },
+     {
+      "service": "Certificat importé",
+      "diff": "À renouveler et réimporter soi-même."
+     }
+    ],
+    "mots_cles": [
+     "importé",
+     "expiré sans être remarqué"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s4",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q6",
@@ -620,7 +802,42 @@
    ],
    "motsCles": [
     "déchiffré seulement sur les instances"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un Network Load Balancer avec un listener TCP sur le port 443 laisse passer le trafic TLS sans le déchiffrer : ce sont les instances EC2, qui détiennent le certificat, qui terminent le TLS. La charge est répartie sur plusieurs zones, et les données ne sont déchiffrées que sur les instances.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "CloudFront termine le TLS à ses points de présence : le trafic y est déchiffré.",
+      "serait_bonne_si": "Le déchiffrement en bordure était acceptable."
+     },
+     "1": {
+      "pourquoi_fausse": "L'ALB déchiffre le trafic, et le trafic interne vers les cibles passe en clair en HTTP.",
+      "serait_bonne_si": "Le déchiffrement sur le load balancer était permis."
+     },
+     "3": {
+      "pourquoi_fausse": "L'ALB déchiffre tout de même le trafic au passage, même s'il le rechiffre ensuite.",
+      "serait_bonne_si": "L'énoncé acceptait un déchiffrement sur le load balancer."
+     }
+    },
+    "piege": "Rechiffrer ne suffit pas : si le load balancer déchiffre, la contrainte « seulement sur les instances » n'est pas tenue.",
+    "pour_retenir": "TLS terminé sur les instances : NLB en TCP (TLS passthrough).",
+    "a_ne_pas_confondre": [
+     {
+      "service": "ALB (terminaison TLS)",
+      "diff": "Déchiffre sur le load balancer."
+     },
+     {
+      "service": "NLB TCP 443",
+      "diff": "Laisse passer le TLS jusqu'aux instances."
+     }
+    ],
+    "mots_cles": [
+     "déchiffré seulement sur les instances"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s6",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q7",
@@ -664,7 +881,49 @@
    "motsCles": [
     "deux liaisons HTTPS",
     "renouvelés automatiquement"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Il y a deux liaisons HTTPS, donc deux certificats dans deux endroits. CloudFront exige un certificat ACM en us-east-1, validé par DNS pour un renouvellement automatique. L'ALB à Francfort utilise un certificat ACM de sa propre région, aussi validé par DNS.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "CloudFront impose la région us-east-1 et la validation DNS assure le renouvellement automatique."
+     },
+     "1": {
+      "pourquoi_fausse": "Un certificat importé n'est pas renouvelé automatiquement par ACM.",
+      "serait_bonne_si": "Le fournisseur externe imposait ses propres certificats."
+     },
+     "2": {
+      "pourquoi_fausse": "CloudFront ne peut pas utiliser un certificat de Francfort.",
+      "serait_bonne_si": "Seul l'ALB était concerné."
+     },
+     "3": {
+      "pourquoi_vraie": "L'ALB utilise un certificat de sa propre région, avec validation DNS pour le renouvellement automatique."
+     },
+     "4": {
+      "pourquoi_fausse": "Exporter un certificat vers les instances ne sécurise pas les deux liaisons demandées.",
+      "serait_bonne_si": "Le TLS devait être terminé sur les instances."
+     }
+    },
+    "piege": "Deux liaisons, deux certificats : CloudFront en us-east-1, l'ALB dans sa région.",
+    "pour_retenir": "CloudFront + ALB régional : un certificat ACM en us-east-1 et un dans la région de l'ALB.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Certificat CloudFront",
+      "diff": "Toujours en us-east-1."
+     },
+     {
+      "service": "Certificat ALB",
+      "diff": "Dans la région de l'ALB."
+     }
+    ],
+    "mots_cles": [
+     "deux liaisons HTTPS",
+     "renouvelés automatiquement"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s5",
+    "tag_anki": "D1::1.5"
+   }
   },
   {
    "id": "L1.5-Q8",
@@ -707,7 +966,43 @@
    "motsCles": [
     "tourner automatiquement",
     "disponibles en Irlande"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Secrets Manager gère la rotation automatique des identifiants de la base. Un réplica du secret en Irlande reste lisible si Paris tombe, et la rotation se propage. Chaque ALB utilise un certificat ACM créé dans sa propre région, car un certificat ACM est régional. Tout est géré sans rien copier à la main.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Si Paris tombe, les paramètres sont perdus, et un certificat de Paris n'est pas utilisable en Irlande.",
+      "serait_bonne_si": "La région de secours n'existait pas."
+     },
+     "1": {
+      "pourquoi_fausse": "Un mot de passe copié dans l'AMI devient faux à la première rotation.",
+      "serait_bonne_si": "Le mot de passe ne changeait jamais."
+     },
+     "2": {
+      "pourquoi_fausse": "Des secrets créés à la main divergent, et un ALB hors de Virginie ne peut pas utiliser un certificat de us-east-1.",
+      "serait_bonne_si": "Il s'agissait d'une distribution CloudFront."
+     }
+    },
+    "piege": "Les secrets et les certificats sont régionaux : une région de secours exige sa propre copie.",
+    "pour_retenir": "Secours multi-régions : secret répliqué, certificat ACM dans chaque région.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Réplica de secret",
+      "diff": "Copie synchronisée automatiquement vers une autre région."
+     },
+     {
+      "service": "Secret créé à la main",
+      "diff": "Diverge à la première rotation."
+     }
+    ],
+    "mots_cles": [
+     "tourner automatiquement",
+     "disponibles en Irlande"
+    ],
+    "lesson_id": "1.5",
+    "section_id": "1.5-s2",
+    "tag_anki": "D1::1.5"
+   }
   }
  ]
 }

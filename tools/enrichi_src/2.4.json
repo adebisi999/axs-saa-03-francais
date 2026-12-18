@@ -1,0 +1,240 @@
+{
+ "L2.4-Q1": {
+  "pourquoi_bonne": "Aurora ne repose pas sur des copies par instance. Elle utilise un volume de stockage partagé et distribué qui conserve six copies des données réparties sur trois zones de disponibilité, deux par zone. Le volume se répare tout seul quand une copie est perdue, et tolère la perte d'une zone entière sans perdre de données.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Aurora réplique en continu à l'intérieur de la région : un snapshot horaire vers une autre région ne décrit pas sa protection normale.",
+    "serait_bonne_si": "La question portait sur une copie volontaire vers une autre région."
+   },
+   "1": {
+    "pourquoi_fausse": "Les six copies existent quel que soit le nombre de réplicas : elles sont dans le volume, pas dans les instances.",
+    "serait_bonne_si": "Les copies dépendaient du nombre d'instances, comme dans une réplication classique."
+   },
+   "3": {
+    "pourquoi_fausse": "Deux copies sur deux zones ressemblent à un Multi-AZ classique d'RDS, pas à l'architecture d'Aurora.",
+    "serait_bonne_si": "L'application utilisait RDS en Multi-AZ instance."
+   }
+  },
+  "piege": "Ne pas associer copies et instances : dans Aurora, le stockage est séparé du calcul.",
+  "pour_retenir": "Aurora = 6 copies sur 3 zones, volume partagé qui se répare seul.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon Aurora",
+    "diff": "Volume partagé avec six copies sur trois zones."
+   },
+   {
+    "service": "RDS Multi-AZ",
+    "diff": "Un standby synchrone sur une instance, deux copies."
+   }
+  ]
+ },
+ "L2.4-Q2": {
+  "pourquoi_bonne": "Un cluster Aurora propose plusieurs endpoints. Le cluster endpoint pointe toujours vers l'instance d'écriture. Le reader endpoint répartit les connexions de lecture entre les réplicas. Il suffit donc de configurer l'application pour envoyer ses lectures vers le reader endpoint.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les réplicas existent déjà : il ne manque pas le Multi-AZ, il manque le bon endpoint pour les lectures.",
+    "serait_bonne_si": "Il n'y avait aucun réplica à utiliser pour les lectures."
+   },
+   "1": {
+    "pourquoi_fausse": "Le cluster endpoint ne dirige que vers l'instance d'écriture, il ne répartit rien sur les réplicas.",
+    "serait_bonne_si": "Toutes les requêtes devaient aller au writer, par exemple pour des écritures."
+   },
+   "2": {
+    "pourquoi_fausse": "Aurora fournit déjà un endpoint dédié, et un ALB ne parle pas le protocole SQL de la base.",
+    "serait_bonne_si": "Les réplicas étaient des serveurs web HTTP."
+   }
+  },
+  "piege": "Avoir des réplicas ne suffit pas : sans le reader endpoint, tout passe par le writer.",
+  "pour_retenir": "Lecture = reader endpoint, écriture = cluster (writer) endpoint.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cluster endpoint",
+    "diff": "Dirige vers l'instance d'écriture."
+   },
+   {
+    "service": "Reader endpoint",
+    "diff": "Répartit les lectures entre les réplicas."
+   }
+  ]
+ },
+ "L2.4-Q3": {
+  "pourquoi_bonne": "Le PITR de DynamoDB (Point-in-time recovery) garde un historique continu pendant 35 jours au plus. On peut restaurer l'état de la table à la seconde choisie, ici 16 h 04, juste avant la corruption. La restauration crée toujours une nouvelle table, qu'on peut ensuite comparer ou utiliser pour remplacer l'ancienne.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le PITR permet de choisir une seconde précise, pas seulement un snapshot quotidien.",
+    "serait_bonne_si": "Seules des sauvegardes à la demande étaient disponibles."
+   },
+   "1": {
+    "pourquoi_fausse": "La fenêtre maximale du PITR est de 35 jours, pas d'un an.",
+    "serait_bonne_si": "La conformité acceptait une période courte d'un mois."
+   },
+   "3": {
+    "pourquoi_fausse": "La restauration ne s'applique jamais à la table existante : elle produit une nouvelle table.",
+    "serait_bonne_si": "DynamoDB permettait de rembobiner en place, ce qui n'est pas le cas."
+   }
+  },
+  "piege": "La restauration ne remplace pas la table : il faut ensuite rediriger l'application ou recopier les données.",
+  "pour_retenir": "PITR DynamoDB : 35 jours max, à la seconde, vers une nouvelle table.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "PITR",
+    "diff": "Historique continu, restauration à la seconde près."
+   },
+   {
+    "service": "Sauvegarde à la demande",
+    "diff": "Photo ponctuelle, conservée aussi longtemps qu'on veut."
+   }
+  ]
+ },
+ "L2.4-Q4": {
+  "pourquoi_bonne": "Aurora Global Database étend un cluster Aurora MySQL sur plusieurs régions. Une région secondaire en Asie sert les lectures localement, la réplication prend généralement moins d'une seconde, et en cas de panne de la région européenne on promeut la région asiatique en quelques minutes. Le tout est géré par AWS, avec peu d'administration.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "MySQL sur EC2 avec réplication maison demande beaucoup d'administration et augmente les risques.",
+    "serait_bonne_si": "Aucun service géré ne pouvait convenir au besoin."
+   },
+   "2": {
+    "pourquoi_fausse": "Des snapshots horaires laissent jusqu'à une heure de perte et la restauration est longue.",
+    "serait_bonne_si": "Une heure de perte et plusieurs heures de reprise étaient acceptées."
+   },
+   "3": {
+    "pourquoi_fausse": "Le standby Multi-AZ reste dans la même région : il ne sert ni les lectures en Asie ni la reprise régionale.",
+    "serait_bonne_si": "Le risque était seulement la panne d'une zone en Europe."
+   }
+  },
+  "piege": "RPO de quelques secondes et RTO de minutes entre régions : seules les solutions de réplication continue conviennent.",
+  "pour_retenir": "Lecture locale et reprise inter-régions rapide : Aurora Global Database.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Aurora Global Database",
+    "diff": "Réplication inter-régions sous la seconde, promotion rapide."
+   },
+   {
+    "service": "Read replica inter-régions RDS",
+    "diff": "Réplication asynchrone, promotion manuelle."
+   }
+  ]
+ },
+ "L2.4-Q5": {
+  "pourquoi_bonne": "Il faut lire et écrire avec une faible latence dans deux régions, et rester disponible si l'une tombe. DynamoDB Global Tables est un service multi-actif : chaque région a sa réplique de la table, accepte les écritures, et les modifications sont répliquées aux autres. Si une région est indisponible, l'autre continue à servir lectures et écritures.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Un cache ne garantit pas la persistance et ne gère pas la reprise : ce n'est pas une base de données.",
+    "serait_bonne_si": "Il s'agissait seulement d'accélérer des lectures sur des données déjà stockées."
+   },
+   "2": {
+    "pourquoi_fausse": "Aurora Global Database dirige les écritures vers une seule région : les joueurs américains écriraient loin.",
+    "serait_bonne_si": "Les profils étaient relationnels et les écritures se faisaient dans une seule région."
+   },
+   "3": {
+    "pourquoi_fausse": "Les écritures traversent l'océan et la région reste unique ; DAX est un cache de lecture, pas une réplication.",
+    "serait_bonne_si": "Seules les lectures devaient être accélérées dans une région."
+   }
+  },
+  "piege": "Écriture locale dans plusieurs régions : multi-actif. Aurora Global reste à un seul writer.",
+  "pour_retenir": "Clé-valeur, écriture dans plusieurs régions : DynamoDB Global Tables.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "DynamoDB Global Tables",
+    "diff": "Multi-actif : écriture possible dans chaque région."
+   },
+   {
+    "service": "Aurora Global Database",
+    "diff": "Une région d'écriture, les autres en lecture."
+   }
+  ]
+ },
+ "L2.4-Q6": {
+  "pourquoi_bonne": "Avec une seule instance, une panne oblige à recréer une instance, ce qui prend plusieurs minutes. Un réplica Aurora dans une autre zone existe déjà et se connecte au même volume partagé : lors d'une panne, Aurora le promeut automatiquement, généralement en moins d'une minute.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un clone vers un cluster de test ne prend pas le relais automatiquement.",
+    "serait_bonne_si": "Le besoin était de disposer d'une copie pour tester."
+   },
+   "1": {
+    "pourquoi_fausse": "Une instance plus grande reste seule : il faudrait toujours recréer une instance en cas de panne.",
+    "serait_bonne_si": "Le problème était un manque de performance et non la reprise."
+   },
+   "3": {
+    "pourquoi_fausse": "La rétention des sauvegardes ne réduit pas le délai de reprise : elle sert au retour en arrière.",
+    "serait_bonne_si": "Il fallait pouvoir revenir à un état d'il y a plusieurs semaines."
+   }
+  },
+  "piege": "Les sauvegardes protègent les données mais n'accélèrent pas la reprise : seule une instance prête le fait.",
+  "pour_retenir": "Reprise rapide Aurora : au moins un réplica dans une autre zone.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Réplica Aurora",
+    "diff": "Instance de secours promue automatiquement en moins d'une minute."
+   },
+   {
+    "service": "Clone Aurora",
+    "diff": "Copie rapide pour tester, sans basculement."
+   }
+  ]
+ },
+ "L2.4-Q7": {
+  "pourquoi_bonne": "Deux besoins distincts. Un custom endpoint regroupe des réplicas choisis : les analystes y envoient leurs requêtes lourdes sans toucher aux instances du site. Le clonage Aurora crée une copie très vite, car il partage d'abord les mêmes pages de stockage et ne copie que ce qui change : idéal pour les testeurs.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Le custom endpoint réserve des réplicas aux analystes : leurs requêtes lourdes n'affectent pas les instances du site."
+   },
+   "1": {
+    "pourquoi_vraie": "Le clone est créé sans dupliquer immédiatement les données, donc en quelques minutes et à faible coût."
+   },
+   "2": {
+    "pourquoi_fausse": "Le writer endpoint chargerait l'instance d'écriture avec des requêtes lourdes, ce qu'il faut justement éviter.",
+    "serait_bonne_si": "Le rapport devait modifier les données ou voir chaque écriture à la seconde."
+   },
+   "3": {
+    "pourquoi_fausse": "Restaurer un snapshot hebdomadaire est plus lent et donne des données moins récentes qu'un clone.",
+    "serait_bonne_si": "Les testeurs avaient besoin d'un état figé d'il y a une semaine."
+   },
+   "4": {
+    "pourquoi_fausse": "Une région secondaire Global Database est en lecture seule et coûteuse : les testeurs ne peuvent pas y écrire.",
+    "serait_bonne_si": "L'objectif était la reprise après sinistre dans une autre région."
+   }
+  },
+  "piege": "Un clone n'est pas un réplica : il est indépendant après sa création, idéal pour tester sans risque.",
+  "pour_retenir": "Isoler des requêtes lourdes : custom endpoint. Copie rapide pour tester : clonage.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Custom endpoint",
+    "diff": "Groupe d'instances choisies pour une charge précise."
+   },
+   {
+    "service": "Clonage Aurora",
+    "diff": "Copie rapide et peu coûteuse d'un cluster."
+   }
+  ]
+ },
+ "L2.4-Q8": {
+  "pourquoi_bonne": "Quatre besoins : reprise régionale rapide des commandes, peu de pertes, sessions utilisables partout, et réparation de la veille. Aurora Global Database réplique les commandes vers une autre région en moins d'une seconde. DynamoDB Global Tables garde les sessions actives dans les deux régions. Le PITR de la table permet de restaurer l'état de la veille.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Aurora Serverless v2 dans une seule région n'offre pas de reprise régionale rapide, et un export quotidien ne restaure pas finement.",
+    "serait_bonne_si": "Aucune exigence de reprise régionale n'existait."
+   },
+   "2": {
+    "pourquoi_fausse": "Des réplicas locaux ne couvrent pas la panne régionale, DAX est un cache, et une sauvegarde mensuelle ne restaure pas la veille.",
+    "serait_bonne_si": "Le risque se limitait à la panne d'une zone."
+   },
+   "3": {
+    "pourquoi_fausse": "Des snapshots nocturnes peuvent perdre jusqu'à une journée de commandes, et l'erreur de la veille est répliquée partout sans sauvegarde.",
+    "serait_bonne_si": "Une journée de pertes était acceptable."
+   }
+  },
+  "piege": "Les Global Tables répliquent aussi les erreurs : sans PITR, une corruption se propage dans toutes les régions.",
+  "pour_retenir": "Reprise inter-régions : réplication continue. Erreur passée : sauvegarde ou PITR.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Réplication (Global)",
+    "diff": "Protège de la panne, mais copie aussi les erreurs."
+   },
+   {
+    "service": "PITR",
+    "diff": "Protège de l'erreur en revenant en arrière."
+   }
+  ]
+ }
+}

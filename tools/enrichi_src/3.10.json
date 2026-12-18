@@ -1,0 +1,240 @@
+{
+ "L3.10-Q1": {
+  "pourquoi_bonne": "Amazon Data Firehose est un service entièrement géré qui reçoit un flux de données et le livre automatiquement vers S3, Redshift, OpenSearch ou d'autres destinations. Il n'y a ni consommateur à écrire ni serveur à exploiter : il met les données en tampon, les compresse et les dépose.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Athena interroge des données déjà dans S3, il n'ingère pas de flux.",
+    "serait_bonne_si": "Les journaux étaient déjà dans S3 et il fallait les analyser en SQL."
+   },
+   "2": {
+    "pourquoi_fausse": "Kinesis Data Streams exige d'écrire et de gérer des consommateurs, ici des instances.",
+    "serait_bonne_si": "Plusieurs applications devaient lire le flux en temps réel."
+   },
+   "3": {
+    "pourquoi_fausse": "Amazon MSK avec des connecteurs maison représente beaucoup plus de gestion.",
+    "serait_bonne_si": "L'équipe devait conserver des outils Kafka existants."
+   }
+  },
+  "piege": "Streams stocke pour des lecteurs ; Firehose livre vers une destination.",
+  "pour_retenir": "Flux vers S3 sans consommateur : Data Firehose.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Data Firehose",
+    "diff": "Livre vers S3, Redshift, OpenSearch sans code."
+   },
+   {
+    "service": "Kinesis Data Streams",
+    "diff": "Flux relu par des consommateurs à écrire."
+   }
+  ]
+ },
+ "L3.10-Q2": {
+  "pourquoi_bonne": "Athena facture à la quantité de données lues. Un CSV est lu en entier ; Parquet est un format en colonnes compressé, et le partitionnement permet de ne lire que les partitions utiles. Convertir en Parquet compressé et partitionner réduit fortement le volume lu, donc le coût, et accélère les requêtes.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Glacier Deep Archive rend les fichiers non interrogeables directement par Athena.",
+    "serait_bonne_si": "Les données étaient archivées sans besoin de requêtes."
+   },
+   "1": {
+    "pourquoi_fausse": "Athena est sans serveur : il n'y a pas de serveur dont augmenter la mémoire.",
+    "serait_bonne_si": "Le service était un cluster comme EMR ou Redshift."
+   },
+   "3": {
+    "pourquoi_fausse": "Des millions de très petits fichiers ralentissent les requêtes et augmentent les coûts de listage.",
+    "serait_bonne_si": "Les fichiers étaient énormes et indivisibles."
+   }
+  },
+  "piege": "Pour Athena, optimiser le format et les partitions réduit la facture, pas augmenter la puissance.",
+  "pour_retenir": "Requêtes Athena trop chères : Parquet compressé + partitionnement.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "CSV",
+    "diff": "Format texte, lu en entier."
+   },
+   {
+    "service": "Parquet",
+    "diff": "Colonnes compressées, lecture ciblée."
+   }
+  ]
+ },
+ "L3.10-Q3": {
+  "pourquoi_bonne": "Un crawler AWS Glue parcourt les données dans S3, découvre leur schéma (colonnes, types, partitions) et crée ou met à jour des tables dans le Glue Data Catalog. Les nouvelles données deviennent alors interrogeables par Athena, Redshift Spectrum ou EMR.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Data Firehose livre des flux, il ne découvre pas de schéma dans des fichiers existants.",
+    "serait_bonne_si": "Il s'agissait d'ingérer un flux vers S3."
+   },
+   "2": {
+    "pourquoi_fausse": "QuickSight visualise des données, il ne crée pas les tables du catalogue.",
+    "serait_bonne_si": "Il fallait faire des tableaux de bord."
+   },
+   "3": {
+    "pourquoi_fausse": "Lake Formation gère surtout les permissions d'accès au lac de données.",
+    "serait_bonne_si": "Il fallait contrôler qui voit quelles colonnes."
+   }
+  },
+  "piege": "Le catalogue est l'index : sans crawler ou table, Athena ne sait pas lire les fichiers.",
+  "pour_retenir": "Découvrir le schéma et le référencer : crawler Glue + Data Catalog.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Glue crawler",
+    "diff": "Découvre le schéma et alimente le catalogue."
+   },
+   {
+    "service": "Lake Formation",
+    "diff": "Gère les permissions du lac de données."
+   }
+  ]
+ },
+ "L3.10-Q4": {
+  "pourquoi_bonne": "Kinesis Data Streams traite en temps réel (quelques secondes), permet à plusieurs consommateurs de lire le même flux, et conserve les enregistrements jusqu'à 365 jours avec une rétention allongée. L'application antifraude et la seconde application lisent indépendamment, et on peut rejouer les trois derniers jours.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Dans une file SQS, un message traité est supprimé : il n'est pas relisible ni partageable.",
+    "serait_bonne_si": "Chaque message ne devait être traité que par un seul consommateur."
+   },
+   "1": {
+    "pourquoi_fausse": "Firehose vers S3 avec un tampon de plusieurs minutes n'est ni en temps réel strict ni rejouable.",
+    "serait_bonne_si": "Il s'agissait d'archiver sans contrainte de délai."
+   },
+   "3": {
+    "pourquoi_fausse": "Des fichiers horaires sont beaucoup trop lents pour des secondes de délai.",
+    "serait_bonne_si": "Un traitement par lots d'une heure suffisait."
+   }
+  },
+  "piege": "Temps réel, plusieurs lecteurs et rejeu : toujours Kinesis Data Streams.",
+  "pour_retenir": "Plusieurs consommateurs et relecture en temps réel : Kinesis Data Streams.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Kinesis Data Streams",
+    "diff": "Relecture, plusieurs lecteurs, quelques secondes."
+   },
+   {
+    "service": "SQS",
+    "diff": "Un message n'est lu qu'une fois."
+   }
+  ]
+ },
+ "L3.10-Q5": {
+  "pourquoi_bonne": "AWS Lake Formation ajoute des permissions fines au Glue Data Catalog : par base, table, colonne et même ligne, de façon centralisée. Chaque équipe voit seulement les colonnes et lignes autorisées, quel que soit le service d'analyse utilisé (Athena, Redshift Spectrum, EMR).",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Les bucket policies n'agissent pas au niveau des colonnes des fichiers.",
+    "serait_bonne_si": "L'accès se réglait au niveau des préfixes ou des objets."
+   },
+   "2": {
+    "pourquoi_fausse": "Dupliquer les données pour chaque équipe est difficile à maintenir et coûteux.",
+    "serait_bonne_si": "Seules deux équipes existaient, avec des données figées."
+   },
+   "3": {
+    "pourquoi_fausse": "Un security group filtre le trafic réseau, pas les données lues par Athena.",
+    "serait_bonne_si": "Il s'agissait de limiter l'accès réseau à une instance."
+   }
+  },
+  "piege": "Sécurité fine au niveau colonne ou ligne : pas les policies S3, mais Lake Formation.",
+  "pour_retenir": "Permissions par colonne et ligne sur un lac : Lake Formation.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Lake Formation",
+    "diff": "Permissions fines centralisées sur le catalogue."
+   },
+   {
+    "service": "Bucket policy",
+    "diff": "Permissions au niveau du bucket ou de l'objet."
+   }
+  ]
+ },
+ "L3.10-Q6": {
+  "pourquoi_bonne": "Amazon EMR exécute Apache Spark (et Hadoop) comme service géré, en conservant les mêmes traitements et le contrôle du framework. Les nœuds de tâche, qui n'ont pas de données persistantes, peuvent tourner sur des instances Spot à prix réduit : ce sont eux qui font l'économie.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Redshift n'est pas un moteur Spark : imiter Spark par des procédures demande une réécriture complète.",
+    "serait_bonne_si": "Il s'agissait d'un entrepôt de données SQL."
+   },
+   "1": {
+    "pourquoi_fausse": "OpenSearch est un moteur de recherche, pas un moteur Spark.",
+    "serait_bonne_si": "Il s'agissait de recherche en texte libre."
+   },
+   "2": {
+    "pourquoi_fausse": "Athena interroge en SQL : il faudrait réécrire les traitements Spark.",
+    "serait_bonne_si": "Les traitements pouvaient être exprimés en requêtes SQL occasionnelles."
+   }
+  },
+  "piege": "Les nœuds Spot sont sûrs sur les nœuds de tâche sans données ; pas sur le nœud maître ou les nœuds de cœur avec HDFS.",
+  "pour_retenir": "Spark existant, contrôle, coût réduit : EMR avec nœuds de tâche Spot.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon EMR",
+    "diff": "Spark, Hadoop managés, contrôle du framework."
+   },
+   {
+    "service": "AWS Glue",
+    "diff": "ETL serverless, moins de contrôle."
+   }
+  ]
+ },
+ "L3.10-Q7": {
+  "pourquoi_bonne": "Amazon OpenSearch Service fait de la recherche plein texte et de l'analyse quasi temps réel sur des journaux. Amazon QuickSight est le service de visualisation géré qui construit des tableaux de bord interactifs pour la direction, notamment à partir de données dans S3.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Kafka (MSK) transporte des messages, il ne recherche pas dans du texte.",
+    "serait_bonne_si": "Il s'agissait de transporter un flux d'événements."
+   },
+   "1": {
+    "pourquoi_fausse": "Data Firehose livre des données, ce n'est pas un outil de visualisation.",
+    "serait_bonne_si": "Il fallait déposer un flux dans S3."
+   },
+   "2": {
+    "pourquoi_fausse": "Un crawler Glue découvre des schémas, il ne dessine pas de graphiques.",
+    "serait_bonne_si": "Il fallait référencer de nouveaux fichiers dans le catalogue."
+   },
+   "3": {
+    "pourquoi_vraie": "OpenSearch offre la recherche plein texte et l'analyse quasi temps réel des journaux."
+   },
+   "4": {
+    "pourquoi_vraie": "QuickSight propose une visualisation gérée pour les équipes métier et la direction."
+   }
+  },
+  "piege": "Chaque service a un métier : transporter, livrer, découvrir, rechercher, visualiser.",
+  "pour_retenir": "Recherche de texte : OpenSearch. Tableaux de bord : QuickSight.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "OpenSearch",
+    "diff": "Recherche et analyse de logs."
+   },
+   {
+    "service": "QuickSight",
+    "diff": "Visualisation et tableaux de bord."
+   }
+  ]
+ },
+ "L3.10-Q8": {
+  "pourquoi_bonne": "Kinesis Data Streams alimente un consommateur d'alerte qui réagit en quelques secondes. Firehose archive le flux vers S3 en Parquet partitionné, sans code. Glue (catalogue) et Athena permettent aux analystes de lancer des requêtes SQL occasionnelles, facturées à la requête, donc au moindre coût.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Une base RDS est inadaptée au volume et à l'analyse d'historique de clics.",
+    "serait_bonne_si": "Le volume était modeste et relationnel."
+   },
+   "1": {
+    "pourquoi_fausse": "MSK sur de nouvelles instances, des CSV sans partitions et un EMR permanent coûtent cher et demandent de la gestion.",
+    "serait_bonne_si": "L'équipe avait déjà une expertise Kafka."
+   },
+   "2": {
+    "pourquoi_fausse": "Firehose seul est trop lent pour des alertes en secondes, et un Redshift permanent coûte cher pour du SQL occasionnel.",
+    "serait_bonne_si": "Les analyses étaient continues et intensives."
+   }
+  },
+  "piege": "Quatre exigences : alerte rapide, archive sans code, SQL occasionnel, coût minimal.",
+  "pour_retenir": "Streams (alerte) + Firehose (archive Parquet) + Glue/Athena (SQL à la demande).",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Athena",
+    "diff": "SQL sur S3, facturé à la requête."
+   },
+   {
+    "service": "Redshift permanent",
+    "diff": "Entrepôt à capacité provisionnée, payé en continu."
+   }
+  ]
+ }
+}

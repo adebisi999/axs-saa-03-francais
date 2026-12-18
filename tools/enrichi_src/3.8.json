@@ -1,0 +1,240 @@
+{
+ "L3.8-Q1": {
+  "pourquoi_bonne": "L'Origin Access Control (OAC) permet à CloudFront de signer ses requêtes vers S3. Le bucket reste privé et sa bucket policy n'autorise que la distribution CloudFront désignée : le public ne peut lire le contenu que par CloudFront, jamais en direct.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un CNAME vers un bucket public ne protège rien : le bucket resterait ouvert à tous.",
+    "serait_bonne_si": "Il s'agissait seulement de donner un nom de domaine à un site public."
+   },
+   "1": {
+    "pourquoi_fausse": "Une access key dans les pages envoyées au navigateur serait exposée à tous les visiteurs.",
+    "serait_bonne_si": "La clé était réservée à un serveur, jamais au navigateur."
+   },
+   "2": {
+    "pourquoi_fausse": "Un bucket public caché reste accessible directement par quiconque en connaît l'adresse.",
+    "serait_bonne_si": "Le contenu n'avait aucune sensibilité."
+   }
+  },
+  "piege": "Un nom ou une adresse secrète n'est pas un contrôle d'accès.",
+  "pour_retenir": "Bucket privé servi par CloudFront : OAC + bucket policy limitée à la distribution.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "OAC",
+    "diff": "CloudFront signe ses requêtes vers un bucket privé."
+   },
+   {
+    "service": "Bucket public",
+    "diff": "Lisible par tous, même sans CloudFront."
+   }
+  ]
+ },
+ "L3.8-Q2": {
+  "pourquoi_bonne": "AWS Global Accelerator fournit deux adresses IP anycast fixes mondiales et accepte le trafic TCP et UDP. Il dirige les clients vers le point de terminaison sain le plus proche sur le réseau AWS.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Le DNS Route 53 ne fournit pas d'adresses IP fixes : il renvoie des enregistrements.",
+    "serait_bonne_si": "Un nom de domaine suffisait, sans exigence d'IP fixes."
+   },
+   "2": {
+    "pourquoi_fausse": "CloudFront sert du HTTP et HTTPS, et ses adresses varient.",
+    "serait_bonne_si": "Il s'agissait de distribuer du contenu web mis en cache."
+   },
+   "3": {
+    "pourquoi_fausse": "Un ALB ne gère ni UDP ni IP fixes.",
+    "serait_bonne_si": "Le trafic était du HTTP avec routage par chemin."
+   }
+  },
+  "piege": "IP fixes + UDP : ni CloudFront, ni ALB, ni DNS.",
+  "pour_retenir": "IP fixes mondiales et UDP : Global Accelerator.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Global Accelerator",
+    "diff": "IP anycast fixes, TCP et UDP."
+   },
+   {
+    "service": "CloudFront",
+    "diff": "CDN HTTP/HTTPS avec cache."
+   }
+  ]
+ },
+ "L3.8-Q3": {
+  "pourquoi_bonne": "Le routage pondéré de Route 53 répartit les réponses selon des poids : par exemple 95 pour l'ancienne version et 5 pour la nouvelle. On augmente progressivement la part de la nouvelle version pour un déploiement canari.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le routage par géolocalisation dépend du pays du visiteur, pas d'un pourcentage.",
+    "serait_bonne_si": "La version devait varier selon le pays."
+   },
+   "1": {
+    "pourquoi_fausse": "Le basculement attend une panne du principal : il n'envoie pas 5 % du trafic.",
+    "serait_bonne_si": "Le secondaire devait servir seulement en cas de panne."
+   },
+   "3": {
+    "pourquoi_fausse": "Le routage par latence choisit la région la plus rapide, pas une proportion.",
+    "serait_bonne_si": "Il fallait servir chaque visiteur depuis la région la plus proche."
+   }
+  },
+  "piege": "Cinq pourcentages, un seul routage : pondéré.",
+  "pour_retenir": "Répartir en pourcentage : routage pondéré.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Routage pondéré",
+    "diff": "Part de trafic par poids."
+   },
+   {
+    "service": "Routage par latence",
+    "diff": "Meilleure latence, sans pourcentage."
+   }
+  ]
+ },
+ "L3.8-Q4": {
+  "pourquoi_bonne": "Le routage par géolocalisation de Route 53 renvoie une réponse selon la position (pays ou continent) du visiteur. Un enregistrement par défaut sert les visiteurs des pays non listés. C'est l'outil pour respecter des droits de diffusion par pays.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le routage multivaleur renvoie plusieurs adresses : le client en recevrait une au hasard.",
+    "serait_bonne_si": "Il s'agissait de répartir entre plusieurs adresses saines."
+   },
+   "2": {
+    "pourquoi_fausse": "Les poids ignorent la position de l'utilisateur.",
+    "serait_bonne_si": "Il s'agissait d'un déploiement progressif."
+   },
+   "3": {
+    "pourquoi_fausse": "La rapidité ne garantit pas le pays : un visiteur d'un pays peut recevoir la région la plus rapide.",
+    "serait_bonne_si": "Il s'agissait de réduire la latence et non de respecter des droits."
+   }
+  },
+  "piege": "Latence et géolocalisation se confondent : pour des droits par pays, c'est la géolocalisation.",
+  "pour_retenir": "Réponse selon le pays : géolocalisation avec enregistrement par défaut.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Géolocalisation",
+    "diff": "Selon le pays ou le continent du visiteur."
+   },
+   {
+    "service": "Latence",
+    "diff": "Selon la région la plus rapide."
+   }
+  ]
+ },
+ "L3.8-Q5": {
+  "pourquoi_bonne": "Les cookies signés CloudFront donnent accès à plusieurs fichiers, comme tous les segments d'une vidéo, sans changer leurs URL. L'abonné reçoit les cookies à la connexion, et tous ses segments sont autorisés. À l'inverse, une URL signée est valable pour un seul fichier.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Des noms difficiles à deviner se partagent facilement : le bucket public reste lisible par tous.",
+    "serait_bonne_si": "Le contenu était public et peu sensible."
+   },
+   "1": {
+    "pourquoi_fausse": "Une URL signée par segment oblige à changer toutes les adresses.",
+    "serait_bonne_si": "Il s'agissait d'un seul fichier à protéger."
+   },
+   "3": {
+    "pourquoi_fausse": "La restriction géographique ne distingue pas les abonnés, seulement les pays.",
+    "serait_bonne_si": "L'accès dépendait seulement du pays."
+   }
+  },
+  "piege": "URL signée = un fichier. Cookie signé = plusieurs fichiers, sans changer les URL.",
+  "pour_retenir": "Plusieurs fichiers protégés sans changer les URL : cookies signés.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cookies signés",
+    "diff": "Autorisent plusieurs fichiers, URL inchangées."
+   },
+   {
+    "service": "URL signée",
+    "diff": "Autorise un fichier précis."
+   }
+  ]
+ },
+ "L3.8-Q6": {
+  "pourquoi_bonne": "Une CloudFront Function s'exécute au bord du réseau, en JavaScript, pour des logiques très simples (redirections, réécriture d'URL, lecture d'en-têtes), avec une latence de moins d'une milliseconde et un coût très faible. Elle supporte des millions de requêtes par minute.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Lambda@Edge, plus puissante, est plus chère et plus lente que nécessaire pour une logique simple.",
+    "serait_bonne_si": "La logique exigeait des appels réseau ou un calcul plus long."
+   },
+   "2": {
+    "pourquoi_fausse": "Un EC2 de redirection dans une seule région ajoute de la latence et de la gestion.",
+    "serait_bonne_si": "La redirection devait consulter une base interne."
+   },
+   "3": {
+    "pourquoi_fausse": "Le DNS ne voit pas les en-têtes HTTP : Route 53 ne peut pas les utiliser.",
+    "serait_bonne_si": "Le routage se faisait selon l'adresse ou la zone du résolveur."
+   }
+  },
+  "piege": "Simple et massif au bord : CloudFront Function. Plus complexe : Lambda@Edge.",
+  "pour_retenir": "Logique simple et très gros volume au bord : CloudFront Function.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "CloudFront Function",
+    "diff": "Très rapide, très peu chère, logique simple."
+   },
+   {
+    "service": "Lambda@Edge",
+    "diff": "Plus puissante, plus chère, plus lente."
+   }
+  ]
+ },
+ "L3.8-Q7": {
+  "pourquoi_bonne": "Deux éléments. Pour le domaine en HTTPS, CloudFront n'utilise que des certificats ACM de la région us-east-1. Pour rester disponible si l'origine renvoie des erreurs, on configure un groupe d'origines avec une origine de secours : CloudFront bascule vers elle en cas d'erreur de l'origine principale.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un certificat uniquement dans la région de l'origine ne serait pas utilisable par la distribution.",
+    "serait_bonne_si": "Il s'agissait du certificat du load balancer d'origine."
+   },
+   "1": {
+    "pourquoi_fausse": "Un TTL à zéro enlève la protection du cache : toutes les requêtes iraient à l'origine.",
+    "serait_bonne_si": "Le contenu devait toujours être le plus frais possible."
+   },
+   "2": {
+    "pourquoi_fausse": "Un nom de domaine alternatif n'appartient qu'à une distribution à la fois.",
+    "serait_bonne_si": "Il s'agissait de noms différents sur deux distributions."
+   },
+   "3": {
+    "pourquoi_vraie": "Le groupe d'origines permet à CloudFront de basculer vers l'origine de secours en cas d'erreur."
+   },
+   "4": {
+    "pourquoi_vraie": "CloudFront utilise les certificats de la région us-east-1."
+   }
+  },
+  "piege": "Deux obligations distinctes : le certificat (région imposée) et le secours (groupe d'origines).",
+  "pour_retenir": "Domaine HTTPS sur CloudFront : certificat en us-east-1. Résilience : groupe d'origines.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Groupe d'origines",
+    "diff": "Basculement automatique vers une origine de secours."
+   },
+   {
+    "service": "Certificat us-east-1",
+    "diff": "Exigé par CloudFront pour un domaine personnalisé."
+   }
+  ]
+ },
+ "L3.8-Q8": {
+  "pourquoi_bonne": "Le site statique est servi par CloudFront avec un OAC, donc le bucket reste privé. Le jeu TCP dans deux régions avec IP fixes passe par Global Accelerator. L'API active-passive utilise des enregistrements alias Route 53 en basculement avec health checks, ce qui permet au domaine racine de pointer vers un ALB (le CNAME est interdit à la racine).",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un bucket public est exposé, CloudFront ne convient pas pour du TCP de jeu, et le CNAME est interdit à la racine.",
+    "serait_bonne_si": "Chaque besoin était l'inverse de celui décrit."
+   },
+   "1": {
+    "pourquoi_fausse": "Les URL pré-signées ne règlent pas le contenu mondial, le multivaleur n'offre pas d'IP fixes, et le pondéré n'est pas actif-passif.",
+    "serait_bonne_si": "Le jeu n'exigeait aucune IP fixe."
+   },
+   "2": {
+    "pourquoi_fausse": "Global Accelerator ne met rien en cache, et la géolocalisation ne fait pas de basculement actif-passif.",
+    "serait_bonne_si": "L'API devait varier selon le pays."
+   }
+  },
+  "piege": "Chaque service a un rôle propre : cache (CloudFront), IP fixes (Global Accelerator), DNS (Route 53).",
+  "pour_retenir": "Statique privé : CloudFront + OAC. TCP avec IP fixes : Global Accelerator. API active-passive : alias en failover.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Alias Route 53",
+    "diff": "Autorisé à la racine, avec basculement et health checks."
+   },
+   {
+    "service": "CNAME",
+    "diff": "Interdit à la racine du domaine."
+   }
+  ]
+ }
+}

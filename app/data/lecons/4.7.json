@@ -506,7 +506,43 @@
    "motsCles": [
     "10 To",
     "1 Gbit/s"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "10 To représentent environ 8 × 10¹³ bits. À 1 Gbit/s (10⁹ bits par seconde), cela donne 80 000 secondes, soit un peu plus de 22 heures : un peu moins d'une journée. En pratique, avec les protocoles et la disponibilité réelle, c'est un peu plus.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Trois mois, c'est plutôt l'ordre de grandeur pour 1 Po sur ce lien.",
+      "serait_bonne_si": "Le volume était d'environ un pétaoctet."
+     },
+     "1": {
+      "pourquoi_fausse": "Environ deux heures, c'est l'ordre de grandeur pour 1 To sur ce lien.",
+      "serait_bonne_si": "Le volume était de 1 To."
+     },
+     "2": {
+      "pourquoi_fausse": "Environ neuf jours, c'est l'ordre de grandeur pour 100 To sur ce lien.",
+      "serait_bonne_si": "Le volume était de 100 To."
+     }
+    },
+    "piege": "Ne pas confondre octets et bits : un lien de 1 Gbit/s transfère environ 125 Mo/s au mieux.",
+    "pour_retenir": "1 To sur 1 Gbit/s ≈ 2 h ; 10 To ≈ 22 h ; 100 To ≈ 9 jours ; 1 Po ≈ 3 mois.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Gbit/s",
+      "diff": "Milliards de bits par seconde."
+     },
+     {
+      "service": "Go/s",
+      "diff": "Milliards d'octets par seconde, 8 fois plus."
+     }
+    ],
+    "mots_cles": [
+     "10 To",
+     "1 Gbit/s"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s2",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q2",
@@ -544,7 +580,43 @@
    "motsCles": [
     "SFTP",
     "sans gérer de serveur"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Transfer Family fournit un point d'accès SFTP, FTPS ou FTP entièrement géré, qui dépose les fichiers directement dans S3 (ou EFS). Les partenaires continuent à utiliser SFTP, et l'entreprise n'administre aucun serveur.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Tape Gateway émule des bandes : elle ne reçoit pas de fichiers SFTP.",
+      "serait_bonne_si": "Un logiciel de sauvegarde écrivait sur des bandes."
+     },
+     "2": {
+      "pourquoi_fausse": "Application Migration Service réplique des serveurs, pas des fichiers partenaires.",
+      "serait_bonne_si": "Il fallait migrer un serveur entier vers EC2."
+     },
+     "3": {
+      "pourquoi_fausse": "DataSync avec un agent chez chaque partenaire n'est pas ce que veulent les partenaires, qui gardent SFTP.",
+      "serait_bonne_si": "Il s'agissait de synchroniser des données entre un site de l'entreprise et AWS."
+     }
+    },
+    "piege": "Les partenaires ne changent pas leurs outils : le service doit parler leur protocole.",
+    "pour_retenir": "SFTP, FTPS ou FTP vers S3 sans serveur : AWS Transfer Family.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Transfer Family",
+      "diff": "Protocoles FTP gérés vers S3 ou EFS."
+     },
+     {
+      "service": "DataSync",
+      "diff": "Synchronisation de données avec un agent."
+     }
+    ],
+    "mots_cles": [
+     "SFTP",
+     "sans gérer de serveur"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s4",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q3",
@@ -582,7 +654,43 @@
    "motsCles": [
     "sans modifier",
     "vers EC2"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Rehost (lift-and-shift) déplace les serveurs tels quels vers EC2, sans modifier les applications. C'est la stratégie la plus rapide. On l'appelle aussi « lift and shift ».",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Repurchase remplace l'application par un autre produit, par exemple un SaaS.",
+      "serait_bonne_si": "L'application était remplacée par un logiciel du marché."
+     },
+     "2": {
+      "pourquoi_fausse": "Refactor repense l'application, souvent pour le cloud natif.",
+      "serait_bonne_si": "L'application était réécrite en microservices ou en serverless."
+     },
+     "3": {
+      "pourquoi_fausse": "Retire supprime l'application devenue inutile.",
+      "serait_bonne_si": "L'application n'était plus utilisée."
+     }
+    },
+    "piege": "Six R à connaître : rehost, replatform, repurchase, refactor, retire, retain.",
+    "pour_retenir": "Déplacer sans modifier : Rehost.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Rehost",
+      "diff": "Déplacement à l'identique vers EC2."
+     },
+     {
+      "service": "Replatform",
+      "diff": "Optimisations légères, par exemple vers un service géré."
+     }
+    ],
+    "mots_cles": [
+     "sans modifier",
+     "vers EC2"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s6",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q4",
@@ -620,7 +728,43 @@
    "motsCles": [
     "bandes",
     "sans changer le logiciel"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Storage Gateway en mode Tape Gateway présente au logiciel de sauvegarde une bibliothèque de bandes virtuelles (VTL). Les bandes sont stockées dans S3 et archivées dans Glacier. Le logiciel ne change pas, et la bibliothèque physique disparaît.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "S3 File Gateway présente des fichiers (NFS ou SMB), pas des bandes.",
+      "serait_bonne_si": "Le logiciel écrivait des fichiers sur un partage réseau."
+     },
+     "1": {
+      "pourquoi_fausse": "DataSync copie des données, il ne remplace pas une bibliothèque de bandes.",
+      "serait_bonne_si": "Il fallait copier un jeu de données vers S3 une fois."
+     },
+     "2": {
+      "pourquoi_fausse": "DMS migre des bases de données, sans lien avec un logiciel de sauvegarde.",
+      "serait_bonne_si": "Il s'agissait de migrer une base Oracle ou MySQL."
+     }
+    },
+    "piege": "Storage Gateway a plusieurs modes : File, Volume, Tape. Le mode dépend de ce que le logiciel attend.",
+    "pour_retenir": "Logiciel de sauvegarde sur bandes, sans changement : Tape Gateway.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Tape Gateway",
+      "diff": "Bibliothèque de bandes virtuelle vers S3 et Glacier."
+     },
+     {
+      "service": "S3 File Gateway",
+      "diff": "Partage de fichiers NFS/SMB adossé à S3."
+     }
+    ],
+    "mots_cles": [
+     "bandes",
+     "sans changer le logiciel"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s4",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q5",
@@ -659,7 +803,43 @@
    "motsCles": [
     "Oracle vers Aurora PostgreSQL",
     "quelques minutes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le moteur change (Oracle vers PostgreSQL) : on convertit d'abord le schéma avec AWS SCT ou DMS Schema Conversion. Puis AWS DMS migre les données avec la capture des changements (CDC), ce qui garde la source active pendant la copie et réduit la coupure à quelques minutes au moment de la bascule.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un export du soir avec un import de tout le week-end entraîne une interruption trop longue.",
+      "serait_bonne_si": "Une coupure de plusieurs jours était acceptable."
+     },
+     "1": {
+      "pourquoi_fausse": "Aurora ne se remplit pas en copiant des fichiers : c'est un service géré sans accès aux fichiers.",
+      "serait_bonne_si": "Il s'agissait de copier des fichiers vers S3 ou EFS."
+     },
+     "3": {
+      "pourquoi_fausse": "MGN réplique des serveurs entiers : il ne change pas de moteur de base.",
+      "serait_bonne_si": "Il fallait déplacer le serveur Oracle tel quel vers EC2."
+     }
+    },
+    "piege": "Migration hétérogène : schéma (SCT) d'abord, données (DMS + CDC) ensuite.",
+    "pour_retenir": "Changer de moteur avec peu de coupure : SCT + DMS avec CDC.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "AWS SCT",
+      "diff": "Convertit le schéma et le code d'une base."
+     },
+     {
+      "service": "AWS DMS",
+      "diff": "Migre les données, avec réplication continue."
+     }
+    ],
+    "mots_cles": [
+     "Oracle vers Aurora PostgreSQL",
+     "quelques minutes"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s5",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q6",
@@ -700,7 +880,45 @@
     "deux semaines",
     "50 Mbit/s",
     "déjà cliente"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "300 To sur 50 Mbit/s demanderaient environ 555 jours, bien plus que deux semaines. Un appareil AWS Snowball Edge est rempli sur place, puis expédié à AWS qui charge les données dans S3. Il contourne la limite du réseau, ce qu'aucun autre service n'offre ici.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "L'envoi multipart avec Transfer Acceleration ne dépasse pas le débit du site : le plafond reste 50 Mbit/s.",
+      "serait_bonne_si": "Le goulot était la distance et non le débit de la liaison."
+     },
+     "2": {
+      "pourquoi_fausse": "DataSync passe par la même liaison : le délai se compterait en plus d'une année.",
+      "serait_bonne_si": "Le volume était de quelques téraoctets."
+     },
+     "3": {
+      "pourquoi_fausse": "Un VPN sur la même liaison n'ajoute aucun débit.",
+      "serait_bonne_si": "Il s'agissait de chiffrer le transfert, pas de l'accélérer."
+     }
+    },
+    "piege": "Calculer toujours le temps réseau : si l'échéance est dépassée, il faut transporter physiquement les données.",
+    "pour_retenir": "Beaucoup de téraoctets, peu de débit : Snowball Edge.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Snowball Edge",
+      "diff": "Appareil physique expédié, pour de gros volumes."
+     },
+     {
+      "service": "DataSync",
+      "diff": "Transfert réseau automatisé."
+     }
+    ],
+    "mots_cles": [
+     "300 To",
+     "deux semaines",
+     "50 Mbit/s",
+     "déjà cliente"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s3",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q7",
@@ -743,7 +961,49 @@
    "motsCles": [
     "serveurs entiers",
     "SMB depuis le site"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux besoins distincts. Pour migrer vite des serveurs entiers vers EC2, AWS Application Migration Service (MGN) réplique les serveurs en continu et permet une bascule courte. Pour que des applications sur site lisent en SMB des fichiers stockés dans AWS, Amazon S3 File Gateway offre un partage SMB local avec un cache, adossé à S3.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Tape Gateway émule des bandes : elle ne partage pas de fichiers en SMB.",
+      "serait_bonne_si": "Un logiciel de sauvegarde utilisait des bandes."
+     },
+     "1": {
+      "pourquoi_fausse": "DMS ne migre que des données de bases : il ne convertit pas des serveurs en instances.",
+      "serait_bonne_si": "Il s'agissait de migrer une base de données."
+     },
+     "2": {
+      "pourquoi_fausse": "Transfer Family sert aux protocoles de transfert de fichiers (SFTP, FTP), pas à répliquer des disques système.",
+      "serait_bonne_si": "Des partenaires devaient déposer des fichiers en SFTP."
+     },
+     "3": {
+      "pourquoi_vraie": "MGN réplique en continu et permet une bascule courte vers EC2."
+     },
+     "4": {
+      "pourquoi_vraie": "S3 File Gateway expose les fichiers de S3 en SMB sur site, avec un cache local."
+     }
+    },
+    "piege": "Deux problèmes, deux outils : migrer des machines (MGN) et accéder à des fichiers (File Gateway).",
+    "pour_retenir": "Serveurs entiers vers EC2 : MGN. Fichiers S3 en SMB sur site : S3 File Gateway.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "MGN",
+      "diff": "Réplique des serveurs complets vers EC2."
+     },
+     {
+      "service": "S3 File Gateway",
+      "diff": "Partage NFS/SMB sur site adossé à S3."
+     }
+    ],
+    "mots_cles": [
+     "serveurs entiers",
+     "SMB depuis le site"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s5",
+    "tag_anki": "D4::4.7"
+   }
   },
   {
    "id": "L4.7-Q8",
@@ -788,7 +1048,45 @@
     "SaaS",
     "sans réécrire",
     "NFS vers EFS"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Chaque élément suit la bonne stratégie. L'application inutilisée : Retire. Le CRM remplacé par un SaaS : Repurchase. La base MySQL vers un service géré sans réécrire l'application : Replatform vers RDS. Les 40 To de fichiers NFS vers EFS avec vérification : AWS DataSync, qui vérifie l'intégrité des données.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "L'application inutile est déplacée au lieu d'être retirée, et Transfer Family est mal choisi pour une copie NFS vers EFS.",
+      "serait_bonne_si": "Les partenaires déposaient des fichiers en SFTP."
+     },
+     "1": {
+      "pourquoi_fausse": "Le SaaS est un rachat et non un rehost, et refaire la base vers DynamoDB réécrirait l'application.",
+      "serait_bonne_si": "L'application pouvait être entièrement refondue."
+     },
+     "3": {
+      "pourquoi_fausse": "L'application inutile resterait en place, et Tape Gateway n'est pas fait pour copier des fichiers NFS.",
+      "serait_bonne_si": "Il s'agissait d'une bibliothèque de bandes."
+     }
+    },
+    "piege": "Chaque R correspond à une action précise : supprimer, remplacer, déplacer, optimiser, réécrire, garder.",
+    "pour_retenir": "Inutile : Retire. SaaS : Repurchase. Service géré sans réécriture : Replatform. NFS vers EFS : DataSync.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Replatform",
+      "diff": "Optimisation sans réécriture, ex. MySQL vers RDS."
+     },
+     {
+      "service": "Refactor",
+      "diff": "Réécriture de l'application."
+     }
+    ],
+    "mots_cles": [
+     "inutilisée",
+     "SaaS",
+     "sans réécrire",
+     "NFS vers EFS"
+    ],
+    "lesson_id": "4.7",
+    "section_id": "4.7-s6",
+    "tag_anki": "D4::4.7"
+   }
   }
  ]
 }

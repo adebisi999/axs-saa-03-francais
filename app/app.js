@@ -57,6 +57,8 @@ function etatVide() {
     lecons: {},            // id de leçon -> { lue, dernier, meilleur, tentatives, date }
     revisions: {},         // id de question -> { etape, base, due }
     jeux: {},              // { cartes: id -> { serie, due, sortie, vu, ok }, points, record, taille, historique }
+    carnet: {},            // id de question -> { date, d, t, ma, mot, svc, note, statut, suite, src, maj } (carnet d'erreurs)
+    carnetDernier: [],     // ids ratés de la dernière série (étape « Correction » du planning)
     flashcards: {},        // { cartes: id -> { ph, step, ivl, ease, due, lapses }, limite, jour, nouvelles, faites }
     reglages: { dateExamen: "2026-12-17" },
   };
@@ -82,7 +84,7 @@ function sauver() {
 /* ---------- Sauvegarde automatique sur le PC (serveur local) ----------
    Chaque modification part vers tools/serveur.py, qui l'écrit dans sauvegardes/ sur le PC.
    Si ce navigateur a perdu sa progression (données effacées, autre adresse), on la restaure de là.
-   Sur une adresse sans serveur local (Netlify), l'envoi échoue sans bruit : l'export reste le seul recours. */
+   Si le site est ouvert sans le serveur local, l'envoi échoue sans bruit : le bouton Sauvegarder reste le recours. */
 const CLE_APPAREIL = "qcmSaa.appareil";
 let sauvegardePC = null;   // null : pas encore essayé ; { ok, t } ensuite
 let minuteurPC = null;
@@ -163,13 +165,14 @@ const memeEnsemble = (a, b) => a.length === b.length && a.every((x) => b.include
 const titreSujet = (cle) => COURS[cle]?.titre || cle;
 
 /* ---------- Statistiques ---------- */
-function enregistrer(q, ok) {
+function enregistrer(q, ok, sel = [], src = "serie") {
   const r = (etat.reponses[q.id] ||= { n: 0, ok: 0 });
   r.n++;
   if (ok) r.ok++;
   r.dernier = ok;
   r.t = Date.now();
   noterRevision(q, ok);
+  noterCarnet(q, ok, sel, src);
   if (!ok) etat.erreurs[q.id] = 0;
   else if (q.id in etat.erreurs) {
     etat.erreurs[q.id]++;
@@ -418,6 +421,8 @@ function rendreAccueil() {
     </div>
 
     <h2 class="section-titre">Modes d'étude</h2>
+    <button class="mode" data-action="carnet"><span class="mode-icone" aria-hidden="true">📓</span><span class="mode-texte"><strong>Carnet d'erreurs</strong><span>${nbCarnetARevoir() ? pluriel(nbCarnetARevoir(), "erreur") + " à revoir" : "Aucune erreur à revoir"}</span></span><span class="mode-fleche" aria-hidden="true">›</span></button>
+    <a class="mode" href="planning.html"><span class="mode-icone" aria-hidden="true">📅</span><span class="mode-texte"><strong>Planning examen</strong><span>Day training du 13 au 21 décembre</span></span><span class="mode-fleche" aria-hidden="true">›</span></a>
     ${mode("cours", "📘", "Cours", `${sp.validees} / ${sp.total} leçons validées${sp.prochaine ? ` · suite : ${esc(sp.prochaine.titre)}` : ""}`)}
     ${mode("revision", "🗓️", "Révision du jour", dues ? `${pluriel(dues, "question")} à revoir aujourd'hui` : revisionsAVenir() ? "Rien aujourd'hui, reviens demain" : "Les questions ratées reviennent à J+1, J+3 et J+7", !dues)}
     ${mode("jour", "☀️", "Question du jour", qj ? (qj.ok ? "Réussie aujourd'hui ✓" : "Faite aujourd'hui · à revoir") : "Une nouvelle question chaque jour")}
@@ -586,7 +591,7 @@ function rendreQuestion(garder = false) {
       if (bon) { cls = "bon"; lettre = "✓"; }
       else if (choisi) { cls = "mauvais"; lettre = "✗"; }
       else cls = "attenue";
-      expl = `<p class="explication ${bon ? "bon" : choisi ? "mauvais" : ""}"><strong>${bon ? "✓ Correct." : "✗ Incorrect."}</strong> ${esc(q.explications[k])}</p>`;
+      expl = `<p class="explication ${bon ? "bon" : choisi ? "mauvais" : ""}"><strong>${bon ? "✓ Correct." : "✗ Incorrect."}</strong> ${choisi ? texteOption(q, k, true) : esc(q.explications[k])}</p>`;
     } else if (s.sel.includes(k)) cls = "selectionne";
     return `<div class="choix-bloc">
       <button class="choix ${cls}" data-action="choix" data-index="${k}" ${r ? "disabled" : ""} ${multiple ? `role="checkbox" aria-checked="${s.sel.includes(k)}"` : ""}>
@@ -605,6 +610,7 @@ function rendreQuestion(garder = false) {
       <div class="rangee">
         <button class="btn-icone" data-action="quitter" aria-label="Fermer">${ICONES.fermer}</button>
         <span class="compteur">${s.mode === "jour" ? "Question du jour" : `Question ${s.i + 1} / ${s.ids.length}`}</span>
+        ${s.origine?.p?.chrono ? `<span class="minuteur" id="chrono-q" role="timer"></span>` : ""}
         ${s.mode === "revue" ? `<button class="btn-icone" data-action="grille" aria-label="Toutes les questions">${ICONES.grille}</button>` : pastille(q.domaine)}
       </div>
       ${segments}
@@ -619,7 +625,7 @@ function rendreQuestion(garder = false) {
 
     ${multiple && !r ? `<div class="boutons-fin"><button class="btn btn-principal btn-bloc" data-action="valider" ${s.sel.length === q.nbReponses ? "" : "disabled"}>Valider (${s.sel.length}/${q.nbReponses})</button></div>` : ""}
 
-    ${r ? blocAide(q) : ""}
+    ${r ? blocEnrichi(q, ordre) + blocAide(q) : ""}
 
     <div class="barre-actions"><div class="interieur">
       <button class="btn" data-action="precedente" ${s.i === 0 ? "disabled" : ""}>‹ Précédente</button>
@@ -627,6 +633,7 @@ function rendreQuestion(garder = false) {
       <button class="btn ${r ? "btn-principal" : ""}" data-action="suivante">${suivant} ›</button>
     </div></div>
   `, { nav: false, garder });
+  demarrerChronoQ();
 }
 function cliquerChoix(k) {
   const s = session;
@@ -643,7 +650,8 @@ function repondre(sel) {
   const ok = memeEnsemble(sel, q.bonnes);
   s.rep[q.id] = { sel, ok };
   s.sel = [];
-  enregistrer(q, ok);
+  (s.tq ||= {})[q.id] = Date.now() - (s.qdeb || Date.now());
+  enregistrer(q, ok, sel, "serie");
   sauverSerie();
   if (s.mode === "jour") { etat.questionDuJour = { date: dateLocale(), id: q.id, sel, ok }; sauver(); }
   rendreQuestion(true);
@@ -711,7 +719,7 @@ function blocRate(q, num, sel, faibles, ordre = null) {
   const lettre = (k) => LETTRES[ordre ? ordre.indexOf(k) : k];
   const ligne = (k, bon) => `<div class="rate-choix ${bon ? "bon" : "mauvais"}">
       <p><span class="lettre">${lettre(k)}</span>${esc(q.choix[k])}</p>
-      <p class="explication ${bon ? "bon" : "mauvais"}"><strong>${bon ? "✓ Correct." : "✗ Incorrect."}</strong> ${esc(q.explications[k])}</p>
+      <p class="explication ${bon ? "bon" : "mauvais"}"><strong>${bon ? "✓ Correct." : "✗ Incorrect."}</strong> ${bon ? texteOption(q, k, false) : texteOption(q, k, true)}</p>
     </div>`;
   const mauvais = sel.filter((k) => !q.bonnes.includes(k));
   return `<details class="rate-detail">
@@ -726,6 +734,7 @@ function blocRate(q, num, sel, faibles, ordre = null) {
       ${mauvais.map((k) => ligne(k, false)).join("")}
       <h4>Bonne${q.bonnes.length > 1 ? "s" : ""} réponse${q.bonnes.length > 1 ? "s" : ""}</h4>
       ${q.bonnes.map((k) => ligne(k, true)).join("")}
+      ${blocEnrichi(q, ordre)}
       ${blocAide(q)}
     </div>
   </details>`;
@@ -770,6 +779,8 @@ function rendreFinSerie() {
   const a = analyser(s.ids, estOk);
   if (!s.enregistre) {
     ajouterHistorique(a, s.titre);
+    validerSeriePlan(s, a);
+    if (s.mode === "pratique") noterDerniereSerie(s.ids, estOk);
     if (s.quizSection) s.resultatCours = noterQuizSection(s.quizSection, pct(a.bons, a.total));
     if (s.quizLecon) s.resultatLecon = noterQuizLecon(s.quizLecon, pct(a.bons, a.total));
     s.enregistre = true;
@@ -783,6 +794,7 @@ function rendreFinSerie() {
   afficher(`
     <h1 class="resultat-titre ${p >= 72 ? "ok" : "ko"}" style="margin-top:12px">${p >= 72 ? "Bien joué !" : "Continue, tu progresses"}</h1>
     <div class="score-cercle" style="--p:${p};--c:${p >= 72 ? "var(--vert)" : "var(--rouge)"}"><div><strong>${bons}/${total}</strong><span>${p} % de réussite</span></div></div>
+    ${blocPct(bons, total)}
     ${s.quizSection ? blocResultatCours(s.quizSection, s.resultatCours) : ""}
     ${s.quizLecon ? blocResultatLecon(s.quizLecon, s.resultatLecon) : ""}
     <div class="carte">
@@ -791,6 +803,7 @@ function rendreFinSerie() {
     </div>
 
     ${blocForcesFaiblesses(a)}
+    ${blocTaches(s.ids, estOk)}
 
     <h2 class="section-titre">Score par domaine</h2>
     ${blocDomaines(a)}
@@ -807,7 +820,9 @@ function rendreFinSerie() {
     ${blocEvolution()}
 
     <div class="boutons-fin">
-      <button class="btn btn-principal" data-action="reviser-faibles" ${faibles.length ? "" : "disabled"}>
+      ${s.origine?.mode === "plan" ? boutonRetourPlan(s.origine.p.jour) : ""}
+      <button class="btn" data-action="carnet">Carnet d'erreurs (${nbCarnetARevoir()} à revoir)</button>
+      <button class="btn ${s.origine?.mode === "plan" ? "" : "btn-principal"}" data-action="reviser-faibles" ${faibles.length ? "" : "disabled"}>
         <span>Réviser mes points faibles${faibles.length ? `<small class="btn-sous">${esc(faibles.join(" · "))}</small>` : ""}</span>
       </button>
       <button class="btn" data-action="refaire-erreurs" ${rates.length ? "" : "disabled"}>Refaire mes erreurs</button>
@@ -819,18 +834,20 @@ function rendreFinSerie() {
 }
 
 /* ---------- Examen blanc ---------- */
-function composerExamen() {
+function composerExamen(total = EXAMEN.total) {
   const ids = [];
-  for (const d of [1, 2, 3, 4]) ids.push(...choisir(Q.filter((q) => q.domaine === d), DOMAINES[d].quota).map((q) => q.id));
-  if (ids.length < EXAMEN.total) ids.push(...choisir(Q.filter((q) => !ids.includes(q.id)), EXAMEN.total - ids.length).map((q) => q.id));
-  return melanger(ids);
+  for (const d of [1, 2, 3, 4]) ids.push(...choisir(Q.filter((q) => q.domaine === d), Math.round((DOMAINES[d].quota * total) / EXAMEN.total)).map((q) => q.id));
+  if (ids.length < total) ids.push(...choisir(Q.filter((q) => !ids.includes(q.id)), total - ids.length).map((q) => q.id));
+  return melanger(ids).slice(0, total);
 }
-function lancerExamen() {
+function lancerExamen(opts = {}) {
   if (!etat.examenEnCours) {
-    const ids = composerExamen();
+    const total = opts.total || EXAMEN.total;
+    const ids = composerExamen(total);
     if (!ids.length) return;
-    const minutes = Math.round((EXAMEN.minutes * ids.length) / EXAMEN.total); // 2 min par question
-    etat.examenEnCours = { ids, rep: {}, marques: [], i: 0, debut: Date.now(), fin: Date.now() + minutes * 60000 };
+    const minutes = opts.minutes || Math.round((EXAMEN.minutes * ids.length) / EXAMEN.total); // 2 min par question
+    etat.examenEnCours = { ids, rep: {}, marques: [], i: 0, debut: Date.now(), fin: Date.now() + minutes * 60000,
+      total, planStep: opts.planStep || null, jour: opts.jour || null, blanc: !!opts.blanc };
     sauver();
   }
   fermerFeuille();
@@ -849,7 +866,7 @@ function rendreExamen(garder = false) {
   const dernier = ex.i === ex.ids.length - 1;
   const repondues = ex.ids.filter((id) => ex.rep[id]?.length).length;
   const marque = ex.marques.includes(q.id);
-  const court = ex.ids.length < EXAMEN.total;
+  const court = ex.ids.length < (ex.total || EXAMEN.total);
 
   afficher(`
     <header class="quiz-haut">
@@ -929,7 +946,7 @@ function terminerExamen() {
     const ok = sel.length > 0 && memeEnsemble(sel, q.bonnes);
     parDomaine[q.domaine][1]++;
     if (ok) { bons++; parDomaine[q.domaine][0]++; }
-    if (sel.length) enregistrer(q, ok);
+    if (sel.length) enregistrer(q, ok, sel, "examen");
   }
   const res = {
     date: dateLocale(),
@@ -940,9 +957,18 @@ function terminerExamen() {
     parDomaine,
     ids,
     rep: ex.rep,
+    planStep: ex.planStep || null,
+    jour: ex.jour || null,
+    blanc: !!ex.blanc,
   };
   etat.examens.push(res);
   etat.examenEnCours = null;
+  noterDerniereSerie(ids, (id) => memeEnsemble(ex.rep[id] || [], PAR_ID[id].bonnes));
+  if (ex.planStep) {
+    const p = pct(bons, ids.length) ?? 0;
+    majEtape(ex.planStep, { etat: "fait", bons, n: ids.length, pct: p, duree: Math.round(res.duree / 1000), note: `${bons}/${ids.length} · ${p} %` },
+      ex.blanc ? { score: Math.round((bons * EXAMEN.total) / Math.max(1, ids.length)) } : null);
+  }
   ajouterHistorique(analyser(ids, (id) => memeEnsemble(ex.rep[id] || [], PAR_ID[id].bonnes)), "Examen blanc");
   sauver();
   session = null;
@@ -957,6 +983,8 @@ function rendreResultatExamen(res) {
   afficher(`
     <h1 class="resultat-titre ${reussi ? "ok" : "ko"}" style="margin-top:12px">${reussi ? "Réussi ✓" : "Pas encore réussi"}</h1>
     <div class="score-cercle" style="--p:${res.score / 10};--c:${reussi ? "var(--vert)" : "var(--rouge)"}"><div><strong>${res.score}</strong><span>sur 1 000 · seuil ${EXAMEN.seuil}</span></div></div>
+    ${blocPct(res.bons, res.total)}
+    ${res.blanc ? `<p class="verdict-plan ${classePct(pct(res.bons, res.total) ?? 0)}">${esc(messageBlanc(pct(res.bons, res.total) ?? 0))}</p>` : ""}
     <p class="note">Score estimé : le vrai barème d'AWS est pondéré et n'est pas publié. Vise au moins 80 % de bonnes réponses pour avoir de la marge.</p>
 
     <div class="carte" style="margin-top:16px">
@@ -977,10 +1005,13 @@ function rendreResultatExamen(res) {
     </div>
 
     ${blocForcesFaiblesses(bilanExamen)}
+    ${blocTaches(res.ids, (id) => memeEnsemble(res.rep[id] || [], PAR_ID[id].bonnes))}
     <h2 class="section-titre">Détail par service</h2>
     ${blocServices(bilanExamen)}
 
     <div class="boutons-fin">
+      ${res.planStep || res.jour ? boutonRetourPlan(res.jour) : ""}
+      <button class="btn" data-action="carnet">Carnet d'erreurs (${nbCarnetARevoir()} à revoir)</button>
       <button class="btn btn-principal" data-action="revue" data-filtre="tout">Revoir toutes les questions</button>
       <button class="btn" data-action="revue" data-filtre="erreurs" ${nbRates ? "" : "disabled"}>Revoir seulement mes erreurs (${nbRates})</button>
       <button class="btn" data-action="accueil">Accueil</button>
@@ -1146,7 +1177,7 @@ function blocSauvegarde() {
   return `${blocSynchro()}<div class="carte" style="margin-bottom:12px">
     <p class="note" style="text-align:left;margin-top:0">${!sauvegardePC ? "Ta progression est enregistrée dans ce navigateur."
       : sauvegardePC.ok ? `✓ Sauvegarde automatique sur ton PC à jour (${new Date(sauvegardePC.t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}). Si ce navigateur perd sa progression, elle revient toute seule.`
-      : "Pas de sauvegarde automatique sur cette adresse (site en ligne, ou PC éteint) : appuie sur Sauvegarder après chaque révision."}
+      : "Le PC ne répond pas (lancer.bat fermé ?) : appuie sur Sauvegarder après chaque révision."}
       ${texteDerniereSauvegarde()}</p>
     <div class="grille-2" style="margin-top:12px">
       <button class="btn btn-principal" data-action="exporter">💾 Sauvegarder</button>
@@ -1453,6 +1484,7 @@ const ACTIONS = {
   ...ACTIONS_LECONS,
   ...ACTIONS_JEUX,
   ...ACTIONS_FC,
+  ...ACTIONS_PLAN,
   ...ACTIONS_SYNCHRO,
   mode: (d) => ouvrirMode(d.mode),
   reglages: () => rendreReglages(),
@@ -1484,13 +1516,14 @@ const ACTIONS = {
   quitter: () => (session.mode === "revue" ? rendreResultatExamen(dernierResultat) : allerOnglet("etude")),
   "refaire-erreurs": () => {
     const rates = session.ids.filter((id) => !session.rep[id]?.ok);
-    demarrer(melanger(rates), "Mes erreurs de la série", "pratique", session.origine);
+    demarrer(melanger(rates), "Mes erreurs de la série", "pratique", session.origine?.mode === "plan" ? null : session.origine);
   },
   "reviser-faibles": () => demarrerSerie({ mode: "faibles", services: servicesFaibles(), taille: session?.origine?.taille || config?.taille || 10 }),
   evo: (d) => { const el = $(`#evo-val-${d.d}`); if (el) el.textContent = d.info; },
   "reprendre-serie": () => reprendreSerie(),
   "abandonner-serie": () => { effacerSerie(); rendreAccueil(); },
-  "nouvelle-serie": () => (session.origine?.mode === "lecon" ? lancerQuizLecon(session.origine.id)
+  "nouvelle-serie": () => (session.origine?.mode === "plan" ? lancerEtape(session.origine.p)
+    : session.origine?.mode === "lecon" ? lancerQuizLecon(session.origine.id)
     : session.origine?.mode === "fin-domaine" ? lancerQuizDomaine(session.origine.domaine)
     : session.origine?.mode === "revision" ? (revisionsDues().length ? lancerRevision() : allerOnglet("etude"))
     : session.origine?.mode === "cours" ? lancerQuizSection(session.origine.section)
@@ -1567,6 +1600,30 @@ async function lireJson(chemin) {
   if (!r.ok) throw new Error(`${chemin} (${r.status})`);
   return r.json();
 }
+// Les questions des examens blancs ne font pas partie de la banque d'entraînement (Q) : seules celles qui sont
+// dans le carnet d'erreurs sont ajoutées à PAR_ID, pour que le carnet et « Refaire mes erreurs » les affichent.
+function adapterBlanc(b) {
+  const lignes = b.enonce.split("\n").filter((l) => l.trim());
+  const question = lignes.pop();
+  const bonnes = b.options.flatMap((o, k) => (o.correcte ? [k] : []));
+  const options = {};
+  b.options.forEach((o, k) => { options[k] = o.correcte ? { pourquoi_vraie: o.explication_pourquoi } : { pourquoi_fausse: o.explication_pourquoi, serait_bonne_si: o.serait_bonne_si }; });
+  return { id: b.id, lesson_id: b.tache, section_id: null, points: [], domaine: b.domaine, domain: DOMAINES[b.domaine]?.nom, genre: "blanc",
+    type: b.type === "deux" ? "multiple" : "unique", nbReponses: b.nb_reponses, difficulte: { facile: 1, moyenne: 2, difficile: 3 }[b.difficulte] || 2,
+    services: b.services || [], scenario: lignes.join("\n\n"), question, choix: b.options.map((o) => o.texte), bonnes,
+    explications: b.options.map((o) => o.explication_pourquoi), motsCles: b.mots_cles || [], blanc: true,
+    enrichi: { pourquoi_bonne: bonnes.map((k) => b.options[k].explication_pourquoi).join(" "), options, piege: b.piege, pour_retenir: b.pour_retenir,
+      a_ne_pas_confondre: b.a_ne_pas_confondre, mots_cles: b.mots_cles, lesson_id: b.tache, tag_anki: b.tag_anki } };
+}
+async function chargerBlancsCarnet() {
+  for (const n of [1, 2]) {
+    if (!Object.keys(etat.carnet || {}).some((id) => id.startsWith(`BL${n}-`))) continue;
+    try {
+      const d = await lireJson(`data/examen_blanc_${n}.json`);
+      for (const b of d.questions) PAR_ID[b.id] = adapterBlanc(b);
+    } catch { /* fichier absent : ces erreurs restent masquées du carnet */ }
+  }
+}
 async function demarrerApp() {
   navigator.storage?.persist?.().catch(() => {}); // demande au navigateur de ne pas effacer les données tout seul
   await restaurerDepuisPC();
@@ -1582,6 +1639,7 @@ async function demarrerApp() {
       if (!Array.isArray(q.services)) q.services = [];
     }
     PAR_ID = Object.fromEntries(Q.map((q) => [q.id, q]));
+    await chargerBlancsCarnet(); // erreurs des examens blancs, pour le carnet
     COURS = await lireJson("data/cours.json");
     await chargerParcours();
     await chargerJeux();
@@ -1598,6 +1656,7 @@ async function demarrerApp() {
   if (!serieSauvee()) { if (etat.serieEnCours) effacerSerie(); } // série illisible (questions supprimées)
   else if (!examenFini) reprendreSerie(); // reprend exactement là où la série s'était arrêtée
   // sinon : la série reste sauvegardée, sa carte « Série en cours » est sur l'accueil
+  lancerDepuisUrl(); // étape du planning (?type=…) ou carnet d'erreurs (?carnet=1)
 }
 // Mode hors ligne (service worker) : le navigateur ne l'accepte qu'en HTTPS ou sur localhost.
 async function activerHorsLigne() {

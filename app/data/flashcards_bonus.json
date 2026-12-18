@@ -1,0 +1,850 @@
+{
+ "paquets": [
+  {
+   "id": "b1",
+   "nom": "Bonus 1 Sigles",
+   "cartes": [
+    {
+     "id": "b1-e4921e8d",
+     "q": "<b>IAM</b><br>Nom complet et rôle ?",
+     "b": "<b>Identity and Access Management</b><br>Gère utilisateurs, groupes, rôles et permissions (politiques JSON). Service global. Piège : un rôle n'a pas de mot de passe, il est assumé.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b760a3eb",
+     "q": "<b>SCP</b><br>Nom complet et rôle ?",
+     "b": "<b>Service Control Policy</b><br>Politique d'AWS Organizations qui fixe le plafond des permissions d'un compte. Elle limite, elle n'accorde rien.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-0afb7f1a",
+     "q": "<b>STS</b><br>Nom complet et rôle ?",
+     "b": "<b>Security Token Service</b><br>Délivre des identifiants temporaires (AssumeRole). Utile pour l'accès inter-comptes et les identités fédérées.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-0ef50f0b",
+     "q": "<b>KMS</b><br>Nom complet et rôle ?",
+     "b": "<b>Key Management Service</b><br>Crée et gère les clés de chiffrement (CMK). Chaque usage de clé est tracé dans CloudTrail.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-feea23e3",
+     "q": "<b>ACM</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Certificate Manager</b><br>Fournit et renouvelle les certificats TLS/SSL (ALB, CloudFront, API Gateway). Les certificats publics sont gratuits.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-3f6f3026",
+     "q": "<b>WAF</b><br>Nom complet et rôle ?",
+     "b": "<b>Web Application Firewall</b><br>Filtre le trafic HTTP(S) de couche 7 (injection SQL, XSS, limitation de débit). S'attache à ALB, CloudFront, API Gateway.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-ec945cd0",
+     "q": "<b>Shield</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Shield (Standard / Advanced)</b><br>Protection contre les attaques DDoS. Standard est automatique et gratuit, Advanced est payant.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-e32a2257",
+     "q": "<b>GuardDuty</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon GuardDuty</b><br>Détecte les menaces (compte compromis, trafic suspect) en analysant CloudTrail, VPC Flow Logs et DNS. Sans agent.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-9b58821b",
+     "q": "<b>Macie</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Macie</b><br>Découvre et classe les données sensibles (PII) dans S3 grâce au machine learning.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-a1996593",
+     "q": "<b>Inspector</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Inspector</b><br>Scanne les vulnérabilités des instances EC2, images de conteneurs et fonctions Lambda.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-44e2a499",
+     "q": "<b>Config</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Config</b><br>Enregistre l'état de configuration des ressources et vérifie leur conformité avec des règles. Répond à : « comment était-ce configuré ? »",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-1ac03c2d",
+     "q": "<b>CloudTrail</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS CloudTrail</b><br>Journalise les appels d'API (qui a fait quoi, quand). Répond à : « qui a supprimé ça ? »",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-81a4b37b",
+     "q": "<b>CloudWatch</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon CloudWatch</b><br>Métriques, logs, alarmes et tableaux de bord. Répond à : « comment va ma ressource ? »",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-fc1bf2fe",
+     "q": "<b>SSM</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Systems Manager</b><br>Administration des instances : Session Manager (sans SSH), Patch Manager, Parameter Store.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-d7d10aa2",
+     "q": "<b>Cognito</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Cognito</b><br>Authentification des utilisateurs d'applications web et mobiles (user pools) et accès AWS temporaire (identity pools).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-a450ac3b",
+     "q": "<b>SSE-S3</b><br>Nom complet et rôle ?",
+     "b": "<b>Server-Side Encryption avec clés S3</b><br>Chiffrement S3 avec clés gérées par S3. Le plus simple, mais aucun contrôle ni audit de la clé.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-7bce6981",
+     "q": "<b>SSE-KMS</b><br>Nom complet et rôle ?",
+     "b": "<b>Server-Side Encryption avec KMS</b><br>Chiffrement S3 avec une clé KMS : contrôle d'accès à la clé et audit via CloudTrail.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-6c7a905d",
+     "q": "<b>SSE-C</b><br>Nom complet et rôle ?",
+     "b": "<b>Server-Side Encryption avec clés fournies par le client</b><br>Tu envoies ta clé à chaque requête et AWS ne la stocke pas.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-50de3114",
+     "q": "<b>OAC</b><br>Nom complet et rôle ?",
+     "b": "<b>Origin Access Control</b><br>Permet à CloudFront seul d'accéder à un bucket S3 privé. Remplace l'ancien OAI.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-9e8f0273",
+     "q": "<b>Object Lock</b><br>Nom complet et rôle ?",
+     "b": "<b>S3 Object Lock (WORM)</b><br>Write Once Read Many. Mode Compliance : personne ne peut supprimer, pas même root. Mode Governance : contournable avec une permission spéciale.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-49acedd9",
+     "q": "<b>MFA Delete</b><br>Nom complet et rôle ?",
+     "b": "<b>S3 MFA Delete</b><br>Exige une authentification MFA pour supprimer une version d'objet ou changer l'état du versioning.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-ae351dee",
+     "q": "<b>VPC</b><br>Nom complet et rôle ?",
+     "b": "<b>Virtual Private Cloud</b><br>Réseau virtuel isolé dans une région, découpé en sous-réseaux répartis sur les AZ.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-7a4da37b",
+     "q": "<b>SG</b><br>Nom complet et rôle ?",
+     "b": "<b>Security Group</b><br>Pare-feu au niveau de l'instance. Avec état (stateful), règles d'autorisation uniquement, pas de règle deny.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-29a17362",
+     "q": "<b>NACL</b><br>Nom complet et rôle ?",
+     "b": "<b>Network Access Control List</b><br>Pare-feu au niveau du sous-réseau. Sans état (stateless), règles allow et deny, évaluées par numéro.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-21d3b975",
+     "q": "<b>IGW</b><br>Nom complet et rôle ?",
+     "b": "<b>Internet Gateway</b><br>Porte d'accès à Internet d'un VPC. Nécessaire pour les sous-réseaux publics.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-4017faed",
+     "q": "<b>NAT GW</b><br>Nom complet et rôle ?",
+     "b": "<b>NAT Gateway</b><br>Permet aux instances privées de sortir vers Internet sans être joignables depuis l'extérieur. Payante, placée dans un sous-réseau public.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-28457596",
+     "q": "<b>DX</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Direct Connect</b><br>Liaison dédiée privée entre ton datacenter et AWS. Latence stable, mais pas chiffrée par défaut.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-edfb0e15",
+     "q": "<b>TGW</b><br>Nom complet et rôle ?",
+     "b": "<b>Transit Gateway</b><br>Hub central qui relie plusieurs VPC et réseaux sur site (topologie en étoile).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-83261e6a",
+     "q": "<b>PrivateLink</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS PrivateLink (Interface Endpoint)</b><br>Accès privé à un service via une ENI dans ton VPC, sans passer par Internet.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-212b722b",
+     "q": "<b>Gateway Endpoint</b><br>Nom complet et rôle ?",
+     "b": "<b>VPC Gateway Endpoint</b><br>Accès privé à S3 et DynamoDB uniquement, via les tables de routage. Gratuit.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-3960fab8",
+     "q": "<b>ENI</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic Network Interface</b><br>Carte réseau virtuelle d'une instance (IP privée, SG, adresse MAC).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-54c7e2c8",
+     "q": "<b>EIP</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic IP</b><br>Adresse IPv4 publique fixe que tu peux réattacher à une autre instance.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-771ff6c0",
+     "q": "<b>CIDR</b><br>Nom complet et rôle ?",
+     "b": "<b>Classless Inter-Domain Routing</b><br>Notation des plages d'adresses (ex. 10.0.0.0/16). Plus le préfixe est grand, plus la plage est petite.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b7ff63d5",
+     "q": "<b>Route 53</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Route 53</b><br>DNS managé avec politiques de routage (failover, latence, pondéré, géolocalisation) et health checks.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-c9919cb6",
+     "q": "<b>ALB</b><br>Nom complet et rôle ?",
+     "b": "<b>Application Load Balancer</b><br>Répartiteur de couche 7 (HTTP/HTTPS) : routage par chemin ou par hôte, WebSocket.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-a3dedea6",
+     "q": "<b>NLB</b><br>Nom complet et rôle ?",
+     "b": "<b>Network Load Balancer</b><br>Répartiteur de couche 4 (TCP/UDP) : très haute performance, IP statique par AZ.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-41e0ca1c",
+     "q": "<b>GWLB</b><br>Nom complet et rôle ?",
+     "b": "<b>Gateway Load Balancer</b><br>Distribue le trafic vers des appliances virtuelles (pare-feu, inspection).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-34bc6899",
+     "q": "<b>ASG</b><br>Nom complet et rôle ?",
+     "b": "<b>Auto Scaling Group</b><br>Ajuste automatiquement le nombre d'instances EC2 selon une politique, sur plusieurs AZ.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-ac8987a7",
+     "q": "<b>AMI</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Machine Image</b><br>Modèle d'instance (OS + logiciels) servant à lancer des instances identiques.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-84c5d839",
+     "q": "<b>EBS</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic Block Store</b><br>Disque bloc persistant, rattaché à une seule instance, dans une seule AZ. Sauvegarde par snapshot.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-ac7c4af4",
+     "q": "<b>EFS</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic File System</b><br>Système de fichiers NFS partagé entre de nombreuses instances Linux, multi-AZ.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-4378ce0f",
+     "q": "<b>FSx</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon FSx</b><br>Systèmes de fichiers managés : Windows (SMB), Lustre (HPC), NetApp ONTAP, OpenZFS.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-bdc65edf",
+     "q": "<b>S3 IA</b><br>Nom complet et rôle ?",
+     "b": "<b>S3 Standard-IA / One Zone-IA</b><br>Classes pour données rarement lues mais disponibles immédiatement. One Zone stocke dans une seule AZ.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-70b1f2d1",
+     "q": "<b>Glacier</b><br>Nom complet et rôle ?",
+     "b": "<b>S3 Glacier (Instant, Flexible, Deep Archive)</b><br>Archivage à faible coût. Deep Archive est le moins cher, avec restauration en heures.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-805bb88b",
+     "q": "<b>SQS</b><br>Nom complet et rôle ?",
+     "b": "<b>Simple Queue Service</b><br>File de messages qui découple producteurs et consommateurs. Standard (au moins une fois) ou FIFO (ordre garanti).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-fb4a6f1c",
+     "q": "<b>SNS</b><br>Nom complet et rôle ?",
+     "b": "<b>Simple Notification Service</b><br>Publication/abonnement : un message est diffusé à plusieurs abonnés (fan-out).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-030d0ebc",
+     "q": "<b>SES</b><br>Nom complet et rôle ?",
+     "b": "<b>Simple Email Service</b><br>Envoi d'e-mails en volume (transactionnels, marketing).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-fdfbaef9",
+     "q": "<b>EventBridge</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon EventBridge</b><br>Bus d'événements : règles qui routent les événements AWS, SaaS ou applicatifs vers des cibles.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-86158ad0",
+     "q": "<b>Step Functions</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Step Functions</b><br>Orchestre des workflows en étapes (attentes, branches, reprise sur erreur) entre services.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-e8e55857",
+     "q": "<b>API GW</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon API Gateway</b><br>Crée, publie et protège des API REST, HTTP ou WebSocket (throttling, cache, authorizers).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-bd74983a",
+     "q": "<b>Lambda</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Lambda</b><br>Code exécuté sans serveur à gérer, facturé à la durée. Durée maximale de 15 minutes.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-37aa9c1f",
+     "q": "<b>ECS</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic Container Service</b><br>Orchestrateur de conteneurs propre à AWS (EC2 ou Fargate).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-2d53bbb0",
+     "q": "<b>EKS</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic Kubernetes Service</b><br>Kubernetes managé par AWS.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b51ca497",
+     "q": "<b>Fargate</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Fargate</b><br>Moteur sans serveur pour conteneurs (ECS/EKS) : pas d'instances à gérer.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-a38722f1",
+     "q": "<b>ECR</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic Container Registry</b><br>Registre privé d'images de conteneurs.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-d12257c6",
+     "q": "<b>RDS</b><br>Nom complet et rôle ?",
+     "b": "<b>Relational Database Service</b><br>Bases relationnelles managées (MySQL, PostgreSQL, SQL Server, Oracle, MariaDB). Multi-AZ pour la HA, replicas pour la lecture.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b98acced",
+     "q": "<b>Aurora</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Aurora</b><br>Base relationnelle compatible MySQL/PostgreSQL : stockage sur 6 copies en 3 AZ, jusqu'à 15 réplicas.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-dacccc53",
+     "q": "<b>DynamoDB</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon DynamoDB</b><br>Base NoSQL clé-valeur sans serveur, à latence de quelques millisecondes. Tables globales possibles.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-681284e1",
+     "q": "<b>DAX</b><br>Nom complet et rôle ?",
+     "b": "<b>DynamoDB Accelerator</b><br>Cache en mémoire pour DynamoDB : latence de l'ordre de la microseconde.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-1de7e2dc",
+     "q": "<b>ElastiCache</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon ElastiCache</b><br>Cache en mémoire managé (Redis ou Memcached) devant une base de données.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-164f2a84",
+     "q": "<b>Redshift</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Redshift</b><br>Entrepôt de données analytique en colonnes, pour requêtes SQL sur de gros volumes.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b6a7eb7b",
+     "q": "<b>Athena</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon Athena</b><br>Requêtes SQL directement sur des fichiers S3, sans serveur, facturé au volume scanné.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-8e488001",
+     "q": "<b>Glue</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Glue</b><br>ETL sans serveur et catalogue de données pour préparer et transformer les données.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-46717d9e",
+     "q": "<b>KDS</b><br>Nom complet et rôle ?",
+     "b": "<b>Kinesis Data Streams</b><br>Flux de données en temps réel, plusieurs consommateurs, rétention configurable.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-d25de59e",
+     "q": "<b>Firehose</b><br>Nom complet et rôle ?",
+     "b": "<b>Kinesis Data Firehose</b><br>Livre un flux vers S3, Redshift ou OpenSearch avec mise en tampon. Pas de code consommateur à gérer.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-a3ebd274",
+     "q": "<b>EMR</b><br>Nom complet et rôle ?",
+     "b": "<b>Elastic MapReduce</b><br>Clusters Hadoop/Spark managés pour le traitement de gros volumes de données.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-34112a7d",
+     "q": "<b>QuickSight</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon QuickSight</b><br>Outil de BI : tableaux de bord et visualisations.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-f4dd1bbf",
+     "q": "<b>DMS</b><br>Nom complet et rôle ?",
+     "b": "<b>Database Migration Service</b><br>Migre des bases vers AWS avec peu d'interruption, et réplique en continu (CDC).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b63f7c4a",
+     "q": "<b>SCT</b><br>Nom complet et rôle ?",
+     "b": "<b>Schema Conversion Tool</b><br>Convertit le schéma d'une base vers un autre moteur (ex. Oracle vers PostgreSQL). Souvent utilisé avec DMS.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-f0155121",
+     "q": "<b>DataSync</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS DataSync</b><br>Transfert de données en ligne, rapide et planifié, entre le site et AWS (NFS, SMB vers S3, EFS, FSx).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-b7e4bf78",
+     "q": "<b>Snow</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Snow Family (Snowcone, Snowball)</b><br>Appareils physiques pour migrer de gros volumes ou traiter en bordure. Snowmobile est retiré.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-5f2f402b",
+     "q": "<b>Storage Gateway</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Storage Gateway</b><br>Passerelle hybride qui relie le stockage local à S3, FSx ou aux bandes virtuelles.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-be6c0b37",
+     "q": "<b>Transfer Family</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Transfer Family</b><br>Serveurs SFTP, FTPS et FTP managés avec S3 ou EFS en arrière-plan.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-41e14cfc",
+     "q": "<b>CloudFront</b><br>Nom complet et rôle ?",
+     "b": "<b>Amazon CloudFront</b><br>CDN : cache le contenu aux points de présence proches des utilisateurs (HTTP/HTTPS).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-188ceee2",
+     "q": "<b>Global Accelerator</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Global Accelerator</b><br>Deux IP anycast statiques et le réseau AWS pour accélérer TCP/UDP et basculer vite entre régions.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-e1d6e5ef",
+     "q": "<b>CloudFormation</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS CloudFormation</b><br>Infrastructure as code déclarative (modèles JSON/YAML, piles).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-c4843767",
+     "q": "<b>CDK</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Cloud Development Kit</b><br>Définit l'infrastructure avec un langage de programmation, et génère du CloudFormation.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-69dae689",
+     "q": "<b>Beanstalk</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Elastic Beanstalk</b><br>PaaS : tu déposes ton code, AWS gère le déploiement, l'équilibrage et le scaling.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-282e2502",
+     "q": "<b>AWS Backup</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Backup</b><br>Sauvegardes centralisées et planifiées de nombreux services, entre comptes et régions.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-26e67bb5",
+     "q": "<b>DRS</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Elastic Disaster Recovery</b><br>Réplique en continu des serveurs vers AWS pour un plan de reprise rapide.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-bd51e84c",
+     "q": "<b>RPO</b><br>Nom complet et rôle ?",
+     "b": "<b>Recovery Point Objective</b><br>Perte de données maximale acceptable, exprimée en temps. Question : « jusqu'à quand puis-je revenir ? »",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-26908950",
+     "q": "<b>RTO</b><br>Nom complet et rôle ?",
+     "b": "<b>Recovery Time Objective</b><br>Durée maximale d'indisponibilité acceptable. Question : « en combien de temps repart-on ? »",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-089d7629",
+     "q": "<b>RI / SP</b><br>Nom complet et rôle ?",
+     "b": "<b>Reserved Instances / Savings Plans</b><br>Engagement de 1 ou 3 ans en échange d'une remise. Les Savings Plans sont plus flexibles.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-645acd55",
+     "q": "<b>CUR</b><br>Nom complet et rôle ?",
+     "b": "<b>Cost and Usage Report</b><br>Rapport détaillé de la consommation et des coûts, livré dans S3.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-a1080ab2",
+     "q": "<b>Cost Explorer</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Cost Explorer</b><br>Visualise et analyse les coûts et l'usage passés, avec des prévisions.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-04f37758",
+     "q": "<b>Budgets</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Budgets</b><br>Définit des seuils de coût ou d'usage et envoie des alertes.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-c8174af9",
+     "q": "<b>Trusted Advisor</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Trusted Advisor</b><br>Recommandations sur les coûts, la sécurité, les performances et la résilience.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-384b5541",
+     "q": "<b>Organizations</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Organizations</b><br>Gère plusieurs comptes (OU, SCP, facturation consolidée).",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-046d0067",
+     "q": "<b>Control Tower</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Control Tower</b><br>Met en place un environnement multi-comptes conforme avec des garde-fous.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-1dc7b983",
+     "q": "<b>RAM</b><br>Nom complet et rôle ?",
+     "b": "<b>AWS Resource Access Manager</b><br>Partage des ressources (sous-réseaux, Transit Gateway) entre comptes sans les dupliquer.",
+     "tag": "Bonus::Sigles"
+    },
+    {
+     "id": "b1-43fa90de",
+     "q": "<b>PITR</b><br>Nom complet et rôle ?",
+     "b": "<b>Point-In-Time Recovery</b><br>Restauration à n'importe quel instant dans la fenêtre de rétention (RDS, DynamoDB).",
+     "tag": "Bonus::Sigles"
+    }
+   ]
+  },
+  {
+   "id": "b2",
+   "nom": "Bonus 2 Scénarios courts",
+   "cartes": [
+    {
+     "id": "b2-0aeb879e",
+     "q": "<b>Scénario</b><br>Une application sur EC2 doit lire un bucket S3. Interdit de stocker des clés d'accès dans le code.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> pas de clés dans le code.<br><b>Réponse :</b> un rôle IAM attaché à l'instance (instance profile).<br><b>Piège :</b> un utilisateur IAM avec clés d'accès.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-93f5c154",
+     "q": "<b>Scénario</b><br>Chiffrer les objets S3 avec des clés contrôlées par l'entreprise, avec audit de chaque usage de la clé.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> clés contrôlées, audit.<br><b>Réponse :</b> SSE-KMS (clé gérée par le client), usages tracés dans CloudTrail.<br><b>Piège :</b> SSE-S3 n'offre ni contrôle ni audit de la clé.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-e2ffb579",
+     "q": "<b>Scénario</b><br>Bloquer une adresse IP malveillante précise au niveau du sous-réseau.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> bloquer une IP, sous-réseau.<br><b>Réponse :</b> NACL avec une règle deny.<br><b>Piège :</b> un Security Group ne sait pas refuser, il autorise seulement.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-a5dc00c8",
+     "q": "<b>Scénario</b><br>Protéger une application web contre l'injection SQL et le XSS.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> injection SQL, XSS (couche 7).<br><b>Réponse :</b> AWS WAF sur ALB, CloudFront ou API Gateway.<br><b>Piège :</b> Shield protège contre le DDoS, pas contre ces attaques applicatives.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-3e3e7855",
+     "q": "<b>Scénario</b><br>Plusieurs comptes AWS : empêcher tous les comptes d'utiliser des régions non autorisées.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> plusieurs comptes, interdire pour tous.<br><b>Réponse :</b> AWS Organizations avec une SCP.<br><b>Piège :</b> une SCP limite le plafond, elle n'accorde aucune permission.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-f364c2b2",
+     "q": "<b>Scénario</b><br>Le mot de passe d'une base RDS doit être renouvelé automatiquement.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> rotation automatique.<br><b>Réponse :</b> AWS Secrets Manager.<br><b>Piège :</b> Parameter Store ne fait pas de rotation native.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-93d368cc",
+     "q": "<b>Scénario</b><br>Détecter un compte compromis ou du trafic inhabituel, sans installer d'agent.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> détecter, sans agent.<br><b>Réponse :</b> Amazon GuardDuty.<br><b>Piège :</b> Inspector cherche des vulnérabilités, pas des menaces actives.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-c6f6890f",
+     "q": "<b>Scénario</b><br>Retrouver qui a supprimé un bucket S3 et quand.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> qui, quand.<br><b>Réponse :</b> CloudTrail.<br><b>Piège :</b> CloudWatch = métriques et logs, Config = historique de configuration.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-e59186c5",
+     "q": "<b>Scénario</b><br>Trouver des données personnelles (PII) stockées dans S3.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> PII, S3.<br><b>Réponse :</b> Amazon Macie.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-6286aa12",
+     "q": "<b>Scénario</b><br>Des utilisateurs d'une application mobile doivent se connecter avec Google ou Facebook.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> utilisateurs d'appli, fédération sociale.<br><b>Réponse :</b> Amazon Cognito.<br><b>Piège :</b> IAM est pour les identités AWS, pas pour les clients d'une appli.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-b465b091",
+     "q": "<b>Scénario</b><br>Des documents doivent rester non modifiables et non supprimables pendant 7 ans (conformité).<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> non modifiable, conformité.<br><b>Réponse :</b> S3 Object Lock, mode Compliance.<br><b>Piège :</b> le mode Governance peut être contourné par un utilisateur autorisé.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-ccc48db8",
+     "q": "<b>Scénario</b><br>Accéder à S3 depuis un VPC sans passer par Internet, sans frais supplémentaires.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> privé, sans Internet, gratuit.<br><b>Réponse :</b> VPC Gateway Endpoint pour S3.<br><b>Piège :</b> une NAT Gateway est payante et sort par Internet.",
+     "tag": "Bonus::Scenarios D1"
+    },
+    {
+     "id": "b2-d1bbfa45",
+     "q": "<b>Scénario</b><br>Un pic de commandes fait s'effondrer le traitement. Aucun message ne doit être perdu.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> pic, aucun message perdu.<br><b>Réponse :</b> une file SQS entre le front et les workers, avec un ASG basé sur la taille de la file.<br><b>Piège :</b> appel synchrone direct, qui perd des requêtes.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-642499f5",
+     "q": "<b>Scénario</b><br>Un événement doit prévenir plusieurs systèmes en même temps.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> plusieurs destinataires.<br><b>Réponse :</b> SNS en fan-out vers plusieurs files SQS.<br><b>Piège :</b> une seule file SQS ne diffuse pas à plusieurs consommateurs indépendants.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-f300b7a7",
+     "q": "<b>Scénario</b><br>Une base RDS doit survivre à la panne d'une AZ avec basculement automatique.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> panne d'AZ, automatique.<br><b>Réponse :</b> RDS Multi-AZ.<br><b>Piège :</b> un réplica de lecture sert à la performance, pas au basculement automatique.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-96e80b48",
+     "q": "<b>Scénario</b><br>Perte de données quasi nulle et reprise en quelques minutes en cas de panne d'une région entière.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> RPO quasi nul, RTO minutes, région.<br><b>Réponse :</b> Aurora Global Database et une région secondaire prête (warm standby ou actif-actif).<br><b>Piège :</b> Backup and restore a un RTO long.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-f2a055a2",
+     "q": "<b>Scénario</b><br>Budget minimal, une reprise après sinistre en quelques heures est acceptable.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> coût minimal, quelques heures.<br><b>Réponse :</b> Backup and restore (ou Pilot light).<br><b>Piège :</b> le multi-site actif est le plus coûteux.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-ee59021d",
+     "q": "<b>Scénario</b><br>Site statique et API, aucun serveur à gérer, pic imprévisible.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> aucun serveur, imprévisible.<br><b>Réponse :</b> S3 + CloudFront pour le site, API Gateway + Lambda pour l'API.<br><b>Piège :</b> EC2 demande de gérer et dimensionner les serveurs.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-26c650e1",
+     "q": "<b>Scénario</b><br>Un workflow en plusieurs étapes avec attentes et reprise après erreur.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> étapes, reprise, orchestration.<br><b>Réponse :</b> AWS Step Functions.<br><b>Piège :</b> enchaîner des Lambda à la main devient fragile.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-713817ea",
+     "q": "<b>Scénario</b><br>Traiter des messages dans l'ordre exact, sans doublon.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> ordre exact, sans doublon.<br><b>Réponse :</b> SQS FIFO.<br><b>Piège :</b> la file Standard garantit au moins une livraison, sans ordre garanti.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-6632cf52",
+     "q": "<b>Scénario</b><br>Basculer le trafic vers une autre région quand la principale tombe.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> basculer, panne.<br><b>Réponse :</b> Route 53 avec routage failover et health checks.<br><b>Piège :</b> le routage pondéré ne détecte pas la panne tout seul.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-00500f01",
+     "q": "<b>Scénario</b><br>Réduire le couplage entre plusieurs microservices.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> découpler.<br><b>Réponse :</b> files et événements (SQS, SNS, EventBridge).<br><b>Piège :</b> appels synchrones directs entre services.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-c3956d1e",
+     "q": "<b>Scénario</b><br>Des instances derrière un ELB doivent rester disponibles si une AZ tombe.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> panne d'AZ, instances.<br><b>Réponse :</b> ASG sur plusieurs AZ et ALB multi-AZ.<br><b>Piège :</b> toutes les instances dans une seule AZ.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-06825876",
+     "q": "<b>Scénario</b><br>Sauvegardes centralisées et planifiées de plusieurs services et comptes.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> centralisé, planifié, multi-comptes.<br><b>Réponse :</b> AWS Backup.",
+     "tag": "Bonus::Scenarios D2"
+    },
+    {
+     "id": "b2-e9fdee94",
+     "q": "<b>Scénario</b><br>Les lectures répétitives d'une base RDS saturent son CPU.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> lectures répétitives.<br><b>Réponse :</b> ElastiCache devant la base (ou des réplicas de lecture).<br><b>Piège :</b> agrandir le disque n'aide pas le CPU.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-5c1d1b14",
+     "q": "<b>Scénario</b><br>Des lectures DynamoDB doivent répondre en microsecondes.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> DynamoDB, microsecondes.<br><b>Réponse :</b> DAX.<br><b>Piège :</b> ElastiCache demande de gérer le cache dans le code.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-f6ea3480",
+     "q": "<b>Scénario</b><br>Des utilisateurs éloignés envoient de gros fichiers vers S3.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> utilisateurs éloignés, gros fichiers.<br><b>Réponse :</b> S3 Transfer Acceleration (et upload multipart).<br><b>Piège :</b> CloudFront sert à la lecture en cache.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-675c2e48",
+     "q": "<b>Scénario</b><br>Du contenu statique doit être servi dans le monde entier avec une faible latence.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> statique, monde entier.<br><b>Réponse :</b> CloudFront.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-02d9898d",
+     "q": "<b>Scénario</b><br>Du trafic TCP/UDP non HTTP, avec des IP fixes et un basculement rapide entre régions.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> TCP/UDP, IP statiques.<br><b>Réponse :</b> Global Accelerator.<br><b>Piège :</b> CloudFront ne gère que le contenu HTTP(S) en cache.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-702b922f",
+     "q": "<b>Scénario</b><br>Plusieurs instances Linux doivent partager un même système de fichiers.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> partagé, Linux, plusieurs instances.<br><b>Réponse :</b> Amazon EFS.<br><b>Piège :</b> un volume EBS se rattache à une seule instance.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-3ace8718",
+     "q": "<b>Scénario</b><br>Un système de fichiers à très haut débit pour du calcul haute performance.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> HPC, très haut débit.<br><b>Réponse :</b> FSx for Lustre.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-07c32fe7",
+     "q": "<b>Scénario</b><br>Un partage de fichiers SMB pour des serveurs Windows.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> SMB, Windows.<br><b>Réponse :</b> FSx for Windows File Server.<br><b>Piège :</b> EFS est NFS, pour Linux.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-948d9d5e",
+     "q": "<b>Scénario</b><br>Interroger des logs stockés dans S3 avec du SQL, sans serveur.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> SQL, S3, sans serveur.<br><b>Réponse :</b> Amazon Athena.<br><b>Piège :</b> Redshift demande un cluster.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-a6b5f8ad",
+     "q": "<b>Scénario</b><br>Un flux de données temps réel lu par plusieurs consommateurs.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> temps réel, plusieurs consommateurs.<br><b>Réponse :</b> Kinesis Data Streams.<br><b>Piège :</b> Firehose livre vers une destination, sans consommateurs personnalisés.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-aeec1f29",
+     "q": "<b>Scénario</b><br>Un entrepôt de données pour de l'analytique sur de gros volumes.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> analytique, colonnes.<br><b>Réponse :</b> Amazon Redshift.<br><b>Piège :</b> RDS est transactionnel (OLTP).",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-84e1c2c0",
+     "q": "<b>Scénario</b><br>Une base relationnelle très performante, compatible MySQL/PostgreSQL, avec de nombreux réplicas.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> compatible MySQL, très performant.<br><b>Réponse :</b> Amazon Aurora (jusqu'à 15 réplicas).",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-8fcb42b4",
+     "q": "<b>Scénario</b><br>Une base critique qui exige des IOPS très élevés et constants.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> IOPS élevés, critique.<br><b>Réponse :</b> EBS io2 (Provisioned IOPS).<br><b>Piège :</b> gp3 convient à l'usage général.",
+     "tag": "Bonus::Scenarios D3"
+    },
+    {
+     "id": "b2-f3d38f5a",
+     "q": "<b>Scénario</b><br>Une charge EC2 stable, prévue pour les 3 prochaines années.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> stable, 3 ans.<br><b>Réponse :</b> Savings Plans ou Reserved Instances 3 ans.<br><b>Piège :</b> On-Demand coûte plus cher pour une charge continue.",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-5d94b7a9",
+     "q": "<b>Scénario</b><br>Un traitement interruptible, tolérant aux pannes, au coût le plus bas.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> interruptible, coût le plus bas.<br><b>Réponse :</b> instances Spot.<br><b>Piège :</b> Spot n'est pas adapté à une charge qui ne supporte aucune interruption.",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-1fe8a662",
+     "q": "<b>Scénario</b><br>Des données dont l'accès est imprévisible, sans gérer les classes à la main.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> accès imprévisible.<br><b>Réponse :</b> S3 Intelligent-Tiering.",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-3378da1c",
+     "q": "<b>Scénario</b><br>Une archive de 7 ans, rarement lue, restauration en quelques heures acceptée.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> archive, rare, heures.<br><b>Réponse :</b> S3 Glacier Flexible Retrieval ou Deep Archive (le moins cher).",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-ac80b822",
+     "q": "<b>Scénario</b><br>Suivre les dépenses par équipe ou par projet.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> par équipe.<br><b>Réponse :</b> tags d'allocation des coûts, Cost Explorer et Budgets.",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-781a7612",
+     "q": "<b>Scénario</b><br>Réduire les frais de NAT Gateway pour des accès à S3.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> réduire les frais NAT, S3.<br><b>Réponse :</b> VPC Gateway Endpoint pour S3 (gratuit).",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-a7f74ea0",
+     "q": "<b>Scénario</b><br>Une charge courte et sporadique qui ne tourne que quelques fois par jour.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> sporadique, à la demande.<br><b>Réponse :</b> AWS Lambda (paiement à l'usage).<br><b>Piège :</b> une instance EC2 allumée en permanence.",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-764fddf8",
+     "q": "<b>Scénario</b><br>Une base de test utilisée seulement 8 heures par jour.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> usage partiel.<br><b>Réponse :</b> arrêt planifié de l'instance, ou Aurora Serverless.<br><b>Piège :</b> laisser tourner 24 h sur 24 en taille de production.",
+     "tag": "Bonus::Scenarios D4"
+    },
+    {
+     "id": "b2-810901e1",
+     "q": "<b>Scénario</b><br>Les coûts de transfert entre AZ ou vers Internet sont trop élevés.<br><i>Mots-clés ? Quel service ?</i>",
+     "b": "<b>Mots-clés :</b> frais de transfert.<br><b>Réponse :</b> garder le trafic dans la même AZ quand c'est possible, CloudFront pour la sortie vers Internet, endpoints pour les services AWS.",
+     "tag": "Bonus::Scenarios D4"
+    }
+   ]
+  },
+  {
+   "id": "b3",
+   "nom": "Bonus 3 Mes erreurs",
+   "cartes": [
+    {
+     "id": "b3-8c1b70e8",
+     "q": "<b>Modèle</b><br>Mot-clé que j'ai manqué ? Service que j'ai confondu ?",
+     "b": "Exemple : « sans modifier le code » → pas de refonte. Je confondais SNS et SQS.",
+     "tag": "Bonus::Erreurs"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+#separator:tab
+#html:true
+#notetype:Basic
+#deck:AWS SAA::Bonus 1 Sigles
+#tags column:3
+<b>IAM</b><br>Nom complet et rôle ?	<b>Identity and Access Management</b><br>Gère utilisateurs, groupes, rôles et permissions (politiques JSON). Service global. Piège : un rôle n'a pas de mot de passe, il est assumé.	Bonus::Sigles
+<b>SCP</b><br>Nom complet et rôle ?	<b>Service Control Policy</b><br>Politique d'AWS Organizations qui fixe le plafond des permissions d'un compte. Elle limite, elle n'accorde rien.	Bonus::Sigles
+<b>STS</b><br>Nom complet et rôle ?	<b>Security Token Service</b><br>Délivre des identifiants temporaires (AssumeRole). Utile pour l'accès inter-comptes et les identités fédérées.	Bonus::Sigles
+<b>KMS</b><br>Nom complet et rôle ?	<b>Key Management Service</b><br>Crée et gère les clés de chiffrement (CMK). Chaque usage de clé est tracé dans CloudTrail.	Bonus::Sigles
+<b>ACM</b><br>Nom complet et rôle ?	<b>AWS Certificate Manager</b><br>Fournit et renouvelle les certificats TLS/SSL (ALB, CloudFront, API Gateway). Les certificats publics sont gratuits.	Bonus::Sigles
+<b>WAF</b><br>Nom complet et rôle ?	<b>Web Application Firewall</b><br>Filtre le trafic HTTP(S) de couche 7 (injection SQL, XSS, limitation de débit). S'attache à ALB, CloudFront, API Gateway.	Bonus::Sigles
+<b>Shield</b><br>Nom complet et rôle ?	<b>AWS Shield (Standard / Advanced)</b><br>Protection contre les attaques DDoS. Standard est automatique et gratuit, Advanced est payant.	Bonus::Sigles
+<b>GuardDuty</b><br>Nom complet et rôle ?	<b>Amazon GuardDuty</b><br>Détecte les menaces (compte compromis, trafic suspect) en analysant CloudTrail, VPC Flow Logs et DNS. Sans agent.	Bonus::Sigles
+<b>Macie</b><br>Nom complet et rôle ?	<b>Amazon Macie</b><br>Découvre et classe les données sensibles (PII) dans S3 grâce au machine learning.	Bonus::Sigles
+<b>Inspector</b><br>Nom complet et rôle ?	<b>Amazon Inspector</b><br>Scanne les vulnérabilités des instances EC2, images de conteneurs et fonctions Lambda.	Bonus::Sigles
+<b>Config</b><br>Nom complet et rôle ?	<b>AWS Config</b><br>Enregistre l'état de configuration des ressources et vérifie leur conformité avec des règles. Répond à : « comment était-ce configuré ? »	Bonus::Sigles
+<b>CloudTrail</b><br>Nom complet et rôle ?	<b>AWS CloudTrail</b><br>Journalise les appels d'API (qui a fait quoi, quand). Répond à : « qui a supprimé ça ? »	Bonus::Sigles
+<b>CloudWatch</b><br>Nom complet et rôle ?	<b>Amazon CloudWatch</b><br>Métriques, logs, alarmes et tableaux de bord. Répond à : « comment va ma ressource ? »	Bonus::Sigles
+<b>SSM</b><br>Nom complet et rôle ?	<b>AWS Systems Manager</b><br>Administration des instances : Session Manager (sans SSH), Patch Manager, Parameter Store.	Bonus::Sigles
+<b>Cognito</b><br>Nom complet et rôle ?	<b>Amazon Cognito</b><br>Authentification des utilisateurs d'applications web et mobiles (user pools) et accès AWS temporaire (identity pools).	Bonus::Sigles
+<b>SSE-S3</b><br>Nom complet et rôle ?	<b>Server-Side Encryption avec clés S3</b><br>Chiffrement S3 avec clés gérées par S3. Le plus simple, mais aucun contrôle ni audit de la clé.	Bonus::Sigles
+<b>SSE-KMS</b><br>Nom complet et rôle ?	<b>Server-Side Encryption avec KMS</b><br>Chiffrement S3 avec une clé KMS : contrôle d'accès à la clé et audit via CloudTrail.	Bonus::Sigles
+<b>SSE-C</b><br>Nom complet et rôle ?	<b>Server-Side Encryption avec clés fournies par le client</b><br>Tu envoies ta clé à chaque requête et AWS ne la stocke pas.	Bonus::Sigles
+<b>OAC</b><br>Nom complet et rôle ?	<b>Origin Access Control</b><br>Permet à CloudFront seul d'accéder à un bucket S3 privé. Remplace l'ancien OAI.	Bonus::Sigles
+<b>Object Lock</b><br>Nom complet et rôle ?	<b>S3 Object Lock (WORM)</b><br>Write Once Read Many. Mode Compliance : personne ne peut supprimer, pas même root. Mode Governance : contournable avec une permission spéciale.	Bonus::Sigles
+<b>MFA Delete</b><br>Nom complet et rôle ?	<b>S3 MFA Delete</b><br>Exige une authentification MFA pour supprimer une version d'objet ou changer l'état du versioning.	Bonus::Sigles
+<b>VPC</b><br>Nom complet et rôle ?	<b>Virtual Private Cloud</b><br>Réseau virtuel isolé dans une région, découpé en sous-réseaux répartis sur les AZ.	Bonus::Sigles
+<b>SG</b><br>Nom complet et rôle ?	<b>Security Group</b><br>Pare-feu au niveau de l'instance. Avec état (stateful), règles d'autorisation uniquement, pas de règle deny.	Bonus::Sigles
+<b>NACL</b><br>Nom complet et rôle ?	<b>Network Access Control List</b><br>Pare-feu au niveau du sous-réseau. Sans état (stateless), règles allow et deny, évaluées par numéro.	Bonus::Sigles
+<b>IGW</b><br>Nom complet et rôle ?	<b>Internet Gateway</b><br>Porte d'accès à Internet d'un VPC. Nécessaire pour les sous-réseaux publics.	Bonus::Sigles
+<b>NAT GW</b><br>Nom complet et rôle ?	<b>NAT Gateway</b><br>Permet aux instances privées de sortir vers Internet sans être joignables depuis l'extérieur. Payante, placée dans un sous-réseau public.	Bonus::Sigles
+<b>DX</b><br>Nom complet et rôle ?	<b>AWS Direct Connect</b><br>Liaison dédiée privée entre ton datacenter et AWS. Latence stable, mais pas chiffrée par défaut.	Bonus::Sigles
+<b>TGW</b><br>Nom complet et rôle ?	<b>Transit Gateway</b><br>Hub central qui relie plusieurs VPC et réseaux sur site (topologie en étoile).	Bonus::Sigles
+<b>PrivateLink</b><br>Nom complet et rôle ?	<b>AWS PrivateLink (Interface Endpoint)</b><br>Accès privé à un service via une ENI dans ton VPC, sans passer par Internet.	Bonus::Sigles
+<b>Gateway Endpoint</b><br>Nom complet et rôle ?	<b>VPC Gateway Endpoint</b><br>Accès privé à S3 et DynamoDB uniquement, via les tables de routage. Gratuit.	Bonus::Sigles
+<b>ENI</b><br>Nom complet et rôle ?	<b>Elastic Network Interface</b><br>Carte réseau virtuelle d'une instance (IP privée, SG, adresse MAC).	Bonus::Sigles
+<b>EIP</b><br>Nom complet et rôle ?	<b>Elastic IP</b><br>Adresse IPv4 publique fixe que tu peux réattacher à une autre instance.	Bonus::Sigles
+<b>CIDR</b><br>Nom complet et rôle ?	<b>Classless Inter-Domain Routing</b><br>Notation des plages d'adresses (ex. 10.0.0.0/16). Plus le préfixe est grand, plus la plage est petite.	Bonus::Sigles
+<b>Route 53</b><br>Nom complet et rôle ?	<b>Amazon Route 53</b><br>DNS managé avec politiques de routage (failover, latence, pondéré, géolocalisation) et health checks.	Bonus::Sigles
+<b>ALB</b><br>Nom complet et rôle ?	<b>Application Load Balancer</b><br>Répartiteur de couche 7 (HTTP/HTTPS) : routage par chemin ou par hôte, WebSocket.	Bonus::Sigles
+<b>NLB</b><br>Nom complet et rôle ?	<b>Network Load Balancer</b><br>Répartiteur de couche 4 (TCP/UDP) : très haute performance, IP statique par AZ.	Bonus::Sigles
+<b>GWLB</b><br>Nom complet et rôle ?	<b>Gateway Load Balancer</b><br>Distribue le trafic vers des appliances virtuelles (pare-feu, inspection).	Bonus::Sigles
+<b>ASG</b><br>Nom complet et rôle ?	<b>Auto Scaling Group</b><br>Ajuste automatiquement le nombre d'instances EC2 selon une politique, sur plusieurs AZ.	Bonus::Sigles
+<b>AMI</b><br>Nom complet et rôle ?	<b>Amazon Machine Image</b><br>Modèle d'instance (OS + logiciels) servant à lancer des instances identiques.	Bonus::Sigles
+<b>EBS</b><br>Nom complet et rôle ?	<b>Elastic Block Store</b><br>Disque bloc persistant, rattaché à une seule instance, dans une seule AZ. Sauvegarde par snapshot.	Bonus::Sigles
+<b>EFS</b><br>Nom complet et rôle ?	<b>Elastic File System</b><br>Système de fichiers NFS partagé entre de nombreuses instances Linux, multi-AZ.	Bonus::Sigles
+<b>FSx</b><br>Nom complet et rôle ?	<b>Amazon FSx</b><br>Systèmes de fichiers managés : Windows (SMB), Lustre (HPC), NetApp ONTAP, OpenZFS.	Bonus::Sigles
+<b>S3 IA</b><br>Nom complet et rôle ?	<b>S3 Standard-IA / One Zone-IA</b><br>Classes pour données rarement lues mais disponibles immédiatement. One Zone stocke dans une seule AZ.	Bonus::Sigles
+<b>Glacier</b><br>Nom complet et rôle ?	<b>S3 Glacier (Instant, Flexible, Deep Archive)</b><br>Archivage à faible coût. Deep Archive est le moins cher, avec restauration en heures.	Bonus::Sigles
+<b>SQS</b><br>Nom complet et rôle ?	<b>Simple Queue Service</b><br>File de messages qui découple producteurs et consommateurs. Standard (au moins une fois) ou FIFO (ordre garanti).	Bonus::Sigles
+<b>SNS</b><br>Nom complet et rôle ?	<b>Simple Notification Service</b><br>Publication/abonnement : un message est diffusé à plusieurs abonnés (fan-out).	Bonus::Sigles
+<b>SES</b><br>Nom complet et rôle ?	<b>Simple Email Service</b><br>Envoi d'e-mails en volume (transactionnels, marketing).	Bonus::Sigles
+<b>EventBridge</b><br>Nom complet et rôle ?	<b>Amazon EventBridge</b><br>Bus d'événements : règles qui routent les événements AWS, SaaS ou applicatifs vers des cibles.	Bonus::Sigles
+<b>Step Functions</b><br>Nom complet et rôle ?	<b>AWS Step Functions</b><br>Orchestre des workflows en étapes (attentes, branches, reprise sur erreur) entre services.	Bonus::Sigles
+<b>API GW</b><br>Nom complet et rôle ?	<b>Amazon API Gateway</b><br>Crée, publie et protège des API REST, HTTP ou WebSocket (throttling, cache, authorizers).	Bonus::Sigles
+<b>Lambda</b><br>Nom complet et rôle ?	<b>AWS Lambda</b><br>Code exécuté sans serveur à gérer, facturé à la durée. Durée maximale de 15 minutes.	Bonus::Sigles
+<b>ECS</b><br>Nom complet et rôle ?	<b>Elastic Container Service</b><br>Orchestrateur de conteneurs propre à AWS (EC2 ou Fargate).	Bonus::Sigles
+<b>EKS</b><br>Nom complet et rôle ?	<b>Elastic Kubernetes Service</b><br>Kubernetes managé par AWS.	Bonus::Sigles
+<b>Fargate</b><br>Nom complet et rôle ?	<b>AWS Fargate</b><br>Moteur sans serveur pour conteneurs (ECS/EKS) : pas d'instances à gérer.	Bonus::Sigles
+<b>ECR</b><br>Nom complet et rôle ?	<b>Elastic Container Registry</b><br>Registre privé d'images de conteneurs.	Bonus::Sigles
+<b>RDS</b><br>Nom complet et rôle ?	<b>Relational Database Service</b><br>Bases relationnelles managées (MySQL, PostgreSQL, SQL Server, Oracle, MariaDB). Multi-AZ pour la HA, replicas pour la lecture.	Bonus::Sigles
+<b>Aurora</b><br>Nom complet et rôle ?	<b>Amazon Aurora</b><br>Base relationnelle compatible MySQL/PostgreSQL : stockage sur 6 copies en 3 AZ, jusqu'à 15 réplicas.	Bonus::Sigles
+<b>DynamoDB</b><br>Nom complet et rôle ?	<b>Amazon DynamoDB</b><br>Base NoSQL clé-valeur sans serveur, à latence de quelques millisecondes. Tables globales possibles.	Bonus::Sigles
+<b>DAX</b><br>Nom complet et rôle ?	<b>DynamoDB Accelerator</b><br>Cache en mémoire pour DynamoDB : latence de l'ordre de la microseconde.	Bonus::Sigles
+<b>ElastiCache</b><br>Nom complet et rôle ?	<b>Amazon ElastiCache</b><br>Cache en mémoire managé (Redis ou Memcached) devant une base de données.	Bonus::Sigles
+<b>Redshift</b><br>Nom complet et rôle ?	<b>Amazon Redshift</b><br>Entrepôt de données analytique en colonnes, pour requêtes SQL sur de gros volumes.	Bonus::Sigles
+<b>Athena</b><br>Nom complet et rôle ?	<b>Amazon Athena</b><br>Requêtes SQL directement sur des fichiers S3, sans serveur, facturé au volume scanné.	Bonus::Sigles
+<b>Glue</b><br>Nom complet et rôle ?	<b>AWS Glue</b><br>ETL sans serveur et catalogue de données pour préparer et transformer les données.	Bonus::Sigles
+<b>KDS</b><br>Nom complet et rôle ?	<b>Kinesis Data Streams</b><br>Flux de données en temps réel, plusieurs consommateurs, rétention configurable.	Bonus::Sigles
+<b>Firehose</b><br>Nom complet et rôle ?	<b>Kinesis Data Firehose</b><br>Livre un flux vers S3, Redshift ou OpenSearch avec mise en tampon. Pas de code consommateur à gérer.	Bonus::Sigles
+<b>EMR</b><br>Nom complet et rôle ?	<b>Elastic MapReduce</b><br>Clusters Hadoop/Spark managés pour le traitement de gros volumes de données.	Bonus::Sigles
+<b>QuickSight</b><br>Nom complet et rôle ?	<b>Amazon QuickSight</b><br>Outil de BI : tableaux de bord et visualisations.	Bonus::Sigles
+<b>DMS</b><br>Nom complet et rôle ?	<b>Database Migration Service</b><br>Migre des bases vers AWS avec peu d'interruption, et réplique en continu (CDC).	Bonus::Sigles
+<b>SCT</b><br>Nom complet et rôle ?	<b>Schema Conversion Tool</b><br>Convertit le schéma d'une base vers un autre moteur (ex. Oracle vers PostgreSQL). Souvent utilisé avec DMS.	Bonus::Sigles
+<b>DataSync</b><br>Nom complet et rôle ?	<b>AWS DataSync</b><br>Transfert de données en ligne, rapide et planifié, entre le site et AWS (NFS, SMB vers S3, EFS, FSx).	Bonus::Sigles
+<b>Snow</b><br>Nom complet et rôle ?	<b>AWS Snow Family (Snowcone, Snowball)</b><br>Appareils physiques pour migrer de gros volumes ou traiter en bordure. Snowmobile est retiré.	Bonus::Sigles
+<b>Storage Gateway</b><br>Nom complet et rôle ?	<b>AWS Storage Gateway</b><br>Passerelle hybride qui relie le stockage local à S3, FSx ou aux bandes virtuelles.	Bonus::Sigles
+<b>Transfer Family</b><br>Nom complet et rôle ?	<b>AWS Transfer Family</b><br>Serveurs SFTP, FTPS et FTP managés avec S3 ou EFS en arrière-plan.	Bonus::Sigles
+<b>CloudFront</b><br>Nom complet et rôle ?	<b>Amazon CloudFront</b><br>CDN : cache le contenu aux points de présence proches des utilisateurs (HTTP/HTTPS).	Bonus::Sigles
+<b>Global Accelerator</b><br>Nom complet et rôle ?	<b>AWS Global Accelerator</b><br>Deux IP anycast statiques et le réseau AWS pour accélérer TCP/UDP et basculer vite entre régions.	Bonus::Sigles
+<b>CloudFormation</b><br>Nom complet et rôle ?	<b>AWS CloudFormation</b><br>Infrastructure as code déclarative (modèles JSON/YAML, piles).	Bonus::Sigles
+<b>CDK</b><br>Nom complet et rôle ?	<b>AWS Cloud Development Kit</b><br>Définit l'infrastructure avec un langage de programmation, et génère du CloudFormation.	Bonus::Sigles
+<b>Beanstalk</b><br>Nom complet et rôle ?	<b>AWS Elastic Beanstalk</b><br>PaaS : tu déposes ton code, AWS gère le déploiement, l'équilibrage et le scaling.	Bonus::Sigles
+<b>AWS Backup</b><br>Nom complet et rôle ?	<b>AWS Backup</b><br>Sauvegardes centralisées et planifiées de nombreux services, entre comptes et régions.	Bonus::Sigles
+<b>DRS</b><br>Nom complet et rôle ?	<b>AWS Elastic Disaster Recovery</b><br>Réplique en continu des serveurs vers AWS pour un plan de reprise rapide.	Bonus::Sigles
+<b>RPO</b><br>Nom complet et rôle ?	<b>Recovery Point Objective</b><br>Perte de données maximale acceptable, exprimée en temps. Question : « jusqu'à quand puis-je revenir ? »	Bonus::Sigles
+<b>RTO</b><br>Nom complet et rôle ?	<b>Recovery Time Objective</b><br>Durée maximale d'indisponibilité acceptable. Question : « en combien de temps repart-on ? »	Bonus::Sigles
+<b>RI / SP</b><br>Nom complet et rôle ?	<b>Reserved Instances / Savings Plans</b><br>Engagement de 1 ou 3 ans en échange d'une remise. Les Savings Plans sont plus flexibles.	Bonus::Sigles
+<b>CUR</b><br>Nom complet et rôle ?	<b>Cost and Usage Report</b><br>Rapport détaillé de la consommation et des coûts, livré dans S3.	Bonus::Sigles
+<b>Cost Explorer</b><br>Nom complet et rôle ?	<b>AWS Cost Explorer</b><br>Visualise et analyse les coûts et l'usage passés, avec des prévisions.	Bonus::Sigles
+<b>Budgets</b><br>Nom complet et rôle ?	<b>AWS Budgets</b><br>Définit des seuils de coût ou d'usage et envoie des alertes.	Bonus::Sigles
+<b>Trusted Advisor</b><br>Nom complet et rôle ?	<b>AWS Trusted Advisor</b><br>Recommandations sur les coûts, la sécurité, les performances et la résilience.	Bonus::Sigles
+<b>Organizations</b><br>Nom complet et rôle ?	<b>AWS Organizations</b><br>Gère plusieurs comptes (OU, SCP, facturation consolidée).	Bonus::Sigles
+<b>Control Tower</b><br>Nom complet et rôle ?	<b>AWS Control Tower</b><br>Met en place un environnement multi-comptes conforme avec des garde-fous.	Bonus::Sigles
+<b>RAM</b><br>Nom complet et rôle ?	<b>AWS Resource Access Manager</b><br>Partage des ressources (sous-réseaux, Transit Gateway) entre comptes sans les dupliquer.	Bonus::Sigles
+<b>PITR</b><br>Nom complet et rôle ?	<b>Point-In-Time Recovery</b><br>Restauration à n'importe quel instant dans la fenêtre de rétention (RDS, DynamoDB).	Bonus::Sigles

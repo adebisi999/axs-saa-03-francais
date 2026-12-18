@@ -1,0 +1,240 @@
+{
+ "L1.6-Q1": {
+  "pourquoi_bonne": "Une network ACL est stateless : elle n'a pas de mémoire des connexions. Une règle entrante autorisant le HTTPS ne suffit pas, il faut aussi une règle sortante pour les réponses. Les réponses partent vers les ports éphémères du client (1024-65535), pas vers le 443, donc la règle sortante doit les autoriser.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Les réponses partent vers les ports éphémères des clients, pas vers le port 443.",
+    "serait_bonne_si": "Il s'agissait d'une connexion initiée par le serveur vers le port 443 d'un autre serveur."
+   },
+   "2": {
+    "pourquoi_fausse": "Un security group est stateful : il laisse repartir les réponses automatiquement.",
+    "serait_bonne_si": "L'on parlait de la network ACL, qui est stateless."
+   },
+   "3": {
+    "pourquoi_fausse": "Les règles d'une NACL s'appliquent sans qu'un Deny soit nécessaire : sans règle sortante, la fin implicite refuse.",
+    "serait_bonne_si": "Aucune règle ne s'appliquait au sous-réseau."
+   }
+  },
+  "piege": "Stateful (security group) et stateless (NACL) : la NACL exige les deux sens.",
+  "pour_retenir": "NACL : stateless, règles entrante et sortante, ports éphémères en retour.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Security group",
+    "diff": "Stateful, au niveau de l'instance, Allow seulement."
+   },
+   {
+    "service": "Network ACL",
+    "diff": "Stateless, au niveau du sous-réseau, Allow et Deny."
+   }
+  ]
+ },
+ "L1.6-Q2": {
+  "pourquoi_bonne": "Les VPC Flow Logs enregistrent, pour l'interface réseau, le sous-réseau ou le VPC, les adresses source et destination, les ports, le protocole et la décision ACCEPT ou REJECT. Ils permettent donc de savoir quelles adresses IP ont tenté de se connecter et si les connexions ont été acceptées.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Les métriques CloudWatch de base donnent des volumes (CPU, réseau), pas les adresses ni les décisions.",
+    "serait_bonne_si": "Il fallait mesurer la charge de l'instance."
+   },
+   "2": {
+    "pourquoi_fausse": "AWS Config montre les changements de règles, pas le trafic réel.",
+    "serait_bonne_si": "La question portait sur l'historique des modifications du security group."
+   },
+   "3": {
+    "pourquoi_fausse": "CloudTrail trace les appels d'API, pas les connexions réseau vers l'instance.",
+    "serait_bonne_si": "Il fallait savoir qui a modifié la configuration."
+   }
+  },
+  "piege": "CloudTrail = actions sur l'API ; Flow Logs = trafic réseau. Deux journaux, deux questions.",
+  "pour_retenir": "Qui s'est connecté, accepté ou refusé : VPC Flow Logs.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "VPC Flow Logs",
+    "diff": "Trafic réseau : IP, ports, ACCEPT ou REJECT."
+   },
+   {
+    "service": "AWS CloudTrail",
+    "diff": "Appels d'API : qui a fait quoi."
+   }
+  ]
+ },
+ "L1.6-Q3": {
+  "pourquoi_bonne": "AWS PrivateLink expose un service, publié derrière un Network Load Balancer, comme endpoint service. Les clients créent un interface endpoint dans leur VPC et ne voient que cette API. Le chevauchement d'adresses n'est pas un problème, car le trafic ne passe pas par un routage entre réseaux.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "L'accès passerait par Internet, sans connectivité privée.",
+    "serait_bonne_si": "L'API était publique par conception."
+   },
+   "1": {
+    "pourquoi_fausse": "Le peering est impossible avec des plages d'adresses qui se chevauchent.",
+    "serait_bonne_si": "Les plages étaient distinctes et un accès complet aux réseaux acceptable."
+   },
+   "2": {
+    "pourquoi_fausse": "Le routage entre réseaux aux mêmes plages pose problème et expose plus que l'API.",
+    "serait_bonne_si": "Tous les VPC avaient des plages distinctes et un accès réseau complet était voulu."
+   }
+  },
+  "piege": "Chevauchement d'adresses et exposition d'un seul service : réflexe PrivateLink.",
+  "pour_retenir": "Exposer un service à d'autres VPC, sans exposer le réseau : PrivateLink.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "PrivateLink",
+    "diff": "Expose un seul service, plages qui se chevauchent acceptées."
+   },
+   {
+    "service": "VPC peering",
+    "diff": "Relie deux réseaux entiers, plages distinctes obligatoires."
+   }
+  ]
+ },
+ "L1.6-Q4": {
+  "pourquoi_bonne": "Un gateway endpoint S3 est gratuit : on l'ajoute aux tables de routage privées, et le trafic vers S3 de la même région passe par le réseau AWS sans traverser la NAT Gateway. La facturation au Go de la NAT disparaît pour ce trafic, et il reste privé.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Une instance NAT reste un coût et une charge de gestion, avec un trajet par adresse publique.",
+    "serait_bonne_si": "Aucun endpoint n'était disponible pour le service."
+   },
+   "2": {
+    "pourquoi_fausse": "Des IP publiques exposeraient les instances à Internet, contre l'exigence de trafic privé.",
+    "serait_bonne_si": "Les instances devaient être accessibles depuis Internet."
+   },
+   "3": {
+    "pourquoi_fausse": "L'interface endpoint fonctionne, mais il est facturé à l'heure et au Go : moins rentable.",
+    "serait_bonne_si": "L'accès à S3 devait venir de l'extérieur du VPC, par exemple du siège."
+   }
+  },
+  "piege": "S3 et DynamoDB ont des gateway endpoints gratuits : l'interface endpoint est payant.",
+  "pour_retenir": "S3 ou DynamoDB depuis un VPC : gateway endpoint (gratuit, via les tables de routage).",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Gateway endpoint",
+    "diff": "Pour S3 et DynamoDB, gratuit, via les routes."
+   },
+   {
+    "service": "Interface endpoint",
+    "diff": "Interface réseau privée payante, pour de nombreux services."
+   }
+  ]
+ },
+ "L1.6-Q5": {
+  "pourquoi_bonne": "AWS Systems Manager Session Manager ouvre une session en ligne de commande sans port entrant : le port 22 reste fermé, aucun bastion ni clé SSH n'est nécessaire. L'accès est contrôlé par les permissions IAM et chaque session est enregistrée dans CloudWatch Logs ou S3 : il est tracé.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un port entrant et des clés SSH restent nécessaires : l'audit exige de fermer le port 22.",
+    "serait_bonne_si": "L'audit acceptait de limiter le port à une IP précise."
+   },
+   "1": {
+    "pourquoi_fausse": "Le bastion et SSH demeurent, ce que l'audit demande de supprimer.",
+    "serait_bonne_si": "Le bastion était accepté comme solution."
+   },
+   "3": {
+    "pourquoi_fausse": "Le port reste ouvert et les sessions ne sont pas contrôlées par IAM.",
+    "serait_bonne_si": "Aucune exigence de contrôle par IAM n'existait."
+   }
+  },
+  "piege": "Plus de port ouvert, plus de bastion : la connexion sort de l'instance vers Systems Manager.",
+  "pour_retenir": "Administration sans SSH ni bastion : Session Manager.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Session Manager",
+    "diff": "Aucun port entrant, droits IAM, sessions journalisées."
+   },
+   {
+    "service": "Bastion SSH",
+    "diff": "Port 22 ouvert, clés à gérer."
+   }
+  ]
+ },
+ "L1.6-Q6": {
+  "pourquoi_bonne": "AWS Network Firewall peut filtrer le trafic sortant par nom de domaine à partir d'une liste autorisée. Même si les adresses IP des domaines changent, la règle reste valable, puisqu'elle porte sur le nom et non sur l'adresse.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les Flow Logs observent sans bloquer : ils n'empêchent aucun accès.",
+    "serait_bonne_si": "L'objectif était la détection après coup."
+   },
+   "1": {
+    "pourquoi_fausse": "Les IP changent, donc les règles du security group deviendraient vite fausses.",
+    "serait_bonne_si": "Les adresses des domaines étaient stables."
+   },
+   "2": {
+    "pourquoi_fausse": "Une NACL ne filtre pas par nom de domaine, et la liste des adresses serait ingérable.",
+    "serait_bonne_si": "Il s'agissait de bloquer une plage d'adresses connue."
+   }
+  },
+  "piege": "Security groups et NACL raisonnent en adresses IP, pas en noms de domaine.",
+  "pour_retenir": "Filtrage par domaine du trafic sortant : AWS Network Firewall.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Network Firewall",
+    "diff": "Filtrage par domaine et inspection des paquets."
+   },
+   {
+    "service": "Security group",
+    "diff": "Règles sur adresses, ports et groupes."
+   }
+  ]
+ },
+ "L1.6-Q7": {
+  "pourquoi_bonne": "Deux besoins distincts. Pour bloquer une plage malveillante, il faut une règle Deny : seul une network ACL en a, au niveau du sous-réseau. Pour que la base n'accepte que les serveurs applicatifs, on référence leur security group dans le SG de la base : la règle suit automatiquement les instances ajoutées ou retirées.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un security group n'a pas de règles Deny : il n'accepte que des Allow.",
+    "serait_bonne_si": "L'on utilisait une network ACL."
+   },
+   "1": {
+    "pourquoi_vraie": "Référencer le SG des serveurs applicatifs suit automatiquement leur nombre variable."
+   },
+   "2": {
+    "pourquoi_vraie": "Une NACL accepte des règles Deny et s'applique à tout le sous-réseau, ce qui bloque la plage malveillante."
+   },
+   "3": {
+    "pourquoi_fausse": "Les Flow Logs ne bloquent rien : ils enregistrent seulement le trafic.",
+    "serait_bonne_si": "L'objectif était l'analyse du trafic."
+   },
+   "4": {
+    "pourquoi_fausse": "Lister chaque adresse oblige à modifier la règle à chaque changement du nombre de serveurs.",
+    "serait_bonne_si": "Le nombre de serveurs était fixe."
+   }
+  },
+  "piege": "Pas de Deny dans un security group : pour bloquer une plage, c'est la NACL.",
+  "pour_retenir": "Bloquer une IP : NACL. Autoriser un groupe de serveurs : référence de security group.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Référence de SG",
+    "diff": "Suit automatiquement les membres d'un groupe."
+   },
+   {
+    "service": "Liste d'adresses IP",
+    "diff": "À modifier à chaque changement."
+   }
+  ]
+ },
+ "L1.6-Q8": {
+  "pourquoi_bonne": "Sans NAT ni Internet Gateway, chaque service doit avoir un chemin privé. Un gateway endpoint S3 est gratuit pour les instances. SQS n'a pas de gateway endpoint : il faut un interface endpoint, qui est aussi joignable depuis le siège via Direct Connect. Systems Manager remplace SSH, via des interface endpoints.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "SQS n'a pas de gateway endpoint, et un bastion SSH contredit l'absence de SSH.",
+    "serait_bonne_si": "L'administration par SSH était autorisée."
+   },
+   "2": {
+    "pourquoi_fausse": "L'énoncé exclut le chemin par Internet, et la NAT coûte davantage sans servir le siège.",
+    "serait_bonne_si": "Un accès Internet sortant était autorisé."
+   },
+   "3": {
+    "pourquoi_fausse": "Le siège a besoin de SQS, qu'un gateway endpoint S3 ne fournit pas, et SSH est interdit.",
+    "serait_bonne_si": "Seul S3 était demandé depuis le siège."
+   }
+  },
+  "piege": "Gateway endpoint seulement pour S3 et DynamoDB, et non joignable depuis le siège.",
+  "pour_retenir": "S3 : gateway endpoint. SQS, Systems Manager : interface endpoints.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Gateway endpoint",
+    "diff": "S3 et DynamoDB, via les routes, gratuit."
+   },
+   {
+    "service": "Interface endpoint",
+    "diff": "Autres services, accessible aussi depuis le siège."
+   }
+  ]
+ }
+}

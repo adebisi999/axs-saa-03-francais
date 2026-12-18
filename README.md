@@ -58,7 +58,7 @@ L'icône lance le site en plein écran.
 
 Le site garde une copie de lui-même dans le téléphone (service worker) : ouvre-le **une fois avec Internet**, puis il fonctionne **sans réseau** (métro, avion…). En ligne, il récupère toujours la dernière version.
 
-- Ça marche avec l'adresse **Netlify** (https) et sur le PC avec `http://localhost:8081`.
+- Ça marche sur le PC avec `http://localhost:8081` (ou toute adresse en https).
 - Avec l'adresse du Wi-Fi (`http://192.168.x.x:8081`), le navigateur refuse le mode hors ligne (il exige https) : le PC doit alors être allumé avec `lancer.bat` ouvert.
 - **iPhone** : l'icône de l'écran d'accueil a sa propre mémoire, séparée de Safari. Après l'ajout, ouvre-la une fois avec Internet. Ta progression faite dans Safari n'y est pas : passe-la avec l'export et l'import.
 
@@ -68,9 +68,9 @@ Elle est enregistrée **dans le navigateur du téléphone** (localStorage) : ré
 Si tu changes de téléphone, de navigateur ou si tu effaces les données du site, tu repars de zéro.
 Le bouton « Réinitialiser ma progression » se trouve dans l'onglet **Stats**.
 
-**Synchro en ligne (iPhone, tablette)** : dans le bloc Sauvegarde (onglets Cartes, Jeux, Stats), « Activer » crée un code secret ; entre ce code sur l'autre appareil (« J'ai déjà un code »). Ensuite la progression part toute seule en ligne chaque minute s'il y a du nouveau, et à chaque retour dans l'app ; les progressions des appareils sont fusionnées (la version la plus récente de chaque carte ou question gagne, rien n'est écrasé). Garde le code quelque part : il permet de tout retrouver sur un appareil vidé. La synchro passe par une fonction Netlify (`netlify/functions/progression.mjs`, stockage Netlify Blobs, une copie par jour gardée 60 jours) : il faut donc publier avec **`publier-netlify.bat`** et non plus en glissant le dossier (le glisser-déposer ne publie pas les fonctions). La première fois, le script ouvre la connexion à ton compte Netlify et te demande de choisir ton site.
+**Synchro iPhone ↔ tablette** : dans le bloc Sauvegarde (onglets Cartes, Jeux, Stats), « Activer » crée un code secret ; entre ce code sur l'autre appareil (« J'ai déjà un code »). Ensuite, tant que `lancer.bat` est ouvert sur le PC et que les appareils sont sur le même Wi-Fi, la progression part toute seule sur le PC chaque minute s'il y a du nouveau, et à chaque retour dans l'app ; les progressions des appareils sont fusionnées (la version la plus récente de chaque carte ou question gagne, rien n'est écrasé). Elle est gardée dans `sauvegardes/synchro/`, avec une copie par jour dans `sauvegardes/historique/`. Garde le code quelque part : il permet de tout retrouver sur un appareil vidé.
 
-**Sauvegarde automatique sur le PC** : quand le site est ouvert depuis `lancer.bat` (sur le PC ou le téléphone en Wi-Fi), chaque réponse et chaque flashcard notée est aussi enregistrée dans le dossier `sauvegardes/` du PC, avec une copie par jour dans `sauvegardes/historique/` (60 jours gardés). Si le navigateur perd sa progression (données effacées, nouvelle adresse), le site la restaure tout seul au chargement suivant. La restauration n'a lieu que si le navigateur est vide : elle n'écrase jamais une progression existante. Sur l'adresse Netlify, il n'y a pas de sauvegarde automatique : utilise Exporter / Importer. Le dossier `sauvegardes/` n'est ni publié ni versionné.
+**Sauvegarde automatique sur le PC** : quand le site est ouvert depuis `lancer.bat` (sur le PC ou le téléphone en Wi-Fi), chaque réponse et chaque flashcard notée est aussi enregistrée dans le dossier `sauvegardes/` du PC, avec une copie par jour dans `sauvegardes/historique/` (60 jours gardés). Si le navigateur perd sa progression (données effacées, nouvelle adresse), le site la restaure tout seul au chargement suivant. La restauration n'a lieu que si le navigateur est vide : elle n'écrase jamais une progression existante. Sans le PC, utilise le bouton Sauvegarder (fichier dans Fichiers / iCloud Drive) et Restaurer. Le dossier `sauvegardes/` n'est ni publié ni versionné.
 
 ## Générer de nouvelles questions plus tard
 

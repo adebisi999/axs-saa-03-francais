@@ -1,0 +1,240 @@
+{
+ "L2.8-Q1": {
+  "pourquoi_bonne": "Les sticky sessions (affinité de session) font en sorte que l'ALB renvoie un utilisateur toujours vers la même instance, grâce à un cookie. Mais elles ne copient rien : la session reste dans la mémoire de l'instance. Si l'instance tombe, la session disparaît avec elle, même si l'utilisateur est redirigé vers une autre instance saine.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un ALB ne conserve pas les sessions applicatives : il ne garde ni leur contenu ni des journaux pour les restaurer.",
+    "serait_bonne_si": "Les sessions étaient stockées dans un magasin externe."
+   },
+   "2": {
+    "pourquoi_fausse": "Les requêtes ne restent pas en attente : l'ALB les envoie à une instance saine.",
+    "serait_bonne_si": "Il n'existait aucune autre instance disponible."
+   },
+   "3": {
+    "pourquoi_fausse": "Le cookie désigne un serveur ; il ne contient pas la session, qui ne suit donc pas l'utilisateur.",
+    "serait_bonne_si": "Les données de session étaient dans le cookie lui-même, signé."
+   }
+  },
+  "piege": "L'affinité donne l'impression d'une session persistante, mais elle n'améliore pas la résilience.",
+  "pour_retenir": "Sticky sessions n'externalisent pas l'état : si le serveur tombe, la session aussi.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Sticky sessions",
+    "diff": "Renvoie l'utilisateur vers le même serveur, sans copier l'état."
+   },
+   {
+    "service": "Session externe",
+    "diff": "L'état est stocké hors du serveur et survit à sa perte."
+   }
+  ]
+ },
+ "L2.8-Q2": {
+  "pourquoi_bonne": "DynamoDB est serverless : aucun serveur ni capacité à dimensionner en mode à la demande. La fonction TTL (Time To Live) supprime automatiquement les éléments dont la date d'expiration est dépassée. C'est donc une solution simple pour stocker des sessions avec une expiration automatique.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un volume EBS garde l'état local à chaque instance et demande un script de nettoyage.",
+    "serait_bonne_si": "L'état devait rester sur le disque d'une seule instance."
+   },
+   "2": {
+    "pourquoi_fausse": "Une file ne permet pas de retrouver une session précise : on lit les messages dans l'ordre.",
+    "serait_bonne_si": "Il s'agissait de transmettre des tâches à traiter."
+   },
+   "3": {
+    "pourquoi_fausse": "Une base sur EC2 est un serveur à gérer et un point unique de défaillance, avec une purge à écrire.",
+    "serait_bonne_si": "Un moteur de base spécifique était imposé."
+   }
+  },
+  "piege": "Le TTL de DynamoDB n'est pas instantané : l'élément peut persister brièvement après l'expiration, il faut le prévoir côté lecture.",
+  "pour_retenir": "Sessions sans serveur et expiration automatique : DynamoDB avec TTL.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "DynamoDB TTL",
+    "diff": "Supprime les éléments expirés, sans script."
+   },
+   {
+    "service": "Cron de purge",
+    "diff": "Un script à écrire et à faire tourner sur un serveur."
+   }
+  ]
+ },
+ "L2.8-Q3": {
+  "pourquoi_bonne": "Une application sans état ne garde rien d'important sur l'instance : n'importe quelle instance peut être arrêtée ou remplacée. Les documents envoyés par les clients et enregistrés sur le disque de l'instance disparaissent avec elle et manquent aux autres instances. Ils doivent être placés dans un stockage partagé, par exemple S3.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Le code installé depuis la même AMI est identique partout et reconstructible : il n'est pas de l'état.",
+    "serait_bonne_si": "Chaque instance modifiait son propre code après démarrage."
+   },
+   "2": {
+    "pourquoi_fausse": "Les journaux envoyés vers CloudWatch Logs sont déjà conservés à l'extérieur de l'instance.",
+    "serait_bonne_si": "Ils n'étaient écrits que sur le disque local."
+   },
+   "3": {
+    "pourquoi_fausse": "Lire des secrets dans Secrets Manager à chaque démarrage externalise la configuration : aucun état local.",
+    "serait_bonne_si": "Les secrets étaient copiés en dur sur chaque instance."
+   }
+  },
+  "piege": "Le code et la configuration reconstructibles ne sont pas de l'état : seules les données créées pendant la vie de l'instance le sont.",
+  "pour_retenir": "Sans état = rien d'unique stocké sur l'instance.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "État local",
+    "diff": "Données uniques sur le disque ou la mémoire de l'instance."
+   },
+   {
+    "service": "État externalisé",
+    "diff": "Données dans S3, EFS, DynamoDB ou ElastiCache."
+   }
+  ]
+ },
+ "L2.8-Q4": {
+  "pourquoi_bonne": "ElastiCache pour Redis OSS (ou Valkey) garde les données en mémoire, avec une latence inférieure à la milliseconde. Avec un réplica et la bascule automatique répartis sur plusieurs zones, la perte d'un nœud ou d'une zone n'efface pas les sessions. C'est la solution qui combine vitesse et résilience.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Memcached n'a pas de réplication : si un nœud est perdu, ses sessions le sont aussi.",
+    "serait_bonne_si": "Les sessions pouvaient être recréées par une nouvelle connexion de l'utilisateur."
+   },
+   "1": {
+    "pourquoi_fausse": "Les sessions gardées dans chaque instance sont perdues avec l'instance.",
+    "serait_bonne_si": "Une perte occasionnelle de session était acceptée."
+   },
+   "3": {
+    "pourquoi_fausse": "Un fichier sur EBS recopié chaque heure est lent, perd la dernière heure et demande beaucoup de gestion.",
+    "serait_bonne_si": "La latence n'importait pas et que les sessions étaient peu nombreuses."
+   }
+  },
+  "piege": "Redis réplique, Memcached non : pour la résilience, c'est Redis (ou Valkey) avec réplica.",
+  "pour_retenir": "Sessions rapides et résilientes : ElastiCache Redis OSS ou Valkey en Multi-AZ.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "ElastiCache Redis / Valkey",
+    "diff": "Réplication, bascule automatique, persistance possible."
+   },
+   {
+    "service": "ElastiCache Memcached",
+    "diff": "Simple et rapide, sans réplication."
+   }
+  ]
+ },
+ "L2.8-Q5": {
+  "pourquoi_bonne": "Amazon EFS est un système de fichiers NFS partagé, accessible en même temps par plusieurs instances de plusieurs zones. En le montant à l'emplacement du dossier local, l'application ancienne lit et écrit comme avant, sans modifier le code. Tous les serveurs voient les mêmes fichiers.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Copier toutes les cinq minutes laisse les données diverger entre instances et en perd lors d'une panne.",
+    "serait_bonne_si": "Les fichiers n'étaient presque jamais modifiés."
+   },
+   "1": {
+    "pourquoi_fausse": "Un volume EBS gp3 appartient à une seule zone et ne s'attache pas à des instances de zones différentes.",
+    "serait_bonne_si": "Les instances étaient toutes dans la même zone avec Multi-Attach."
+   },
+   "2": {
+    "pourquoi_fausse": "Appeler l'API S3 exige de modifier le code, ce qui est interdit ici.",
+    "serait_bonne_si": "Le code pouvait être adapté."
+   }
+  },
+  "piege": "S3 est un stockage d'objets avec une API, pas un dossier : il ne se monte pas comme un système de fichiers.",
+  "pour_retenir": "Dossier partagé sur Linux, plusieurs zones, sans changer le code : Amazon EFS.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon EFS",
+    "diff": "Système de fichiers NFS partagé entre zones et instances."
+   },
+   {
+    "service": "Amazon EBS",
+    "diff": "Disque d'une seule instance, dans une seule zone."
+   }
+  ]
+ },
+ "L2.8-Q6": {
+  "pourquoi_bonne": "Le cron est lancé sur chaque instance, donc le rapport part autant de fois qu'il y a d'instances. Confier la planification à EventBridge fait lancer une seule exécution, par exemple via une Lambda, quel que soit le nombre de serveurs. La tâche ne dépend plus de la taille du groupe.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les sticky sessions concernent les requêtes des utilisateurs, pas les tâches planifiées internes.",
+    "serait_bonne_si": "Il s'agissait de fixer un utilisateur sur un même serveur."
+   },
+   "1": {
+    "pourquoi_fausse": "Décaler l'heure étale les envois mais les clients recevraient toujours quatre rapports.",
+    "serait_bonne_si": "Le but était d'éviter la surcharge à minuit."
+   },
+   "2": {
+    "pourquoi_fausse": "Une seule instance sacrifie la disponibilité et la montée en charge.",
+    "serait_bonne_si": "L'application n'avait aucune exigence de disponibilité."
+   }
+  },
+  "piege": "Un cron sur chaque serveur d'un groupe Auto Scaling s'exécute N fois : à externaliser.",
+  "pour_retenir": "Tâche planifiée unique : EventBridge, pas un cron par instance.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "EventBridge planifié",
+    "diff": "Une exécution unique, indépendante du nombre d'instances."
+   },
+   {
+    "service": "Cron sur chaque instance",
+    "diff": "S'exécute autant de fois qu'il y a d'instances."
+   }
+  ]
+ },
+ "L2.8-Q7": {
+  "pourquoi_bonne": "Pour monter en charge sur plusieurs zones, aucun état ne doit rester sur le serveur. Les photos produits vont dans Amazon S3 : stockage durable, partagé et élastique. Les paniers vont dans un magasin externe comme ElastiCache, lu par tous les serveurs : n'importe quelle instance retrouve le panier d'un client.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Avec les sticky sessions et des paniers en mémoire locale, la perte d'un serveur fait perdre les paniers.",
+    "serait_bonne_si": "Un panier perdu occasionnellement était acceptable."
+   },
+   "1": {
+    "pourquoi_vraie": "S3 stocke les photos de façon durable, partagée entre toutes les instances et sans limite de taille."
+   },
+   "2": {
+    "pourquoi_vraie": "Un magasin externe permet à tous les serveurs de lire le même panier, quel que soit le serveur qui répond."
+   },
+   "3": {
+    "pourquoi_fausse": "Un volume EBS ne s'attache qu'à des instances d'une même zone : impossible entre zones.",
+    "serait_bonne_si": "Toutes les instances étaient dans une seule zone avec Multi-Attach."
+   },
+   "4": {
+    "pourquoi_fausse": "Copier les photos dans l'AMI et recréer l'image à chaque envoi est impraticable : l'image ne serait jamais à jour.",
+    "serait_bonne_si": "Les photos étaient fixes et très rarement modifiées."
+   }
+  },
+  "piege": "Deux types d'état, deux solutions : fichiers vers S3, session ou panier vers un magasin externe.",
+  "pour_retenir": "Sortir l'état du serveur : fichiers dans S3, sessions dans ElastiCache ou DynamoDB.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon S3",
+    "diff": "Fichiers durables et partagés."
+   },
+   {
+    "service": "ElastiCache",
+    "diff": "Données de session rapides en mémoire."
+   }
+  ]
+ },
+ "L2.8-Q8": {
+  "pourquoi_bonne": "Trois états liés à l'instance doivent être sortis. L'identité passe dans un jeton signé, donc plus de mémoire locale. Le calcul de dix minutes ne se fait plus pendant la requête : la demande entre dans SQS et des workers en Auto Scaling la traitent. Les rapports vont dans S3, partagé entre zones. Plus rien d'important ne dépend d'une instance.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Un volume EBS ne traverse pas les zones : il ne peut pas être partagé entre les deux zones.",
+    "serait_bonne_si": "Les deux instances étaient dans la même zone avec un volume Multi-Attach."
+   },
+   "2": {
+    "pourquoi_fausse": "Des sticky sessions et un volume EBS laissent l'état sur l'instance : son remplacement perd travail, identité et fichiers.",
+    "serait_bonne_si": "Les instances n'étaient jamais remplacées."
+   },
+   "3": {
+    "pourquoi_fausse": "Allonger le délai d'inactivité de l'ALB laisse le travail en cours perdu au remplacement d'une instance.",
+    "serait_bonne_si": "Le problème était une coupure par le délai de l'ALB uniquement."
+   }
+  },
+  "piege": "Une requête de dix minutes est un traitement asynchrone déguisé : à découpler avec une file.",
+  "pour_retenir": "Longue tâche : file + workers. Identité : jeton. Fichiers : S3.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Traitement asynchrone",
+    "diff": "La demande entre dans une file, le résultat est lu plus tard."
+   },
+   {
+    "service": "Traitement synchrone",
+    "diff": "Le client attend pendant toute la durée du calcul."
+   }
+  ]
+ }
+}

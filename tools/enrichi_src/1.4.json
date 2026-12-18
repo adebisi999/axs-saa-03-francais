@@ -1,0 +1,240 @@
+{
+ "L1.4-Q1": {
+  "pourquoi_bonne": "KMS ne chiffre directement que de très petites données (jusqu'à 4 Ko). Pour de gros fichiers, on utilise le chiffrement d'enveloppe : l'application demande à KMS une clé de données, chiffre le fichier localement avec cette clé, puis conserve la clé de données chiffrée à côté du fichier. Seule la petite clé passe par KMS, jamais le fichier.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "La clé KMS ne sort jamais de KMS en clair : on ne peut pas la télécharger.",
+    "serait_bonne_si": "La clé était importée ou gérée hors de KMS."
+   },
+   "1": {
+    "pourquoi_fausse": "KMS ne chiffre directement que de très petites données : pas un fichier de plusieurs gigaoctets.",
+    "serait_bonne_si": "Il s'agissait d'une clé de quelques octets ou d'un petit secret."
+   },
+   "3": {
+    "pourquoi_fausse": "KMS ne crée pas une clé KMS par morceau : S3 n'opère pas ainsi.",
+    "serait_bonne_si": "La question portait sur SSE-KMS de S3, qui gère l'enveloppe lui-même."
+   }
+  },
+  "piege": "La clé KMS reste dans KMS : on ne chiffre pas les données avec elle, on chiffre une clé de données.",
+  "pour_retenir": "Gros volumes : clé de données générée par KMS, chiffrement local, clé chiffrée conservée.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Clé KMS",
+    "diff": "Reste dans KMS, protège les clés de données."
+   },
+   {
+    "service": "Clé de données",
+    "diff": "Chiffre les données localement, stockée chiffrée."
+   }
+  ]
+ },
+ "L1.4-Q2": {
+  "pourquoi_bonne": "Une clé AWS managed comme aws/s3 est créée et gérée par AWS : on ne peut ni modifier sa key policy ni la désactiver. Seule une clé customer managed permet de modifier la policy, de la désactiver, de la faire tourner à sa façon et de contrôler son usage. Il faut donc en créer une et l'utiliser pour chiffrer les objets.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "La rotation d'une clé AWS managed est gérée par AWS et ne donne aucun contrôle.",
+    "serait_bonne_si": "L'on parlait d'une clé customer managed avec rotation automatique."
+   },
+   "2": {
+    "pourquoi_fausse": "Une clé AWS managed ne peut être ni modifiée ni désactivée.",
+    "serait_bonne_si": "C'était une clé customer managed."
+   },
+   "3": {
+    "pourquoi_fausse": "SSE-S3 offre encore moins de contrôle : les clés sont entièrement gérées par S3.",
+    "serait_bonne_si": "Aucune exigence de contrôle n'existait."
+   }
+  },
+  "piege": "AWS managed et customer managed se ressemblent, mais seule la seconde est administrable.",
+  "pour_retenir": "Contrôle de la policy et désactivation : clé customer managed.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Clé AWS managed",
+    "diff": "Créée par AWS, policy figée, non désactivable."
+   },
+   {
+    "service": "Clé customer managed",
+    "diff": "Policy, activation et rotation à ta main."
+   }
+  ]
+ },
+ "L1.4-Q3": {
+  "pourquoi_bonne": "Avec SSE-C, le client fournit sa propre clé dans chaque requête HTTPS. S3 chiffre ou déchiffre l'objet avec cette clé, puis l'oublie : AWS ne la conserve jamais. L'entreprise garde ses clés sur site et S3 fait le travail de chiffrement.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Avec SSE-KMS, la clé reste conservée dans KMS, donc chez AWS.",
+    "serait_bonne_si": "Conserver la clé dans AWS était acceptable."
+   },
+   "1": {
+    "pourquoi_fausse": "Le chiffrement côté client laisse la clé chez le client, mais ce n'est pas S3 qui chiffre.",
+    "serait_bonne_si": "L'énoncé demandait que le client chiffre lui-même."
+   },
+   "2": {
+    "pourquoi_fausse": "Avec SSE-S3, AWS crée et conserve les clés.",
+    "serait_bonne_si": "Aucune exigence sur la garde de la clé n'existait."
+   }
+  },
+  "piege": "Trois « SSE » et un chiffrement côté client : qui chiffre, et qui garde la clé ?",
+  "pour_retenir": "S3 chiffre, client garde la clé : SSE-C (clé fournie à chaque requête).",
+  "a_ne_pas_confondre": [
+   {
+    "service": "SSE-C",
+    "diff": "S3 chiffre, la clé est fournie à chaque requête et non conservée."
+   },
+   {
+    "service": "Chiffrement côté client",
+    "diff": "Le client chiffre avant l'envoi."
+   }
+  ]
+ },
+ "L1.4-Q4": {
+  "pourquoi_bonne": "Avec SSE-KMS, chaque objet déclenche des appels à KMS, ce qui coûte et atteint les quotas de requêtes. Les S3 Bucket Keys créent une clé de niveau bucket, dérivée de la clé KMS : S3 l'utilise pour chiffrer les objets, ce qui réduit fortement les appels à KMS tout en gardant SSE-KMS et le contrôle de la clé customer managed.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Passer à SSE-S3 supprime les appels KMS, mais le contrôle par la clé customer managed serait perdu.",
+    "serait_bonne_si": "Le contrôle de la clé n'était pas une exigence."
+   },
+   "2": {
+    "pourquoi_fausse": "Chiffrer dans l'application avec une clé fixe demande une réécriture et expose un secret dans le code.",
+    "serait_bonne_si": "Aucune exigence de sécurité n'existait."
+   },
+   "3": {
+    "pourquoi_fausse": "Les quotas de requêtes sont par compte et par région : plusieurs clés ne les contournent pas et compliquent la gestion.",
+    "serait_bonne_si": "Le quota était lié à une seule clé, ce qui n'est pas le cas ici."
+   }
+  },
+  "piege": "Pour réduire les coûts KMS, on ne multiplie pas les clés : on réduit les appels.",
+  "pour_retenir": "Beaucoup de petits objets en SSE-KMS : activer les S3 Bucket Keys.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "SSE-KMS",
+    "diff": "Un appel KMS par objet sans Bucket Keys."
+   },
+   {
+    "service": "S3 Bucket Keys",
+    "diff": "Clé de bucket qui réduit nettement les appels KMS."
+   }
+  ]
+ },
+ "L1.4-Q5": {
+  "pourquoi_bonne": "On ne peut pas activer le chiffrement sur une instance RDS existante. La méthode prise en charge : créer un snapshot, le copier avec le chiffrement activé, restaurer une nouvelle base à partir de cette copie chiffrée, puis rediriger l'application vers elle pendant la fenêtre de maintenance.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Le chiffrement ne s'active pas en modifiant une instance existante.",
+    "serait_bonne_si": "Le chiffrement était choisi à la création de l'instance."
+   },
+   "2": {
+    "pourquoi_fausse": "EBS encryption by default ne modifie pas les stockages RDS existants.",
+    "serait_bonne_si": "De nouveaux volumes EBS devaient être chiffrés par défaut."
+   },
+   "3": {
+    "pourquoi_fausse": "Un read replica d'une base non chiffrée ne peut pas être chiffré.",
+    "serait_bonne_si": "La base source était déjà chiffrée."
+   }
+  },
+  "piege": "Le chiffrement RDS se choisit à la création : pour une base existante, on passe par un snapshot copié chiffré.",
+  "pour_retenir": "Chiffrer une base RDS existante : snapshot, copie chiffrée, restauration.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Snapshot copié chiffré",
+    "diff": "Seule voie pour chiffrer une base existante."
+   },
+   {
+    "service": "Read replica",
+    "diff": "Hérite du chiffrement de la source, ne le crée pas."
+   }
+  ]
+ },
+ "L1.4-Q6": {
+  "pourquoi_bonne": "AWS CloudHSM fournit des modules de sécurité matériels (HSM) dédiés, single-tenant, dont le client est le seul administrateur : AWS n'a pas accès aux clés. Il propose les interfaces standard comme PKCS#11, JCE et CNG. Déployer plusieurs modules dans différentes zones apporte la haute disponibilité.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "KMS est un service partagé, il n'est pas administré comme un HSM dédié avec PKCS#11.",
+    "serait_bonne_si": "Une gestion simple de clés intégrée aux services AWS suffisait."
+   },
+   "1": {
+    "pourquoi_fausse": "Secrets Manager stocke des secrets, ce n'est pas un HSM.",
+    "serait_bonne_si": "Il s'agissait de stocker des mots de passe de bases de données."
+   },
+   "2": {
+    "pourquoi_fausse": "ACM gère des certificats, pas des clés d'application utilisées via PKCS#11.",
+    "serait_bonne_si": "Le besoin concernait des certificats TLS."
+   }
+  },
+  "piege": "Un matériel dédié administré par le client est le signe de CloudHSM, pas de KMS.",
+  "pour_retenir": "HSM dédié, contrôle exclusif, PKCS#11 : CloudHSM.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS CloudHSM",
+    "diff": "HSM dédié, administré par le client, interfaces standard."
+   },
+   {
+    "service": "AWS KMS",
+    "diff": "Service géré et partagé, intégré aux services AWS."
+   }
+  ]
+ },
+ "L1.4-Q7": {
+  "pourquoi_bonne": "Une clé AWS managed comme aws/ebs ne peut pas être partagée : sa policy est figée. Le compte A doit donc copier le snapshot en le chiffrant avec une clé customer managed. Puis il partage la copie et autorise le compte B dans la key policy de la nouvelle clé, pour que B puisse déchiffrer et créer un volume.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "La policy d'une clé AWS managed n'est pas modifiable : on ne peut pas y ajouter le compte B.",
+    "serait_bonne_si": "La clé était customer managed."
+   },
+   "1": {
+    "pourquoi_vraie": "B a besoin du snapshot partagé et du droit d'utiliser la clé qui le chiffre."
+   },
+   "2": {
+    "pourquoi_fausse": "Un snapshot chiffré ne peut pas être rendu public.",
+    "serait_bonne_si": "Le snapshot n'était pas chiffré."
+   },
+   "3": {
+    "pourquoi_fausse": "Le matériel d'une clé KMS créée par AWS n'est pas exportable.",
+    "serait_bonne_si": "La clé avait été importée avec son matériel, ce qui n'est pas le cas ici."
+   },
+   "4": {
+    "pourquoi_vraie": "La copie avec une clé customer managed du compte A rend le partage possible, car une clé AWS managed ne peut pas être partagée."
+   }
+  },
+  "piege": "Une clé AWS managed est utilisable seulement dans son compte : le partage inter-comptes exige une clé customer managed.",
+  "pour_retenir": "Partager un snapshot chiffré : copier avec une clé customer managed, puis partager le snapshot et la clé.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "aws/ebs",
+    "diff": "Clé AWS managed, non partageable."
+   },
+   {
+    "service": "Clé customer managed",
+    "diff": "Policy modifiable, utilisable par un autre compte."
+   }
+  ]
+ },
+ "L1.4-Q8": {
+  "pourquoi_bonne": "Une clé KMS multi-régions customer managed est répliquée : même identifiant et même matériel dans chaque région. Chaque région déchiffre localement, sans dépendre de l'autre. Les policies des rôles Lambda maîtrisent qui peut utiliser la clé, et chaque usage est tracé dans CloudTrail.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Si Paris est indisponible, la Virginie ne peut plus déchiffrer : la contrainte n'est pas respectée.",
+    "serait_bonne_si": "Une dépendance à la région de Paris était acceptable."
+   },
+   "1": {
+    "pourquoi_fausse": "SSE-C concerne S3, et une clé dans des variables d'environnement serait exposée, sans suivi d'usage.",
+    "serait_bonne_si": "Les données étaient des objets S3 avec clé fournie par le client."
+   },
+   "3": {
+    "pourquoi_fausse": "Cela ne chiffre pas les champs côté client, et la policy d'une clé AWS managed n'est pas maîtrisable.",
+    "serait_bonne_si": "Un chiffrement de table, sans contrôle des droits, suffisait."
+   }
+  },
+  "piege": "Clé mono-région : une dépendance à sa région. Multi-région : une réplique locale.",
+  "pour_retenir": "Déchiffrer localement dans plusieurs régions : clé KMS multi-régions.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Clé KMS multi-régions",
+    "diff": "Répliquée : chaque région déchiffre sans l'autre."
+   },
+   {
+    "service": "Clé KMS mono-région",
+    "diff": "Liée à une seule région."
+   }
+  ]
+ }
+}

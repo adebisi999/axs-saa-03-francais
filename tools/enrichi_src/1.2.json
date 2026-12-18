@@ -1,0 +1,240 @@
+{
+ "L1.2-Q1": {
+  "pourquoi_bonne": "Un rôle IAM possède deux types de policies. La permissions policy dit ce que le rôle peut faire. La trust policy dit qui peut l'endosser : elle contient le Principal autorisé à appeler sts:AssumeRole. Pour des instances d'un autre compte, c'est donc la trust policy qui doit les nommer.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le Credential report décrit les utilisateurs IAM et leurs identifiants, il n'accorde aucun droit.",
+    "serait_bonne_si": "La question portait sur l'audit des mots de passe et des clés."
+   },
+   "1": {
+    "pourquoi_fausse": "La permissions policy décrit ce que le rôle peut faire, pas qui peut l'endosser.",
+    "serait_bonne_si": "La question était « quelles actions le rôle autorise-t-il ? »."
+   },
+   "2": {
+    "pourquoi_fausse": "La permission boundary limite les droits maximaux, sans désigner qui peut entrer.",
+    "serait_bonne_si": "Il s'agissait de plafonner les droits qu'un administrateur délégué peut accorder."
+   }
+  },
+  "piege": "Trois documents se ressemblent : confiance (qui), permissions (quoi), boundary (plafond).",
+  "pour_retenir": "Qui peut endosser le rôle ? La trust policy.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Trust policy",
+    "diff": "Désigne qui peut endosser le rôle."
+   },
+   {
+    "service": "Permissions policy",
+    "diff": "Liste les actions et ressources autorisées."
+   }
+  ]
+ },
+ "L1.2-Q2": {
+  "pourquoi_bonne": "Cognito a deux briques. Le User Pool gère l'inscription et la connexion (y compris avec Google) et délivre des jetons JWT. L'Identity Pool échange ce jeton contre des identifiants AWS temporaires liés à un rôle IAM : c'est lui qui permet à l'application d'écrire directement dans S3.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le User Pool authentifie, mais ses jetons JWT ne sont pas des identifiants AWS utilisables par le SDK pour S3.",
+    "serait_bonne_si": "La question portait sur la connexion et non sur l'accès à S3."
+   },
+   "1": {
+    "pourquoi_fausse": "Les clients d'une application ne deviennent pas des utilisateurs IAM : ils n'y sont pas faits.",
+    "serait_bonne_si": "Il s'agissait d'employés internes ayant un compte IAM."
+   },
+   "2": {
+    "pourquoi_fausse": "Un bucket n'a pas de trust policy, et on ne liste pas chaque client comme principal.",
+    "serait_bonne_si": "Il s'agissait d'un rôle IAM à faire endosser."
+   }
+  },
+  "piege": "Se connecter et accéder à AWS sont deux étapes, portées par deux briques différentes de Cognito.",
+  "pour_retenir": "User Pool = qui es-tu. Identity Pool = identifiants AWS temporaires.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cognito User Pool",
+    "diff": "Annuaire et connexion, délivre des jetons."
+   },
+   {
+    "service": "Cognito Identity Pool",
+    "diff": "Échange un jeton contre des identifiants AWS temporaires."
+   }
+  ]
+ },
+ "L1.2-Q3": {
+  "pourquoi_bonne": "C'est le problème de l'adjoint trompé (confused deputy). L'éditeur travaille pour plusieurs clients : un autre abonné pourrait lui faire utiliser le rôle de ce client. En exigeant dans la trust policy un External ID propre au client, l'éditeur doit présenter cette valeur, que seul ce client lui a donnée.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Une session courte limite l'exposition mais n'empêche pas l'adjoint trompé.",
+    "serait_bonne_si": "Le risque était le vol d'identifiants temporaires."
+   },
+   "2": {
+    "pourquoi_fausse": "Des clés durables envoyées à l'éditeur aggravent le risque au lieu de le réduire.",
+    "serait_bonne_si": "Aucun rôle n'était possible, ce qui n'est jamais le cas pour un tiers AWS."
+   },
+   "3": {
+    "pourquoi_fausse": "Ouvrir la confiance à tous les comptes augmente fortement le risque.",
+    "serait_bonne_si": "Le rôle était public par conception, ce qui n'est pas le cas."
+   }
+  },
+  "piege": "Un tiers qui sert plusieurs clients nécessite un External ID, pas seulement l'ARN du rôle.",
+  "pour_retenir": "Accès d'un éditeur tiers : rôle avec trust policy + External ID propre au client.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "External ID",
+    "diff": "Valeur secrète propre à chaque client, exigée à l'AssumeRole."
+   },
+   {
+    "service": "Durée de session",
+    "diff": "Limite la durée d'un jeton, pas l'usage détourné du rôle."
+   }
+  ]
+ },
+ "L1.2-Q4": {
+  "pourquoi_bonne": "IAM Identity Center se connecte à un fournisseur d'identités externe comme Microsoft Entra ID. Une seule connexion donne accès à tous les comptes de l'organisation. En attribuant des permission sets aux groupes, Identity Center crée automatiquement les rôles dans chacun des 25 comptes : peu de charge à gérer.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Cela fonctionne mais oblige à répéter et à maintenir la configuration 25 fois.",
+    "serait_bonne_si": "L'entreprise n'avait qu'un ou deux comptes."
+   },
+   "2": {
+    "pourquoi_fausse": "Cognito vise les utilisateurs d'applications, et l'import hebdomadaire crée du travail et des décalages.",
+    "serait_bonne_si": "Il s'agissait des clients d'une application publique."
+   },
+   "3": {
+    "pourquoi_fausse": "Il faudrait maintenir des centaines d'identités et de mots de passe, sans connexion unique.",
+    "serait_bonne_si": "Un seul compte et très peu d'utilisateurs existaient."
+   }
+  },
+  "piege": "Identity Center est pour le personnel et plusieurs comptes ; Cognito pour les clients d'une application.",
+  "pour_retenir": "Personnel, multi-comptes, annuaire externe : IAM Identity Center avec permission sets.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "IAM Identity Center",
+    "diff": "Connexion unique du personnel à plusieurs comptes AWS."
+   },
+   {
+    "service": "Amazon Cognito",
+    "diff": "Identités des clients d'une application."
+   }
+  ]
+ },
+ "L1.2-Q5": {
+  "pourquoi_bonne": "AD Connector est un proxy : il relaie les demandes d'authentification vers l'Active Directory sur site, sans rien copier ni stocker dans AWS. C'est ce qu'impose la politique de la banque. La liaison Direct Connect redondante garantit que les demandes arrivent à l'AD.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Managed Microsoft AD place un annuaire complet dans le cloud, ce que la politique interdit.",
+    "serait_bonne_si": "L'annuaire pouvait résider dans AWS ou fonctionner sans la liaison."
+   },
+   "1": {
+    "pourquoi_fausse": "Simple AD est un nouvel annuaire dans AWS, sans relation avec l'AD sur site.",
+    "serait_bonne_si": "Il fallait un petit annuaire autonome, sans lien avec le site."
+   },
+   "3": {
+    "pourquoi_fausse": "L'export copie les identités dans le cloud, et Cognito ne vise pas les employés sur la console.",
+    "serait_bonne_si": "L'application servait des clients externes."
+   }
+  },
+  "piege": "Seul AD Connector ne stocke rien dans le cloud : les autres hébergent un annuaire dans AWS.",
+  "pour_retenir": "AD sur site, aucune copie dans AWS : AD Connector.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AD Connector",
+    "diff": "Relais vers l'AD existant, aucune donnée stockée."
+   },
+   {
+    "service": "Managed Microsoft AD",
+    "diff": "Annuaire complet hébergé et géré par AWS."
+   }
+  ]
+ },
+ "L1.2-Q6": {
+  "pourquoi_bonne": "Pour agir dans un autre compte sans clé durable, on utilise un rôle. Le compte Prod crée un rôle dont la trust policy fait confiance au rôle du pipeline. Le pipeline appelle AssumeRole : STS fournit des identifiants temporaires. Les deux côtés donnent leur accord, sans clé à stocker.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un rôle d'un autre compte n'a aucun droit dans Prod sans autorisation côté Prod.",
+    "serait_bonne_si": "Les ressources étaient dans le même compte que le rôle."
+   },
+   "1": {
+    "pourquoi_fausse": "Les groupes ne traversent pas les comptes et ne contiennent pas de rôles.",
+    "serait_bonne_si": "Il s'agissait d'utilisateurs IAM d'un seul compte."
+   },
+   "2": {
+    "pourquoi_fausse": "Cela crée des clés durables, interdites par l'énoncé.",
+    "serait_bonne_si": "Les clés durables étaient acceptées avec rotation."
+   }
+  },
+  "piege": "Secrets Manager protège des clés durables, mais ne les rend pas inutiles : un rôle est préférable.",
+  "pour_retenir": "Accès à un autre compte sans clé : rôle cross-account + AssumeRole.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Rôle cross-account",
+    "diff": "Identifiants temporaires via STS, sans secret à stocker."
+   },
+   {
+    "service": "Utilisateur IAM avec clés",
+    "diff": "Identifiants durables à protéger et à faire tourner."
+   }
+  ]
+ },
+ "L1.2-Q7": {
+  "pourquoi_bonne": "Deux briques de Cognito se combinent. Le User Pool gère l'inscription et la connexion, y compris avec un fournisseur externe comme Apple. L'Identity Pool échange le jeton contre un rôle IAM limité au préfixe de chaque utilisateur dans S3 : chacun ne lit et n'écrit que ses propres fichiers, sans serveur intermédiaire.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "L'Identity Pool délivre des identifiants temporaires restreints aux fichiers de la personne."
+   },
+   "1": {
+    "pourquoi_vraie": "Le User Pool gère l'annuaire et la connexion par e-mail ou fournisseur externe."
+   },
+   "2": {
+    "pourquoi_fausse": "Un bucket public en écriture est une faille majeure, et rien n'isole les utilisateurs.",
+    "serait_bonne_si": "Le contenu était totalement public et sans conséquence."
+   },
+   "3": {
+    "pourquoi_fausse": "IAM n'est pas fait pour des clients d'application, et le nombre d'utilisateurs IAM est limité.",
+    "serait_bonne_si": "Il s'agissait de quelques administrateurs internes."
+   },
+   "4": {
+    "pourquoi_fausse": "Identity Center vise le personnel, pas les clients d'une application web.",
+    "serait_bonne_si": "Les visiteurs étaient des employés accédant à des comptes AWS."
+   }
+  },
+  "piege": "Un bucket public ou des utilisateurs IAM par client sont des réponses tentantes mais dangereuses ou impraticables.",
+  "pour_retenir": "Clients d'une application, accès direct à S3 : User Pool + Identity Pool.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cognito",
+    "diff": "Pour les clients d'une application."
+   },
+   {
+    "service": "IAM Identity Center",
+    "diff": "Pour le personnel de l'entreprise."
+   }
+  ]
+ },
+ "L1.2-Q8": {
+  "pourquoi_bonne": "Les serveurs Windows doivent rejoindre un domaine même si la liaison est coupée : il faut un annuaire hébergé dans AWS, donc AWS Managed Microsoft AD. Le trust vers l'AD sur site réutilise les identités actuelles. IAM Identity Center, relié à cet annuaire, donne une connexion unique aux comptes AWS.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Simple AD ne gère pas les relations d'approbation, et les utilisateurs IAM suppriment la connexion unique.",
+    "serait_bonne_si": "Il fallait un petit annuaire autonome, sans trust."
+   },
+   "2": {
+    "pourquoi_fausse": "Sans la liaison VPN, AD Connector ne peut plus authentifier : la contrainte de coupure n'est pas respectée.",
+    "serait_bonne_si": "La liaison était toujours disponible."
+   },
+   "3": {
+    "pourquoi_fausse": "Des serveurs Windows ne peuvent pas rejoindre un domaine Cognito.",
+    "serait_bonne_si": "Il s'agissait d'une application web grand public."
+   }
+  },
+  "piege": "La contrainte « liaison coupée » élimine AD Connector : lui dépend entièrement de la liaison.",
+  "pour_retenir": "Domaine Windows dans AWS, même sans liaison : Managed Microsoft AD (+ trust).",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Managed Microsoft AD",
+    "diff": "Annuaire dans AWS, fonctionne même sans la liaison."
+   },
+   {
+    "service": "AD Connector",
+    "diff": "Relais : dépend de la liaison vers l'AD sur site."
+   }
+  ]
+ }
+}

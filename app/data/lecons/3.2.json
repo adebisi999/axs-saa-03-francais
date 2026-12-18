@@ -512,7 +512,43 @@
    "motsCles": [
     "quarante minutes",
     "impossible à découper"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une exécution Lambda dure au maximum quinze minutes. Un calcul continu de quarante minutes, impossible à découper, dépasse cette limite. Il faut un conteneur (ECS ou Fargate), AWS Batch ou une instance EC2 pour ce traitement.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Lambda peut être déclenchée par de nombreuses sources (S3, SQS, EventBridge, API Gateway), pas seulement par HTTP.",
+      "serait_bonne_si": "Le service imposait un unique type de déclencheur, ce qui n'est pas le cas."
+     },
+     "1": {
+      "pourquoi_fausse": "Lambda peut très bien écrire des résultats dans S3, avec un rôle approprié.",
+      "serait_bonne_si": "Le rôle d'exécution n'avait aucune permission S3."
+     },
+     "3": {
+      "pourquoi_fausse": "La mémoire d'une fonction va jusqu'à 10 240 Mo, bien plus que 512 Mo.",
+      "serait_bonne_si": "L'énoncé parlait de l'espace /tmp par défaut, qui est de 512 Mo."
+     }
+    },
+    "piege": "La limite de durée (15 minutes) est la raison classique d'écarter Lambda.",
+    "pour_retenir": "Plus de 15 minutes sans découpage : conteneur, AWS Batch ou EC2.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "AWS Lambda",
+      "diff": "Jusqu'à 15 minutes par exécution, mémoire jusqu'à 10 Go."
+     },
+     {
+      "service": "AWS Batch / Fargate",
+      "diff": "Traitements longs, sans limite de 15 minutes."
+     }
+    ],
+    "mots_cles": [
+     "quarante minutes",
+     "impossible à découper"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s2",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q2",
@@ -550,7 +586,43 @@
    "motsCles": [
     "limitée par le processeur",
     "plus de CPU"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Dans Lambda, la puissance de calcul se règle par la mémoire : le CPU alloué croît proportionnellement à la mémoire configurée. Augmenter la mémoire donne plus de CPU et accélère une fonction limitée par le processeur. Il n'existe pas de réglage séparé du CPU.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Augmenter /tmp ajoute de l'espace disque temporaire, pas de calcul.",
+      "serait_bonne_si": "La fonction manquait d'espace pour des fichiers temporaires."
+     },
+     "2": {
+      "pourquoi_fausse": "La reserved concurrency limite ou réserve des exécutions simultanées, elle n'accélère pas une exécution.",
+      "serait_bonne_si": "Le problème était la saturation de plusieurs invocations en parallèle."
+     },
+     "3": {
+      "pourquoi_fausse": "Il n'existe pas de réglage de vCPU dans la configuration réseau de Lambda.",
+      "serait_bonne_si": "Le service était EC2, où le nombre de vCPU dépend du type d'instance."
+     }
+    },
+    "piege": "Lambda n'a pas de réglage de CPU : le CPU suit la mémoire.",
+    "pour_retenir": "Fonction lente côté processeur : augmenter la mémoire.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Mémoire Lambda",
+      "diff": "Détermine aussi la puissance CPU."
+     },
+     {
+      "service": "Reserved concurrency",
+      "diff": "Plafonne ou réserve le nombre d'exécutions simultanées."
+     }
+    ],
+    "mots_cles": [
+     "limitée par le processeur",
+     "plus de CPU"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s2",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q3",
@@ -589,7 +661,43 @@
    "motsCles": [
     "rattachée à un VPC",
     "ne peut plus appeler"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une fonction rattachée à un VPC utilise des interfaces réseau dans les sous-réseaux choisis et n'a pas d'accès direct à Internet, même dans un sous-réseau public. Il faut placer la fonction dans un sous-réseau privé dont la route par défaut pointe vers une NAT Gateway, située dans un sous-réseau public.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le délai maximal n'a aucun effet : le problème est le routage, pas la durée.",
+      "serait_bonne_si": "L'appel échouait par dépassement de durée après avoir démarré."
+     },
+     "1": {
+      "pourquoi_fausse": "Une fonction n'a pas besoin de connexions entrantes pour appeler une API sortante.",
+      "serait_bonne_si": "Un service du VPC devait appeler la fonction."
+     },
+     "3": {
+      "pourquoi_fausse": "La fonction ne reçoit pas d'adresse IP publique : un sous-réseau public ne suffit pas.",
+      "serait_bonne_si": "La fonction pouvait obtenir une IP publique, ce qui n'est pas le cas dans un VPC."
+     }
+    },
+    "piege": "Lambda en VPC perd l'accès à Internet : il faut une NAT Gateway (ou un endpoint) pour sortir.",
+    "pour_retenir": "Lambda en VPC doit joindre Internet : sous-réseau privé + NAT Gateway.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "NAT Gateway",
+      "diff": "Donne un accès sortant aux sous-réseaux privés."
+     },
+     {
+      "service": "Internet Gateway",
+      "diff": "Pour les ressources avec IP publique."
+     }
+    ],
+    "mots_cles": [
+     "rattachée à un VPC",
+     "ne peut plus appeler"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s4",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q4",
@@ -629,7 +737,45 @@
     "démarrage",
     "peu de changements",
     "coût minimal"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Lambda SnapStart, pour Java, prend un instantané de l'environnement après l'initialisation, et le restaure au démarrage au lieu de réexécuter l'initialisation. Les délais de démarrage à froid passent de plusieurs secondes à une fraction de seconde, avec peu de changements et sans payer des environnements permanents.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "La reserved concurrency ne préchauffe rien : elle réserve ou plafonne la capacité.",
+      "serait_bonne_si": "Il fallait garantir qu'une fonction dispose toujours d'une part du quota."
+     },
+     "2": {
+      "pourquoi_fausse": "Appeler la fonction chaque seconde est un bricolage peu fiable face aux pics.",
+      "serait_bonne_si": "Le trafic était parfaitement régulier."
+     },
+     "3": {
+      "pourquoi_fausse": "Réécrire sur EC2 impose beaucoup de changements et de gestion.",
+      "serait_bonne_si": "Les limites de Lambda étaient dépassées."
+     }
+    },
+    "piege": "Démarrage à froid sur Java : SnapStart, bien moins cher que la provisioned concurrency.",
+    "pour_retenir": "Cold start Java à moindre coût : SnapStart.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "SnapStart",
+      "diff": "Restaure un instantané de l'environnement initialisé."
+     },
+     {
+      "service": "Provisioned concurrency",
+      "diff": "Garde des environnements prêts, facturés en permanence."
+     }
+    ],
+    "mots_cles": [
+     "Java",
+     "démarrage",
+     "peu de changements",
+     "coût minimal"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s3",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q5",
@@ -669,7 +815,44 @@
     "en rafale",
     "tout le quota",
     "petite base"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La reserved concurrency fixe un plafond d'exécutions simultanées pour une fonction et réserve cette part du quota régional. En fixant une valeur modérée, on limite le nombre de connexions vers la petite base et on empêche la fonction de consommer tout le quota qui bloquerait les autres.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Plus de mémoire n'abaisse pas le nombre d'exécutions simultanées, qui resterait élevé.",
+      "serait_bonne_si": "Le problème était la lenteur d'une exécution isolée."
+     },
+     "1": {
+      "pourquoi_fausse": "Un délai plus long garde les connexions ouvertes plus longtemps : le problème s'aggrave.",
+      "serait_bonne_si": "Des exécutions légitimes étaient coupées avant la fin."
+     },
+     "2": {
+      "pourquoi_fausse": "Une provisioned concurrency égale au quota accapare tout et coûte très cher.",
+      "serait_bonne_si": "Il fallait éviter les démarrages à froid sur un petit nombre d'environnements."
+     }
+    },
+    "piege": "Reserved concurrency plafonne ; provisioned concurrency préchauffe : deux fonctions différentes.",
+    "pour_retenir": "Limiter une fonction et protéger le quota des autres : reserved concurrency.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Reserved concurrency",
+      "diff": "Plafond et réservation d'une part du quota."
+     },
+     {
+      "service": "Provisioned concurrency",
+      "diff": "Environnements préchauffés, payés d'avance."
+     }
+    ],
+    "mots_cles": [
+     "en rafale",
+     "tout le quota",
+     "petite base"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s3",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q6",
@@ -708,7 +891,44 @@
     "partenaires",
     "quota",
     "débit limité"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les usage plans d'API Gateway REST, associés à des clés d'API, permettent de définir pour chaque client un quota (par jour, semaine ou mois) et un débit limité (throttling). Chaque partenaire a sa clé et son plan, avec son propre quota mensuel.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "La reserved concurrency plafonne l'exécution de la fonction, elle ne gère pas de quota mensuel par partenaire.",
+      "serait_bonne_si": "Il s'agissait de protéger une base d'un excès de connexions."
+     },
+     "2": {
+      "pourquoi_fausse": "Un ALB n'a aucun quota intégré par client.",
+      "serait_bonne_si": "Il s'agissait seulement de router par chemin ou par hôte."
+     },
+     "3": {
+      "pourquoi_fausse": "Un seul secret partagé empêche de distinguer les quotas de chaque partenaire.",
+      "serait_bonne_si": "Tous les partenaires avaient les mêmes droits et limites."
+     }
+    },
+    "piege": "Les usage plans sont une fonction des REST API : les HTTP API n'en proposent pas.",
+    "pour_retenir": "Quota et débit par client : REST API + usage plans + clés d'API.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "REST API",
+      "diff": "Usage plans, clés d'API, cache, nombreuses fonctions."
+     },
+     {
+      "service": "HTTP API",
+      "diff": "Plus simple et moins chère, sans usage plans."
+     }
+    ],
+    "mots_cles": [
+     "partenaires",
+     "quota",
+     "débit limité"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s5",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q7",
@@ -751,7 +971,49 @@
    "motsCles": [
     "pousser des messages",
     "exports de deux minutes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux conceptions adaptées. Pour pousser des messages vers les navigateurs, une WebSocket API permet au serveur d'envoyer sans que le client interroge. Pour des exports de deux minutes, on accepte la demande et on traite en asynchrone via une file : on évite le délai d'intégration d'API Gateway, de 29 secondes par défaut.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le délai d'intégration d'API Gateway est de 29 secondes par défaut : une requête synchrone de deux minutes échouerait.",
+      "serait_bonne_si": "L'export durait moins de vingt secondes."
+     },
+     "1": {
+      "pourquoi_vraie": "L'asynchrone évite le délai d'intégration d'API Gateway et laisse l'export durer le temps nécessaire."
+     },
+     "2": {
+      "pourquoi_fausse": "Un endpoint privé n'est joignable que depuis un VPC, pas depuis des navigateurs sur Internet.",
+      "serait_bonne_si": "L'API était consommée seulement par des clients du VPC."
+     },
+     "3": {
+      "pourquoi_vraie": "Une WebSocket API permet au serveur de pousser des messages vers les clients connectés."
+     },
+     "4": {
+      "pourquoi_fausse": "Interroger chaque seconde crée de la latence et du trafic inutiles.",
+      "serait_bonne_si": "Un rafraîchissement lent suffisait."
+     }
+    },
+    "piege": "Une requête synchrone est limitée par le délai de l'intégration : les tâches longues se traitent en asynchrone.",
+    "pour_retenir": "Poussée serveur : WebSocket. Tâche longue : accepter, mettre en file, traiter en arrière-plan.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "WebSocket API",
+      "diff": "Connexion bidirectionnelle persistante."
+     },
+     {
+      "service": "REST API",
+      "diff": "Requête-réponse avec délai d'intégration limité."
+     }
+    ],
+    "mots_cles": [
+     "pousser des messages",
+     "exports de deux minutes"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s5",
+    "tag_anki": "D3::3.2"
+   }
   },
   {
    "id": "L3.2-Q8",
@@ -797,7 +1059,45 @@
     "sans NAT",
     "ne pas saturer",
     "cache"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La provisioned concurrency planifiée de 8 h à 20 h garde des environnements prêts aux heures utiles, donc une latence stable. RDS Proxy avec une concurrence plafonnée protège Aurora des connexions excessives. L'interface endpoint SQS permet d'écrire sans NAT, car SQS n'a pas de gateway endpoint. Le cache de la REST API met en cache les recherches fréquentes.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Les fonctions n'ont pas d'IP publique, et /tmp n'est pas un cache partagé entre invocations.",
+      "serait_bonne_si": "Le cache était local à un seul environnement, ce qui n'est pas suffisant."
+     },
+     "1": {
+      "pourquoi_fausse": "Une provisioned concurrency permanente de 1 000 coûte cher, et sortir du VPC ou rendre la base publique est inacceptable.",
+      "serait_bonne_si": "La sécurité et le coût n'étaient pas des contraintes."
+     },
+     "2": {
+      "pourquoi_fausse": "La reserved concurrency ne préchauffe pas, et SQS n'a pas de gateway endpoint.",
+      "serait_bonne_si": "L'accès à S3 ou DynamoDB était concerné, qui ont des gateway endpoints."
+     }
+    },
+    "piege": "Quatre exigences, quatre outils : latence (provisioned), base (RDS Proxy), SQS privé (interface endpoint), cache (REST API).",
+    "pour_retenir": "Lambda en VPC, stable et protégée : provisioned planifiée + RDS Proxy + endpoint + cache REST.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Cache de REST API",
+      "diff": "Met en cache les réponses au niveau de l'API."
+     },
+     {
+      "service": "HTTP API",
+      "diff": "Pas de cache intégré."
+     }
+    ],
+    "mots_cles": [
+     "latence stable",
+     "sans NAT",
+     "ne pas saturer",
+     "cache"
+    ],
+    "lesson_id": "3.2",
+    "section_id": "3.2-s6",
+    "tag_anki": "D3::3.2"
+   }
   }
  ]
 }

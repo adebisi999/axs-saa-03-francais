@@ -1,0 +1,240 @@
+{
+ "L4.1-Q1": {
+  "pourquoi_bonne": "Les instances Spot utilisent la capacité EC2 inutilisée à prix réduit, sans engagement. En contrepartie, AWS peut les reprendre quand il a besoin de la capacité, avec un préavis de deux minutes. L'application doit donc tolérer une interruption, par exemple en sauvegardant son état ou en relançant le travail ailleurs.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les instances Spot sont sans engagement : on les utilise à la demande, sans durée minimale.",
+    "serait_bonne_si": "L'énoncé parlait des Reserved Instances ou des Savings Plans."
+   },
+   "1": {
+    "pourquoi_fausse": "Les licences par socket concernent les Dedicated Hosts, pas les instances Spot.",
+    "serait_bonne_si": "Il s'agissait de réutiliser des licences liées au matériel."
+   },
+   "3": {
+    "pourquoi_fausse": "Les instances Spot peuvent justement être reprises : c'est le principe de leur tarif réduit.",
+    "serait_bonne_si": "L'on parlait d'instances On-Demand ou réservées."
+   }
+  },
+  "piege": "Le gain de Spot se paie en tolérance aux interruptions : l'application doit être conçue pour cela.",
+  "pour_retenir": "Spot : jusqu'à −90 %, préavis de 2 minutes, charges interruptibles seulement.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Instances Spot",
+    "diff": "Capacité excédentaire, interruptible avec 2 minutes de préavis."
+   },
+   {
+    "service": "Instances On-Demand",
+    "diff": "Non interrompues, prix plein, sans engagement."
+   }
+  ]
+ },
+ "L4.1-Q2": {
+  "pourquoi_bonne": "Un EC2 Dedicated Host est un serveur physique dédié dont le client voit les sockets et les cœurs physiques. C'est ce qu'exigent les licences logicielles liées au nombre de cœurs ou de sockets : on peut les réutiliser (BYOL) en respectant les conditions de l'éditeur.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Les instances Spot ne donnent aucun contrôle des cœurs physiques.",
+    "serait_bonne_si": "Le besoin était de réduire le coût d'une charge interruptible."
+   },
+   "2": {
+    "pourquoi_fausse": "Un placement group spread sépare le matériel des instances sans dédier un serveur.",
+    "serait_bonne_si": "Il fallait éviter qu'instances critiques partagent un même matériel."
+   },
+   "3": {
+    "pourquoi_fausse": "Un Compute Savings Plan est un engagement tarifaire, il ne fournit pas de serveur dédié.",
+    "serait_bonne_si": "Il s'agissait de réduire le coût d'une charge stable."
+   }
+  },
+  "piege": "Licence liée au matériel : Dedicated Host (visibilité sockets et cœurs), pas Dedicated Instance.",
+  "pour_retenir": "Licences par socket ou cœur physique : EC2 Dedicated Host.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Dedicated Host",
+    "diff": "Serveur physique entier, visibilité sockets et cœurs."
+   },
+   {
+    "service": "Dedicated Instance",
+    "diff": "Matériel dédié, sans visibilité sur les sockets."
+   }
+  ]
+ },
+ "L4.1-Q3": {
+  "pourquoi_bonne": "Un Savings Plan réduit le prix, mais ne réserve aucune capacité. Une On-Demand Capacity Reservation dans la zone visée garantit que les instances pourront être lancées à tout moment. La remise du Savings Plan s'applique à l'usage de ces instances.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Aucun plan, quel que soit son montant, ne réserve de capacité.",
+    "serait_bonne_si": "Le souci était le prix et non la disponibilité."
+   },
+   "2": {
+    "pourquoi_fausse": "Une Reserved Instance régionale ne réserve pas de capacité : seule la RI zonale le fait.",
+    "serait_bonne_si": "La RI était zonale, avec réservation de capacité."
+   },
+   "3": {
+    "pourquoi_fausse": "Les instances Spot peuvent justement être reprises : elles ne garantissent rien.",
+    "serait_bonne_si": "La charge était interruptible."
+   }
+  },
+  "piege": "Remise et capacité sont deux sujets : Savings Plan pour le prix, Capacity Reservation pour la disponibilité.",
+  "pour_retenir": "Garantir de pouvoir lancer des instances : On-Demand Capacity Reservation.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Savings Plan",
+    "diff": "Remise en échange d'un engagement, sans capacité garantie."
+   },
+   {
+    "service": "Capacity Reservation",
+    "diff": "Capacité garantie dans une zone, sans engagement long."
+   }
+  ]
+ },
+ "L4.1-Q4": {
+  "pourquoi_bonne": "Un Compute Savings Plan s'applique à tout usage EC2, quelles que soient la famille, la taille, la région ou le système, et aussi à Fargate et Lambda. Il convient à une charge qui changera de famille et de région et passera en partie sur Lambda, tout en gardant une réduction.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un EC2 Instance Savings Plan est lié à une famille et à une région.",
+    "serait_bonne_si": "La famille et la région ne devaient jamais changer."
+   },
+   "1": {
+    "pourquoi_fausse": "Les Reserved Instances Standard zonales sont les moins souples : liées à une zone et à un type.",
+    "serait_bonne_si": "L'architecture était figée pour trois ans."
+   },
+   "2": {
+    "pourquoi_fausse": "Les instances Spot sont interruptibles et ne constituent pas un engagement.",
+    "serait_bonne_si": "La charge était interruptible et sans engagement possible."
+   }
+  },
+  "piege": "Plus l'engagement est souple, plus la remise est faible : choisir selon la stabilité réelle.",
+  "pour_retenir": "Charge qui change de famille, région ou service : Compute Savings Plan.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Compute Savings Plan",
+    "diff": "Souple : famille, région, EC2, Fargate, Lambda."
+   },
+   {
+    "service": "EC2 Instance Savings Plan",
+    "diff": "Famille et région fixées, remise plus forte."
+   }
+  ]
+ },
+ "L4.1-Q5": {
+  "pourquoi_bonne": "Un rendu en milliers de tâches indépendantes et reprenables est idéal pour Spot : remise maximale, et si une instance est reprise, la tâche retourne dans la file pour être refaite. Utiliser plusieurs types et zones réduit le risque de manquer de capacité et d'interruptions simultanées.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Des Dedicated Hosts allumés en permanence sont l'option la plus chère.",
+    "serait_bonne_si": "Des licences liées au matériel étaient nécessaires."
+   },
+   "2": {
+    "pourquoi_fausse": "Un seul type dans une seule zone, sans file, subit des interruptions fréquentes et perd du travail.",
+    "serait_bonne_si": "Les tâches étaient très courtes et sans conséquence."
+   },
+   "3": {
+    "pourquoi_fausse": "Des Reserved Instances de trois ans sont un engagement coûteux pour des lots ponctuels.",
+    "serait_bonne_si": "La charge était constante toute l'année."
+   }
+  },
+  "piege": "Spot sans file ni diversification perd du travail : file + plusieurs types et zones.",
+  "pour_retenir": "Tâches indépendantes et reprenables : Spot diversifié + file.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Spot diversifié",
+    "diff": "Plusieurs types et zones, moins d'interruptions simultanées."
+   },
+   {
+    "service": "Spot mono-type",
+    "diff": "Une interruption touche tout."
+   }
+  ]
+ },
+ "L4.1-Q6": {
+  "pourquoi_bonne": "Un environnement de test n'est utilisé que huit heures par jour ouvré. Arrêter automatiquement des instances On-Demand hors des heures de travail évite de payer le calcul quand il ne sert pas, et elles ne sont jamais interrompues pendant les tests, contrairement à des instances Spot.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un Savings Plan dimensionné jour et nuit engage un coût dont environ les deux tiers resteraient inutilisés.",
+    "serait_bonne_si": "L'environnement fonctionnait vingt-quatre heures sur vingt-quatre."
+   },
+   "1": {
+    "pourquoi_fausse": "Des Dedicated Hosts partagés sont bien trop chers pour de simples tests.",
+    "serait_bonne_si": "Des licences liées au matériel imposaient un serveur dédié."
+   },
+   "3": {
+    "pourquoi_fausse": "Des Reserved Instances laissées allumées en continu font payer les heures inutiles.",
+    "serait_bonne_si": "L'usage était continu."
+   }
+  },
+  "piege": "Un engagement ne vaut que pour un usage continu : pour un usage partiel, arrêter est plus économique.",
+  "pour_retenir": "Usage discontinu : On-Demand avec arrêt automatique, pas d'engagement.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Arrêt planifié",
+    "diff": "On ne paie le calcul que lorsqu'il sert."
+   },
+   {
+    "service": "Savings Plan",
+    "diff": "Engagement payé même quand l'instance est arrêtée."
+   }
+  ]
+ },
+ "L4.1-Q7": {
+  "pourquoi_bonne": "La plateforme a une base stable (20 instances) et des pics irréguliers (jusqu'à 60) relançables. La base se couvre par un EC2 Instance Savings Plan, forte remise sur une consommation stable et connue. Les pics, au-delà, se servent par des instances Spot, très économiques et adaptées à des traitements relançables.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Spot rend les pointes très économiques, et les traitements relançables supportent les interruptions."
+   },
+   "1": {
+    "pourquoi_vraie": "Un engagement couvrant la base stable donne une forte remise sur ce qui est toujours utilisé."
+   },
+   "2": {
+    "pourquoi_fausse": "Un engagement au niveau du pic laisserait une grande partie inutilisée la plupart du temps.",
+    "serait_bonne_si": "Les 60 instances tournaient en permanence."
+   },
+   "3": {
+    "pourquoi_fausse": "Garder 60 instances On-Demand toute l'année est l'option la plus coûteuse.",
+    "serait_bonne_si": "Aucune remise n'était accessible."
+   },
+   "4": {
+    "pourquoi_fausse": "Mettre la base permanente sur Spot risque d'interrompre le service de base.",
+    "serait_bonne_si": "La base était elle aussi relançable et tolérante aux interruptions."
+   }
+  },
+  "piege": "Engagement pour le stable, Spot pour le variable relançable : ne jamais l'inverser.",
+  "pour_retenir": "Base stable : Savings Plan. Pointes relançables : Spot.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Savings Plan",
+    "diff": "Pour une consommation stable."
+   },
+   {
+    "service": "Spot",
+    "diff": "Pour une consommation variable et interruptible."
+   }
+  ]
+ },
+ "L4.1-Q8": {
+  "pourquoi_bonne": "Chaque contrainte a son option. Une base sous licence par socket : Dedicated Host. Des serveurs web stables dont la famille peut changer : Compute Savings Plan, souple. Un calcul nocturne relançable : Spot. Un lancement d'une semaine avec capacité garantie : On-Demand Capacity Reservation, sans engagement long.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les serveurs web sur Spot seraient interruptibles, et rien ne garantit la capacité au lancement.",
+    "serait_bonne_si": "Les serveurs web étaient tolérants aux interruptions."
+   },
+   "2": {
+    "pourquoi_fausse": "Une Dedicated Instance ne donne pas la vue des sockets, et rien ne garantit la capacité du lancement.",
+    "serait_bonne_si": "La licence n'exigeait aucune visibilité du matériel."
+   },
+   "3": {
+    "pourquoi_fausse": "Une base sur Spot serait interruptible, et un engagement de trois ans pour une semaine est disproportionné.",
+    "serait_bonne_si": "La charge durait trois ans sans changer."
+   }
+  },
+  "piege": "Quatre contraintes, quatre options : une seule mauvaise attribution invalide la combinaison.",
+  "pour_retenir": "Licence matériel : Dedicated Host. Souplesse : Compute SP. Relançable : Spot. Capacité : Reservation.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Capacity Reservation",
+    "diff": "Capacité garantie, sans engagement de durée."
+   },
+   {
+    "service": "Reserved Instance zonale",
+    "diff": "Capacité réservée, mais engagement d'un ou trois ans."
+   }
+  ]
+ }
+}

@@ -4,8 +4,13 @@ Il garde aussi la progression sur le PC, pour ne jamais la perdre :
   PUT /sauvegarde/<appareil>  enregistre la progression d'un navigateur (sauvegardes/<appareil>.json)
                               et une copie par jour (sauvegardes/historique/, 60 jours gardés) ;
   GET /sauvegarde             renvoie la sauvegarde la plus récente, tous appareils confondus.
+Et il relie tes appareils (iPhone, tablette) avec un code secret (en-tête X-Code-Synchro) :
+  GET /api/progression        la progression commune à ce code (404 s'il n'y en a pas encore) ;
+  PUT /api/progression        l'enregistre (sauvegardes/synchro/), après fusion faite par le navigateur.
+Le code n'est jamais écrit en clair : le nom du fichier est son empreinte SHA-256.
 Le dossier sauvegardes/ est hors de app/ : il n'est ni servi comme fichier, ni publié.
 """
+import hashlib
 import json
 import re
 import sys
@@ -23,6 +28,8 @@ SAUVEGARDES = RACINE / "sauvegardes"
 HISTORIQUE = SAUVEGARDES / "historique"
 JOURS_GARDES = 60
 TAILLE_MAX = 10 * 1024 * 1024
+SYNCHRO = SAUVEGARDES / "synchro"
+CODE = re.compile(r"^[a-z0-9]{4}(-[a-z0-9]{4}){4}$")
 APPAREIL = re.compile(r"^/sauvegarde/([a-z0-9-]{8,40})$")
 VERROU = threading.Lock()
 
@@ -40,8 +47,50 @@ class SansCachePerime(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(contenu)
 
+    def fichier_synchro(self):
+        code = self.headers.get("X-Code-Synchro") or ""
+        return SYNCHRO / (hashlib.sha256(code.encode()).hexdigest() + ".json") if CODE.match(code) else None
+
+    def lire_progression(self):
+        """Corps de la requête s'il s'agit d'une progression du QCM, sinon None (réponse 400 déjà envoyée)."""
+        taille = int(self.headers.get("Content-Length") or 0)
+        if not 0 < taille <= TAILLE_MAX:
+            self.repondre(400, b'{"erreur":"requete refusee"}')
+            return None
+        brut = self.rfile.read(taille)
+        try:
+            donnees = json.loads(brut)
+            if donnees.get("application") != "qcm-saa" or not isinstance(donnees.get("etat"), dict):
+                raise ValueError
+        except ValueError:
+            self.repondre(400, b'{"erreur":"progression illisible"}')
+            return None
+        return brut
+
+    @staticmethod
+    def ecrire(cibles, brut):
+        with VERROU:
+            HISTORIQUE.mkdir(parents=True, exist_ok=True)
+            for cible in cibles:
+                cible.parent.mkdir(parents=True, exist_ok=True)
+                temp = cible.with_suffix(".tmp")
+                temp.write_bytes(brut)
+                temp.replace(cible)  # écriture complète ou rien : jamais de fichier à moitié écrit
+            limite = time.time() - JOURS_GARDES * 86400
+            for vieux in HISTORIQUE.glob("*.json"):
+                if vieux.stat().st_mtime < limite:
+                    vieux.unlink()
+
     def do_GET(self):
-        if self.path.split("?")[0] != "/sauvegarde":
+        chemin = self.path.split("?")[0]
+        if chemin == "/api/progression":
+            fichier = self.fichier_synchro()
+            if not fichier:
+                return self.repondre(400, b'{"erreur":"code invalide"}')
+            with VERROU:
+                contenu = fichier.read_bytes() if fichier.exists() else None
+            return self.repondre(200, contenu) if contenu else self.repondre(404, b'{"erreur":"aucune progression pour ce code"}')
+        if chemin != "/sauvegarde":
             return super().do_GET()
         with VERROU:
             fichiers = sorted(SAUVEGARDES.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
@@ -51,32 +100,27 @@ class SansCachePerime(SimpleHTTPRequestHandler):
         self.repondre(200, contenu)
 
     def do_PUT(self):
+        if self.path.split("?")[0] == "/api/progression":
+            fichier = self.fichier_synchro()
+            if not fichier:
+                return self.repondre(400, b'{"erreur":"code invalide"}')
+            brut = self.lire_progression()
+            if brut is None:
+                return
+            self.ecrire((fichier, HISTORIQUE / f"{date.today()}_synchro-{fichier.stem[:12]}.json"), brut)
+            return self.repondre(200, b'{"ok":true}')
         trouve = APPAREIL.match(self.path)
-        taille = int(self.headers.get("Content-Length") or 0)
-        if not trouve or not 0 < taille <= TAILLE_MAX:
+        if not trouve:
             return self.repondre(400, b'{"erreur":"requete refusee"}')
-        brut = self.rfile.read(taille)
-        try:
-            donnees = json.loads(brut)
-            if donnees.get("application") != "qcm-saa" or not isinstance(donnees.get("etat"), dict):
-                raise ValueError
-        except ValueError:
-            return self.repondre(400, b'{"erreur":"progression illisible"}')
+        brut = self.lire_progression()
+        if brut is None:
+            return
         appareil = trouve.group(1)
-        with VERROU:
-            HISTORIQUE.mkdir(parents=True, exist_ok=True)
-            for cible in (SAUVEGARDES / f"{appareil}.json", HISTORIQUE / f"{date.today()}_{appareil}.json"):
-                temp = cible.with_suffix(".tmp")
-                temp.write_bytes(brut)
-                temp.replace(cible)  # écriture complète ou rien : jamais de fichier à moitié écrit
-            limite = time.time() - JOURS_GARDES * 86400
-            for vieux in HISTORIQUE.glob("*.json"):
-                if vieux.stat().st_mtime < limite:
-                    vieux.unlink()
+        self.ecrire((SAUVEGARDES / f"{appareil}.json", HISTORIQUE / f"{date.today()}_{appareil}.json"), brut)
         self.repondre(200, b'{"ok":true}')
 
     def log_message(self, format, *args):
-        if "/sauvegarde" not in self.path:  # pas une ligne à chaque carte notée
+        if "/sauvegarde" not in self.path and "/api/" not in self.path:  # pas une ligne à chaque carte notée
             super().log_message(format, *args)
 
 

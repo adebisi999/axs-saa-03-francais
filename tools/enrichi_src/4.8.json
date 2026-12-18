@@ -1,0 +1,240 @@
+{
+ "L4.8-Q1": {
+  "pourquoi_bonne": "AWS Budgets permet de fixer un montant et de recevoir une alerte par e-mail ou SNS quand la dépense réelle, ou prévue (forecasted), dépasse ou doit dépasser ce seuil. C'est l'outil pour être averti avant la fin du mois.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Pricing Calculator estime un coût avant construction : il ne surveille pas la dépense en cours.",
+    "serait_bonne_si": "Il fallait chiffrer une architecture future."
+   },
+   "2": {
+    "pourquoi_fausse": "CloudTrail journalise les appels d'API, il ne suit pas les montants.",
+    "serait_bonne_si": "Il fallait savoir qui a créé une ressource."
+   },
+   "3": {
+    "pourquoi_fausse": "Le Cost and Usage Report fournit des données de facturation sans seuil d'alerte.",
+    "serait_bonne_si": "Il fallait analyser le détail de la facture en SQL."
+   }
+  },
+  "piege": "Plusieurs outils parlent d'argent : estimer (Calculator), alerter (Budgets), analyser (Cost Explorer, CUR).",
+  "pour_retenir": "Alerte de dépense réelle ou prévue : AWS Budgets.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Budgets",
+    "diff": "Seuils et alertes, dépense réelle ou prévue."
+   },
+   {
+    "service": "Cost Explorer",
+    "diff": "Visualisation et analyse des coûts passés."
+   }
+  ]
+ },
+ "L4.8-Q2": {
+  "pourquoi_bonne": "Le Cost and Usage Report (CUR) est le rapport de facturation le plus détaillé d'AWS : une ligne par ressource et par usage. Exporté dans S3 et interrogé avec Athena en SQL, il permet aux analystes d'explorer le détail le plus fin de la facturation.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un budget mensuel envoyé par e-mail ne contient pas le détail de la facture.",
+    "serait_bonne_si": "Il fallait seulement connaître le total dépensé."
+   },
+   "1": {
+    "pourquoi_fausse": "Les alarmes CloudWatch ne détaillent pas la facture.",
+    "serait_bonne_si": "Il fallait suivre une métrique technique d'une instance."
+   },
+   "2": {
+    "pourquoi_fausse": "Une estimation du Pricing Calculator n'est pas la dépense réelle.",
+    "serait_bonne_si": "Il s'agissait de prévoir le coût d'une architecture future."
+   }
+  },
+  "piege": "Cost Explorer est pratique, mais le détail ligne par ligne vient du CUR.",
+  "pour_retenir": "Facturation détaillée en SQL : Cost and Usage Report + S3 + Athena.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cost and Usage Report",
+    "diff": "Données de facturation brutes, ligne par ligne."
+   },
+   {
+    "service": "Cost Explorer",
+    "diff": "Graphiques et filtres, moins détaillé."
+   }
+  ]
+ },
+ "L4.8-Q3": {
+  "pourquoi_bonne": "Avec la facturation consolidée d'AWS Organizations, les usages de tous les comptes membres s'additionnent : l'organisation atteint plus vite les paliers de remise sur volume. Les remises des Reserved Instances et des Savings Plans peuvent aussi être partagées entre comptes.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le transfert sortant reste facturé : Organizations n'offre aucune gratuité.",
+    "serait_bonne_si": "L'on parlait de l'allocation gratuite mensuelle, indépendante d'Organizations."
+   },
+   "1": {
+    "pourquoi_fausse": "Organizations ne change pas le modèle d'achat des instances : On-Demand reste On-Demand.",
+    "serait_bonne_si": "Une règle d'Auto Scaling basculait vers Spot."
+   },
+   "3": {
+    "pourquoi_fausse": "Chaque compte ne reçoit pas automatiquement un support Enterprise : le support se souscrit.",
+    "serait_bonne_si": "Un plan Enterprise On-Ramp ou Enterprise avait été acheté pour l'organisation."
+   }
+  },
+  "piege": "Organizations apporte de la gouvernance et de la facture groupée, pas de gratuités cachées.",
+  "pour_retenir": "Plusieurs comptes : une facture, remises sur volume cumulées et partage des engagements.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Facturation consolidée",
+    "diff": "Une facture, usages additionnés."
+   },
+   {
+    "service": "Support Enterprise",
+    "diff": "Plan payant à souscrire séparément."
+   }
+  ]
+ },
+ "L4.8-Q4": {
+  "pourquoi_bonne": "Un tag n'apparaît dans les rapports de coûts (Cost Explorer, CUR) qu'après avoir été activé comme cost allocation tag dans la console de facturation (ou du compte de gestion). Il faut activer le tag « equipe » pour ventiler la facture par équipe, et il n'est pris en compte qu'à partir de son activation.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les security groups ne servent pas à la facturation.",
+    "serait_bonne_si": "Il s'agissait de contrôler le trafic réseau."
+   },
+   "2": {
+    "pourquoi_fausse": "Un budget n'active pas les tags : il surveille un montant.",
+    "serait_bonne_si": "Il fallait alerter sur un seuil par équipe, une fois les tags activés."
+   },
+   "3": {
+    "pourquoi_fausse": "CloudTrail enregistre les appels d'API, il ne ventile pas les coûts.",
+    "serait_bonne_si": "Il fallait savoir qui a créé les ressources."
+   }
+  },
+  "piege": "Poser un tag ne suffit pas : il faut aussi l'activer pour la facturation, et l'effet n'est pas rétroactif.",
+  "pour_retenir": "Tag absent des rapports de coûts : l'activer comme cost allocation tag.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Tag de ressource",
+    "diff": "Étiquette posée sur la ressource."
+   },
+   {
+    "service": "Cost allocation tag",
+    "diff": "Tag activé pour apparaître dans la facturation."
+   }
+  ]
+ },
+ "L4.8-Q5": {
+  "pourquoi_bonne": "AWS Pricing Calculator estime le coût mensuel d'une architecture à partir des services, tailles et volumes que l'on prévoit : il n'a pas besoin que les ressources existent. Il permet de présenter un coût avant de migrer.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Cost Anomaly Detection signale des écarts de dépense réelle : sans dépense, elle n'a rien à observer.",
+    "serait_bonne_si": "Une consommation réelle existait déjà."
+   },
+   "1": {
+    "pourquoi_fausse": "Trusted Advisor vérifie des ressources existantes, pas une architecture future.",
+    "serait_bonne_si": "Il fallait vérifier un compte déjà déployé."
+   },
+   "2": {
+    "pourquoi_fausse": "Cost Explorer analyse une consommation existante : un compte vide n'a rien à afficher.",
+    "serait_bonne_si": "Le compte avait des mois de consommation."
+   }
+  },
+  "piege": "Prévoir (Calculator) et constater (Cost Explorer) sont deux moments différents.",
+  "pour_retenir": "Estimer le coût d'une architecture future : Pricing Calculator.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Pricing Calculator",
+    "diff": "Estimation avant construction."
+   },
+   {
+    "service": "Cost Explorer",
+    "diff": "Analyse de la dépense réelle."
+   }
+  ]
+ },
+ "L4.8-Q6": {
+  "pourquoi_bonne": "AWS Trusted Advisor fournit des vérifications d'optimisation des coûts : load balancers inactifs, volumes EBS non attachés, instances EC2 peu utilisées, adresses Elastic IP inutilisées. Ces contrôles sont prêts à l'emploi, sans script. Certaines vérifications dépendent du plan de support.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Pricing Calculator ne lit pas le compte : il estime à partir de ce qu'on saisit.",
+    "serait_bonne_si": "Il fallait chiffrer une architecture avant son déploiement."
+   },
+   "2": {
+    "pourquoi_fausse": "Budgets suit des montants, pas l'inactivité de ressources.",
+    "serait_bonne_si": "Il fallait être alerté d'un dépassement de dépense."
+   },
+   "3": {
+    "pourquoi_fausse": "Analyser des Flow Logs à la main chaque semaine est un gros effort, et incomplet.",
+    "serait_bonne_si": "Il fallait comprendre un trafic réseau précis."
+   }
+  },
+  "piege": "Ressource inutilisée : Trusted Advisor ; dépense qui dérape : Budgets ou Cost Anomaly Detection.",
+  "pour_retenir": "Ressources inactives ou sous-utilisées sans script : Trusted Advisor.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Trusted Advisor",
+    "diff": "Recommandations d'optimisation, de sécurité et de limites."
+   },
+   {
+    "service": "Compute Optimizer",
+    "diff": "Recommandations de taille d'après l'utilisation."
+   }
+  ]
+ },
+ "L4.8-Q7": {
+  "pourquoi_bonne": "Un Technical Account Manager désigné est inclus dans le plan AWS Enterprise Support (et Enterprise On-Ramp en pool). Pour être averti automatiquement de dépenses anormales sans fixer de seuil, AWS Cost Anomaly Detection apprend les habitudes de dépense et signale les écarts.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Le plan Enterprise Support comprend un TAM désigné."
+   },
+   "1": {
+    "pourquoi_fausse": "Le plan Basic n'a pas de TAM, et des alarmes CPU ne détectent aucune dépense.",
+    "serait_bonne_si": "Le besoin était de surveiller la charge des instances."
+   },
+   "2": {
+    "pourquoi_vraie": "Cost Anomaly Detection apprend les habitudes et signale les écarts, sans seuil à définir."
+   },
+   "3": {
+    "pourquoi_fausse": "Pricing Calculator n'analyse pas la dépense réelle.",
+    "serait_bonne_si": "Il s'agissait d'estimer une architecture future."
+   },
+   "4": {
+    "pourquoi_fausse": "Le plan Developer n'offre pas de TAM.",
+    "serait_bonne_si": "Le besoin se limitait à de l'assistance technique aux heures de bureau."
+   }
+  },
+  "piege": "Le TAM est réservé aux plans Enterprise ; Business et Developer n'en comportent pas.",
+  "pour_retenir": "TAM : Enterprise. Dépense anormale sans seuil : Cost Anomaly Detection.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cost Anomaly Detection",
+    "diff": "Détecte les écarts par apprentissage, sans seuil."
+   },
+   {
+    "service": "AWS Budgets",
+    "diff": "Alerte selon un seuil que l'on définit."
+   }
+  ]
+ },
+ "L4.8-Q8": {
+  "pourquoi_bonne": "Les quatre besoins sont couverts. Organizations avec facturation consolidée cumule les remises. Des tags imposés puis activés comme cost allocation tags permettent la dépense par projet. AWS Budgets avec actions applique automatiquement des restrictions (par exemple une policy) quand le budget est dépassé. Le CUR dans S3, analysé par Athena, fournit l'analyse SQL.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un seul compte rend l'attribution fragile, et il n'y a aucune analyse de coûts réelle.",
+    "serait_bonne_si": "Il n'y avait qu'une seule équipe et un seul projet."
+   },
+   "1": {
+    "pourquoi_fausse": "Trusted Advisor n'applique pas de budgets et ne produit pas de SQL.",
+    "serait_bonne_si": "Il s'agissait de repérer des ressources inutilisées."
+   },
+   "3": {
+    "pourquoi_fausse": "Trente factures séparées n'ont ni remises cumulées ni contrôle, et les tags libres ne sont pas fiables.",
+    "serait_bonne_si": "Les comptes appartenaient à des organisations distinctes."
+   }
+  },
+  "piege": "Quatre besoins, quatre mécanismes : une réponse qui en omet un seul est incomplète.",
+  "pour_retenir": "Organizations + tags activés + Budgets avec actions + CUR/Athena.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Budgets avec actions",
+    "diff": "Applique automatiquement une restriction au dépassement."
+   },
+   {
+    "service": "Budgets alerte seule",
+    "diff": "Informe sans agir."
+   }
+  ]
+ }
+}

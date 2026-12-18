@@ -419,7 +419,43 @@
    "motsCles": [
     "SCP qui autorise",
     "aucune policy"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une SCP (service control policy) d'AWS Organizations fixe un plafond de ce qui est permis dans les comptes de l'OU. Elle n'accorde jamais de droits : elle ne fait que limiter. Pour agir, l'utilisateur a besoin d'une policy IAM ou de ressource qui l'autorise. Sans policy, il ne peut rien faire sur S3.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une SCP ne transmet jamais de droits : elle ne fait que limiter.",
+      "serait_bonne_si": "Une policy IAM autorisait aussi l'action."
+     },
+     "1": {
+      "pourquoi_fausse": "La MFA ne change pas le rôle d'une SCP : activée ou non, il n'y a aucun droit accordé.",
+      "serait_bonne_si": "Une policy exigeait la MFA comme condition en plus d'un Allow."
+     },
+     "3": {
+      "pourquoi_fausse": "La SCP n'accorde pas davantage la lecture que les écritures : aucun droit d'aucune sorte.",
+      "serait_bonne_si": "Une policy IAM autorisait la lecture seule."
+     }
+    },
+    "piege": "Une SCP « autorise tout » ne veut pas dire que tout est permis : c'est seulement un plafond.",
+    "pour_retenir": "SCP = plafond. Il faut toujours une policy IAM ou de ressource qui accorde.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "SCP",
+      "diff": "Limite ce qui peut être autorisé dans un compte."
+     },
+     {
+      "service": "Policy IAM",
+      "diff": "Accorde les droits à une identité."
+     }
+    ],
+    "mots_cles": [
+     "SCP qui autorise",
+     "aucune policy"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s3",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q2",
@@ -458,7 +494,43 @@
    "motsCles": [
     "SCP à la racine",
     "encore supprimer"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les SCP s'appliquent à tous les comptes membres de l'organisation, mais jamais au compte de gestion. Les identités du compte de gestion, si elles ont la permission IAM nécessaire, peuvent donc encore supprimer le trail. C'est la grande exception des SCP.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Dans un compte membre, le Deny de la SCP l'emporte sur AdministratorAccess.",
+      "serait_bonne_si": "L'administrateur était dans le compte de gestion."
+     },
+     "2": {
+      "pourquoi_fausse": "Le root des comptes membres est bien soumis aux SCP, qui le limitent aussi.",
+      "serait_bonne_si": "Il s'agissait du root du compte de gestion."
+     },
+     "3": {
+      "pourquoi_fausse": "Sans condition prévue dans la SCP, la MFA ne contourne rien.",
+      "serait_bonne_si": "La SCP prévoyait une exception pour les identités avec MFA."
+     }
+    },
+    "piege": "Ne pas déployer de charges de travail dans le compte de gestion : il échappe aux SCP.",
+    "pour_retenir": "Les SCP ne s'appliquent pas au compte de gestion.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Compte de gestion",
+      "diff": "Non limité par les SCP, à utiliser très peu."
+     },
+     {
+      "service": "Compte membre",
+      "diff": "Soumis aux SCP, root compris."
+     }
+    ],
+    "mots_cles": [
+     "SCP à la racine",
+     "encore supprimer"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s3",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q3",
@@ -497,7 +569,43 @@
    "motsCles": [
     "partager des sous-réseaux",
     "autres comptes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Resource Access Manager (RAM) permet de partager des ressources entre comptes, dont les sous-réseaux d'un VPC. Les équipes produit lancent alors leurs propres instances dans les sous-réseaux du VPC central, sans créer d'autres VPC. Chaque compte garde la propriété de ses ressources.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "La facturation consolidée regroupe la facture, pas les ressources.",
+      "serait_bonne_si": "La question portait sur une facture unique."
+     },
+     "2": {
+      "pourquoi_fausse": "Une permission boundary plafonne des droits, elle ne partage rien.",
+      "serait_bonne_si": "Il fallait limiter les droits qu'un développeur peut déléguer."
+     },
+     "3": {
+      "pourquoi_fausse": "Une SCP ne partage aucune ressource : elle ne fait que limiter.",
+      "serait_bonne_si": "Il s'agissait d'interdire certaines actions aux comptes."
+     }
+    },
+    "piege": "Partager un VPC ne se fait ni par peering ni par SCP : c'est le rôle de RAM.",
+    "pour_retenir": "Sous-réseaux partagés entre comptes d'une organisation : AWS RAM.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "AWS RAM",
+      "diff": "Partage des ressources (sous-réseaux, etc.) entre comptes."
+     },
+     {
+      "service": "VPC peering",
+      "diff": "Relie des VPC distincts entre eux."
+     }
+    ],
+    "mots_cles": [
+     "partager des sous-réseaux",
+     "autres comptes"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s6",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q4",
@@ -538,7 +646,44 @@
     "rapidement",
     "conforme",
     "deux personnes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Control Tower automatise la mise en place d'une landing zone : comptes de journalisation et d'audit, connexion unique via IAM Identity Center, garde-fous préconfigurés (SCP et contrôles). Account Factory crée de nouveaux comptes conformes. Avec seulement deux personnes, c'est l'option qui demande le moins d'effort.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Des scripts maison demandent beaucoup de développement, sans garde-fous centraux.",
+      "serait_bonne_si": "Aucun service de gouvernance n'était disponible."
+     },
+     "1": {
+      "pourquoi_fausse": "Un seul compte offre une isolation faible, avec des quotas partagés.",
+      "serait_bonne_si": "L'entreprise n'avait que quelques ressources sans exigence d'isolation."
+     },
+     "3": {
+      "pourquoi_fausse": "Faisable, mais tout est à construire et à entretenir à la main.",
+      "serait_bonne_si": "Des besoins très spécifiques sortaient du cadre de Control Tower."
+     }
+    },
+    "piege": "Organizations seul ne suffit pas : il crée la structure mais pas la gouvernance prête à l'emploi.",
+    "pour_retenir": "Multi-comptes rapide, conforme, petite équipe : Control Tower.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "AWS Control Tower",
+      "diff": "Landing zone automatisée avec garde-fous."
+     },
+     {
+      "service": "AWS Organizations",
+      "diff": "Structure des comptes et des SCP, à configurer soi-même."
+     }
+    ],
+    "mots_cles": [
+     "rapidement",
+     "conforme",
+     "deux personnes"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s5",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q5",
@@ -579,7 +724,43 @@
    "motsCles": [
     "déléguer la création de rôles",
     "ne pas dépasser"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Pour déléguer la création de rôles sans escalade, on autorise cette création seulement si une permission boundary imposée est attachée au nouveau rôle (condition iam:PermissionsBoundary). La boundary plafonne tout rôle créé, ici à S3 et DynamoDB, sans qu'on doive valider chaque rôle.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une boundary ne s'attache pas à un groupe, et elle ne plafonnerait pas les nouveaux rôles créés.",
+      "serait_bonne_si": "Elle était attachée à un utilisateur ou à un rôle existant."
+     },
+     "1": {
+      "pourquoi_fausse": "Pendant un mois, l'escalade de privilèges est possible : la vérification vient trop tard.",
+      "serait_bonne_si": "Un contrôle a posteriori était jugé suffisant."
+     },
+     "2": {
+      "pourquoi_fausse": "Une SCP n'accorde rien et ne vise pas les rôles d'une seule équipe.",
+      "serait_bonne_si": "Il s'agissait de limiter tous les comptes d'une OU."
+     }
+    },
+    "piege": "Donner le droit de créer des rôles sans condition permet de se donner AdministratorAccess.",
+    "pour_retenir": "Déléguer la création de rôles : exiger une permission boundary sur les rôles créés.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Permission boundary",
+      "diff": "Plafond de droits d'une identité ou d'un rôle."
+     },
+     {
+      "service": "SCP",
+      "diff": "Plafond appliqué à un compte ou une OU entière."
+     }
+    ],
+    "mots_cles": [
+     "déléguer la création de rôles",
+     "ne pas dépasser"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s4",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q6",
@@ -617,7 +798,43 @@
    "motsCles": [
     "facture unique",
     "remises ensemble"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Organizations avec la facturation consolidée regroupe la facture de tous les comptes membres en une seule. La consommation est cumulée pour atteindre les paliers de remise au volume, et les remises des instances réservées et des Savings Plans peuvent être partagées entre comptes.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Migrer vers un seul compte est lourd et fait perdre l'isolation, sans nécessité.",
+      "serait_bonne_si": "Les huit comptes n'avaient aucune raison d'être séparés."
+     },
+     "2": {
+      "pourquoi_fausse": "Les budgets surveillent mais ne regroupent ni la facture ni les remises.",
+      "serait_bonne_si": "Il s'agissait de suivre les dépenses sans les regrouper."
+     },
+     "3": {
+      "pourquoi_fausse": "Le partage des remises passe par la facturation consolidée, pas par RAM.",
+      "serait_bonne_si": "Il fallait partager des ressources comme des sous-réseaux."
+     }
+    },
+    "piege": "RAM partage des ressources, pas des remises : ne pas les confondre.",
+    "pour_retenir": "Facture unique et remises partagées : Organizations, facturation consolidée.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Facturation consolidée",
+      "diff": "Une facture, remises au volume partagées."
+     },
+     {
+      "service": "AWS Budgets",
+      "diff": "Surveille les dépenses et alerte."
+     }
+    ],
+    "mots_cles": [
+     "facture unique",
+     "remises ensemble"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s2",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q7",
@@ -661,7 +878,50 @@
     "régions européennes",
     "ne pas contourner",
     "comptes membres"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une SCP de type Deny sur les actions hors des régions autorisées, attachée à l'OU des comptes, s'impose à tous, administrateurs et root des comptes membres compris : personne ne peut la contourner. Il faut exclure les services globaux comme IAM de la condition, sinon ils seraient bloqués, car ils n'ont pas de région.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Les SCP n'agissent pas sur le compte de gestion : l'attacher là ne protège pas les autres.",
+      "serait_bonne_si": "Il s'agissait d'un compte membre."
+     },
+     "1": {
+      "pourquoi_fausse": "Un Allow supplémentaire ne retire aucune région : seul un Deny restreint.",
+      "serait_bonne_si": "FullAWSAccess avait été retirée et remplacée par une liste blanche."
+     },
+     "2": {
+      "pourquoi_vraie": "La SCP s'impose à tous les comptes de l'OU, y compris à leurs administrateurs et à leur root."
+     },
+     "3": {
+      "pourquoi_vraie": "Sans exception, les services globaux comme IAM seraient bloqués par la condition de région."
+     },
+     "4": {
+      "pourquoi_fausse": "Les administrateurs des comptes pourraient retirer eux-mêmes cette policy IAM.",
+      "serait_bonne_si": "Les administrateurs de chaque compte étaient entièrement fiables."
+     }
+    },
+    "piege": "Une règle que les administrateurs du compte peuvent modifier n'est pas une garde-fou : il faut une SCP.",
+    "pour_retenir": "Restreindre les régions : SCP Deny sur aws:RequestedRegion, services globaux exclus.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "SCP Deny par région",
+      "diff": "Imposée d'en haut, non contournable par les comptes."
+     },
+     {
+      "service": "Policy IAM de compte",
+      "diff": "Modifiable par les administrateurs du compte."
+     }
+    ],
+    "mots_cles": [
+     "régions européennes",
+     "ne pas contourner",
+     "comptes membres"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s3",
+    "tag_anki": "D1::1.3"
+   }
   },
   {
    "id": "L1.3-Q8",
@@ -706,7 +966,45 @@
     "boundary",
     "SCP",
     "partagé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une action est permise seulement si tous les plafonds la permettent. AdministratorAccess autorise tout, la boundary autorise EC2, S3 et CloudWatch, la SCP refuse EC2 hors de Paris. Lancer une instance EC2 à Paris est donc permis par les trois, et le sous-réseau partagé par RAM est disponible à Paris.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "DynamoDB n'est pas dans la boundary : l'action est refusée malgré AdministratorAccess.",
+      "serait_bonne_si": "DynamoDB figurait dans la boundary."
+     },
+     "2": {
+      "pourquoi_fausse": "La boundary n'autorise aucune action IAM, donc la retirer est refusé.",
+      "serait_bonne_si": "La boundary incluait des actions IAM."
+     },
+     "3": {
+      "pourquoi_fausse": "La SCP refuse les actions EC2 hors de Paris, donc l'Irlande est refusée.",
+      "serait_bonne_si": "La SCP autorisait aussi l'Irlande."
+     }
+    },
+    "piege": "Les droits effectifs sont l'intersection de toutes les couches : policy, boundary, SCP.",
+    "pour_retenir": "Droit effectif = intersection (policy ∩ boundary ∩ SCP) et aucun Deny.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Boundary",
+      "diff": "Plafond d'une identité."
+     },
+     {
+      "service": "SCP",
+      "diff": "Plafond d'un compte ou d'une OU."
+     }
+    ],
+    "mots_cles": [
+     "AdministratorAccess",
+     "boundary",
+     "SCP",
+     "partagé"
+    ],
+    "lesson_id": "1.3",
+    "section_id": "1.3-s4",
+    "tag_anki": "D1::1.3"
+   }
   }
  ]
 }

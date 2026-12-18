@@ -1,7 +1,7 @@
 "use strict";
-/* Synchronisation en ligne entre appareils (iPhone, tablette…), via la fonction Netlify /api/progression.
+/* Synchronisation entre appareils (iPhone, tablette…) via le serveur du PC (tools/serveur.py, /api/progression).
    Un code secret relie les appareils. Toutes les minutes, s'il y a du nouveau, et à chaque retour dans l'app :
-   on lit la progression en ligne, on la FUSIONNE avec celle de l'appareil (rien n'est écrasé), puis on renvoie le tout. */
+   on lit la progression gardée sur le PC, on la FUSIONNE avec celle de l'appareil (rien n'est écrasé), puis on renvoie le tout. */
 const CLE_SYNCHRO = "qcmSaa.synchro";
 const SYNCHRO_CFG = { intervalle: 60000, delai: 8000 };
 const ALPHABET_CODE = "abcdefghjkmnpqrstuvwxyz23456789"; // sans 0/o, 1/l/i : se recopie sans erreur
@@ -59,6 +59,8 @@ function fusionnerEtats(a, b) {
   r.jours = [...new Set([...(a.jours || []), ...(b.jours || [])])].sort();
   r.examens = unionPar(a.examens, b.examens, (e) => `${e.date}|${e.score}|${e.duree}`).sort((x, y) => (x.date < y.date ? -1 : 1));
   r.historique = unionPar(a.historique, b.historique, (e) => e.t).sort((x, y) => x.t - y.t).slice(-BILAN.historiqueMax);
+  r.carnet = fusionnerMap(a.carnet, b.carnet, plusRecent("maj")); // carnet d'erreurs
+  r.blancs = fusionnerMap(a.blancs, b.blancs, plusRecent("t")); // résultats des examens blancs du site
   r.cours = fusionnerMap(a.cours, b.cours, meilleurEssai);
   r.lecons = fusionnerMap(a.lecons, b.lecons, meilleurEssai);
   const ja = objet(a.jeux), jb = objet(b.jeux);
@@ -70,15 +72,17 @@ function fusionnerEtats(a, b) {
   const fa = objet(a.flashcards), fb = objet(b.flashcards);
   const carteFc = (x, y) => ((y.t ?? 0) !== (x.t ?? 0) ? plusRecent("t")(x, y) : plusRecent("due")(x, y));
   r.flashcards = { ...fb, ...fa, cartes: fusionnerMap(fa.cartes, fb.cartes, carteFc) };
+  r.flashcards.perso = fusionnerMap(fa.perso, fb.perso, plusRecent("t")); // mes erreurs (et leurs marques de suppression)
+  if (fa.jour && fa.jour === fb.jour) r.flashcards.nb = fusionnerMap(fa.nb, fb.nb, Math.max);
   if (fa.jour && fa.jour === fb.jour) Object.assign(r.flashcards, { nouvelles: Math.max(fa.nouvelles ?? 0, fb.nouvelles ?? 0), faites: Math.max(fa.faites ?? 0, fb.faites ?? 0) });
-  else if ((fb.jour ?? "") > (fa.jour ?? "")) Object.assign(r.flashcards, { jour: fb.jour, nouvelles: fb.nouvelles, faites: fb.faites });
+  else if ((fb.jour ?? "") > (fa.jour ?? "")) Object.assign(r.flashcards, { jour: fb.jour, nouvelles: fb.nouvelles, faites: fb.faites, nb: fb.nb });
   r.reglages = { ...objet(b.reglages), ...objet(a.reglages),
     derniereSauvegarde: Math.max(a.reglages?.derniereSauvegarde ?? 0, b.reglages?.derniereSauvegarde ?? 0) || undefined };
   // examenEnCours, serieEnCours, questionDuJour : propres à cet appareil, on garde ceux d'ici.
   return r;
 }
 
-/* ---------- Échanges avec Netlify ---------- */
+/* ---------- Échanges avec le serveur du PC ---------- */
 async function synchroniser({ envoyer = true } = {}) {
   const code = codeSynchro();
   if (!code || synchroEnCours) return;
@@ -95,7 +99,7 @@ async function synchroniser({ envoyer = true } = {}) {
       envoyer ||= JSON.stringify(fusion) !== JSON.stringify(distant);
     } else if (r.status === 404 && r.headers.get("content-type")?.includes("json")) {
       envoyer = true; // premier appareil sur ce code
-    } else throw new Error(r.status === 400 ? "code refusé" : "serveur de synchro absent");
+    } else throw new Error(r.status === 400 ? "code refusé" : "PC injoignable");
     if (envoyer) {
       const sale = synchroSale;
       synchroSale = false;
@@ -107,7 +111,7 @@ async function synchroniser({ envoyer = true } = {}) {
     }
     synchro = { ok: true, t: Date.now() };
   } catch (err) {
-    synchro = { ok: false, t: Date.now(), message: err.message === "serveur de synchro absent" ? err.message : navigator.onLine === false ? "hors ligne" : err.name === "TimeoutError" ? "réseau trop lent" : err.message };
+    synchro = { ok: false, t: Date.now(), message: err.message === "PC injoignable" || err.name === "TypeError" ? "PC injoignable (lancer.bat ouvert, même Wi-Fi ?)" : navigator.onLine === false ? "hors ligne" : err.name === "TimeoutError" ? "réseau trop lent" : err.message };
   } finally {
     synchroEnCours = false;
   }
@@ -127,8 +131,8 @@ function blocSynchro() {
   messageSynchro = "";
   if (!code) {
     return `<div class="carte synchro" style="margin-bottom:12px">
-      <p><strong>☁️ Synchro en ligne</strong> · désactivée</p>
-      <p class="note" style="text-align:left">Ta progression part toute seule en ligne chaque minute et se retrouve sur tous tes appareils (iPhone, tablette). Active-la sur le premier appareil, puis entre le même code sur l'autre.</p>
+      <p><strong>🔄 Synchro iPhone ↔ tablette</strong> · désactivée</p>
+      <p class="note" style="text-align:left">Ta progression part toute seule sur ton PC chaque minute et se retrouve sur tous tes appareils (iPhone, tablette), tant que lancer.bat est ouvert. Active-la sur le premier appareil, puis entre le même code sur l'autre.</p>
       ${saisieCode ? `<label class="note" style="text-align:left;display:block" for="code-synchro">Code reçu sur ton autre appareil</label>
         <input id="code-synchro" class="champ-code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx">
         <div class="grille-2" style="margin-top:10px">
@@ -145,7 +149,7 @@ function blocSynchro() {
   const etatTxt = !synchro ? "connexion…" : synchro.ok ? `✓ à jour (${heureCourte(synchro.t)})${synchroSale ? " · envoi dans moins d'une minute" : ""}`
     : `⚠️ pas synchronisé : ${esc(synchro.message || "erreur")}. Tes réponses restent sur l'appareil et partiront dès que possible.`;
   return `<div class="carte synchro" style="margin-bottom:12px">
-    <p><strong>☁️ Synchro en ligne</strong> · ${etatTxt}</p>
+    <p><strong>🔄 Synchro iPhone ↔ tablette</strong> · ${etatTxt}</p>
     <p class="note" style="text-align:left">Code de cet appareil, à entrer sur ton autre appareil (et à noter quelque part) :</p>
     <p class="code-synchro">${esc(code)}</p>
     <div class="grille-2" style="margin-top:10px">
@@ -181,7 +185,7 @@ const ACTIONS_SYNCHRO = {
   "synchro-desactiver": () => {
     try { localStorage.removeItem(CLE_SYNCHRO); } catch { /* stockage indisponible */ }
     synchro = null;
-    messageSynchro = "Synchro désactivée sur cet appareil. Ta progression reste ici, et la copie en ligne est conservée.";
+    messageSynchro = "Synchro désactivée sur cet appareil. Ta progression reste ici, et la copie sur le PC est conservée.";
     rafraichirSauvegarde();
   },
 };

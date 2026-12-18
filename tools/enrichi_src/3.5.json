@@ -1,0 +1,240 @@
+{
+ "L3.5-Q1": {
+  "pourquoi_bonne": "S3 permet au moins 5 500 requêtes de lecture (GET, HEAD) par seconde et par préfixe, et au moins 3 500 écritures. Il n'y a pas de limite au nombre de préfixes : en répartissant les objets sur au moins quatre préfixes lus en parallèle, on dépasse 20 000 lectures par seconde (4 × 5 500 = 22 000).",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un seul préfixe plafonne à environ 5 500 lectures par seconde, bien avant 20 000.",
+    "serait_bonne_si": "Le besoin était inférieur à 5 500 lectures par seconde."
+   },
+   "1": {
+    "pourquoi_fausse": "On ne place pas un volume EBS devant un bucket S3 : ce ne sont pas des services combinables ainsi.",
+    "serait_bonne_si": "Il s'agissait d'un cache logiciel devant S3, comme ElastiCache ou CloudFront."
+   },
+   "3": {
+    "pourquoi_fausse": "Le versioning n'augmente pas le débit de lecture : il conserve des versions.",
+    "serait_bonne_si": "Le besoin portait sur l'historique des objets."
+   }
+  },
+  "piege": "La limite de débit s'applique par préfixe : plus de préfixes, plus de débit total.",
+  "pour_retenir": "5 500 lectures et 3 500 écritures par seconde et par préfixe : répartir sur plusieurs préfixes.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Préfixe S3",
+    "diff": "Chemin de l'objet, unité de débit parallèle."
+   },
+   {
+    "service": "Bucket",
+    "diff": "Contenant sans limite de préfixes."
+   }
+  ]
+ },
+ "L3.5-Q2": {
+  "pourquoi_bonne": "Un seul PUT est limité à 5 Go. Au-delà, il faut le multipart upload : le fichier est découpé en parties envoyées en parallèle, puis assemblées par S3. C'est obligatoire pour une archive de 12 Go, et recommandé dès 100 Mo pour la rapidité et la reprise en cas d'échec.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un PUT unique reste limité à 5 Go, quel que soit le délai d'expiration.",
+    "serait_bonne_si": "Le fichier faisait moins de 5 Go."
+   },
+   "1": {
+    "pourquoi_fausse": "Compresser en un seul objet ne lève pas la limite du PUT, et la console a aussi ses limites.",
+    "serait_bonne_si": "L'archive compressée passait sous 5 Go."
+   },
+   "3": {
+    "pourquoi_fausse": "Les plages d'octets servent à la lecture d'un objet, pas à son envoi.",
+    "serait_bonne_si": "Il s'agissait de lire une partie d'un fichier existant."
+   }
+  },
+  "piege": "Byte-range fetch (lecture) et multipart (écriture) sont symétriques : ne pas les mélanger.",
+  "pour_retenir": "Envoi de plus de 5 Go dans S3 : multipart upload.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Multipart upload",
+    "diff": "Découpe un envoi en parties parallèles."
+   },
+   {
+    "service": "Byte-range fetch",
+    "diff": "Lit une partie d'un objet."
+   }
+  ]
+ },
+ "L3.5-Q3": {
+  "pourquoi_bonne": "Un GET avec une plage d'octets (byte-range fetch) ne récupère que la partie demandée d'un objet. Pour lire les métadonnées placées au début de fichiers de plusieurs gigaoctets, on ne transfère que les premiers octets : moins de données, moins de temps et moins de coût.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Transfer Acceleration accélère le transfert sur de longues distances, mais ne réduit pas la quantité de données lues.",
+    "serait_bonne_si": "Le problème était la distance entre le client et la région."
+   },
+   "1": {
+    "pourquoi_fausse": "Le multipart upload sert à envoyer des fichiers, pas à en lire une partie.",
+    "serait_bonne_si": "Il s'agissait d'envoyer un gros fichier."
+   },
+   "2": {
+    "pourquoi_fausse": "Une règle de cycle de vie gère le stockage, pas la lecture d'octets.",
+    "serait_bonne_si": "Il fallait archiver ou supprimer les fichiers anciens."
+   }
+  },
+  "piege": "Ne lire que l'utile : le byte-range fetch évite de télécharger tout l'objet.",
+  "pour_retenir": "Lire une partie d'un gros objet S3 : GET avec plage d'octets.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Byte-range fetch",
+    "diff": "Lecture d'une partie, aussi en parallèle."
+   },
+   {
+    "service": "Transfer Acceleration",
+    "diff": "Accélère l'envoi ou la lecture sur longue distance."
+   }
+  ]
+ },
+ "L3.5-Q4": {
+  "pourquoi_bonne": "S3 Transfer Acceleration fait entrer les données par le point de présence CloudFront le plus proche de l'expéditeur, puis les achemine sur le réseau AWS jusqu'au bucket. Associé au multipart upload, il accélère nettement les gros envois de pays lointains, en changeant seulement le point de terminaison utilisé.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Le cache de CloudFront accélère la distribution de contenu, pas l'envoi de fichiers uniques.",
+    "serait_bonne_si": "Il s'agissait de télécharger les mêmes vidéos par de nombreux spectateurs."
+   },
+   "2": {
+    "pourquoi_fausse": "Un bucket par pays et une fusion manuelle sont lourds à gérer.",
+    "serait_bonne_si": "Des règles de souveraineté imposaient de stocker localement."
+   },
+   "3": {
+    "pourquoi_fausse": "Direct Connect vers chaque lieu de tournage est coûteux et impossible pour des reporters mobiles.",
+    "serait_bonne_si": "Il s'agissait d'un site fixe avec un fort débit permanent."
+   }
+  },
+  "piege": "L'accélération améliore l'entrée vers S3 ; CloudFront améliore la sortie vers les lecteurs.",
+  "pour_retenir": "Envois lointains vers un bucket : Transfer Acceleration + multipart upload.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Transfer Acceleration",
+    "diff": "Accélère les envois vers S3 via les points de présence."
+   },
+   {
+    "service": "CloudFront",
+    "diff": "Accélère la distribution de contenu aux lecteurs."
+   }
+  ]
+ },
+ "L3.5-Q5": {
+  "pourquoi_bonne": "Les erreurs 503 Slow Down signalent que le préfixe est saturé. On répartit les écritures sur plusieurs préfixes, dont les limites s'additionnent, et on réessaie avec un backoff exponentiel (attentes croissantes) pour absorber les pics sans aggraver la saturation.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Réessayer immédiatement en boucle aggrave la saturation du préfixe.",
+    "serait_bonne_si": "Une erreur ponctuelle isolée nécessitait un seul nouvel essai."
+   },
+   "2": {
+    "pourquoi_fausse": "La limite est celle du préfixe côté S3 : des instances plus grosses n'y changent rien.",
+    "serait_bonne_si": "Les instances étaient saturées en CPU ou en réseau."
+   },
+   "3": {
+    "pourquoi_fausse": "Glacier est une classe d'archivage, non conçue pour la performance.",
+    "serait_bonne_si": "Les objets étaient rarement lus et conservés longtemps."
+   }
+  },
+  "piege": "503 Slow Down n'est pas une panne : c'est une demande de ralentir, à traiter par répartition et backoff.",
+  "pour_retenir": "503 Slow Down : plusieurs préfixes + backoff exponentiel.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Backoff exponentiel",
+    "diff": "Attentes croissantes entre deux essais."
+   },
+   {
+    "service": "Nouvel essai immédiat",
+    "diff": "Aggrave la saturation."
+   }
+  ]
+ },
+ "L3.5-Q6": {
+  "pourquoi_bonne": "Avec SSE-KMS, chaque requête vers un objet appelle KMS, qui a ses propres quotas et facture à la requête. Les S3 Bucket Keys créent une clé au niveau du bucket, dérivée de la clé KMS : S3 l'utilise pour chiffrer les objets, ce qui réduit fortement les appels à KMS, donc les limitations et la facture.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Transfer Acceleration est sans effet sur les appels à KMS.",
+    "serait_bonne_si": "Le souci était la vitesse d'envoi depuis des clients lointains."
+   },
+   "1": {
+    "pourquoi_fausse": "Désactiver le chiffrement sacrifie une exigence de sécurité.",
+    "serait_bonne_si": "Les données n'avaient aucune sensibilité ni exigence de conformité."
+   },
+   "3": {
+    "pourquoi_fausse": "Une clé par objet ferait encore plus d'appels et de coûts.",
+    "serait_bonne_si": "Chaque objet exigeait une isolation cryptographique stricte."
+   }
+  },
+  "piege": "Pour réduire les coûts KMS, on diminue les appels, on ne multiplie pas les clés.",
+  "pour_retenir": "Trop d'appels KMS avec SSE-KMS : S3 Bucket Keys.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "SSE-KMS sans Bucket Keys",
+    "diff": "Un appel KMS par objet."
+   },
+   {
+    "service": "S3 Bucket Keys",
+    "diff": "Clé de bucket : beaucoup moins d'appels."
+   }
+  ]
+ },
+ "L3.5-Q7": {
+  "pourquoi_bonne": "Deux actions. Le multipart upload avec Transfer Acceleration rend les envois lointains plus rapides, et permet de reprendre par partie. Les envois abandonnés laissent des parties orphelines, invisibles mais facturées : une règle de cycle de vie qui supprime les multipart uploads incomplets les nettoie.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Les envois sont plus rapides et peuvent reprendre à la partie échouée."
+   },
+   "1": {
+    "pourquoi_vraie": "Les parties orphelines cessent d'être facturées une fois supprimées."
+   },
+   "2": {
+    "pourquoi_fausse": "Les byte-range fetches concernent la lecture, pas l'envoi des clients.",
+    "serait_bonne_si": "Il s'agissait d'accélérer le téléchargement d'une partie d'un fichier."
+   },
+   "3": {
+    "pourquoi_fausse": "Le versioning augmente le stockage sans nettoyer les parties incomplètes.",
+    "serait_bonne_si": "Il s'agissait de retrouver d'anciennes versions d'objets."
+   },
+   "4": {
+    "pourquoi_fausse": "S3 Express One Zone, dans une seule zone, ne rapproche pas des clients lointains.",
+    "serait_bonne_si": "Il s'agissait de latence très faible entre calcul et stockage dans une même zone."
+   }
+  },
+  "piege": "Un stockage qui grossit sans objets visibles : des multipart uploads incomplets.",
+  "pour_retenir": "Envois abandonnés facturés : règle de cycle de vie sur les multipart incomplets.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Multipart incomplet",
+    "diff": "Parties orphelines, facturées, invisibles dans le bucket."
+   },
+   {
+    "service": "Objet complet",
+    "diff": "Visible dans la liste du bucket."
+   }
+  ]
+ },
+ "L3.5-Q8": {
+  "pourquoi_bonne": "Chaque besoin a son outil. S3 Express One Zone offre la latence la plus faible pour un jeu de données relu par des GPU dans la même zone. CloudFront distribue les catalogues PDF dans le monde, via son cache. Les byte-range fetches parallèles lisent un fichier de 50 Go en plusieurs plages simultanées pour aller aussi vite que possible.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Standard-IA a des frais d'accès et plus de latence, la réplication toutes régions est lourde, et un GET unique n'est pas parallèle.",
+    "serait_bonne_si": "Les données d'apprentissage étaient rarement lues."
+   },
+   "2": {
+    "pourquoi_fausse": "Glacier Instant est une classe d'archive, et Transfer Acceleration comme multipart sont des outils d'envoi mal employés ici.",
+    "serait_bonne_si": "Il s'agissait d'archiver des données consultées une fois par trimestre."
+   },
+   "3": {
+    "pourquoi_fausse": "EBS sc1 est lent et non partageable ainsi, des instances web ne distribuent pas mondialement, et un cycle de vie ne lit rien.",
+    "serait_bonne_si": "Aucun des trois besoins n'était en jeu."
+   }
+  },
+  "piege": "Chaque outil a un sens précis : envoi, lecture, distribution, latence. Il faut les associer sans les mélanger.",
+  "pour_retenir": "Latence minimale : S3 Express One Zone. Distribution mondiale : CloudFront. Gros fichier en lecture : plages parallèles.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "S3 Express One Zone",
+    "diff": "Latence très faible, une seule zone."
+   },
+   {
+    "service": "S3 Standard",
+    "diff": "Multi-zones, latence en dizaines de millisecondes."
+   }
+  ]
+ }
+}

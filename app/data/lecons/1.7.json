@@ -474,7 +474,43 @@
    "motsCles": [
     "Network Load Balancer",
     "injections SQL"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS WAF filtre des requêtes HTTP et HTTPS : il s'attache à un Application Load Balancer, à CloudFront, à API Gateway, à AppSync ou à Cognito, pas à un Network Load Balancer. Pour bloquer des injections SQL dans le trafic web, il faut placer un ALB ou CloudFront devant ce trafic.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "WAF est un service géré : aucun agent n'est installé sur les instances.",
+      "serait_bonne_si": "Il s'agissait d'un pare-feu applicatif tiers installé sur chaque serveur."
+     },
+     "1": {
+      "pourquoi_fausse": "Le port ne change rien : le NLB n'est pas une ressource prise en charge par WAF.",
+      "serait_bonne_si": "Le listener était celui d'un ALB."
+     },
+     "3": {
+      "pourquoi_fausse": "Un NLB n'inspecte pas le contenu des requêtes : il travaille au niveau TCP.",
+      "serait_bonne_si": "Le répartiteur était un ALB avec une web ACL."
+     }
+    },
+    "piege": "WAF comprend le HTTP : sur du TCP brut (NLB), il n'a rien à inspecter.",
+    "pour_retenir": "WAF s'attache à ALB, CloudFront, API Gateway, AppSync, Cognito, jamais à un NLB.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "AWS WAF",
+      "diff": "Filtre les requêtes HTTP (SQL injection, XSS, débit)."
+     },
+     {
+      "service": "Network Load Balancer",
+      "diff": "Répartit le trafic TCP et UDP sans lire le contenu."
+     }
+    ],
+    "mots_cles": [
+     "Network Load Balancer",
+     "injections SQL"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s2",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q2",
@@ -513,7 +549,43 @@
    "motsCles": [
     "sans rien payer",
     "DDoS"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Shield Standard est activé automatiquement et gratuitement pour tous les clients AWS. Il protège contre les attaques DDoS courantes sur les couches réseau et transport (couches 3 et 4), notamment pour CloudFront et Route 53. L'association n'a rien à payer ni à configurer.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Shield Advanced est une souscription payante, pas gratuite avec CloudFront.",
+      "serait_bonne_si": "L'association avait souscrit à l'offre payante."
+     },
+     "2": {
+      "pourquoi_fausse": "Shield Standard agit sans WAF : une web ACL n'est pas nécessaire pour cette protection de base.",
+      "serait_bonne_si": "Il s'agissait de filtrer des requêtes applicatives."
+     },
+     "3": {
+      "pourquoi_fausse": "GuardDuty détecte des menaces, il ne bloque pas le trafic.",
+      "serait_bonne_si": "La question portait sur la détection d'activités suspectes."
+     }
+    },
+    "piege": "Shield Standard est toujours actif : ne pas le confondre avec Shield Advanced, qui est payant.",
+    "pour_retenir": "DDoS de base gratuit : Shield Standard. Support et protection de la facture : Shield Advanced.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Shield Standard",
+      "diff": "Gratuit, automatique, couches 3 et 4."
+     },
+     {
+      "service": "Shield Advanced",
+      "diff": "Payant, équipe d'experts, protection contre les surcoûts."
+     }
+    ],
+    "mots_cles": [
+     "sans rien payer",
+     "DDoS"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s3",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q3",
@@ -552,7 +624,43 @@
    "motsCles": [
     "directement depuis S3",
     "passage par CloudFront"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "L'Origin Access Control (OAC) permet à CloudFront de signer ses requêtes vers S3. Le bucket devient privé et sa bucket policy n'autorise que la distribution CloudFront désignée. Personne ne peut plus télécharger les images directement depuis S3 : le passage par CloudFront est imposé.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un nom secret n'est pas un contrôle d'accès : un bucket public reste lisible par qui le trouve.",
+      "serait_bonne_si": "Le contenu n'avait aucune sensibilité."
+     },
+     "2": {
+      "pourquoi_fausse": "Le chiffrement au repos ne limite pas qui peut lire un objet public.",
+      "serait_bonne_si": "Le risque était la lecture des disques physiques."
+     },
+     "3": {
+      "pourquoi_fausse": "Un bucket S3 n'a pas de security group : l'accès se règle par des policies.",
+      "serait_bonne_si": "Il s'agissait d'une instance EC2 ou d'un load balancer."
+     }
+    },
+    "piege": "Un bucket S3 n'a pas de security group : tout passe par les policies et l'OAC.",
+    "pour_retenir": "Imposer CloudFront devant S3 : bucket privé + OAC + bucket policy.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Origin Access Control (OAC)",
+      "diff": "Version actuelle, signe les requêtes vers S3."
+     },
+     {
+      "service": "Origin Access Identity (OAI)",
+      "diff": "Ancienne méthode, remplacée par l'OAC."
+     }
+    ],
+    "mots_cles": [
+     "directement depuis S3",
+     "passage par CloudFront"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s5",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q4",
@@ -592,7 +700,44 @@
     "milliers de tentatives",
     "quelques adresses",
     "MOINS d'effort"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une web ACL AWS WAF avec une règle basée sur le débit (rate-based) compte les requêtes par adresse IP et bloque automatiquement celles qui dépassent un seuil sur le chemin de connexion. Elle suit les adresses qui changent, sans toucher au code, et laisse passer les utilisateurs normaux.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Les adresses changent : ajouter chacune à la main dans une NACL est un travail sans fin.",
+      "serait_bonne_si": "Une seule adresse stable était à bloquer."
+     },
+     "1": {
+      "pourquoi_fausse": "Augmenter la capacité coûte plus sans bloquer l'attaque.",
+      "serait_bonne_si": "Le problème était un pic légitime de trafic."
+     },
+     "2": {
+      "pourquoi_fausse": "Shield vise le DDoS ; la limitation par débit relève d'une règle WAF.",
+      "serait_bonne_si": "L'on craignait une attaque volumétrique réseau massive."
+     }
+    },
+    "piege": "Le blocage par fréquence est une règle WAF, pas une fonction de Shield ni du réseau.",
+    "pour_retenir": "Trop de tentatives depuis une même IP : règle WAF rate-based.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "WAF rate-based rule",
+      "diff": "Bloque les IP qui dépassent un nombre de requêtes."
+     },
+     {
+      "service": "Network ACL",
+      "diff": "Règles manuelles sur les adresses du sous-réseau."
+     }
+    ],
+    "mots_cles": [
+     "milliers de tentatives",
+     "quelques adresses",
+     "MOINS d'effort"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s2",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q5",
@@ -630,7 +775,43 @@
    "motsCles": [
     "experts à toute heure",
     "hausse de facture"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Shield Advanced offre une assistance de l'équipe de réponse DDoS (SRT) 24 h sur 24, et la protection contre les surcoûts : AWS peut créditer les hausses de facture dues à une attaque sur les ressources protégées. Il couvre CloudFront, Route 53, ALB, Global Accelerator et les adresses Elastic IP.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "GuardDuty détecte des menaces mais n'offre ni experts ni protection de la facture.",
+      "serait_bonne_si": "Il fallait détecter des comportements suspects dans le compte."
+     },
+     "1": {
+      "pourquoi_fausse": "WAF filtre les requêtes mais ne couvre ni les experts ni les coûts.",
+      "serait_bonne_si": "Il s'agissait de bloquer des robots ou des injections applicatives."
+     },
+     "3": {
+      "pourquoi_fausse": "Shield Standard et des alarmes n'offrent aucune assistance dédiée ni protection de la facture.",
+      "serait_bonne_si": "Une simple protection de base gratuite suffisait."
+     }
+    },
+    "piege": "Les deux exigences (experts et facture) sont celles de Shield Advanced, et d'aucune autre offre.",
+    "pour_retenir": "Experts DDoS 24/7 et crédit de facture : Shield Advanced.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Shield Advanced",
+      "diff": "Équipe de réponse et remboursement des surcoûts."
+     },
+     {
+      "service": "AWS WAF",
+      "diff": "Règles de filtrage des requêtes applicatives."
+     }
+    ],
+    "mots_cles": [
+     "experts à toute heure",
+     "hausse de facture"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s3",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q6",
@@ -671,7 +852,44 @@
     "40 comptes",
     "créés plus tard",
     "mêmes règles"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Firewall Manager gère de façon centrale des règles WAF, des politiques Shield ou des security groups pour toute une organisation (avec AWS Organizations). Une politique Firewall Manager s'applique à toutes les ressources existantes et futures, y compris les ALB créés plus tard, sans action manuelle.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Une SCP limite des actions, elle ne configure aucune ressource et n'ajoute pas de web ACL.",
+      "serait_bonne_si": "Il s'agissait d'interdire une action dans les comptes."
+     },
+     "2": {
+      "pourquoi_fausse": "Un travail hebdomadaire manuel laisse des périodes sans protection.",
+      "serait_bonne_si": "Les ALB étaient très peu nombreux et rarement créés."
+     },
+     "3": {
+      "pourquoi_fausse": "Un modèle CloudFormation dépend de la discipline de chaque équipe.",
+      "serait_bonne_si": "Toutes les équipes étaient obligées de l'utiliser, ce qu'on ne peut garantir."
+     }
+    },
+    "piege": "Les SCP interdisent, elles ne déploient rien : pour configurer en masse, c'est Firewall Manager.",
+    "pour_retenir": "Mêmes règles WAF partout dans l'organisation : Firewall Manager.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Firewall Manager",
+      "diff": "Déploie et impose des règles de sécurité à l'échelle de l'organisation."
+     },
+     {
+      "service": "SCP",
+      "diff": "Plafond de permissions, ne configure aucune ressource."
+     }
+    ],
+    "mots_cles": [
+     "40 comptes",
+     "créés plus tard",
+     "mêmes règles"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s4",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q7",
@@ -715,7 +933,49 @@
    "motsCles": [
     "appeler l'ALB directement",
     "certains pays"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux protections se combinent. Pour empêcher l'accès direct à l'ALB, on limite son security group aux adresses de CloudFront (liste préfixe gérée) et on exige un en-tête secret ajouté par la distribution : les appels directs sont rejetés. Pour bloquer des pays, on active la restriction géographique de CloudFront ou une règle WAF de correspondance par pays.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "Seul CloudFront peut joindre l'ALB, et l'en-tête secret écarte les appels venant d'ailleurs."
+     },
+     "1": {
+      "pourquoi_fausse": "Un security group n'a ni règle Deny ni notion de pays.",
+      "serait_bonne_si": "Il s'agissait d'une règle WAF ou d'une restriction CloudFront."
+     },
+     "2": {
+      "pourquoi_fausse": "L'OAC ne s'applique qu'aux origines S3, pas à une origine ALB.",
+      "serait_bonne_si": "L'origine était un bucket S3."
+     },
+     "3": {
+      "pourquoi_vraie": "Les pays visés sont bloqués au bord du réseau, avant d'atteindre l'origine."
+     },
+     "4": {
+      "pourquoi_fausse": "Un certificat chiffre la liaison mais n'identifie pas CloudFront comme appelant.",
+      "serait_bonne_si": "Le besoin était seulement le chiffrement en transit."
+     }
+    },
+    "piege": "L'OAC protège S3, pas un ALB : pour un ALB, il faut une liste de préfixes et un en-tête secret.",
+    "pour_retenir": "Origine ALB derrière CloudFront : liste préfixe CloudFront + en-tête secret.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "OAC",
+      "diff": "Protège une origine S3."
+     },
+     {
+      "service": "En-tête secret + prefix list",
+      "diff": "Protège une origine ALB ou personnalisée."
+     }
+    ],
+    "mots_cles": [
+     "appeler l'ALB directement",
+     "certains pays"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s5",
+    "tag_anki": "D1::1.7"
+   }
   },
   {
    "id": "L1.7-Q8",
@@ -760,7 +1020,45 @@
     "CDN uniquement",
     "clé KMS",
     "injection"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le bucket reste privé et CloudFront y accède par un Origin Access Control, autorisé aussi dans la key policy de la clé KMS pour déchiffrer. Les URL signées de CloudFront limitent l'accès aux abonnés. Une web ACL AWS WAF filtre les injections sur l'API de connexion. Shield Advanced n'est pas demandé, donc pas payé.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un bucket public ne protège pas le contenu payant, et Shield Advanced coûte cher pour un besoin non demandé.",
+      "serait_bonne_si": "Le contenu était gratuit et l'assistance DDoS demandée."
+     },
+     "1": {
+      "pourquoi_fausse": "L'OAC ne fonctionne pas avec l'adresse de site web S3, et la clé KMS resterait inutilisable sans mise à jour de sa policy.",
+      "serait_bonne_si": "Le bucket n'était pas chiffré avec une clé customer managed."
+     },
+     "2": {
+      "pourquoi_fausse": "Les URL pré-signées contournent le CDN, et une NACL ne lit pas les requêtes HTTP.",
+      "serait_bonne_si": "Le passage par le CDN n'était pas imposé."
+     }
+    },
+    "piege": "Avec SSE-KMS, l'OAC ne suffit pas : il faut aussi autoriser CloudFront dans la key policy.",
+    "pour_retenir": "S3 chiffré en KMS derrière CloudFront : OAC + droit sur la clé + URL signées + WAF.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "URL signée CloudFront",
+      "diff": "Limite l'accès à des utilisateurs autorisés via le CDN."
+     },
+     {
+      "service": "URL pré-signée S3",
+      "diff": "Accès direct à S3, sans passer par CloudFront."
+     }
+    ],
+    "mots_cles": [
+     "abonnés",
+     "CDN uniquement",
+     "clé KMS",
+     "injection"
+    ],
+    "lesson_id": "1.7",
+    "section_id": "1.7-s5",
+    "tag_anki": "D1::1.7"
+   }
   }
  ]
 }

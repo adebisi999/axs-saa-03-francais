@@ -1,0 +1,240 @@
+{
+ "L3.3-Q1": {
+  "pourquoi_bonne": "AWS Fargate est le mode d'exécution serverless de conteneurs pour ECS et EKS : on décrit la tâche, avec sa mémoire et son CPU, et AWS fournit la capacité. Il n'y a aucun serveur à choisir, corriger ou dimensionner.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un EKS avec nœuds EC2 autogérés laisse tout le travail de gestion des nœuds à l'équipe.",
+    "serait_bonne_si": "L'équipe voulait un contrôle fin sur les serveurs et les nœuds."
+   },
+   "2": {
+    "pourquoi_fausse": "Sur ECS avec EC2, les instances restent à corriger, à dimensionner et à surveiller.",
+    "serait_bonne_si": "Il fallait des instances spécifiques, par exemple avec GPU ou stockage local."
+   },
+   "3": {
+    "pourquoi_fausse": "Installer des conteneurs à la main sur une instance laisse toute la gestion à faire.",
+    "serait_bonne_si": "Il s'agissait d'un test rapide sans exigence de gestion."
+   }
+  },
+  "piege": "ECS ou EKS ne dit pas qui gère les serveurs : le mode de lancement (Fargate ou EC2) le dit.",
+  "pour_retenir": "Conteneurs sans serveur à gérer : Fargate.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Fargate",
+    "diff": "Capacité fournie par AWS, rien à administrer."
+   },
+   {
+    "service": "ECS sur EC2",
+    "diff": "Instances à gérer, plus de contrôle."
+   }
+  ]
+ },
+ "L3.3-Q2": {
+  "pourquoi_bonne": "Un conteneur ECS a deux rôles. Le task execution role sert à l'agent ECS pour tirer l'image d'ECR et écrire les journaux. Le task role donne ses droits au code de l'application. Une erreur Access Denied sur DynamoDB vient du code : il faut ajouter le droit sur la table au task role.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le task execution role fonctionne puisque l'image se télécharge : ce n'est pas lui qui pose problème.",
+    "serait_bonne_si": "Le conteneur n'arrivait pas à démarrer ni à télécharger son image."
+   },
+   "1": {
+    "pourquoi_fausse": "Un security group concerne le réseau, pas une erreur Access Denied de l'API DynamoDB.",
+    "serait_bonne_si": "L'erreur était un délai de connexion ou un refus réseau."
+   },
+   "3": {
+    "pourquoi_fausse": "L'image se télécharge correctement : la policy ECR n'est pas le problème.",
+    "serait_bonne_si": "Le téléchargement de l'image échouait."
+   }
+  },
+  "piege": "Deux rôles ECS se ressemblent : l'un démarre la tâche, l'autre sert l'application.",
+  "pour_retenir": "Le code de l'application appelle AWS : task role. Le démarrage de la tâche : execution role.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Task execution role",
+    "diff": "Tirer l'image, écrire les journaux, lire des secrets au démarrage."
+   },
+   {
+    "service": "Task role",
+    "diff": "Droits des appels faits par le code de l'application."
+   }
+  ]
+ },
+ "L3.3-Q3": {
+  "pourquoi_bonne": "Amazon EKS est le service Kubernetes géré d'AWS : le plan de contrôle est administré par AWS et l'API est conforme à Kubernetes. Les manifestes déjà utilisés sur site se réutilisent sans les réécrire, ce qui facilite la migration.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "AWS Batch vise les travaux par lots, pas l'orchestration d'applications Kubernetes.",
+    "serait_bonne_si": "Il s'agissait de calculs planifiés en grand nombre."
+   },
+   "2": {
+    "pourquoi_fausse": "ECS a son propre format de définitions : les manifestes seraient à réécrire.",
+    "serait_bonne_si": "L'équipe n'avait aucune dépendance à Kubernetes."
+   },
+   "3": {
+    "pourquoi_fausse": "Elastic Beanstalk n'est pas un orchestrateur Kubernetes.",
+    "serait_bonne_si": "Il s'agissait de déployer une application web sans gérer l'infrastructure."
+   }
+  },
+  "piege": "Kubernetes existant : EKS. Conteneurs simples AWS : ECS.",
+  "pour_retenir": "Réutiliser des manifestes Kubernetes : Amazon EKS.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon EKS",
+    "diff": "Kubernetes géré, manifestes réutilisables."
+   },
+   {
+    "service": "Amazon ECS",
+    "diff": "Orchestrateur propre à AWS, plus simple."
+   }
+  ]
+ },
+ "L3.3-Q4": {
+  "pourquoi_bonne": "AWS Batch gère la file de travaux, le provisionnement et les relances. Avec un environnement de calcul utilisant des instances Spot, très bon marché, il exécute des milliers de calculs indépendants. Une interruption est acceptable puisque le travail est relancé : le moindre coût avec le moins de gestion.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Elastic Beanstalk web est inadapté aux travaux par lots longs.",
+    "serait_bonne_si": "Il s'agissait de servir des requêtes web."
+   },
+   "1": {
+    "pourquoi_fausse": "Des instances On-Demand allumées en permanence coûtent cher, et un planificateur maison est à maintenir.",
+    "serait_bonne_si": "Les calculs ne tolèrent aucune interruption et durent toute la journée."
+   },
+   "3": {
+    "pourquoi_fausse": "Deux heures dépassent la limite de quinze minutes de Lambda.",
+    "serait_bonne_si": "Chaque calcul durait moins de quinze minutes."
+   }
+  },
+  "piege": "Calcul long, interruptible, au moindre coût : le triplet Batch + Spot est un classique.",
+  "pour_retenir": "Travaux par lots longs et tolérants aux interruptions : AWS Batch avec Spot.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Batch",
+    "diff": "File de travaux, provisionnement et relances gérés."
+   },
+   {
+    "service": "Lambda",
+    "diff": "Courtes exécutions, limitées à 15 minutes."
+   }
+  ]
+ },
+ "L3.3-Q5": {
+  "pourquoi_bonne": "AWS Elastic Beanstalk déploie une application web (Python et autres) à partir du code : il crée automatiquement l'infrastructure (instances, load balancer, auto scaling). L'équipe peut voir et ajuster chaque ressource créée, ce qui correspond à la demande.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "EKS avec des manifestes écrits par l'équipe est beaucoup plus complexe qu'un déploiement géré.",
+    "serait_bonne_si": "L'équipe maîtrisait Kubernetes et voulait ce niveau de contrôle."
+   },
+   "2": {
+    "pourquoi_fausse": "Des instances configurées à la main obligent l'équipe à tout construire.",
+    "serait_bonne_si": "Les besoins étaient très spécifiques et non couverts par un service géré."
+   },
+   "3": {
+    "pourquoi_fausse": "AWS Batch ne sert pas à exposer un site web : il exécute des travaux par lots.",
+    "serait_bonne_si": "L'application consistait en traitements planifiés."
+   }
+  },
+  "piege": "Beanstalk simplifie sans cacher : les ressources créées restent visibles et modifiables.",
+  "pour_retenir": "Application web, petite équipe, peu d'infrastructure à construire : Elastic Beanstalk.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Elastic Beanstalk",
+    "diff": "Déploie une application web avec l'infrastructure, visible et ajustable."
+   },
+   {
+    "service": "AWS Lambda",
+    "diff": "Pas d'infrastructure visible, fonctions courtes."
+   }
+  ]
+ },
+ "L3.3-Q6": {
+  "pourquoi_bonne": "Amazon EFS est un système de fichiers partagé, accessible depuis plusieurs zones. Fargate peut le monter dans les tâches : toutes les tâches, quelle que soit leur zone, lisent et écrivent les mêmes fichiers. Les données restent après le remplacement des tâches.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Republier l'image à chaque écriture est impraticable.",
+    "serait_bonne_si": "Les fichiers étaient fixes et ne changeaient jamais."
+   },
+   "2": {
+    "pourquoi_fausse": "Le stockage éphémère est perdu au remplacement et n'est pas partagé entre tâches.",
+    "serait_bonne_si": "Les fichiers étaient temporaires pour une seule tâche."
+   },
+   "3": {
+    "pourquoi_fausse": "Un volume EBS ne traverse pas les zones et ne s'attache pas ainsi à des tâches Fargate de plusieurs zones.",
+    "serait_bonne_si": "Une seule tâche utilisait un volume dans une seule zone."
+   }
+  },
+  "piege": "Le stockage éphémère d'une tâche disparaît avec elle : pour persister, un stockage externe.",
+  "pour_retenir": "Fichiers partagés et persistants entre tâches Fargate : EFS.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon EFS",
+    "diff": "Partagé entre tâches et zones, persistant."
+   },
+   {
+    "service": "Stockage éphémère Fargate",
+    "diff": "Local à la tâche, perdu à son arrêt."
+   }
+  ]
+ },
+ "L3.3-Q7": {
+  "pourquoi_bonne": "Un déploiement blue/green (via CodeDeploy) lance la nouvelle version en parallèle et bascule le trafic du load balancer : l'ancienne version reste disponible pour un retour arrière rapide. L'auto scaling du service ECS fait suivre le nombre de tâches à la charge, par exemple selon le CPU ou les requêtes par cible.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Tout arrêter avant de relancer provoque une coupure, et le retour arrière est lent.",
+    "serait_bonne_si": "Une interruption de service était acceptable."
+   },
+   "1": {
+    "pourquoi_vraie": "L'ancienne version reste disponible : le retour arrière consiste à rebasculer le trafic."
+   },
+   "2": {
+    "pourquoi_vraie": "Le nombre de tâches s'ajuste à la charge, sans intervention."
+   },
+   "3": {
+    "pourquoi_fausse": "Une IP fixe sur une seule tâche supprime la répartition et la haute disponibilité.",
+    "serait_bonne_si": "Le service était un test sans exigence de disponibilité."
+   },
+   "4": {
+    "pourquoi_fausse": "Un nombre fixe au maximum observé n'ajuste rien et coûte cher en permanence.",
+    "serait_bonne_si": "La charge était constante au niveau du maximum."
+   }
+  },
+  "piege": "Un déploiement rapide à annuler demande deux versions simultanées : c'est le principe du blue/green.",
+  "pour_retenir": "Retour arrière rapide : blue/green. Ajustement à la charge : auto scaling du service.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Blue/green",
+    "diff": "Deux versions en parallèle, bascule du trafic."
+   },
+   {
+    "service": "Rolling update",
+    "diff": "Remplace les tâches progressivement, retour plus lent."
+   }
+  ]
+ },
+ "L3.3-Q8": {
+  "pourquoi_bonne": "L'API tourne sur ECS Fargate, sans serveur : le secret est injecté depuis Secrets Manager ou Parameter Store par le rôle d'exécution, donc absent de l'image. L'entraînement de trois heures avec GPU s'exécute sur AWS Batch avec des instances EC2 GPU, car Fargate n'a pas de GPU. Les images sont analysées pour les failles dans ECR.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Des EC2 gérées à la main laissent des serveurs, Fargate n'a pas de GPU, et un secret dans le Dockerfile est exposé.",
+    "serait_bonne_si": "Aucun GPU ni secret n'était en jeu."
+   },
+   "1": {
+    "pourquoi_fausse": "Lambda n'offre pas de GPU, trois heures dépassent sa limite, et un secret dans l'image est exposé.",
+    "serait_bonne_si": "Le traitement était court et sans GPU."
+   },
+   "2": {
+    "pourquoi_fausse": "Une fonction planifiée dépasse sa durée maximale, et rien n'analyse les images.",
+    "serait_bonne_si": "L'entraînement durait moins de quinze minutes."
+   }
+  },
+  "piege": "Fargate n'a pas de GPU : pour un entraînement GPU, il faut des instances EC2 (via Batch ou ECS).",
+  "pour_retenir": "GPU sur conteneurs : EC2 GPU. Secret : injecté à l'exécution. Failles d'image : analyse ECR.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Fargate",
+    "diff": "Sans serveur, mais sans GPU."
+   },
+   {
+    "service": "Batch sur EC2 GPU",
+    "diff": "Calcul long avec GPU."
+   }
+  ]
+ }
+}

@@ -492,7 +492,42 @@
    ],
    "motsCles": [
     "A relié à B relié à C"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le VPC peering n'est pas transitif : le trafic ne traverse jamais un VPC intermédiaire. Si A est relié à B et B à C, A ne peut pas joindre C par B. Il faut une liaison directe A-C, ou une Transit Gateway qui centralise les liaisons.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "La région n'y change rien : la non-transitivité s'applique aussi dans une seule région.",
+      "serait_bonne_si": "Une règle de région conditionnait la transitivité, ce qui n'existe pas."
+     },
+     "2": {
+      "pourquoi_fausse": "Le peering ne relaie pas le trafic d'un VPC à un autre.",
+      "serait_bonne_si": "B jouait le rôle d'un routeur, ce qu'AWS ne permet pas via le peering."
+     },
+     "3": {
+      "pourquoi_fausse": "Une NAT Gateway ne permet pas ce relais entre VPC reliés par peering.",
+      "serait_bonne_si": "Il s'agissait d'un accès à Internet depuis un sous-réseau privé."
+     }
+    },
+    "piege": "Un chemin « A vers B vers C » n'existe pas avec le peering, même si les routes semblent permettre.",
+    "pour_retenir": "Peering = non transitif. Pour relier beaucoup de VPC : Transit Gateway.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "VPC peering",
+      "diff": "Liaison un à un, non transitive."
+     },
+     {
+      "service": "Transit Gateway",
+      "diff": "Routeur central, transitif."
+     }
+    ],
+    "mots_cles": [
+     "A relié à B relié à C"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s4",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q2",
@@ -530,7 +565,43 @@
    "motsCles": [
     "Direct Connect",
     "chiffrées en transit"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Direct Connect est une liaison privée, mais elle n'est pas chiffrée par défaut. Pour chiffrer le trafic en transit, on ajoute un VPN IPsec sur la liaison, ou MACsec (chiffrement de niveau 2) sur les connexions dédiées compatibles.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Direct Connect ne chiffre pas tout le trafic par défaut.",
+      "serait_bonne_si": "Un VPN IPsec était déjà configuré dessus."
+     },
+     "1": {
+      "pourquoi_fausse": "Le chiffrement est possible sur une liaison privée, avec IPsec ou MACsec.",
+      "serait_bonne_si": "Aucune solution de chiffrement n'existait."
+     },
+     "3": {
+      "pourquoi_fausse": "Le Direct Connect Gateway sert à atteindre plusieurs régions, pas à chiffrer.",
+      "serait_bonne_si": "Il s'agissait d'accéder à des VPC de plusieurs régions."
+     }
+    },
+    "piege": "Privé ne veut pas dire chiffré : un lien dédié n'est pas un lien chiffré.",
+    "pour_retenir": "Direct Connect chiffré : VPN IPsec par-dessus, ou MACsec.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Direct Connect",
+      "diff": "Liaison privée dédiée, non chiffrée par défaut."
+     },
+     {
+      "service": "Site-to-Site VPN",
+      "diff": "Tunnels IPsec chiffrés sur Internet."
+     }
+    ],
+    "mots_cles": [
+     "Direct Connect",
+     "chiffrées en transit"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s3",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q3",
@@ -569,7 +640,43 @@
    "motsCles": [
     "salariés en télétravail",
     "ordinateur"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Client VPN est un service de VPN géré, basé sur OpenVPN, qui connecte des utilisateurs individuels depuis leur ordinateur à des ressources privées d'un VPC ou d'un réseau sur site. C'est le service prévu pour le télétravail.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Direct Connect est une liaison physique entre un site et AWS : il ne dessert pas les domiciles.",
+      "serait_bonne_si": "Il s'agissait de relier un siège ou un centre de données."
+     },
+     "1": {
+      "pourquoi_fausse": "Le VPC peering relie des VPC entre eux, pas des utilisateurs.",
+      "serait_bonne_si": "Il fallait relier deux VPC."
+     },
+     "2": {
+      "pourquoi_fausse": "Le Site-to-Site VPN relie des réseaux de sites, pas des utilisateurs isolés.",
+      "serait_bonne_si": "Il s'agissait de relier un bureau entier à AWS."
+     }
+    },
+    "piege": "Utilisateurs individuels : Client VPN. Réseaux entiers : Site-to-Site VPN.",
+    "pour_retenir": "Télétravail vers un VPC : AWS Client VPN.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Client VPN",
+      "diff": "Utilisateurs individuels, depuis leur poste."
+     },
+     {
+      "service": "Site-to-Site VPN",
+      "diff": "Relie deux réseaux, par exemple un siège et un VPC."
+     }
+    ],
+    "mots_cles": [
+     "salariés en télétravail",
+     "ordinateur"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s2",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q4",
@@ -608,7 +715,44 @@
     "cette semaine",
     "chiffrement",
     "budget réduit"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un Site-to-Site VPN se met en place en quelques minutes, chiffre le trafic avec IPsec et coûte peu. Quelques centaines de Mbit/s tiennent dans la capacité d'un tunnel (environ 1,25 Gbit/s). C'est la solution rapide, chiffrée et peu chère.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Un Direct Connect dédié à 10 Gbit/s est long à installer (semaines) et coûteux.",
+      "serait_bonne_si": "Le débit exigé était de plusieurs gigabits avec un délai confortable."
+     },
+     "2": {
+      "pourquoi_fausse": "Le peering relie des VPC entre eux, pas un site sur site.",
+      "serait_bonne_si": "Il s'agissait de relier deux VPC."
+     },
+     "3": {
+      "pourquoi_fausse": "Un interface endpoint sert à joindre un service AWS en privé, pas à relier un siège.",
+      "serait_bonne_si": "Il fallait joindre S3 ou SQS sans passer par Internet."
+     }
+    },
+    "piege": "Délai et budget courts : le VPN sur Internet, pas la liaison dédiée.",
+    "pour_retenir": "Liaison chiffrée, rapide et peu chère : Site-to-Site VPN.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Site-to-Site VPN",
+      "diff": "En minutes, chiffré, via Internet."
+     },
+     {
+      "service": "Direct Connect",
+      "diff": "En semaines, dédié, débit stable."
+     }
+    ],
+    "mots_cles": [
+     "cette semaine",
+     "chiffrement",
+     "budget réduit"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s2",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q5",
@@ -648,7 +792,44 @@
     "quarante VPC",
     "règles centralisées",
     "moins de gestion"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Transit Gateway est un routeur central : chaque VPC et le VPN s'attachent une seule fois, et le routage entre eux est transitif et contrôlé par des tables de routage. Partagée avec AWS RAM, elle sert les quarante VPC de plusieurs comptes avec une gestion minimale.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un VPN distinct vers chaque VPC est lourd et ne fournit pas de routage entre VPC.",
+      "serait_bonne_si": "Il n'y avait qu'un ou deux VPC à relier."
+     },
+     "2": {
+      "pourquoi_fausse": "Un maillage complet de peering représente des centaines de liaisons à gérer (40 × 39 / 2 = 780).",
+      "serait_bonne_si": "Il n'y avait que trois ou quatre VPC."
+     },
+     "3": {
+      "pourquoi_fausse": "PrivateLink expose des services, pas des réseaux entiers.",
+      "serait_bonne_si": "Il s'agissait de publier une API à d'autres VPC."
+     }
+    },
+    "piege": "Au-delà de quelques VPC, le maillage de peering devient ingérable : Transit Gateway.",
+    "pour_retenir": "Beaucoup de VPC et un site : Transit Gateway partagée par RAM.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Transit Gateway",
+      "diff": "Routeur central, transitif, un attachement par réseau."
+     },
+     {
+      "service": "VPC peering",
+      "diff": "Un à un, non transitif."
+     }
+    ],
+    "mots_cles": [
+     "quarante VPC",
+     "règles centralisées",
+     "moins de gestion"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s5",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q6",
@@ -688,7 +869,44 @@
     "API",
     "chevauchent",
     "pas le reste du réseau"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS PrivateLink publie un service derrière un Network Load Balancer comme endpoint service. Les clients créent un interface endpoint dans leur VPC et n'accèdent qu'à ce service, sans accès au reste du réseau. Le chevauchement d'adresses n'est pas un problème, car il n'y a pas de routage entre réseaux.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un Direct Connect dédié par client est coûteux et long, sans rapport avec le besoin.",
+      "serait_bonne_si": "Des clients avaient des exigences de débit dédié."
+     },
+     "2": {
+      "pourquoi_fausse": "Une Transit Gateway relie des réseaux et gère mal les chevauchements d'adresses.",
+      "serait_bonne_si": "Les plages étaient distinctes et un accès réseau complet était voulu."
+     },
+     "3": {
+      "pourquoi_fausse": "Les plages d'adresses qui se chevauchent empêchent le VPC peering.",
+      "serait_bonne_si": "Les plages étaient distinctes."
+     }
+    },
+    "piege": "Chevauchement d'adresses : le peering et la Transit Gateway échouent, PrivateLink fonctionne.",
+    "pour_retenir": "Exposer une API seulement, malgré des CIDR identiques : PrivateLink.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "PrivateLink",
+      "diff": "Expose un service, supporte le chevauchement."
+     },
+     {
+      "service": "Peering / Transit Gateway",
+      "diff": "Relient des réseaux, plages distinctes requises."
+     }
+    ],
+    "mots_cles": [
+     "API",
+     "chevauchent",
+     "pas le reste du réseau"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s6",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q7",
@@ -731,7 +949,49 @@
    "motsCles": [
     "deux régions",
     "secours modéré"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux éléments. Un Direct Connect Gateway permet à une même liaison Direct Connect d'atteindre les VPC de plusieurs régions. Un Site-to-Site VPN sur Internet sert de chemin de secours économique et rapide à mettre en place si la liaison dédiée tombe.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "Une même liaison dessert plusieurs régions grâce au Direct Connect Gateway."
+     },
+     "1": {
+      "pourquoi_vraie": "Le VPN est un secours économique et rapide pour Direct Connect."
+     },
+     "2": {
+      "pourquoi_fausse": "Un gateway endpoint S3 ne relie pas un site à des VPC : il sert à joindre S3.",
+      "serait_bonne_si": "Il s'agissait d'un accès privé à S3 depuis un VPC."
+     },
+     "3": {
+      "pourquoi_fausse": "Une interface virtuelle publique joint les services publics d'AWS, pas les adresses privées des VPC.",
+      "serait_bonne_si": "Il s'agissait d'atteindre des points de terminaison publics comme S3."
+     },
+     "4": {
+      "pourquoi_fausse": "Le peering ne s'étend pas à un site sur place : il relie des VPC entre eux.",
+      "serait_bonne_si": "Les deux réseaux étaient des VPC."
+     }
+    },
+    "piege": "Privé, public ou transit : trois types d'interface virtuelle, trois usages.",
+    "pour_retenir": "Direct Connect multi-régions : Direct Connect Gateway. Secours : Site-to-Site VPN.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Interface virtuelle privée",
+      "diff": "Vers les VPC par adresses privées."
+     },
+     {
+      "service": "Interface virtuelle publique",
+      "diff": "Vers les services publics d'AWS."
+     }
+    ],
+    "mots_cles": [
+     "deux régions",
+     "secours modéré"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s3",
+    "tag_anki": "D3::3.9"
+   }
   },
   {
    "id": "L3.9-Q8",
@@ -775,7 +1035,44 @@
     "au-delà d'un tunnel",
     "quinze VPC",
     "sans ouvrir son réseau"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un seul tunnel VPN a un débit limité. Une Transit Gateway permet d'utiliser plusieurs tunnels en ECMP (routage à chemins multiples égaux) et d'agréger leur débit, tout en servant de routeur central pour les quinze VPC. PrivateLink expose seulement le service de paie à la filiale, sans ouvrir le réseau.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un seul tunnel limite le débit, le maillage de peering est lourd, et un peering avec la filiale ouvre le réseau.",
+      "serait_bonne_si": "Le débit d'un tunnel suffisait et les VPC étaient peu nombreux."
+     },
+     "1": {
+      "pourquoi_fausse": "Un VPN par VPC ne route pas entre VPC, et une URL publique pour la paie expose le service.",
+      "serait_bonne_si": "Le service de paie pouvait être public."
+     },
+     "2": {
+      "pourquoi_fausse": "Le peering n'est pas transitif, CloudHub n'agrège pas le débit, et Client VPN sert à des utilisateurs individuels.",
+      "serait_bonne_si": "L'accès concernait des utilisateurs nomades et non une filiale."
+     }
+    },
+    "piege": "Chaque exigence a son outil : débit (ECMP sur TGW), routage central (TGW), exposition d'un service (PrivateLink).",
+    "pour_retenir": "VPN plus rapide : plusieurs tunnels ECMP sur Transit Gateway. Un service seul : PrivateLink.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "ECMP sur Transit Gateway",
+      "diff": "Agrège le débit de plusieurs tunnels VPN."
+     },
+     {
+      "service": "Virtual Private Gateway",
+      "diff": "Un seul tunnel actif à la fois pour le débit."
+     }
+    ],
+    "mots_cles": [
+     "au-delà d'un tunnel",
+     "quinze VPC",
+     "sans ouvrir son réseau"
+    ],
+    "lesson_id": "3.9",
+    "section_id": "3.9-s5",
+    "tag_anki": "D3::3.9"
+   }
   }
  ]
 }

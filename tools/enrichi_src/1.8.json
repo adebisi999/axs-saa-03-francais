@@ -1,0 +1,240 @@
+{
+ "L1.8-Q1": {
+  "pourquoi_bonne": "Amazon GuardDuty est un service de détection de menaces. Il analyse en continu les événements CloudTrail, les journaux de flux VPC et les requêtes DNS, sans agent à installer pour l'analyse de base. Il signale par exemple l'usage d'identifiants depuis un lieu inhabituel ou le contact d'une instance avec un serveur de minage.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Trusted Advisor vérifie des bonnes pratiques de coût et de sécurité, il ne détecte pas d'activité malveillante.",
+    "serait_bonne_si": "Il s'agissait de repérer des ports ouverts ou des quotas atteints."
+   },
+   "1": {
+    "pourquoi_fausse": "Macie classe les données sensibles dans S3, il ne surveille pas les connexions des instances.",
+    "serait_bonne_si": "La question portait sur des données personnelles dans des buckets."
+   },
+   "3": {
+    "pourquoi_fausse": "Inspector cherche des vulnérabilités logicielles, pas des comportements anormaux.",
+    "serait_bonne_si": "Il fallait repérer des paquets vulnérables sur des serveurs."
+   }
+  },
+  "piege": "Menace (comportement), vulnérabilité (faille), donnée sensible : trois services, trois questions.",
+  "pour_retenir": "Comportement suspect, sans agent : GuardDuty.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "GuardDuty",
+    "diff": "Détecte des comportements malveillants dans les journaux."
+   },
+   {
+    "service": "Inspector",
+    "diff": "Détecte des vulnérabilités logicielles connues."
+   }
+  ]
+ },
+ "L1.8-Q2": {
+  "pourquoi_bonne": "Amazon Inspector analyse les images de conteneurs d'Amazon ECR, ainsi que les instances EC2 et les fonctions Lambda, à la recherche de vulnérabilités connues (CVE). L'analyse est continue : on connaît les failles publiques avant chaque mise en production.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "GuardDuty détecte des menaces actives, il ne cherche pas les failles d'une image.",
+    "serait_bonne_si": "Il s'agissait de repérer un conteneur qui contacte un serveur malveillant."
+   },
+   "2": {
+    "pourquoi_fausse": "Macie cherche des données personnelles dans S3, pas des vulnérabilités logicielles.",
+    "serait_bonne_si": "Les images contenaient des fichiers sensibles dans un bucket."
+   },
+   "3": {
+    "pourquoi_fausse": "Detective sert à enquêter après une alerte, il ne cherche pas de failles.",
+    "serait_bonne_si": "Il fallait comprendre l'origine d'un incident."
+   }
+  },
+  "piege": "Inspector cherche des failles avant l'attaque ; GuardDuty et Detective s'intéressent à l'attaque.",
+  "pour_retenir": "CVE dans EC2, ECR, Lambda : Amazon Inspector.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon Inspector",
+    "diff": "Vulnérabilités connues (CVE) des ressources."
+   },
+   {
+    "service": "GuardDuty",
+    "diff": "Menaces en cours, d'après les journaux."
+   }
+  ]
+ },
+ "L1.8-Q3": {
+  "pourquoi_bonne": "Amazon Macie découvre, classe et protège les données sensibles stockées dans S3, comme les numéros de carte et les informations personnelles. Il analyse le contenu des objets et indique quels buckets contiennent des données sensibles : c'est exactement la demande.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Inspector ne lit pas les données S3 : il cherche des vulnérabilités logicielles.",
+    "serait_bonne_si": "Il fallait trouver des failles dans les serveurs."
+   },
+   "2": {
+    "pourquoi_fausse": "AWS Config suit la configuration des ressources, pas le contenu des objets.",
+    "serait_bonne_si": "Il fallait vérifier qu'un bucket n'est pas public."
+   },
+   "3": {
+    "pourquoi_fausse": "GuardDuty détecte des menaces et ne classe pas les données selon leur sensibilité.",
+    "serait_bonne_si": "Il s'agissait de repérer un accès anormal à un bucket."
+   }
+  },
+  "piege": "Macie lit le contenu des objets S3 ; Config ne voit que les réglages.",
+  "pour_retenir": "Données sensibles (cartes, PII) dans S3 : Macie.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon Macie",
+    "diff": "Classe les données sensibles dans S3."
+   },
+   {
+    "service": "AWS Config",
+    "diff": "Suit la configuration et la conformité des ressources."
+   }
+  ]
+ },
+ "L1.8-Q4": {
+  "pourquoi_bonne": "Une règle EventBridge sur les résultats GuardDuty déclenche automatiquement une fonction Lambda qui isole l'instance (changement de security group, par exemple), et un topic SNS avertit l'équipe. La détection déclenche l'action et l'alerte en quelques minutes, même la nuit, sans intervention humaine.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un tableau de bord consulté le matin n'isole rien automatiquement.",
+    "serait_bonne_si": "Le délai de réaction pouvait être de plusieurs heures."
+   },
+   "1": {
+    "pourquoi_fausse": "Inspector ne détecte pas la compromission, et un rapport matinal est trop tardif.",
+    "serait_bonne_si": "Il s'agissait de suivre les vulnérabilités à corriger."
+   },
+   "2": {
+    "pourquoi_fausse": "GuardDuty ne bloque rien par lui-même : il détecte et signale.",
+    "serait_bonne_si": "Une option native de blocage existait, ce qui n'est pas le cas."
+   }
+  },
+  "piege": "Détecter ne suffit pas : pour réagir vite, il faut automatiser avec EventBridge.",
+  "pour_retenir": "Réaction automatique à une alerte : EventBridge + Lambda + SNS.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "GuardDuty",
+    "diff": "Détecte et génère des résultats."
+   },
+   {
+    "service": "EventBridge + Lambda",
+    "diff": "Réagit automatiquement aux résultats."
+   }
+  ]
+ },
+ "L1.8-Q5": {
+  "pourquoi_bonne": "AWS Security Hub agrège les résultats de nombreux services de sécurité (GuardDuty, Inspector, Macie, etc.) et évalue la conformité à des référentiels comme CIS ou AWS Foundational Security Best Practices. Avec un administrateur délégué, il centralise tous les comptes de l'organisation au même endroit.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Lire des journaux à la main n'agrège aucun résultat et n'évalue aucun référentiel CIS.",
+    "serait_bonne_si": "Une analyse forensique détaillée était demandée."
+   },
+   "1": {
+    "pourquoi_fausse": "Shield Advanced protège contre le DDoS, il ne centralise pas des résultats de sécurité.",
+    "serait_bonne_si": "La question portait sur la protection d'un site contre les attaques volumétriques."
+   },
+   "3": {
+    "pourquoi_fausse": "Detective sert à enquêter sur un incident, pas à mesurer la conformité.",
+    "serait_bonne_si": "Il fallait retracer l'origine d'une alerte."
+   }
+  },
+  "piege": "Security Hub centralise et mesure ; Detective enquête ; GuardDuty détecte.",
+  "pour_retenir": "Vue unique et conformité CIS multi-comptes : Security Hub.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Security Hub",
+    "diff": "Agrège les résultats et évalue les référentiels."
+   },
+   {
+    "service": "Amazon Detective",
+    "diff": "Enquête sur la cause d'un incident."
+   }
+  ]
+ },
+ "L1.8-Q6": {
+  "pourquoi_bonne": "Amazon Detective collecte les données de journaux (CloudTrail, flux VPC, GuardDuty) et les relie dans un graphe d'investigation. L'analyste voit d'où vient l'activité suspecte, quelles ressources ont été touchées et sur quelle période : c'est l'analyse de cause racine et d'étendue.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "AWS Artifact fournit des rapports de conformité d'AWS, des documents d'audit.",
+    "serait_bonne_si": "Un auditeur demandait les certifications d'AWS."
+   },
+   "2": {
+    "pourquoi_fausse": "Macie indique les données sensibles, il ne reconstitue pas l'attaque.",
+    "serait_bonne_si": "Il fallait savoir si des données personnelles ont été exposées."
+   },
+   "3": {
+    "pourquoi_fausse": "Inspector liste des failles, qui ne retracent pas les actions du rôle.",
+    "serait_bonne_si": "Il fallait corriger des vulnérabilités après l'incident."
+   }
+  },
+  "piege": "Detective n'émet pas d'alertes : il aide à comprendre celles que d'autres ont émises.",
+  "pour_retenir": "Après une alerte, comprendre l'origine et l'étendue : Detective.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Amazon Detective",
+    "diff": "Enquête : relie les événements dans un graphe."
+   },
+   {
+    "service": "GuardDuty",
+    "diff": "Détecte et signale."
+   }
+  ]
+ },
+ "L1.8-Q7": {
+  "pourquoi_bonne": "Deux actions couvrent le besoin. Désigner le compte Sécurité comme administrateur délégué de GuardDuty lui permet de voir les résultats de tous les comptes de l'organisation. Activer GuardDuty dans chacune des deux régions avec l'activation automatique des nouveaux comptes garantit que les comptes futurs sont couverts, car le service est régional.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "L'analyse de base de GuardDuty n'a besoin d'aucun agent à installer.",
+    "serait_bonne_si": "Il s'agissait de GuardDuty Runtime Monitoring, qui utilise un agent."
+   },
+   "1": {
+    "pourquoi_fausse": "GuardDuty doit être activé dans chaque région : il ne surveille pas les autres depuis une seule.",
+    "serait_bonne_si": "Le service était global, ce qui n'est pas le cas."
+   },
+   "2": {
+    "pourquoi_vraie": "L'administrateur délégué gère l'activation et voit les résultats de tous les comptes."
+   },
+   "3": {
+    "pourquoi_fausse": "Un utilisateur IAM partagé est inutile et risqué : les résultats sont visibles via l'administrateur délégué.",
+    "serait_bonne_si": "Chaque compte devait lire ses propres résultats isolément."
+   },
+   "4": {
+    "pourquoi_vraie": "Le service est régional, et l'activation automatique couvre les nouveaux comptes."
+   }
+  },
+  "piege": "Régional ne veut pas dire global : une activation par région utilisée.",
+  "pour_retenir": "GuardDuty multi-comptes : administrateur délégué + activation auto, dans chaque région.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Administrateur délégué",
+    "diff": "Centralise la gestion et les résultats."
+   },
+   {
+    "service": "Activation par région",
+    "diff": "À faire pour chaque région utilisée."
+   }
+  ]
+ },
+ "L1.8-Q8": {
+  "pourquoi_bonne": "Chaque service a son rôle. Inspector détecte les failles logicielles des instances et des fonctions Lambda. Macie trouve les données personnelles dans les buckets S3. GuardDuty détecte les menaces, dont les identifiants compromis. Security Hub agrège le tout dans une vue unique.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Les rôles sont inversés : GuardDuty ne cherche pas de failles et Macie ne détecte pas les menaces.",
+    "serait_bonne_si": "Les services avaient d'autres missions que celles qu'ils ont."
+   },
+   "2": {
+    "pourquoi_fausse": "Macie ne cherche pas de failles, et Artifact fournit des documents de conformité, pas une vue des résultats.",
+    "serait_bonne_si": "Il fallait obtenir les rapports d'audit d'AWS."
+   },
+   "3": {
+    "pourquoi_fausse": "Inspector ne détecte pas les menaces, Config ne lit pas les données, et CloudTrail n'est pas un tableau de bord de résultats.",
+    "serait_bonne_si": "Il s'agissait de suivre la configuration et les appels d'API."
+   }
+  },
+  "piege": "L'énoncé teste si chaque service est associé à sa vraie mission : vulnérabilité, donnée, menace, agrégation.",
+  "pour_retenir": "Inspector = failles. Macie = données. GuardDuty = menaces. Security Hub = vue unique.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Inspector et GuardDuty",
+    "diff": "Failles connues contre comportements malveillants."
+   },
+   {
+    "service": "Macie et Config",
+    "diff": "Contenu des données contre configuration des ressources."
+   }
+  ]
+ }
+}

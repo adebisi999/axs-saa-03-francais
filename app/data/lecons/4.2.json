@@ -425,7 +425,43 @@
    "motsCles": [
     "arrêtée",
     "facturé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Quand une instance EC2 est arrêtée, le calcul (heures d'instance) n'est plus facturé, mais les volumes EBS attachés continuent d'exister et de se facturer : leur stockage persiste. Pour ne plus payer, il faudrait les supprimer, après avoir pris un snapshot si besoin.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "La mémoire vive n'est pas facturée séparément : elle est comprise dans le prix de l'instance.",
+      "serait_bonne_si": "La question portait sur une instance en cours d'exécution."
+     },
+     "1": {
+      "pourquoi_fausse": "Le stockage persiste et se paie, donc ce n'est pas « rien du tout ».",
+      "serait_bonne_si": "Les volumes avaient été supprimés avant l'arrêt."
+     },
+     "2": {
+      "pourquoi_fausse": "Les heures de calcul ne sont plus facturées quand l'instance est arrêtée.",
+      "serait_bonne_si": "L'instance était en cours d'exécution, ou facturée par un engagement."
+     }
+    },
+    "piege": "Arrêter n'est pas supprimer : les volumes EBS (et les adresses Elastic IP non attachées) restent facturés.",
+    "pour_retenir": "Instance arrêtée : plus de calcul facturé, mais EBS toujours facturé.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Instance arrêtée",
+      "diff": "Le calcul ne coûte plus, le stockage reste."
+     },
+     {
+      "service": "Instance terminée",
+      "diff": "Supprimée : volumes supprimés si prévu."
+     }
+    ],
+    "mots_cles": [
+     "arrêtée",
+     "facturé"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s5",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q2",
@@ -463,7 +499,43 @@
    "motsCles": [
     "recommandations de taille",
     "utilisation réelle"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "AWS Compute Optimizer analyse l'historique de métriques CloudWatch des instances EC2, des groupes Auto Scaling, des volumes EBS et des fonctions Lambda. Il recommande des tailles ou des types adaptés à l'utilisation réelle, donc des économies ou des gains de performance.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Pricing Calculator estime un coût avant construction : il ne regarde pas l'usage réel.",
+      "serait_bonne_si": "Il fallait chiffrer une architecture avant de la déployer."
+     },
+     "1": {
+      "pourquoi_fausse": "CloudTrail journalise les appels d'API, il ne recommande aucune taille.",
+      "serait_bonne_si": "Il s'agissait de savoir qui a modifié une ressource."
+     },
+     "3": {
+      "pourquoi_fausse": "AWS Budgets alerte sur des seuils de dépense, sans recommander de tailles.",
+      "serait_bonne_si": "Il fallait être prévenu d'un dépassement de budget."
+     }
+    },
+    "piege": "Plusieurs outils parlent de coût : estimer (Calculator), alerter (Budgets), optimiser (Compute Optimizer).",
+    "pour_retenir": "Bonne taille selon l'usage réel : Compute Optimizer.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Compute Optimizer",
+      "diff": "Recommandations de taille d'après l'usage observé."
+     },
+     {
+      "service": "Pricing Calculator",
+      "diff": "Estimation avant déploiement."
+     }
+    ],
+    "mots_cles": [
+     "recommandations de taille",
+     "utilisation réelle"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s6",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q3",
@@ -502,7 +574,44 @@
     "base de 4",
     "75 %",
     "12 instances"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La base de 4 instances est entièrement On-Demand. Il reste 12 − 4 = 8 instances au-delà de la base : 25 % en On-Demand (2) et 75 % en Spot (6). Le groupe compte donc six instances Spot.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Trois, c'est 25 % de 12 : la part On-Demand, pas la part Spot.",
+      "serait_bonne_si": "La question portait sur 25 % du total."
+     },
+     "2": {
+      "pourquoi_fausse": "Huit correspond à tout ce qui est au-delà de la base, sans retirer la part On-Demand de 25 %.",
+      "serait_bonne_si": "Tout ce qui dépasse la base était Spot."
+     },
+     "3": {
+      "pourquoi_fausse": "Neuf, c'est 75 % du total de 12, base comprise : la base reste On-Demand.",
+      "serait_bonne_si": "Il n'y avait pas de base On-Demand."
+     }
+    },
+    "piege": "Le pourcentage s'applique au-delà de la base, pas à l'ensemble du groupe.",
+    "pour_retenir": "ASG mixte : retirer la base, puis appliquer les pourcentages au reste.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Base On-Demand",
+      "diff": "Nombre fixe d'instances toujours On-Demand."
+     },
+     {
+      "service": "Répartition au-delà de la base",
+      "diff": "Pourcentages On-Demand / Spot pour le surplus."
+     }
+    ],
+    "mots_cles": [
+     "base de 4",
+     "75 %",
+     "12 instances"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s2",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q4",
@@ -543,7 +652,44 @@
     "sans état",
     "moins cher",
     "sans perdre le service"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un ASG mixte garde une base d'instances On-Demand qui assure le service, et complète avec du Spot sur plusieurs types et zones. La stratégie price-capacity-optimized choisit les pools Spot les moins chers et les moins susceptibles d'être interrompus. Le service reste assuré et le surplus coûte moins.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Tout en Spot sur un seul type et une seule zone : une reprise pourrait tout arrêter.",
+      "serait_bonne_si": "Le service pouvait s'interrompre totalement sans conséquence."
+     },
+     "2": {
+      "pourquoi_fausse": "Tout en On-Demand avec un minimum égal au pic n'apporte aucune économie.",
+      "serait_bonne_si": "Aucune interruption n'était tolérée et le coût sans importance."
+     },
+     "3": {
+      "pourquoi_fausse": "Deux Dedicated Hosts sans Auto Scaling coûtent plus cher et sont moins disponibles.",
+      "serait_bonne_si": "Des licences liées au matériel l'exigeaient."
+     }
+    },
+    "piege": "Spot sans base On-Demand ni diversification : une seule reprise peut vider le groupe.",
+    "pour_retenir": "Web sans état au meilleur prix : ASG mixte, base On-Demand, Spot diversifié.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "ASG mixte",
+      "diff": "Combine On-Demand et Spot sur plusieurs pools."
+     },
+     {
+      "service": "ASG tout Spot",
+      "diff": "Risque d'interruption globale."
+     }
+    ],
+    "mots_cles": [
+     "sans état",
+     "moins cher",
+     "sans perdre le service"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s2",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q5",
@@ -583,7 +729,44 @@
     "Fargate",
     "recommencer",
     "peu d'effort"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Fargate Spot exécute des tâches ECS sur de la capacité Fargate excédentaire, à tarif fortement réduit, avec un préavis d'interruption de deux minutes. Les tâches de transcodage tirées d'une file peuvent recommencer : il suffit de configurer une capacity provider strategy, peu d'effort pour une grosse économie.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Augmenter le CPU et garder le maximum de tâches allumées fait payer davantage.",
+      "serait_bonne_si": "Le problème était la lenteur des tâches et non le coût."
+     },
+     "2": {
+      "pourquoi_fausse": "Les Dedicated Hosts sur trois ans augmentent coût et gestion, et ne servent pas Fargate.",
+      "serait_bonne_si": "Des licences liées au matériel étaient nécessaires."
+     },
+     "3": {
+      "pourquoi_fausse": "Remplacer la file par une base interrogée en boucle n'apporte aucun gain.",
+      "serait_bonne_si": "Il fallait un ordre strict impossible à obtenir avec une file."
+     }
+    },
+    "piege": "Fargate Spot a les mêmes contraintes que Spot : tâches reprenables seulement.",
+    "pour_retenir": "Tâches Fargate relançables : Fargate Spot.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Fargate Spot",
+      "diff": "Moins cher, interruptible avec préavis."
+     },
+     {
+      "service": "Fargate standard",
+      "diff": "Prix plein, non interrompu."
+     }
+    ],
+    "mots_cles": [
+     "Fargate",
+     "recommencer",
+     "peu d'effort"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s4",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q6",
@@ -622,7 +805,43 @@
    "motsCles": [
     "chaque soir",
     "sans serveur de planification"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "EventBridge Scheduler est un planificateur géré, sans serveur : il déclenche l'arrêt et le démarrage des instances EC2 à heures fixes, par exemple via une cible Systems Manager Automation ou l'API EC2. Aucun serveur de planification n'est à maintenir.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Demander aux développeurs d'arrêter à la main entraîne des oublis fréquents.",
+      "serait_bonne_si": "Une action manuelle ponctuelle suffisait."
+     },
+     "1": {
+      "pourquoi_fausse": "Des Reserved Instances font aussi payer les nuits : elles ne règlent pas l'arrêt.",
+      "serait_bonne_si": "Les instances fonctionnaient en continu."
+     },
+     "3": {
+      "pourquoi_fausse": "Une instance allumée en permanence est un serveur à payer et à maintenir.",
+      "serait_bonne_si": "Il n'existait aucun service de planification managé."
+     }
+    },
+    "piege": "Le coût d'un environnement de développement se réduit surtout en l'éteignant quand on ne l'utilise pas.",
+    "pour_retenir": "Arrêts et démarrages planifiés sans serveur : EventBridge Scheduler.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "EventBridge Scheduler",
+      "diff": "Planification gérée, sans serveur."
+     },
+     {
+      "service": "Cron sur EC2",
+      "diff": "Un serveur à maintenir en permanence."
+     }
+    ],
+    "mots_cles": [
+     "chaque soir",
+     "sans serveur de planification"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s5",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q7",
@@ -666,7 +885,50 @@
     "Lambda",
     "cycle quotidien connu",
     "trop cher"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux leviers. Pour le groupe d'instances à cycle quotidien connu, un scheduled ou predictive scaling avec un minimum réduit fait suivre la capacité au cycle au lieu de rester au pic. Pour Lambda, tester arm64 (Graviton, moins cher par durée) et régler la mémoire à partir de mesures donne la taille juste.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Garder la taille de pointe jour et nuit est un gaspillage assuré.",
+      "serait_bonne_si": "La charge était constante au niveau du pic."
+     },
+     "1": {
+      "pourquoi_vraie": "La capacité suit le cycle quotidien : moins d'instances inutiles hors pointe."
+     },
+     "2": {
+      "pourquoi_vraie": "arm64 est moins cher par durée, et une mémoire juste évite de payer trop."
+     },
+     "3": {
+      "pourquoi_fausse": "Mémoire maximale par précaution : on paie de la mémoire inutile.",
+      "serait_bonne_si": "La fonction avait réellement besoin de toute cette mémoire pour son CPU."
+     },
+     "4": {
+      "pourquoi_fausse": "Provisioned concurrency maximale ajoute un coût supplémentaire sans besoin de latence.",
+      "serait_bonne_si": "Des démarrages à froid pénalisaient réellement les utilisateurs."
+     }
+    },
+    "piege": "Optimiser ne veut pas dire sur-provisionner « par précaution » : c'est mesurer puis ajuster.",
+    "pour_retenir": "Cycle connu : scaling planifié ou prédictif. Lambda : arm64 et mémoire mesurée.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Scaling planifié",
+      "diff": "Selon une heure ou un calendrier connus."
+     },
+     {
+      "service": "Predictive scaling",
+      "diff": "Prévision de la charge d'après l'historique."
+     }
+    ],
+    "mots_cles": [
+     "Lambda",
+     "cycle quotidien connu",
+     "trop cher"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s4",
+    "tag_anki": "D4::4.2"
+   }
   },
   {
    "id": "L4.2-Q8",
@@ -711,7 +973,45 @@
     "la nuit",
     "relançables",
     "engagement"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Il faut d'abord supprimer le gaspillage, puis s'engager sur ce qui reste. On redimensionne avec Compute Optimizer, on planifie les arrêts des environnements de test, on passe les workers relançables sur Fargate Spot et on utilise un ASG mixte pour le site sans état. L'engagement de trois ans porte alors sur la base stable restante.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Des instances réservées plus grandes et sans auto scaling augmentent le coût et la rigidité.",
+      "serait_bonne_si": "La charge était constante et prévisible à pleine capacité."
+     },
+     "1": {
+      "pourquoi_fausse": "Tout sur Spot, y compris le minimum du site, risque le service, et laisser les tests allumés conserve du gaspillage.",
+      "serait_bonne_si": "Le site était tolérant aux coupures et les tests étaient arrêtés."
+     },
+     "2": {
+      "pourquoi_fausse": "S'engager d'abord sur la consommation actuelle fige le surdimensionnement pour trois ans.",
+      "serait_bonne_si": "L'infrastructure était déjà optimisée."
+     }
+    },
+    "piege": "Ordre des opérations : optimiser d'abord, s'engager ensuite, sinon on paie trois ans un gaspillage.",
+    "pour_retenir": "D'abord supprimer le gaspillage, puis engager le reste stable.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Optimiser",
+      "diff": "Redimensionner, arrêter, passer sur Spot."
+     },
+     {
+      "service": "S'engager",
+      "diff": "Savings Plans ou RI, sur la base stable seulement."
+     }
+    ],
+    "mots_cles": [
+     "surdimensionnés",
+     "la nuit",
+     "relançables",
+     "engagement"
+    ],
+    "lesson_id": "4.2",
+    "section_id": "4.2-s6",
+    "tag_anki": "D4::4.2"
+   }
   }
  ]
 }

@@ -1,9 +1,0 @@
-{
-  "name": "qcm-saa",
-  "private": true,
-  "description": "Fonction Netlify de synchronisation de la progression (le site lui-même est sans build).",
-  "type": "module",
-  "dependencies": {
-    "@netlify/blobs": "^8.1.0"
-  }
-}

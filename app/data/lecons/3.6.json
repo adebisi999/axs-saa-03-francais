@@ -505,7 +505,43 @@
    "motsCles": [
     "chaînes de relations",
     "fraudes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Amazon Neptune est une base de graphes : elle stocke des nœuds (comptes, cartes, appareils) et des relations, et parcourt efficacement des chaînes de relations sur plusieurs niveaux. C'est le moteur adapté à la détection de fraude par liens entre entités.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Redshift est un entrepôt en colonnes qui agrège de gros volumes, il ne parcourt pas des graphes.",
+      "serait_bonne_si": "Il s'agissait de rapports décisionnels sur des historiques."
+     },
+     "2": {
+      "pourquoi_fausse": "Keyspaces est compatible avec Cassandra : ce n'est pas une base de graphes.",
+      "serait_bonne_si": "Une application Cassandra devait être migrée."
+     },
+     "3": {
+      "pourquoi_fausse": "DynamoDB avec une table par relation rendrait les parcours multiples lourds et peu pratiques.",
+      "serait_bonne_si": "Les accès se faisaient par clé simple, sans parcours de relations."
+     }
+    },
+    "piege": "Quand les relations entre entités sont le cœur de la requête, ce n'est ni du SQL ni du clé-valeur : c'est un graphe.",
+    "pour_retenir": "Relations, réseaux, fraude, recommandations : Amazon Neptune.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon Neptune",
+      "diff": "Base de graphes : parcourt les relations."
+     },
+     {
+      "service": "Amazon DynamoDB",
+      "diff": "Clé-valeur et documents, accès par clé."
+     }
+    ],
+    "mots_cles": [
+     "chaînes de relations",
+     "fraudes"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s5",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q2",
@@ -543,7 +579,43 @@
    "motsCles": [
     "pays comme clé",
     "90 % du trafic"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "DynamoDB répartit les données et le débit entre des partitions selon la clé de partition. Si 90 % du trafic porte sur un seul pays, une partition reçoit presque tout : c'est une partition chaude, qui est limitée et provoque des erreurs de limitation. Il faut une clé aux valeurs nombreuses et bien réparties.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Aucune limite n'empêche de stocker plusieurs pays : la table peut contenir autant de valeurs que voulu.",
+      "serait_bonne_si": "L'énoncé décrivait une limite de taille d'élément, ce qui n'est pas le cas."
+     },
+     "1": {
+      "pourquoi_fausse": "Un LSI ne se crée pas après coup, et il ne règle pas la répartition du trafic.",
+      "serait_bonne_si": "Il fallait une autre clé de tri sur la même clé de partition, définie à la création."
+     },
+     "2": {
+      "pourquoi_fausse": "Les lectures à terme cohérentes sont plus économes : elles ne limitent pas le débit.",
+      "serait_bonne_si": "Il s'agissait de lectures fortement cohérentes, qui coûtent plus cher."
+     }
+    },
+    "piege": "Une clé à peu de valeurs (pays, statut, booléen) est une mauvaise clé de partition.",
+    "pour_retenir": "Limitation DynamoDB avec trafic concentré : clé de partition mal répartie.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Clé de partition",
+      "diff": "Répartit les données : valeurs nombreuses et équilibrées."
+     },
+     {
+      "service": "Clé de tri",
+      "diff": "Ordonne les éléments dans une même partition."
+     }
+    ],
+    "mots_cles": [
+     "pays comme clé",
+     "90 % du trafic"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s4",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q3",
@@ -583,7 +655,44 @@
     "agrégations",
     "années",
     "ralentissent"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les agrégations sur des années relèvent de l'analytique (OLAP), alors que la base transactionnelle sert l'application (OLTP). Copier les données vers un entrepôt Redshift, conçu pour agréger de gros volumes en colonnes, soulage la base transactionnelle : les analyses ne la gênent plus.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Glacier est une classe de stockage d'archive S3, ce n'est pas un réglage de base de données.",
+      "serait_bonne_si": "Il s'agissait d'archiver des sauvegardes anciennes."
+     },
+     "1": {
+      "pourquoi_fausse": "Redshift n'est pas fait pour le transactionnel : déplacer les commandes y serait un mauvais choix.",
+      "serait_bonne_si": "Les commandes n'étaient que consultées en lecture."
+     },
+     "3": {
+      "pourquoi_fausse": "La copie Multi-AZ classique n'est pas lisible : elle ne sert pas de rapports.",
+      "serait_bonne_si": "Le déploiement était un Multi-AZ DB cluster avec standbys lisibles."
+     }
+    },
+    "piege": "Séparer l'analytique du transactionnel : copier vers l'entrepôt, ne pas déplacer la source.",
+    "pour_retenir": "Analyses lourdes qui ralentissent la production : copier vers Redshift.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "OLTP (RDS, Aurora)",
+      "diff": "Nombreuses petites transactions."
+     },
+     {
+      "service": "OLAP (Redshift)",
+      "diff": "Grosses agrégations sur de grands volumes."
+     }
+    ],
+    "mots_cles": [
+     "agrégations",
+     "années",
+     "ralentissent"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s2",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q4",
@@ -622,7 +731,44 @@
     "PostgreSQL",
     "irrégulière",
     "moins de gestion"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Aurora Serverless v2, compatible PostgreSQL, ajuste automatiquement et finement sa capacité à la charge : on ne paie pas une grande instance au repos, et on n'a pas à intervenir lors des pics hebdomadaires. C'est la solution qui demande le moins de gestion pour une charge irrégulière.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "DynamoDB oblige à réécrire toutes les requêtes SQL, ce qui n'est pas demandé.",
+      "serait_bonne_si": "L'application était conçue pour du clé-valeur."
+     },
+     "2": {
+      "pourquoi_fausse": "Une grande instance réservée est payée même au repos, donc peu adaptée à une charge irrégulière.",
+      "serait_bonne_si": "La charge était constante et élevée toute l'année."
+     },
+     "3": {
+      "pourquoi_fausse": "Redshift est un entrepôt analytique, inadapté à une application PostgreSQL transactionnelle.",
+      "serait_bonne_si": "Il s'agissait d'analyses sur de gros volumes."
+     }
+    },
+    "piege": "Charge irrégulière et peu de gestion : le serverless évite de payer la capacité inutilisée.",
+    "pour_retenir": "Charge variable, moteur PostgreSQL ou MySQL : Aurora Serverless v2.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Aurora Serverless v2",
+      "diff": "Capacité ajustée automatiquement à la charge."
+     },
+     {
+      "service": "Instance RDS provisionnée",
+      "diff": "Capacité fixe, payée en permanence."
+     }
+    ],
+    "mots_cles": [
+     "PostgreSQL",
+     "irrégulière",
+     "moins de gestion"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s3",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q5",
@@ -661,7 +807,43 @@
    "motsCles": [
     "lister par client",
     "Scan lents"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un Scan lit toute la table : lent et coûteux. Un index secondaire global (GSI), avec l'identifiant du client comme clé de partition, transforme la recherche en Query ciblée. Contrairement à un LSI, on peut ajouter un GSI après la création de la table.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Exporter chaque heure vers Neptune est un détour inutile, avec des données en retard.",
+      "serait_bonne_si": "Il fallait explorer des relations entre clients, pas lister des commandes."
+     },
+     "2": {
+      "pourquoi_fausse": "Plus de capacité de lecture coûte plus cher et laisse le Scan inefficace.",
+      "serait_bonne_si": "La table manquait simplement de débit pour des requêtes déjà ciblées."
+     },
+     "3": {
+      "pourquoi_fausse": "Un LSI se crée uniquement avec la table, il ne peut pas être ajouté après coup.",
+      "serait_bonne_si": "La table était en cours de création."
+     }
+    },
+    "piege": "Scan = à éviter ; Query sur un index = bon réflexe. GSI ajoutable après coup, LSI non.",
+    "pour_retenir": "Nouvel axe de recherche sur DynamoDB : GSI.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "GSI",
+      "diff": "Autre clé de partition, ajoutable à tout moment."
+     },
+     {
+      "service": "LSI",
+      "diff": "Même clé de partition, créé avec la table seulement."
+     }
+    ],
+    "mots_cles": [
+     "lister par client",
+     "Scan lents"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s4",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q6",
@@ -699,7 +881,43 @@
    "motsCles": [
     "MongoDB",
     "changer le moins de code"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Amazon DocumentDB est un service de base de documents compatible avec MongoDB : les pilotes et les requêtes de l'application restent proches, donc peu de code à changer. C'est un service géré, avec stockage réparti et réplicas.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "RDS for MySQL avec des colonnes JSON obligerait à réécrire les requêtes.",
+      "serait_bonne_si": "L'application pouvait migrer vers un modèle relationnel."
+     },
+     "1": {
+      "pourquoi_fausse": "Keyspaces est compatible avec Cassandra, pas avec MongoDB.",
+      "serait_bonne_si": "L'application utilisait Cassandra."
+     },
+     "2": {
+      "pourquoi_fausse": "DynamoDB demande une réécriture des accès : plus de modifications.",
+      "serait_bonne_si": "L'équipe acceptait de réarchitecturer l'application."
+     }
+    },
+    "piege": "Compatibilité de protocole : MongoDB vers DocumentDB, Cassandra vers Keyspaces.",
+    "pour_retenir": "Migrer MongoDB avec peu de changements : DocumentDB.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon DocumentDB",
+      "diff": "Compatible MongoDB, documents JSON."
+     },
+     {
+      "service": "Amazon Keyspaces",
+      "diff": "Compatible Cassandra."
+     }
+    ],
+    "mots_cles": [
+     "MongoDB",
+     "changer le moins de code"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s5",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q7",
@@ -743,7 +961,50 @@
     "trop de lectures",
     "fichiers dans S3",
     "entrepôt"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux besoins distincts. Pour trop de lectures sur RDS MySQL, des read replicas reçoivent les lectures du site et soulagent la base principale. Pour interroger en SQL des fichiers historiques dans S3 depuis l'entrepôt, Redshift Spectrum lit directement S3 sans tout charger.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Charger les fichiers dans la base de production la chargerait encore plus.",
+      "serait_bonne_si": "La base de production avait une capacité très largement excédentaire."
+     },
+     "1": {
+      "pourquoi_fausse": "Le Multi-AZ classique est une copie passive : elle ne sert pas de lectures.",
+      "serait_bonne_si": "Il s'agissait d'un Multi-AZ DB cluster avec standbys lisibles."
+     },
+     "2": {
+      "pourquoi_vraie": "Les read replicas absorbent les lectures du site : la base primaire est soulagée."
+     },
+     "3": {
+      "pourquoi_fausse": "Neptune est une base de graphes : mauvais type de base pour accélérer des lectures relationnelles.",
+      "serait_bonne_si": "Les lectures portaient sur des relations entre entités."
+     },
+     "4": {
+      "pourquoi_vraie": "Redshift Spectrum interroge les fichiers de S3 sans devoir les charger dans l'entrepôt."
+     }
+    },
+    "piege": "Deux problèmes dans un énoncé : il faut deux réponses, une par problème.",
+    "pour_retenir": "Trop de lectures RDS : read replicas. SQL sur S3 depuis Redshift : Spectrum.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Redshift Spectrum",
+      "diff": "Interroge des fichiers S3 depuis Redshift."
+     },
+     {
+      "service": "Athena",
+      "diff": "Interroge S3 en SQL sans entrepôt."
+     }
+    ],
+    "mots_cles": [
+     "trop de lectures",
+     "fichiers dans S3",
+     "entrepôt"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s3",
+    "tag_anki": "D3::3.6"
+   }
   },
   {
    "id": "L3.6-Q8",
@@ -789,7 +1050,45 @@
     "texte libre",
     "Cassandra",
     "décisionnels"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Chaque besoin a son moteur. Les paniers clé-valeur écrits localement dans deux régions : DynamoDB global tables. Le moteur de recherche de produits en texte libre : OpenSearch. L'application Cassandra à migrer : Amazon Keyspaces. Les rapports décisionnels : Redshift.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Un Scan DynamoDB n'est pas une recherche texte, et la migration de Cassandra vers RDS MySQL est mal traitée.",
+      "serait_bonne_si": "Les besoins correspondaient à ces services."
+     },
+     "2": {
+      "pourquoi_fausse": "Dans Aurora Global Database, une seule région écrit, et Neptune et DocumentDB ne correspondent pas aux autres besoins.",
+      "serait_bonne_si": "Les paniers étaient relationnels avec une seule région d'écriture."
+     },
+     "3": {
+      "pourquoi_fausse": "La recherche en texte libre, la migration Cassandra et les rapports sont mal affectés.",
+      "serait_bonne_si": "Le besoin était des séries temporelles et des relations de graphes."
+     }
+    },
+    "piege": "Un seul mauvais appariement fait échouer la combinaison : vérifier chacun des quatre.",
+    "pour_retenir": "Multi-région clé-valeur : Global Tables. Recherche : OpenSearch. Cassandra : Keyspaces. Rapports : Redshift.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "OpenSearch",
+      "diff": "Recherche et analyse de texte."
+     },
+     {
+      "service": "Redshift",
+      "diff": "Entrepôt de données pour les rapports."
+     }
+    ],
+    "mots_cles": [
+     "deux régions",
+     "texte libre",
+     "Cassandra",
+     "décisionnels"
+    ],
+    "lesson_id": "3.6",
+    "section_id": "3.6-s5",
+    "tag_anki": "D3::3.6"
+   }
   }
  ]
 }

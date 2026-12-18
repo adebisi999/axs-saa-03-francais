@@ -1,0 +1,240 @@
+{
+ "L2.3-Q1": {
+  "pourquoi_bonne": "Dans un déploiement Multi-AZ « instance » avec un seul standby, la réplication est synchrone mais l'instance de secours n'est pas accessible : aucune connexion, ni lecture ni écriture. Elle n'a qu'un rôle, prendre le relais lors d'une bascule. Pour servir des lectures, il faut un read replica ou un Multi-AZ DB cluster.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Le standby n'accepte aucune connexion, même quand la principale fonctionne, et certainement pas des écritures.",
+    "serait_bonne_si": "La question portait sur la principale, qui accepte lectures et écritures."
+   },
+   "2": {
+    "pourquoi_fausse": "La réplication est synchrone, donc sans retard, et le standby reste inaccessible : la lecture n'existe pas.",
+    "serait_bonne_si": "Il s'agissait d'un read replica, dont la réplication est asynchrone."
+   },
+   "3": {
+    "pourquoi_fausse": "Un endpoint de lecture existe avec le Multi-AZ DB cluster, pas avec la configuration à un seul standby.",
+    "serait_bonne_si": "L'énoncé parlait d'un déploiement Multi-AZ DB cluster avec deux standbys lisibles."
+   }
+  },
+  "piege": "Le Multi-AZ instance protège la disponibilité, il n'augmente pas les performances de lecture.",
+  "pour_retenir": "Standby Multi-AZ instance : bascule seulement. Lecture : read replica.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Multi-AZ instance",
+    "diff": "Un standby synchrone, non lisible, pour la haute disponibilité."
+   },
+   {
+    "service": "Read replica",
+    "diff": "Copie asynchrone lisible, pour répartir les lectures."
+   }
+  ]
+ },
+ "L2.3-Q2": {
+  "pourquoi_bonne": "Un read replica a sa propre adresse (endpoint). RDS n'y redirige pas automatiquement les lectures : l'application ou les tableaux de bord doivent s'y connecter explicitement. Si les outils pointent toujours vers l'adresse de la base principale, ils continuent de la solliciter, et sa charge ne baisse pas.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un read replica est lisible dès sa création, sans promotion ; la promotion le transforme en base indépendante.",
+    "serait_bonne_si": "Il s'agissait d'une reprise après sinistre où l'on veut que le replica devienne la base principale."
+   },
+   "2": {
+    "pourquoi_fausse": "RDS ne répartit pas automatiquement les lectures vers un replica, que le Multi-AZ soit activé ou non.",
+    "serait_bonne_si": "Un proxy ou un service distinct répartissait explicitement les requêtes."
+   },
+   "3": {
+    "pourquoi_fausse": "La réplication vers un read replica est asynchrone, donc elle ne double pas le travail de la principale.",
+    "serait_bonne_si": "L'énoncé décrivait un standby Multi-AZ, dont la réplication est synchrone."
+   }
+  },
+  "piege": "Créer un replica ne suffit pas : il faut aussi changer la chaîne de connexion des clients de lecture.",
+  "pour_retenir": "Read replica = une adresse à part, à utiliser pour les lectures.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Endpoint de la principale",
+    "diff": "Reçoit lectures et écritures."
+   },
+   {
+    "service": "Endpoint du read replica",
+    "diff": "Reçoit seulement les lectures, avec un petit retard possible."
+   }
+  ]
+ },
+ "L2.3-Q3": {
+  "pourquoi_bonne": "Les sauvegardes automatiques de RDS combinent un snapshot quotidien et les journaux de transactions. Elles permettent la restauration à un instant précis (point-in-time recovery) sur toute la période de rétention. Avec une rétention d'au moins 21 jours, on peut revenir à n'importe quel instant des trois dernières semaines.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un snapshot hebdomadaire ne permet de revenir qu'aux instants des snapshots, pas à n'importe quel moment.",
+    "serait_bonne_si": "Un retour hebdomadaire suffisait à la conformité."
+   },
+   "1": {
+    "pourquoi_fausse": "Un replica suspendu n'est pas un historique d'instants : il est figé à un seul état.",
+    "serait_bonne_si": "Il fallait conserver un état unique pour analyse, sans besoin de revenir à un instant précis."
+   },
+   "2": {
+    "pourquoi_fausse": "Le standby reflète seulement l'état présent de la base et ne garde aucun historique.",
+    "serait_bonne_si": "La demande portait sur la disponibilité après panne, pas sur le retour en arrière."
+   }
+  },
+  "piege": "La haute disponibilité (Multi-AZ) n'est pas une sauvegarde : une erreur est répliquée instantanément.",
+  "pour_retenir": "Retour à un instant donné = sauvegardes automatiques, rétention de 1 à 35 jours.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Sauvegarde automatique",
+    "diff": "Restauration à la seconde près pendant la rétention (max 35 jours)."
+   },
+   {
+    "service": "Snapshot manuel",
+    "diff": "Photo à un moment précis, conservée tant qu'on ne la supprime pas."
+   }
+  ]
+ },
+ "L2.3-Q4": {
+  "pourquoi_bonne": "Des milliers de fonctions Lambda ouvrent chacune leur connexion et saturent la base. RDS Proxy maintient un pool de connexions partagé : les fonctions se connectent au proxy, qui en réutilise un petit nombre vers Aurora. Il suffit de changer l'adresse de connexion, donc le code change très peu.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Plus de mémoire accélère les fonctions, mais le nombre de connexions reste très élevé.",
+    "serait_bonne_si": "Les requêtes étaient lentes à cause d'un manque de ressources et non d'un excès de connexions."
+   },
+   "1": {
+    "pourquoi_fausse": "Les read replicas sont en lecture seule : on ne peut pas y répartir des écritures.",
+    "serait_bonne_si": "Le problème venait d'un excès de requêtes de lecture."
+   },
+   "3": {
+    "pourquoi_fausse": "Le standby Multi-AZ ne reçoit aucune connexion, il ne double donc rien.",
+    "serait_bonne_si": "Le besoin était de survivre à la panne d'une zone, pas de limiter les connexions."
+   }
+  },
+  "piege": "Lambda + base relationnelle = tempête de connexions : l'indice est « milliers de fonctions » qui refusent.",
+  "pour_retenir": "Trop de connexions vers RDS ou Aurora : RDS Proxy.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "RDS Proxy",
+    "diff": "Pool de connexions partagé devant la base, sans changer le code."
+   },
+   {
+    "service": "Read replica",
+    "diff": "Copie en lecture seule pour répartir les lectures."
+   }
+  ]
+ },
+ "L2.3-Q5": {
+  "pourquoi_bonne": "Le Multi-AZ DB cluster comprend une instance principale et deux standbys lisibles, répartis sur trois zones, avec une réplication par le journal de transactions. La bascule se fait en général en moins de 35 secondes et les standbys servent des lectures, ce qui répond aux deux exigences : bascule sous la minute et standbys utiles.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le Multi-AZ instance bascule en une à deux minutes et son standby n'est pas lisible.",
+    "serait_bonne_si": "L'énoncé tolérait deux minutes de bascule et n'exigeait aucune lecture sur le standby."
+   },
+   "2": {
+    "pourquoi_fausse": "Deux replicas dans la même zone tombent ensemble, et une promotion manuelle ne garantit pas le délai d'une minute.",
+    "serait_bonne_si": "L'objectif était surtout la montée en charge des lectures."
+   },
+   "3": {
+    "pourquoi_fausse": "Restaurer un snapshot prend longtemps et perd les données écrites depuis la dernière prise.",
+    "serait_bonne_si": "La reprise pouvait durer plusieurs heures avec une perte de données acceptée."
+   }
+  },
+  "piege": "« Multi-AZ » ne dit pas lequel : instance (standby caché) ou DB cluster (standbys lisibles).",
+  "pour_retenir": "Bascule rapide et standbys lisibles : Multi-AZ DB cluster.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Multi-AZ instance",
+    "diff": "Un standby non lisible, bascule de une à deux minutes."
+   },
+   {
+    "service": "Multi-AZ DB cluster",
+    "diff": "Deux standbys lisibles, bascule d'environ 35 secondes."
+   }
+  ]
+ },
+ "L2.3-Q6": {
+  "pourquoi_bonne": "Le Multi-AZ réplique la suppression de façon synchrone : le standby a déjà perdu les lignes. Seules les sauvegardes permettent de revenir en arrière. La restauration à un instant donné, ici 10 h 29, crée une nouvelle instance dans l'état voulu. On en extrait ensuite les lignes pour les remettre dans la base de production.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le standby est à jour, donc sans les lignes supprimées, et il ne peut pas être promu ainsi en base indépendante.",
+    "serait_bonne_si": "Le standby était un read replica en retard, ce qui n'est pas le cas."
+   },
+   "1": {
+    "pourquoi_fausse": "La suppression a été répliquée de façon synchrone : le standby ne contient plus les lignes.",
+    "serait_bonne_si": "La réplication était asynchrone et le replica gardait un retard assez grand."
+   },
+   "2": {
+    "pourquoi_fausse": "Une restauration RDS crée toujours une nouvelle instance avec un nouvel endpoint : elle n'écrase pas l'existante.",
+    "serait_bonne_si": "RDS permettait d'écraser en place, ce qui n'existe pas."
+   }
+  },
+  "piege": "Multi-AZ protège d'une panne, pas d'une erreur humaine : l'erreur est copiée aussitôt.",
+  "pour_retenir": "Suppression par erreur : restauration à un instant donné, vers une nouvelle instance.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Multi-AZ",
+    "diff": "Disponibilité : protège de la panne, pas de l'erreur de données."
+   },
+   {
+    "service": "Point-in-time recovery",
+    "diff": "Retour en arrière sur une nouvelle instance."
+   }
+  ]
+ },
+ "L2.3-Q7": {
+  "pourquoi_bonne": "Deux besoins distincts : reprise dans une autre région et conservation longue. Un read replica créé à Francfort est une copie à jour dans l'autre région, que l'on peut promouvoir en cas de sinistre. Des snapshots de fin de mois gérés par AWS Backup peuvent être conservés deux ans, bien au-delà de la limite de 35 jours des sauvegardes automatiques.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "La rétention des sauvegardes automatiques est limitée à 35 jours : 730 jours n'est pas possible.",
+    "serait_bonne_si": "Une rétention d'un mois suffisait."
+   },
+   "1": {
+    "pourquoi_fausse": "Le storage autoscaling agrandit seulement le stockage de la base ; il ne copie rien vers une autre région.",
+    "serait_bonne_si": "Le besoin était d'éviter de manquer d'espace disque."
+   },
+   "2": {
+    "pourquoi_vraie": "AWS Backup garde des snapshots aussi longtemps que la politique l'indique, y compris deux ans."
+   },
+   "3": {
+    "pourquoi_fausse": "Le standby Multi-AZ reste dans la même région : il ne peut pas être placé à Francfort.",
+    "serait_bonne_si": "Il suffisait de survivre à la panne d'une zone à Paris."
+   },
+   "4": {
+    "pourquoi_vraie": "Un replica inter-régions maintient une copie à jour à Francfort, promouvable pour reprendre l'activité."
+   }
+  },
+  "piege": "Rétention longue et reprise régionale sont deux sujets : une seule réponse ne couvre pas les deux.",
+  "pour_retenir": "Autre région : replica inter-régions. Longue durée : AWS Backup.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Sauvegardes automatiques",
+    "diff": "Maximum 35 jours, restauration à un instant donné."
+   },
+   {
+    "service": "AWS Backup",
+    "diff": "Politiques de conservation longue, planifiées et centralisées."
+   }
+  ]
+ },
+ "L2.3-Q8": {
+  "pourquoi_bonne": "Chaque besoin a sa fonction. Le Multi-AZ survit à la panne d'une zone. Le storage autoscaling agrandit le disque sans intervention quand la base grossit. La protection contre la suppression empêche un effacement par erreur. Le déploiement Blue/Green prépare la nouvelle version en parallèle et bascule en quelques secondes.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Un read replica ne bascule pas automatiquement, MFA Delete concerne S3, et une mise à niveau directe coupe longtemps.",
+    "serait_bonne_si": "La base était un bucket S3 versionné qu'il fallait protéger contre la suppression."
+   },
+   "2": {
+    "pourquoi_fausse": "RDS Proxy ne protège pas d'une panne de zone, et une coupure de nuit n'est pas un arrêt minimal.",
+    "serait_bonne_si": "Le souci était un trop grand nombre de connexions simultanées."
+   },
+   "3": {
+    "pourquoi_fausse": "Une instance plus grande ne remplit pas le disque, et désactiver les sauvegardes expose à la perte de données.",
+    "serait_bonne_si": "L'application n'avait aucune donnée à conserver."
+   }
+  },
+  "piege": "Il faut valider les quatre besoins : une option qui en laisse un sans réponse est fausse.",
+  "pour_retenir": "RDS critique : Multi-AZ + storage autoscaling + protection suppression + Blue/Green.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Blue/Green",
+    "diff": "Un environnement parallèle prêt, bascule en quelques secondes."
+   },
+   {
+    "service": "Mise à niveau directe",
+    "diff": "Modifie la base en place, avec un arrêt plus long."
+   }
+  ]
+ }
+}

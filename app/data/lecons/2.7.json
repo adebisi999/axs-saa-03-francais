@@ -470,7 +470,42 @@
    ],
    "motsCles": [
     "dans l'ordre par véhicule"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Dans Kinesis Data Streams, la partition key décide dans quel shard va chaque enregistrement. Tous les enregistrements ayant la même clé vont dans le même shard, où l'ordre d'arrivée est garanti. En prenant l'identifiant du véhicule comme clé, les événements d'un véhicule restent dans l'ordre, et les véhicules différents se répartissent sur plusieurs shards.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Un seul consommateur qui lit les shards à tour de rôle ne rétablit pas l'ordre entre shards : l'ordre n'existe qu'à l'intérieur d'un shard.",
+      "serait_bonne_si": "Le flux n'avait qu'un seul shard."
+     },
+     "2": {
+      "pourquoi_fausse": "Une clé aléatoire disperse les événements d'un même véhicule entre les shards, donc sans ordre garanti.",
+      "serait_bonne_si": "L'ordre n'avait aucune importance et qu'on voulait répartir au maximum."
+     },
+     "3": {
+      "pourquoi_fausse": "La rétention définit la durée de conservation, elle n'organise pas les enregistrements.",
+      "serait_bonne_si": "Il fallait relire des données anciennes."
+     }
+    },
+    "piege": "L'ordre n'est garanti que par shard, jamais sur tout le flux : la clé de partition fait tout.",
+    "pour_retenir": "Ordre par entité dans Kinesis : la partition key est l'identifiant de l'entité.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Partition key",
+      "diff": "Détermine le shard : même clé, même shard, même ordre."
+     },
+     {
+      "service": "Shard",
+      "diff": "Unité de débit et d'ordre d'un flux Kinesis."
+     }
+    ],
+    "mots_cles": [
+     "dans l'ordre par véhicule"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s2",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q2",
@@ -509,7 +544,43 @@
    "motsCles": [
     "dans S3",
     "sans serveur ni capacité"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Amazon Data Firehose (anciennement Kinesis Data Firehose) est un service entièrement géré qui reçoit des données en continu et les livre vers une destination comme S3. Il regroupe les données dans un tampon (quelques dizaines de secondes à quelques minutes), peut les compresser et les convertir, sans serveur ni shard à gérer.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Vider une file chaque nuit donne un délai d'une journée et demande un script à maintenir.",
+      "serait_bonne_si": "Le délai d'une journée était acceptable."
+     },
+     "1": {
+      "pourquoi_fausse": "Amazon MQ demande un courtier à exploiter et du code d'abonné : ce n'est pas sans serveur.",
+      "serait_bonne_si": "Une application existante utilisait déjà un protocole de courtier."
+     },
+     "2": {
+      "pourquoi_fausse": "Des instances EC2 et des shards sont à gérer et à dimensionner.",
+      "serait_bonne_si": "Un traitement personnalisé était nécessaire avant l'écriture."
+     }
+    },
+    "piege": "Kinesis Data Streams et Firehose ne sont pas équivalents : Firehose livre, Streams stocke pour des lecteurs.",
+    "pour_retenir": "Livrer des flux vers S3 sans gestion : Data Firehose.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Data Firehose",
+      "diff": "Livre en continu vers S3, Redshift, OpenSearch, sans gestion."
+     },
+     {
+      "service": "Kinesis Data Streams",
+      "diff": "Flux conservé pour des consommateurs, avec shards à gérer."
+     }
+    ],
+    "mots_cles": [
+     "dans S3",
+     "sans serveur ni capacité"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s3",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q3",
@@ -548,7 +619,44 @@
     "JMS",
     "ActiveMQ",
     "sans modifier le code"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Amazon MQ est un service géré pour ActiveMQ et RabbitMQ. Il parle les mêmes protocoles que l'application d'origine (JMS, AMQP, MQTT…) : la migration ne demande que de changer la configuration. Déployé sur plusieurs zones, il offre la haute disponibilité sans réécrire le code.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Kinesis n'est pas compatible JMS : l'application devrait être réécrite.",
+      "serait_bonne_si": "L'application pouvait être refaite pour du streaming de données."
+     },
+     "1": {
+      "pourquoi_fausse": "SQS exige ses propres bibliothèques et des adaptations : il n'accepte pas les appels JMS sans changement.",
+      "serait_bonne_si": "Le code pouvait être modifié pour utiliser l'API SQS."
+     },
+     "3": {
+      "pourquoi_fausse": "SNS a un modèle et une API différents : un abonnement HTTP n'est pas un courtier JMS.",
+      "serait_bonne_si": "L'application recevait des notifications HTTP."
+     }
+    },
+    "piege": "SQS est le service le plus courant, mais il n'est pas compatible avec les protocoles standard des courtiers.",
+    "pour_retenir": "Migrer JMS, AMQP ou MQTT sans changer le code : Amazon MQ.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon MQ",
+      "diff": "Courtier géré, compatible avec les protocoles standard."
+     },
+     {
+      "service": "Amazon SQS",
+      "diff": "File native AWS, avec sa propre API."
+     }
+    ],
+    "mots_cles": [
+     "JMS",
+     "ActiveMQ",
+     "sans modifier le code"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s5",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q4",
@@ -586,7 +694,43 @@
    "motsCles": [
     "trois applications",
     "retraiter sept jours"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Kinesis Data Streams conserve les enregistrements pendant une durée choisie, au moins sept jours si on prolonge la rétention. Plusieurs applications peuvent lire le même flux de façon indépendante, et chacune peut rejouer à partir d'un instant donné. Les trois applications lisent donc les mêmes transactions, et l'une peut retraiter les sept derniers jours.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Dans une file SQS, un message n'est traité que par un lecteur puis supprimé : il n'est pas partagé et pas rejouable.",
+      "serait_bonne_si": "Chaque message ne devait être traité qu'une seule fois."
+     },
+     "2": {
+      "pourquoi_fausse": "SNS ne conserve rien : on ne peut pas retraiter plus tard.",
+      "serait_bonne_si": "Les abonnés devaient seulement être notifiés en temps réel."
+     },
+     "3": {
+      "pourquoi_fausse": "Firehose livre vers des destinations mais ne permet pas la relecture par les applications.",
+      "serait_bonne_si": "Il fallait archiver les transactions dans S3."
+     }
+    },
+    "piege": "Un lecteur multiple et une relecture sont deux signes : pense flux, pas file.",
+    "pour_retenir": "Plusieurs lecteurs et relecture : Kinesis Data Streams.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Kinesis Data Streams",
+      "diff": "Flux conservé, lisible plusieurs fois par plusieurs applications."
+     },
+     {
+      "service": "Amazon SQS",
+      "diff": "Un message n'est lu qu'une fois, puis supprimé."
+     }
+    ],
+    "mots_cles": [
+     "trois applications",
+     "retraiter sept jours"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s2",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q5",
@@ -626,7 +770,44 @@
     "dix jours",
     "validation humaine",
     "auditable"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un workflow Step Functions Standard peut durer jusqu'à un an, conserve l'historique complet de chaque exécution (audit) et sait attendre une validation humaine grâce au motif de jeton de rappel (callback token). L'orchestration des cinq étapes se décrit sans code dans l'état machine.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une fonction Lambda est limitée à 15 minutes : elle ne peut pas attendre dix jours.",
+      "serait_bonne_si": "L'attente ne dépassait pas quelques minutes."
+     },
+     "1": {
+      "pourquoi_fausse": "Les workflows Express sont limités à cinq minutes et n'offrent pas un historique complet.",
+      "serait_bonne_si": "Le workflow était court et à très haut volume."
+     },
+     "3": {
+      "pourquoi_fausse": "Le délai maximal d'une file SQS est de 15 minutes, donc dix jours est impossible, et l'enchaînement serait à coder.",
+      "serait_bonne_si": "Les délais entre étapes étaient de quelques minutes."
+     }
+    },
+    "piege": "La durée de l'attente humaine élimine Lambda, SQS et Express : seul Standard tient dix jours.",
+    "pour_retenir": "Long et auditable avec attente humaine : Step Functions Standard.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Step Functions Standard",
+      "diff": "Jusqu'à un an, historique complet, exécution unique."
+     },
+     {
+      "service": "Step Functions Express",
+      "diff": "Jusqu'à cinq minutes, très gros volume, historique limité."
+     }
+    ],
+    "mots_cles": [
+     "dix jours",
+     "validation humaine",
+     "auditable"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s4",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q6",
@@ -665,7 +846,44 @@
     "millions",
     "quelques secondes",
     "idempotentes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les workflows Step Functions Express sont conçus pour de très gros volumes d'exécutions courtes (quelques secondes à cinq minutes), avec un coût plus faible à ce volume. Ils offrent une sémantique « au moins une fois », ce qui convient puisque les étapes sont idempotentes.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Amazon MQ enchaîne des files, mais l'orchestration resterait à coder.",
+      "serait_bonne_si": "Une application existante exigeait ce courtier."
+     },
+     "1": {
+      "pourquoi_fausse": "Une instance avec un planificateur maison te laisse la gestion et la mise à l'échelle.",
+      "serait_bonne_si": "Aucun service managé n'était autorisé."
+     },
+     "2": {
+      "pourquoi_fausse": "Standard peut le faire, mais il est moins adapté et plus coûteux à ce volume de millions d'exécutions.",
+      "serait_bonne_si": "Les workflows duraient plusieurs jours ou exigeaient un exactement une fois."
+     }
+    },
+    "piege": "Standard et Express se ressemblent : le volume et la durée tranchent.",
+    "pour_retenir": "Millions d'exécutions courtes : Express. Longues et auditables : Standard.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Express",
+      "diff": "Court, très gros volume, au moins une fois."
+     },
+     {
+      "service": "Standard",
+      "diff": "Long, audit complet, exactement une fois."
+     }
+    ],
+    "mots_cles": [
+     "millions",
+     "quelques secondes",
+     "idempotentes"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s4",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q7",
@@ -708,7 +926,49 @@
    "motsCles": [
     "échoue en boucle",
     "un shard presque tout"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux problèmes. Un enregistrement mal formé bloque le shard car Lambda retente le lot : on limite les tentatives, on découpe le lot en deux pour isoler le fautif et on envoie les échecs vers une destination (file ou topic). Le déséquilibre vient d'une mauvaise partition key : en choisissant une clé mieux répartie, le trafic se partage entre les shards.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "Limiter les tentatives, découper le lot et envoyer les échecs ailleurs fait avancer le shard et conserve l'enregistrement fautif à part."
+     },
+     "1": {
+      "pourquoi_fausse": "Une seule valeur de clé enverrait tout dans un seul shard : le déséquilibre serait total.",
+      "serait_bonne_si": "L'ordre strict de tous les événements importait plus que le débit."
+     },
+     "2": {
+      "pourquoi_vraie": "Une clé bien répartie partage le trafic entre les shards, ce qui supprime le shard surchargé."
+     },
+     "3": {
+      "pourquoi_fausse": "Un workflow Express quotidien ne règle ni le blocage ni la répartition, et perdrait le temps réel.",
+      "serait_bonne_si": "Le traitement pouvait se faire en différé, une fois par jour."
+     },
+     "4": {
+      "pourquoi_fausse": "Une rétention plus longue prolonge le blocage au lieu de le résoudre.",
+      "serait_bonne_si": "Il fallait pouvoir relire les données un an plus tard."
+     }
+    },
+    "piege": "Un enregistrement fautif bloque tout son shard : sans limite de tentatives, la lecture ne progresse plus.",
+    "pour_retenir": "Lot en échec : limiter les tentatives et une destination d'échec. Shard chaud : meilleure partition key.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Destination en cas d'échec",
+      "diff": "Reçoit les enregistrements impossibles à traiter."
+     },
+     {
+      "service": "Partition key",
+      "diff": "Répartit les enregistrements entre les shards."
+     }
+    ],
+    "mots_cles": [
+     "échoue en boucle",
+     "un shard presque tout"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s7",
+    "tag_anki": "D2::2.7"
+   }
   },
   {
    "id": "L2.7-Q8",
@@ -754,7 +1014,45 @@
     "recalcul",
     "archive sans code",
     "approbation"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Chaque besoin a son outil. Kinesis Data Streams avec rétention allongée permet le recalcul sur trois jours et sert une Lambda d'alerte en secondes. Firehose archive vers S3 sans code. Step Functions Standard orchestre la réparation en plusieurs étapes avec l'approbation d'un technicien, sur une longue durée.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Une file SQS ne permet pas la relecture sur trois jours, l'archivage serait à coder et Express est limité à cinq minutes.",
+      "serait_bonne_si": "Il n'y avait ni relecture ni attente humaine."
+     },
+     "2": {
+      "pourquoi_fausse": "Firehose seul alerterait trop lentement et rien n'orchestre la réparation avec approbation.",
+      "serait_bonne_si": "Seule l'archive vers S3 était demandée."
+     },
+     "3": {
+      "pourquoi_fausse": "Amazon MQ et des instances demandent de la gestion, et une Lambda ne peut pas attendre longtemps un technicien.",
+      "serait_bonne_si": "Une application existante utilisait déjà ce courtier."
+     }
+    },
+    "piege": "Quatre besoins, quatre outils : une réponse qui en oublie un (relecture, archive, orchestration) est fausse.",
+    "pour_retenir": "Flux avec relecture : Streams. Archive : Firehose. Processus humain long : Step Functions Standard.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Streams + Firehose",
+      "diff": "Lecture en continu et archive, deux rôles complémentaires."
+     },
+     {
+      "service": "Step Functions Express",
+      "diff": "Trop court pour attendre un technicien."
+     }
+    ],
+    "mots_cles": [
+     "alertes en secondes",
+     "recalcul",
+     "archive sans code",
+     "approbation"
+    ],
+    "lesson_id": "2.7",
+    "section_id": "2.7-s6",
+    "tag_anki": "D2::2.7"
+   }
   }
  ]
 }

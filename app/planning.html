@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1a24">
+<title>Planning examen · SAA-C03</title>
+<style>
+:root { --fond:#0f1a24; --carte:#182633; --carte-2:#1e3040; --bord:#2a3a48; --texte:#e8eef3; --texte-2:#8fa3b5;
+  --accent:#ffb454; --accent-texte:#1a1206; --vert:#3ddc97; --rouge:#ff6b7a; --bleu:#6cb6ff; --rayon:12px; color-scheme:dark; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--fond); color:var(--texte); font:400 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color:transparent; }
+main { max-width:640px; margin:0 auto; padding:16px 14px 48px; }
+h1, h2, p { margin:0; } h1 { font-size:24px; line-height:1.25; } h2 { font-size:20px; margin-top:4px; }
+button, input, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.retour { display:inline-block; color:var(--texte-2); text-decoration:none; min-height:44px; line-height:44px; }
+.note { color:var(--texte-2); font-size:14px; }
+.barre { height:10px; background:var(--carte-2); border-radius:6px; overflow:hidden; margin-top:8px; }
+.barre > i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+.barre.jour > i { background:var(--vert); }
+.entete { padding:4px 0 14px; }
+.compte { font-size:28px; font-weight:800; color:var(--accent); margin-top:6px; }
+.bande { display:flex; gap:8px; overflow-x:auto; padding:4px 0 10px; scroll-snap-type:x proximity; }
+.pastille { flex:none; min-width:56px; min-height:56px; padding:4px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--carte); border:1px solid var(--bord); border-radius:var(--rayon); font-size:12px; color:var(--texte-2); scroll-snap-align:center; }
+.pastille b { font-size:18px; color:var(--texte); }
+.pastille.actif { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.pastille.fait { background:rgba(61,220,151,.18); border-color:var(--vert); }
+.pastille.fait b { color:var(--vert); }
+.carte { background:var(--carte); border:1px solid var(--bord); border-radius:var(--rayon); padding:14px; margin-top:10px; }
+.etape { display:flex; gap:12px; align-items:flex-start; width:100%; min-height:56px; padding:10px 12px; margin-top:8px; text-align:left; background:var(--carte); border:1px solid var(--bord); border-radius:var(--rayon); }
+.case { flex:none; width:44px; height:44px; display:grid; place-items:center; border:2px solid var(--bord); border-radius:10px; background:var(--fond); font-size:24px; font-weight:800; color:transparent; }
+.etape[aria-checked="true"] .case { background:var(--vert); border-color:var(--vert); color:#06281a; }
+.etape[aria-checked="true"] .titre { text-decoration:line-through; color:var(--texte-2); }
+.etape .corps { flex:1; min-width:0; padding-top:2px; overflow-wrap:anywhere; }
+.titre { display:block; font-weight:600; }
+.desc { display:block; font-size:14px; color:var(--texte-2); }
+.duree { display:inline-block; margin-top:2px; font-size:13px; color:var(--bleu); font-variant-numeric:tabular-nums; }
+label { display:block; font-weight:600; margin-bottom:6px; }
+input[type=number], textarea { width:100%; min-height:48px; padding:10px 12px; background:var(--fond); border:1px solid var(--bord); border-radius:var(--rayon); }
+textarea { resize:vertical; min-height:110px; }
+.valide { margin-top:12px; padding:12px 14px; border:1px solid var(--vert); border-radius:var(--rayon); background:rgba(61,220,151,.12); color:var(--vert); }
+.verdict { margin-top:10px; font-weight:700; }
+.btn { min-height:48px; padding:0 16px; background:var(--carte); border:1px solid var(--bord); border-radius:var(--rayon); font-weight:600; }
+.btn.danger { border-color:var(--rouge); color:var(--rouge); }
+.actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.actions .large { grid-column:1 / -1; }
+.sr { position:absolute; left:-9999px; }
+h3 { margin:22px 0 0; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--texte-2); }
+a.etape, .etape { color:inherit; text-decoration:none; }
+.etape.bloc { display:block; padding:0; }
+.etape-ligne { display:flex; gap:12px; align-items:flex-start; padding:10px 12px; min-height:56px; color:inherit; text-decoration:none; background:none; border:0; width:100%; text-align:left; }
+.etape-pied { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:0 12px 10px 68px; flex-wrap:wrap; }
+.etat { font-size:13px; font-weight:700; color:var(--texte-2); }
+.etat.fait { color:var(--vert); } .etat.en-cours { color:var(--accent); }
+.note-etape { font-size:13px; color:var(--bleu); }
+.mini { min-height:44px; padding:0 12px; background:none; border:1px solid var(--bord); border-radius:10px; font-size:14px; color:var(--texte-2); }
+.type { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--bleu); margin-right:6px; }
+.etape.bloc[data-etat="fait"] .titre { text-decoration:line-through; color:var(--texte-2); }
+.etape.bloc[data-etat="fait"] .case { background:var(--vert); border-color:var(--vert); color:#06281a; }
+.etape.bloc[data-etat="en-cours"] .case { border-color:var(--accent); }
+.lien-carnet { display:block; margin-top:10px; text-align:center; text-decoration:none; color:inherit; line-height:48px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="retour" href="./">‹ Retour au site</a>
+  <header class="entete">
+    <h1>Planning examen</h1>
+    <p class="compte" id="compte"></p>
+    <p class="note" id="global-txt"></p>
+    <div class="barre" role="progressbar" aria-label="Progression globale" aria-valuemin="0" aria-valuemax="100" id="global"><i></i></div>
+  </header>
+  <nav class="bande" id="bande" aria-label="Jours"></nav>
+  <a class="btn lien-carnet" href="./?carnet=1">📓 Carnet d'erreurs</a>
+  <section id="blancs"></section>
+  <section id="jour" aria-live="polite"></section>
+  <h3>Sauvegarde</h3>
+  <div class="actions">
+    <button class="btn" id="exporter">Exporter</button>
+    <label class="btn" style="margin:0;display:grid;place-items:center">Importer<input type="file" id="importer" accept=".json,application/json" class="sr"></label>
+    <button class="btn danger large" id="reset">Réinitialiser</button>
+  </div>
+  <p class="note" id="msg" role="status" style="margin-top:8px"></p>
+</main>
+<script>
+"use strict";
+/* ---------- Données : le planning (un tableau par jour, facile à modifier) ----------
+   type : anki | qcm | correction | refaire | manuelle | blanc
+   Paramètres des liens vers le site (index.html) :
+     d : domaines "1,2" ; "0" = mélange ; "faible" = mon domaine le plus faible ; "perdus" = domaines où j'ai perdu des points
+     n : nombre de questions ; chrono : secondes par question ; min : minutes en tout (blanc)
+     scope : derniere | jour | tout (correction, refaire) ; filtre : ratees | blanc (anki) */
+const EXAMEN = "2026-12-21";
+const BLANC_TOTAL = 65;
+const CHRONO = 120; // 2 minutes par question
+const e = (type, titre, duree, desc = "", p = {}) => ({ type, titre, duree, desc, p });
+const anki = (titre, duree, desc, p = {}) => e("anki", titre, duree, desc || "Révisions seulement, pas de nouvelles cartes.", p);
+const qcm = (titre, duree, p, desc = "Chrono : 2 min par question, il avertit sans bloquer.") => e("qcm", titre, duree, desc, { ...p, chrono: CHRONO });
+const correction = (titre, duree, scope = "derniere", desc = "") => e("correction", titre, duree, desc, { scope });
+const pause = (titre, duree, desc = "") => e("manuelle", titre, duree, desc);
+const jourType = (a, b) => [
+  anki(`Anki : domaines ${a} et ${b}`, "45 min", "", { d: `${a},${b}` }),
+  qcm(`QCM 1 : 30 questions du domaine ${a}`, "1 h 30", { d: String(a), n: 30 }),
+  correction("Correction du QCM 1", "45 min", "derniere", "Toutes les options, carnet d'erreurs."),
+  pause("Pause déjeuner", "1 h", "Une vraie coupure."),
+  qcm(`QCM 2 : 30 questions du domaine ${b}`, "1 h 30", { d: String(b), n: 30 }),
+  correction("Correction du QCM 2", "45 min", "derniere", "Mot-clé manqué, service confondu, carte Anki liée."),
+  e("refaire", "Refaire à froid les questions ratées du jour", "45 min", "Série des erreurs du jour, sans aide avant la réponse.", { scope: "jour" }),
+  pause("Relire la fiche", "30 min", "30 minutes puis stop."),
+];
+const JOURS = [
+  { date: "2026-12-13", court: "Dim", titre: "Reprise", etapes: [
+    anki("Anki : révisions en retard, tous les domaines", "45 min", "En 2 blocs. Révisions seulement."),
+    qcm("QCM : 30 questions mélangées", "1 h 30", { d: "0", n: 30 }),
+    correction("Correction : erreurs de la série", "45 min")] },
+  { date: "2026-12-14", court: "Lun", titre: "Domaines 1 et 2 (Sécurité, Résilience)", etapes: jourType(1, 2) },
+  { date: "2026-12-15", court: "Mar", titre: "Domaines 3 et 4 (Performance, Coûts)", etapes: jourType(3, 4) },
+  { date: "2026-12-16", court: "Mer", titre: "Mélange et points faibles", etapes: [
+    anki("Anki : uniquement les cartes ratées", "45 min", "Équivalent de prop:lapses>=1.", { filtre: "ratees" }),
+    qcm("QCM : 40 questions mélangées", "2 h", { d: "0", n: 40 }),
+    correction("Correction", "45 min"),
+    pause("Pause déjeuner", "1 h"),
+    qcm("QCM : 30 questions sur mon domaine le plus faible", "1 h 30", { d: "faible", n: 30 }, "Le domaine où ton score est le plus bas. Chrono : 2 min par question."),
+    correction("Correction de ce QCM", "45 min"),
+    e("refaire", "Refaire mes erreurs", "45 min", "Toutes les erreurs encore à revoir.", { scope: "tout" })] },
+  { date: "2026-12-17", court: "Jeu", titre: "EXAMEN BLANC", blanc: true, etapes: [
+    pause("Mini-jeux, rien d'autre avant", "10 min"),
+    e("blanc", "Examen blanc 1 : 65 questions en 130 minutes", "2 h 10", "Sans pause ni notes, un seul chrono. Explications à la fin seulement.", { n: BLANC_TOTAL, min: 130, exam: 1 }),
+    correction("Analyse approfondie des erreurs", "2 h", "derniere", "Erreurs de l'examen blanc.")] },
+  { date: "2026-12-18", court: "Ven", titre: "Analyse", etapes: [
+    anki("Anki : cartes liées aux erreurs du blanc", "45 min", "Révisions seulement, sur les tâches où tu as perdu des points.", { filtre: "blanc" }),
+    qcm("QCM : 30 questions sur les domaines où j'ai perdu des points", "1 h 30", { d: "perdus", n: 30 }, "Domaines sous 80 % au blanc. Chrono : 2 min par question."),
+    correction("Correction", "45 min"),
+    pause("Pause déjeuner", "1 h"),
+    qcm("QCM : 40 questions mélangées", "2 h", { d: "0", n: 40 }),
+    correction("Correction et carnet d'erreurs", "45 min")] },
+  { date: "2026-12-19", court: "Sam", titre: "Examen blanc 2", etapes: [
+    anki("Anki léger", "30 min max"),
+    e("blanc", "Examen blanc 2 : 65 questions en 130 minutes", "2 h 10", "Nouvelles questions, mêmes conditions que le blanc 1. Un seul chrono.", { n: BLANC_TOTAL, min: 130, exam: 2 }),
+    correction("Analyse et fiche", "1 h 30")] },
+  { date: "2026-12-20", court: "Dim", titre: "Repos", etapes: [
+    anki("Anki", "20 min"),
+    correction("Relire le carnet d'erreurs", "30 min", "tout", "Toutes les erreurs encore à revoir."),
+    pause("Préparer les papiers et le lieu de l'examen", ""),
+    pause("Se coucher tôt", "")] },
+  { date: "2026-12-21", court: "Lun", titre: "EXAMEN", etapes: [
+    pause("Petit-déjeuner et réveil tôt", ""),
+    pause("Aucune carte Anki : 10 minutes de mini-jeux au maximum", "10 min max"),
+    pause("Pendant l'examen : marquer les questions longues et y revenir à la fin", "")] },
+];
+JOURS.forEach((j, i) => j.etapes.forEach((s, k) => { s.id = `j${i + 1}-${k + 1}`; }));
+const TOUTES = JOURS.flatMap((j) => j.etapes);
+const TOTAL = TOUTES.length;
+const NOMS = { anki: "Anki", qcm: "QCM", correction: "Correction", refaire: "À froid", manuelle: "À faire", blanc: "Examen blanc" };
+function lien(s, jour) {
+  if (s.type === "manuelle") return null;
+  if (s.type === "blanc" && s.p?.exam) return `examen_blanc.html?exam=${s.p.exam}&step=${encodeURIComponent(s.id)}&jour=${jour + 1}`;
+  const q = new URLSearchParams({ type: s.type, step: s.id, jour: String(jour + 1), ...s.p });
+  return "./?" + q.toString();
+}
+
+/* ---------- Sauvegarde (localStorage, tout est protégé par try/catch) ---------- */
+const CLE = "saa_planning_v1";
+let memoire = null; // repli si le stockage est indisponible
+const vide = () => ({ steps: {}, score: null, notes: {} });
+function nettoyer(o) {
+  const r = vide();
+  if (!o || typeof o !== "object") return r;
+  if (o.steps && typeof o.steps === "object") for (const s of TOUTES) {
+    const x = o.steps[s.id];
+    if (!x || typeof x !== "object" || !["fait", "en-cours"].includes(x.etat)) continue;
+    const num = (v) => (Number.isFinite(v) ? v : undefined);
+    r.steps[s.id] = { etat: x.etat, note: typeof x.note === "string" ? x.note.slice(0, 80) : undefined,
+      bons: num(x.bons), n: num(x.n), pct: num(x.pct), t: num(x.t) };
+  }
+  if (Number.isInteger(o.score) && o.score >= 0 && o.score <= BLANC_TOTAL) r.score = o.score;
+  if (o.notes && typeof o.notes === "object") JOURS.forEach((j, i) => { const t = o.notes[i + 1]; if (typeof t === "string") r.notes[i + 1] = t.slice(0, 5000); });
+  return r;
+}
+function lire() {
+  try { const b = localStorage.getItem(CLE); return b ? nettoyer(JSON.parse(b)) : vide(); } catch { return memoire ? nettoyer(memoire) : vide(); }
+}
+let etat = lire();
+// Relit l'état le plus récent (le site écrit aussi ici quand une étape est validée), modifie, enregistre.
+function modifier(fn) {
+  etat = lire();
+  fn(etat);
+  memoire = etat;
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch { /* stockage indisponible : l'état reste en mémoire */ }
+}
+const fait = (s) => etat.steps[s.id]?.etat === "fait";
+
+/* ---------- Dates ---------- */
+const num = (iso) => { const [a, m, j] = iso.split("-").map(Number); return Math.round(Date.UTC(a, m - 1, j) / 86400000); };
+function aujourdhui() {
+  const t = new URLSearchParams(location.search).get("date"); // ?date=2026-12-15 pour simuler un jour
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t || "")) return t;
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const joursRestants = (auj = aujourdhui()) => Math.max(0, num(EXAMEN) - num(auj));
+const dateLongue = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+let courant = (() => {
+  const j = parseInt(new URLSearchParams(location.search).get("jour"), 10);
+  if (j >= 1 && j <= JOURS.length) return j - 1;
+  return Math.max(0, JOURS.findIndex((x) => x.date === aujourdhui()));
+})();
+
+/* ---------- Rendu ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const faites = (j) => j.etapes.filter(fait).length;
+const complet = (j) => faites(j) === j.etapes.length;
+function messageScore() {
+  if (etat.score === null) return "";
+  const p = Math.round(etat.score / BLANC_TOTAL * 100);
+  const m = p >= 80 ? "Tu gardes la date." : p >= 70 ? "Cible tes points faibles vendredi et samedi." : "Dis-le à Claude vendredi et décidez ensemble s'il faut décaler.";
+  return `${p} % (${etat.score}/${BLANC_TOTAL}). ${m}`;
+}
+function barre(sel, n, t) {
+  const el = $(sel), pc = t ? Math.round(n / t * 100) : 0;
+  el.firstElementChild.style.width = pc + "%";
+  el.setAttribute("aria-valuenow", pc);
+}
+function entete() {
+  const r = joursRestants();
+  $("#compte").textContent = r === 0 ? "C'est le jour J" : `J-${r} avant l'examen`;
+  const n = TOUTES.filter(fait).length;
+  $("#global-txt").textContent = `${n} / ${TOTAL} étapes validées · examen le ${dateLongue(EXAMEN)}`;
+  barre("#global", n, TOTAL);
+}
+function bande() {
+  $("#bande").innerHTML = JOURS.map((j, i) => `<button class="pastille ${i === courant ? "actif" : ""} ${complet(j) ? "fait" : ""}" data-j="${i}" aria-label="${esc(dateLongue(j.date))}${complet(j) ? ", terminé" : ""}" ${i === courant ? 'aria-current="true"' : ""}>${j.court}<b>${+j.date.slice(8)}</b></button>`).join("");
+  $("#bande .actif")?.scrollIntoView({ inline: "center", block: "nearest" });
+}
+function ligneEtape(s, jour) {
+  const x = etat.steps[s.id], st = x?.etat === "fait" ? "fait" : x?.etat === "en-cours" ? "en-cours" : "a-faire";
+  const lib = { fait: "Validée", "en-cours": "En cours", "a-faire": "À faire" }[st];
+  const href = lien(s, jour);
+  const corps = `<span class="case" aria-hidden="true">✓</span>
+    <span class="corps"><span class="titre"><span class="type">${NOMS[s.type]}</span>${esc(s.titre)}</span>${s.desc ? `<span class="desc">${esc(s.desc)}</span>` : ""}${s.duree ? `<span class="duree">${esc(s.duree)}</span>` : ""}</span>`;
+  const entree = href
+    ? `<a class="etape-ligne" href="${esc(href)}">${corps}</a>`
+    : `<button class="etape-ligne" data-bascule="${s.id}" role="checkbox" aria-checked="${st === "fait"}">${corps}</button>`;
+  return `<div class="etape bloc" data-etat="${st}" style="${st === "fait" ? "" : ""}">
+    <div ${st === "fait" ? 'class="coche-fait"' : ""}>${entree}</div>
+    <div class="etape-pied"><span><span class="etat ${st}">${lib}</span> ${x?.note ? `<span class="note-etape">· ${esc(x.note)}</span>` : ""}</span>
+    ${href ? `<button class="mini" data-bascule="${s.id}">${st === "fait" ? "Annuler" : "Marquer comme fait"}</button>` : ""}</div></div>`;
+}
+function jour() {
+  const j = JOURS[courant], n = faites(j);
+  $("#jour").innerHTML = `
+    <div class="carte"><p class="note">Jour ${courant + 1} · ${esc(dateLongue(j.date))}</p><h2>${esc(j.titre)}</h2>
+      <p class="note" id="jour-txt">${n} / ${j.etapes.length} étapes validées</p>
+      <div class="barre jour" role="progressbar" aria-label="Progression du jour" aria-valuemin="0" aria-valuemax="100" id="barre-jour"><i></i></div></div>
+    <div id="etapes">${j.etapes.map((s) => ligneEtape(s, courant)).join("")}</div>
+    <div class="valide" id="valide" ${complet(j) ? "" : "hidden"}>Journée validée. Couche-toi à une heure raisonnable.</div>
+    ${j.blanc ? `<div class="carte"><label for="score">Score de l'examen blanc (bonnes réponses sur ${BLANC_TOTAL})</label>
+      <input id="score" type="number" inputmode="numeric" min="0" max="${BLANC_TOTAL}" step="1" value="${etat.score ?? ""}">
+      <p class="verdict" id="verdict">${esc(messageScore())}</p>
+      <p class="note">Rempli automatiquement à la fin de l'examen blanc du site ; tu peux le corriger ici.</p></div>` : ""}
+    <div class="carte"><label for="notes">Notes du jour</label>
+      <textarea id="notes" maxlength="5000" placeholder="Carnet d'erreurs rapide…">${esc(etat.notes[courant + 1] || "")}</textarea></div>`;
+  barre("#barre-jour", n, j.etapes.length);
+}
+// Résultats des examens blancs du site (lus dans la sauvegarde du site, toujours dans un try/catch).
+function resultatsBlancs() {
+  try { const o = JSON.parse(localStorage.getItem("qcmSaa.v1")); return o && typeof o.blancs === "object" && o.blancs ? o.blancs : {}; } catch { return {}; }
+}
+function blancs() {
+  const r = resultatsBlancs();
+  const ligne = (n, jourTxt) => {
+    const x = r["blanc" + n], ok = x && Number.isFinite(x.bons) && Number.isFinite(x.total);
+    const p = ok ? Math.round(100 * x.bons / x.total) : null;
+    return `<a class="btn" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px;text-decoration:none" href="examen_blanc.html?exam=${n}">
+      <span>📝 Examen blanc ${n} <span class="note">· ${jourTxt}</span></span>
+      <span>${ok ? `${x.bons}/${x.total} · ${p} %` : "à passer"}</span></a>`;
+  };
+  $("#blancs").innerHTML = `<div class="carte"><h2 style="margin:0">Examens blancs</h2>
+    ${ligne(1, "jeudi 17")}${ligne(2, "samedi 19")}
+    <p class="note" style="margin-top:8px">65 questions, 130 minutes, nouvelles questions. 720/1000 correspond à environ 72 % (estimation seulement).</p></div>`;
+}
+function tout() { entete(); bande(); blancs(); jour(); }
+
+/* ---------- Actions ---------- */
+document.addEventListener("click", (ev) => {
+  const p = ev.target.closest(".pastille"), b = ev.target.closest("[data-bascule]");
+  if (p) { courant = +p.dataset.j; tout(); }
+  else if (b) {
+    modifier((x) => {
+      if (x.steps[b.dataset.bascule]?.etat === "fait") delete x.steps[b.dataset.bascule];
+      else x.steps[b.dataset.bascule] = { etat: "fait", t: Date.now() };
+    });
+    tout();
+  }
+});
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "score") {
+    const v = ev.target.value.trim(), n = Number(v);
+    modifier((x) => { x.score = v !== "" && Number.isInteger(n) && n >= 0 && n <= BLANC_TOTAL ? n : null; });
+    $("#verdict").textContent = messageScore();
+  } else if (ev.target.id === "notes") {
+    modifier((x) => { x.notes[courant + 1] = ev.target.value; });
+  }
+});
+// Retour depuis le site (bouton précédent, onglet qui revient) : on relit ce que le site a validé.
+const relire = () => { if (document.activeElement?.tagName !== "TEXTAREA" && document.activeElement?.tagName !== "INPUT") { etat = lire(); tout(); } };
+window.addEventListener("pageshow", relire);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) relire(); });
+const dire = (t) => { $("#msg").textContent = t; };
+$("#exporter").addEventListener("click", () => {
+  etat = lire();
+  const blob = new Blob([JSON.stringify({ application: "saa-planning", version: 2, etat }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "planning-saa.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  dire("Fichier exporté.");
+});
+$("#importer").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  try {
+    const o = JSON.parse(await f.text());
+    if (o?.application !== "saa-planning" || !o.etat) throw new Error("format");
+    const propre = nettoyer(o.etat);
+    modifier((x) => { x.steps = propre.steps; x.score = propre.score; x.notes = propre.notes; });
+    tout();
+    dire("Planning importé.");
+  } catch { dire("Ce fichier n'est pas une sauvegarde du planning."); }
+});
+$("#reset").addEventListener("click", () => {
+  if (!confirm("Tout effacer : étapes validées, score et notes ? (Le carnet d'erreurs du site reste.)")) return;
+  modifier((x) => { x.steps = {}; x.score = null; x.notes = {}; });
+  tout(); dire("Planning réinitialisé.");
+});
+tout();
+</script>
+</body>
+</html>

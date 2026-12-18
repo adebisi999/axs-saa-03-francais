@@ -1,0 +1,240 @@
+{
+ "L2.11-Q1": {
+  "pourquoi_bonne": "Une NAT Gateway est liée à une seule zone de disponibilité. Si les deux zones passent par celle de la première zone, la panne de cette zone coupe aussi la sortie de la seconde. La bonne pratique est de créer une NAT Gateway dans chaque zone et de router les sous-réseaux locaux vers elle : chaque zone devient autonome.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Une seconde table de routage visant la même NAT Gateway laisse la même dépendance à la première zone.",
+    "serait_bonne_si": "L'objectif était de séparer les routes de plusieurs sous-réseaux, sans viser la résilience."
+   },
+   "2": {
+    "pourquoi_fausse": "Agrandir la NAT Gateway ne la rend pas multi-zone : elle reste liée à sa zone.",
+    "serait_bonne_si": "Le problème venait d'un manque de débit et non d'une panne de zone."
+   },
+   "3": {
+    "pourquoi_fausse": "Une NAT Gateway doit être placée dans un sous-réseau public ; en la déplaçant, elle resterait unique.",
+    "serait_bonne_si": "Elle était dans un sous-réseau privé où elle ne fonctionnerait pas de toute façon."
+   }
+  },
+  "piege": "Une NAT Gateway est redondante au sein de sa zone, mais pas entre zones.",
+  "pour_retenir": "Une NAT Gateway par zone, avec la table de routage de chaque zone.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "NAT Gateway",
+    "diff": "Service géré, limité à une zone, dans un sous-réseau public."
+   },
+   {
+    "service": "Load balancer",
+    "diff": "Réparti sur plusieurs zones automatiquement."
+   }
+  ]
+ },
+ "L2.11-Q2": {
+  "pourquoi_bonne": "À la racine d'un domaine (exemple.com), le DNS interdit un CNAME. Route 53 propose l'enregistrement Alias, propre à AWS, qui pointe vers un load balancer, CloudFront ou d'autres ressources. Il est autorisé à la racine, gratuit pour ces cibles, et suit automatiquement les adresses du load balancer, qui changent.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "MX sert à la messagerie, pas à diriger vers un load balancer.",
+    "serait_bonne_si": "Il fallait désigner un serveur de messagerie."
+   },
+   "2": {
+    "pourquoi_fausse": "Un CNAME est interdit à la racine du domaine : il fonctionne seulement pour un sous-domaine.",
+    "serait_bonne_si": "Le domaine visé était www.exemple.com."
+   },
+   "3": {
+    "pourquoi_fausse": "Les adresses d'un ALB changent : un enregistrement A avec des IP figées serait vite faux.",
+    "serait_bonne_si": "L'on utilisait un NLB avec des Elastic IP fixes."
+   }
+  },
+  "piege": "Le CNAME à la racine est le piège classique : seul l'Alias convient.",
+  "pour_retenir": "Racine du domaine vers un service AWS : enregistrement Alias.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Alias Route 53",
+    "diff": "Autorisé à la racine, suit les ressources AWS."
+   },
+   {
+    "service": "CNAME",
+    "diff": "Interdit à la racine, valable pour les sous-domaines."
+   }
+  ]
+ },
+ "L2.11-Q3": {
+  "pourquoi_bonne": "Les vérificateurs de santé de Route 53 viennent d'Internet : ils ne peuvent pas atteindre une base dans un sous-réseau privé. On crée donc une alarme CloudWatch sur la base, par exemple sur sa disponibilité, puis un health check Route 53 qui suit l'état de cette alarme. Quand l'alarme se déclenche, le health check devient défaillant et Route 53 bascule.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Evaluate Target Health concerne des Alias vers certaines ressources AWS, pas une base privée.",
+    "serait_bonne_si": "La cible était un load balancer accessible par un enregistrement Alias."
+   },
+   "1": {
+    "pourquoi_fausse": "Une adresse IP privée n'est pas joignable depuis les vérificateurs de Route 53.",
+    "serait_bonne_si": "L'adresse était publique et accessible."
+   },
+   "3": {
+    "pourquoi_fausse": "Le TTL contrôle la durée de cache DNS, il ne vérifie aucune santé.",
+    "serait_bonne_si": "L'on voulait que les clients rafraîchissent plus vite leur résolution."
+   }
+  },
+  "piege": "Un health check Route 53 ne voit pas ce qui est privé : il faut passer par CloudWatch.",
+  "pour_retenir": "Ressource privée à surveiller : alarme CloudWatch + health check basé sur l'alarme.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Health check HTTP",
+    "diff": "Sonde publique depuis Internet."
+   },
+   {
+    "service": "Health check sur alarme CloudWatch",
+    "diff": "Suit l'état d'une métrique, même pour du privé."
+   }
+  ]
+ },
+ "L2.11-Q4": {
+  "pourquoi_bonne": "Le routage pondéré de Route 53 répartit les réponses DNS selon des poids : par exemple 95 pour l'ancienne version et 5 pour la nouvelle. On ajuste ensuite les poids au fil du temps pour augmenter progressivement la part de la nouvelle version, un déploiement dit « canari ».",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le routage simple avec deux adresses ne permet pas de contrôler la proportion.",
+    "serait_bonne_si": "Une répartition approximative suffisait."
+   },
+   "1": {
+    "pourquoi_fausse": "En failover, le secondaire ne reçoit rien tant que le principal est sain.",
+    "serait_bonne_si": "La nouvelle version devait servir seulement en cas de panne."
+   },
+   "2": {
+    "pourquoi_fausse": "Le routage multivaleur renvoie plusieurs adresses saines, sans pourcentage précis.",
+    "serait_bonne_si": "Il fallait simplement plusieurs réponses saines."
+   }
+  },
+  "piege": "Les politiques de routage se choisissent par objectif : proportion, secours, latence, géographie.",
+  "pour_retenir": "Pourcentage précis de trafic : routage pondéré.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Routage pondéré",
+    "diff": "Répartit selon des poids que l'on ajuste."
+   },
+   {
+    "service": "Routage failover",
+    "diff": "Principal et secondaire, bascule seulement en cas de panne."
+   }
+  ]
+ },
+ "L2.11-Q5": {
+  "pourquoi_bonne": "AWS Global Accelerator donne deux adresses IP anycast fixes et achemine le trafic TCP et UDP sur le réseau mondial d'AWS vers le point de terminaison sain le plus proche. Si une région tombe, il redirige en quelques secondes, sans dépendre du cache DNS. Les joueurs gardent les mêmes adresses IP.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "CloudFront sert du contenu HTTP et HTTPS, pas de l'UDP.",
+    "serait_bonne_si": "Le service était un site web avec contenu à mettre en cache."
+   },
+   "2": {
+    "pourquoi_fausse": "Un ALB est régional, et il ne traite ni l'UDP ni le multi-régions.",
+    "serait_bonne_si": "Le trafic était HTTP dans une seule région."
+   },
+   "3": {
+    "pourquoi_fausse": "Avec Route 53, l'adresse change et la bascule dépend des caches DNS, même avec un TTL court.",
+    "serait_bonne_si": "Les clients respectaient le TTL et que les IP fixes n'étaient pas nécessaires."
+   }
+  },
+  "piege": "Quand l'énoncé parle d'IP fixes et de bascule rapide, le DNS ne suffit pas.",
+  "pour_retenir": "IP fixes, TCP ou UDP, bascule rapide entre régions : Global Accelerator.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Global Accelerator",
+    "diff": "IP anycast fixes, TCP et UDP, bascule rapide."
+   },
+   {
+    "service": "CloudFront",
+    "diff": "CDN pour HTTP et HTTPS avec mise en cache."
+   }
+  ]
+ },
+ "L2.11-Q6": {
+  "pourquoi_bonne": "Un Site-to-Site VPN chiffré via Internet se met en place en quelques minutes et coûte peu. Il sert de secours à Direct Connect, avec un débit plus faible, ce que l'énoncé accepte. Chaque connexion VPN comporte deux tunnels, qui offrent déjà de la redondance côté AWS.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Une NAT Gateway ne relie pas le siège en privé : elle donne un accès sortant à des instances privées.",
+    "serait_bonne_si": "Il fallait permettre aux instances privées d'accéder à Internet."
+   },
+   "2": {
+    "pourquoi_fausse": "Une seconde liaison Direct Connect dans un autre emplacement est plus robuste, mais plus longue à obtenir et plus chère.",
+    "serait_bonne_si": "Le secours devait offrir le même débit et la même latence."
+   },
+   "3": {
+    "pourquoi_fausse": "Le peering ne relie que des VPC entre eux, pas un siège sur site.",
+    "serait_bonne_si": "Il fallait relier deux VPC."
+   }
+  },
+  "piege": "Le plus robuste n'est pas toujours la réponse : l'énoncé demande rapide et peu coûteux.",
+  "pour_retenir": "Secours rapide et économique pour Direct Connect : Site-to-Site VPN.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Direct Connect",
+    "diff": "Liaison privée dédiée, débit stable, délai de mise en place."
+   },
+   {
+    "service": "Site-to-Site VPN",
+    "diff": "Tunnels chiffrés sur Internet, rapide à créer."
+   }
+  ]
+ },
+ "L2.11-Q7": {
+  "pourquoi_bonne": "Le failover Route 53 repose sur deux éléments. Il faut détecter la panne : une évaluation de santé du principal, par health check ou par la santé de la cible d'un Alias. Il faut aussi des enregistrements failover : le principal pointe vers l'ALB, le secondaire vers le site statique de maintenance. Route 53 sert le secondaire quand le principal est déclaré malade.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un CNAME est impossible à la racine et ne propose aucun basculement.",
+    "serait_bonne_si": "Il s'agissait d'un sous-domaine, sans basculement automatique."
+   },
+   "1": {
+    "pourquoi_fausse": "Un TTL d'une semaine fait voir la bascule bien trop tard : les résolveurs gardent l'ancienne réponse.",
+    "serait_bonne_si": "L'application était stable et jamais en panne."
+   },
+   "2": {
+    "pourquoi_vraie": "Sans évaluation de santé, Route 53 ne détecte pas la panne et ne bascule pas."
+   },
+   "3": {
+    "pourquoi_fausse": "Un routage pondéré à parts égales enverrait la moitié des clients vers la maintenance en permanence.",
+    "serait_bonne_si": "Il fallait tester une nouvelle version sur la moitié du trafic."
+   },
+   "4": {
+    "pourquoi_vraie": "Les enregistrements failover principal et secondaire permettent à Route 53 de servir la page statique quand l'ALB est malade."
+   }
+  },
+  "piege": "Le failover exige deux ingrédients : une détection de santé et des enregistrements principal/secondaire.",
+  "pour_retenir": "Page de maintenance automatique : failover Route 53 avec health check.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Failover",
+    "diff": "Le secondaire ne sert qu'en cas de panne du principal."
+   },
+   {
+    "service": "Pondéré",
+    "diff": "Les deux reçoivent du trafic en permanence."
+   }
+  ]
+ },
+ "L2.11-Q8": {
+  "pourquoi_bonne": "Les partenaires autorisent des IP fixes et ignorent le TTL : le DNS ne suffit donc pas. Global Accelerator offre deux IP fixes et redirige entre les régions sans dépendre du DNS. Pour la sortie des instances privées, une NAT Gateway par zone évite qu'une panne de zone coupe l'accès, et c'est un service géré, sans serveur à maintenir.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le failover DNS est ignoré par les partenaires, et une instance NAT dans une seule zone est un point unique à maintenir.",
+    "serait_bonne_si": "Les clients respectaient le TTL et qu'aucune IP fixe n'était exigée."
+   },
+   "1": {
+    "pourquoi_fausse": "Une seule NAT Gateway partagée tombe avec sa zone : la sortie des autres zones est coupée.",
+    "serait_bonne_si": "L'application tolérait la perte de sortie pendant une panne de zone."
+   },
+   "2": {
+    "pourquoi_fausse": "Un alias Route 53 ne donne pas d'IP fixes et des instances publiques sans NAT sont exposées.",
+    "serait_bonne_si": "Les partenaires pouvaient suivre un nom DNS."
+   }
+  },
+  "piege": "Deux besoins distincts à résoudre : l'entrée (IP fixes, bascule sans DNS) et la sortie (NAT par zone).",
+  "pour_retenir": "Entrée avec IP fixes : Global Accelerator. Sortie résiliente : une NAT Gateway par zone.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Instance NAT",
+    "diff": "Serveur à maintenir, point unique."
+   },
+   {
+    "service": "NAT Gateway",
+    "diff": "Service géré, une par zone pour la résilience."
+   }
+  ]
+ }
+}

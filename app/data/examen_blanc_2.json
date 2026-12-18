@@ -1,0 +1,4379 @@
+{
+ "exam_id": "blanc2",
+ "titre": "Examen blanc 2",
+ "minutes": 130,
+ "questions": [
+  {
+   "id": "BL2-Q01",
+   "exam_id": "blanc2",
+   "numero": 1,
+   "domaine": 4,
+   "tache": "4.1",
+   "tag_anki": "D4::4.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon S3",
+    "S3 Glacier Instant Retrieval",
+    "Archivage"
+   ],
+   "enonce": "Un hôpital conserve des images médicales dans Amazon S3 Standard. Après le premier mois, chaque image n'est consultée qu'environ une fois par trimestre, mais quand un médecin la demande, elle doit s'afficher immédiatement, en quelques millisecondes. Les images sont conservées pendant des années. L'hôpital veut réduire le coût de stockage.\n\nQuelle classe de stockage convient le mieux après 30 jours ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "S3 Glacier Deep Archive",
+     "correcte": false,
+     "explication_pourquoi": "La restauration prend des heures, ce qui ne respecte pas l'accès immédiat.",
+     "serait_bonne_si": "Les images pouvaient être demandées avec un préavis de plusieurs heures."
+    },
+    {
+     "lettre": "B",
+     "texte": "S3 Glacier Instant Retrieval",
+     "correcte": true,
+     "explication_pourquoi": "Cette classe archive à faible coût des données rarement lues, avec un accès en millisecondes.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "S3 Standard, sans changement",
+     "correcte": false,
+     "explication_pourquoi": "C'est la classe la plus chère pour des données rarement lues.",
+     "serait_bonne_si": "Les images étaient consultées plusieurs fois par jour."
+    },
+    {
+     "lettre": "D",
+     "texte": "S3 One Zone-IA",
+     "correcte": false,
+     "explication_pourquoi": "Elle stocke dans une seule zone de disponibilité, ce qui n'est pas adapté à des images médicales à conserver des années, et elle est moins économique que l'archive instantanée.",
+     "serait_bonne_si": "Les images étaient des copies de travail facilement régénérées."
+    }
+   ],
+   "mots_cles": [
+    "une fois par trimestre",
+    "affichage en millisecondes",
+    "conservation de plusieurs années"
+   ],
+   "piege": "Deep Archive est la moins chère mais exige des heures de restauration.",
+   "pour_retenir": "Données archivées mais à accès immédiat : Glacier Instant Retrieval.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Glacier Instant Retrieval",
+     "diff": "Archive avec accès en millisecondes."
+    },
+    {
+     "service": "Glacier Deep Archive",
+     "diff": "Archive la moins chère, restauration en heures."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Storage classes for infrequently accessed objects",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q02",
+   "exam_id": "blanc2",
+   "numero": 2,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon Aurora",
+    "Basculement",
+    "Point de terminaison du cluster"
+   ],
+   "enonce": "Une application se connecte à une base Amazon Aurora MySQL. Lors des essais de panne, quand l'instance principale est arrêtée, l'application reste en erreur plusieurs minutes parce qu'elle utilise l'adresse de l'instance principale et que le cluster n'a aucun réplica. L'entreprise veut un basculement automatique en moins d'une minute dans la zone de disponibilité restante.\n\nQuelles actions faut-il réaliser ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Désactiver les sauvegardes automatiques pour accélérer le basculement",
+     "correcte": false,
+     "explication_pourquoi": "Les sauvegardes n'influencent pas la durée du basculement et leur absence supprime la protection des données.",
+     "serait_bonne_si": "Les sauvegardes étaient gérées par un autre outil."
+    },
+    {
+     "lettre": "B",
+     "texte": "Augmenter la taille du volume de stockage du cluster",
+     "correcte": false,
+     "explication_pourquoi": "Le stockage Aurora est déjà répliqué sur trois zones : sa taille n'a pas d'effet sur le basculement.",
+     "serait_bonne_si": "La base manquait d'espace disque."
+    },
+    {
+     "lettre": "C",
+     "texte": "Créer au moins un réplica Aurora dans une autre zone de disponibilité",
+     "correcte": true,
+     "explication_pourquoi": "Le réplica sert de cible de promotion : sans lui, il faut créer une nouvelle instance, ce qui prend plus de temps.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Garder l'adresse de l'instance principale dans la configuration de l'application",
+     "correcte": false,
+     "explication_pourquoi": "Cette adresse désigne une instance précise : si elle tombe, l'application ne suit pas le basculement.",
+     "serait_bonne_si": "L'application ne se connectait qu'à une instance fixe de test."
+    },
+    {
+     "lettre": "E",
+     "texte": "Configurer l'application pour utiliser le point de terminaison du cluster en écriture",
+     "correcte": true,
+     "explication_pourquoi": "Ce nom DNS pointe toujours vers l'instance principale courante : après un basculement, l'application se reconnecte sans changement.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "basculement automatique en moins d'une minute",
+    "aucun réplica",
+    "adresse de l'instance principale"
+   ],
+   "piege": "Un réplica sans point de terminaison de cluster laisse l'application sur l'ancienne adresse, et inversement.",
+   "pour_retenir": "Basculement Aurora rapide : un réplica en autre zone et le point de terminaison du cluster.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Point de terminaison du cluster",
+     "diff": "Nom DNS qui suit l'instance principale."
+    },
+    {
+     "service": "Point de terminaison d'instance",
+     "diff": "Désigne une seule instance précise."
+    }
+   ],
+   "doc_ref": "Amazon Aurora : High availability",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q03",
+   "exam_id": "blanc2",
+   "numero": 3,
+   "domaine": 4,
+   "tache": "4.1",
+   "tag_anki": "D4::4.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon S3",
+    "Versioning",
+    "S3 Lifecycle"
+   ],
+   "enonce": "Une société stocke des documents dans un bucket Amazon S3 dont le versioning est activé. Les documents sont modifiés fréquemment, et la facture de stockage augmente chaque mois à cause de l'accumulation des anciennes versions, dont personne ne se sert après 30 jours. L'entreprise veut conserver la version actuelle et supprimer automatiquement les anciennes versions après 30 jours.\n\nQuelle solution convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une règle de cycle de vie qui expire les versions non courantes après 30 jours",
+     "correcte": true,
+     "explication_pourquoi": "La règle supprime automatiquement les anciennes versions d'objets passé le délai choisi, ce qui réduit le stockage facturé.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Compresser chaque document avant son envoi dans le bucket",
+     "correcte": false,
+     "explication_pourquoi": "La compression réduit un peu la taille mais ne supprime pas les versions accumulées.",
+     "serait_bonne_si": "Les documents étaient très volumineux et très compressibles."
+    },
+    {
+     "lettre": "C",
+     "texte": "Désactiver le versioning sur le bucket",
+     "correcte": false,
+     "explication_pourquoi": "Le versioning suspendu garde les versions déjà créées, et on perd la protection contre les modifications ou suppressions accidentelles.",
+     "serait_bonne_si": "La protection des versions n'avait aucun intérêt pour l'entreprise."
+    },
+    {
+     "lettre": "D",
+     "texte": "Déplacer régulièrement le bucket entier vers une autre région",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute des coûts de transfert et de stockage sans supprimer les anciennes versions.",
+     "serait_bonne_si": "Les documents devaient être rapprochés des utilisateurs."
+    }
+   ],
+   "mots_cles": [
+    "versioning activé",
+    "anciennes versions",
+    "supprimer automatiquement"
+   ],
+   "piege": "Désactiver le versioning n'efface pas les versions existantes et retire la protection.",
+   "pour_retenir": "Anciennes versions qui coûtent : règle de cycle de vie sur les versions non courantes.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Version non courante",
+     "diff": "Ancienne version remplacée par une plus récente."
+    },
+    {
+     "service": "Version courante",
+     "diff": "Version la plus récente de l'objet."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Lifecycle configuration for noncurrent versions",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q04",
+   "exam_id": "blanc2",
+   "numero": 4,
+   "domaine": 4,
+   "tache": "4.4",
+   "tag_anki": "D4::4.4",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon S3",
+    "Requester Pays",
+    "Transfert de données"
+   ],
+   "enonce": "Une société de recherche publie un jeu de données de plusieurs téraoctets dans un bucket Amazon S3. Des partenaires externes le téléchargent régulièrement, et les frais de requêtes et de transfert sortant pèsent lourdement sur la facture de la société. Elle veut que les partenaires, qui possèdent tous un compte AWS, supportent eux-mêmes ces frais, sans changer d'architecture.\n\nQuelle fonctionnalité répond au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Placer une distribution CloudFront devant le bucket public",
+     "correcte": false,
+     "explication_pourquoi": "Cela peut réduire certains frais mais le propriétaire continue de payer le transfert sortant.",
+     "serait_bonne_si": "Le trafic devait être servi à des internautes anonymes, sans compte AWS."
+    },
+    {
+     "lettre": "B",
+     "texte": "Activer S3 Transfer Acceleration sur le bucket",
+     "correcte": false,
+     "explication_pourquoi": "Ce service accélère des transferts et ajoute un coût, sans reporter les frais sur les demandeurs.",
+     "serait_bonne_si": "Les partenaires étaient très éloignés et se plaignaient de la vitesse."
+    },
+    {
+     "lettre": "C",
+     "texte": "Déplacer les données vers S3 Glacier Deep Archive",
+     "correcte": false,
+     "explication_pourquoi": "L'archive rend les téléchargements lents et ne reporte pas les frais sur les partenaires.",
+     "serait_bonne_si": "Les données étaient rarement consultées par les partenaires."
+    },
+    {
+     "lettre": "D",
+     "texte": "Activer l'option « Requester Pays » (paiement par le demandeur) sur le bucket",
+     "correcte": true,
+     "explication_pourquoi": "Avec cette option, le demandeur paie les frais de requêtes et de transfert, et le propriétaire ne paie que le stockage.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "frais de transfert sortant",
+    "partenaires avec compte AWS",
+    "sans changer d'architecture"
+   ],
+   "piege": "Réduire les frais est tentant avec CloudFront, mais l'énoncé veut les déplacer vers les demandeurs.",
+   "pour_retenir": "Faire payer les téléchargeurs : Requester Pays.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Requester Pays",
+     "diff": "Le demandeur paie les requêtes et le transfert."
+    },
+    {
+     "service": "CloudFront",
+     "diff": "Réduit et accélère, mais le propriétaire paie encore."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Using Requester Pays buckets",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q05",
+   "exam_id": "blanc2",
+   "numero": 5,
+   "domaine": 1,
+   "tache": "1.3",
+   "tag_anki": "D1::1.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "AWS KMS",
+    "Clés multirégions",
+    "Reprise après sinistre"
+   ],
+   "enonce": "Une application chiffre des données avec une clé AWS KMS dans la région eu-west-1 et réplique les données chiffrées vers eu-central-1 pour la reprise après sinistre. En cas de sinistre, l'application dans eu-central-1 doit pouvoir déchiffrer ces données sans les rechiffrer, et sans appeler la région d'origine. L'équipe veut gérer le moins de clés possible.\n\nQuelle solution répond le mieux au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une clé KMS à région unique distincte dans chaque région",
+     "correcte": false,
+     "explication_pourquoi": "Deux clés distinctes ne peuvent pas déchiffrer les données l'une de l'autre sans rechiffrement.",
+     "serait_bonne_si": "Les données de chaque région étaient indépendantes et jamais copiées."
+    },
+    {
+     "lettre": "B",
+     "texte": "Du chiffrement côté client avec une clé conservée dans un fichier sur chaque instance",
+     "correcte": false,
+     "explication_pourquoi": "L'équipe devrait gérer elle-même ces clés et leur protection, loin du « moins de clés possible ».",
+     "serait_bonne_si": "Aucune clé gérée par AWS ne devait être utilisée."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une clé KMS multirégion avec une clé réplica dans eu-central-1",
+     "correcte": true,
+     "explication_pourquoi": "Les clés multirégions partagent le même identifiant de clé et le même matériel cryptographique : les données chiffrées dans une région se déchiffrent dans l'autre.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Une seule clé dans eu-west-1, utilisée à distance depuis eu-central-1 en cas de sinistre",
+     "correcte": false,
+     "explication_pourquoi": "Une clé à région unique n'est utilisable que dans sa région : en cas de sinistre, elle serait inaccessible.",
+     "serait_bonne_si": "La région d'origine restait disponible lors de tout incident."
+    }
+   ],
+   "mots_cles": [
+    "données chiffrées répliquées",
+    "sans rechiffrer",
+    "indépendant de la région d'origine"
+   ],
+   "piege": "Une clé unique semble la plus simple, mais une clé à région unique reste liée à sa région.",
+   "pour_retenir": "Déchiffrer dans deux régions sans rechiffrer : clé KMS multirégion.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clé multirégion",
+     "diff": "Même identité de clé répliquée dans plusieurs régions."
+    },
+    {
+     "service": "Clé à région unique",
+     "diff": "Utilisable dans sa seule région."
+    }
+   ],
+   "doc_ref": "AWS KMS : Multi-Region keys",
+   "confiance": "a_verifier"
+  },
+  {
+   "id": "BL2-Q06",
+   "exam_id": "blanc2",
+   "numero": 6,
+   "domaine": 1,
+   "tache": "1.2",
+   "tag_anki": "D1::1.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS PrivateLink",
+    "VPC",
+    "Systems Manager"
+   ],
+   "enonce": "Des instances Amazon EC2 situées dans des sous-réseaux privés, sans NAT Gateway ni accès à Internet, doivent appeler l'API d'AWS Systems Manager et l'API d'AWS Secrets Manager. La politique de sécurité interdit tout trafic vers l'Internet public, même sortant, pour ces instances. Les appels doivent rester sur le réseau d'AWS.\n\nQuelle solution répond à l'exigence ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Attribuer des adresses IP publiques aux instances",
+     "correcte": false,
+     "explication_pourquoi": "Les instances seraient exposées et le trafic passerait par Internet.",
+     "serait_bonne_si": "Les instances devaient aussi publier un site web accessible depuis Internet."
+    },
+    {
+     "lettre": "B",
+     "texte": "Créer un point de terminaison de VPC de type passerelle pour ces deux services",
+     "correcte": false,
+     "explication_pourquoi": "Les points de terminaison de type passerelle n'existent que pour Amazon S3 et Amazon DynamoDB.",
+     "serait_bonne_si": "Les instances accédaient uniquement à Amazon S3."
+    },
+    {
+     "lettre": "C",
+     "texte": "Ajouter une NAT Gateway et une route vers Internet pour les sous-réseaux privés",
+     "correcte": false,
+     "explication_pourquoi": "Le trafic sortirait vers Internet, ce que la politique interdit.",
+     "serait_bonne_si": "La politique n'imposait aucune restriction sur le trafic sortant."
+    },
+    {
+     "lettre": "D",
+     "texte": "Créer des points de terminaison de VPC d'interface (AWS PrivateLink) pour ces services dans le VPC",
+     "correcte": true,
+     "explication_pourquoi": "Un point de terminaison d'interface fournit une adresse privée dans le VPC vers l'API du service, sans passer par Internet ni NAT.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "aucun trafic vers Internet",
+    "API Systems Manager et Secrets Manager",
+    "réseau d'AWS"
+   ],
+   "piege": "Le point de terminaison passerelle est gratuit, mais il ne couvre que S3 et DynamoDB.",
+   "pour_retenir": "Accès privé aux API d'autres services AWS : point de terminaison d'interface (PrivateLink).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Point de terminaison d'interface",
+     "diff": "Adresse privée vers de nombreux services, via PrivateLink."
+    },
+    {
+     "service": "Point de terminaison passerelle",
+     "diff": "Seulement S3 et DynamoDB, via la table de routage."
+    }
+   ],
+   "doc_ref": "AWS PrivateLink : Access AWS services through interface endpoints",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q07",
+   "exam_id": "blanc2",
+   "numero": 7,
+   "domaine": 4,
+   "tache": "4.3",
+   "tag_anki": "D4::4.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon Aurora",
+    "Aurora I/O-Optimized",
+    "Coûts de base de données"
+   ],
+   "enonce": "Une application de jeu utilise un cluster Amazon Aurora MySQL en configuration standard. Le trafic d'entrées-sorties est intense et constant : la facture montre que les frais d'E/S représentent plus de 40 % de la dépense totale du cluster. L'équipe cherche à réduire cette facture sans changer l'application.\n\nQuelle option est la plus économique ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Passer le cluster à la configuration Aurora I/O-Optimized",
+     "correcte": true,
+     "explication_pourquoi": "Cette configuration supprime la facturation à l'E/S contre un tarif plus élevé de calcul et de stockage : elle est avantageuse quand les E/S dépassent environ un quart de la dépense.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Passer le cluster en mode Multi-AZ avec une réplique de secours",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute des coûts de disponibilité, sans rapport avec la facturation des E/S.",
+     "serait_bonne_si": "La base devait être hautement disponible."
+    },
+    {
+     "lettre": "C",
+     "texte": "Ajouter des réplicas Aurora pour répartir les lectures",
+     "correcte": false,
+     "explication_pourquoi": "Les réplicas ajoutent des coûts de calcul et ne réduisent pas la facturation à l'E/S.",
+     "serait_bonne_si": "La latence des lectures était trop élevée."
+    },
+    {
+     "lettre": "D",
+     "texte": "Rester en configuration standard et acheter davantage de stockage",
+     "correcte": false,
+     "explication_pourquoi": "Plus de stockage n'a pas d'effet sur le coût des E/S facturées à l'usage.",
+     "serait_bonne_si": "Le cluster manquait d'espace disque."
+    }
+   ],
+   "mots_cles": [
+    "E/S plus de 40 % de la dépense",
+    "trafic intense et constant",
+    "sans changer l'application"
+   ],
+   "piege": "Les E/S sont facturées dans la configuration standard : la configuration I/O-Optimized change le modèle de prix.",
+   "pour_retenir": "E/S dominantes dans la facture Aurora : configuration I/O-Optimized.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Aurora I/O-Optimized",
+     "diff": "Pas de frais d'E/S, tarif de base plus élevé."
+    },
+    {
+     "service": "Aurora standard",
+     "diff": "Frais facturés à l'E/S."
+    }
+   ],
+   "doc_ref": "Amazon Aurora : Storage configurations",
+   "confiance": "a_verifier"
+  },
+  {
+   "id": "BL2-Q08",
+   "exam_id": "blanc2",
+   "numero": 8,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "IAM",
+    "AWS STS",
+    "ID externe"
+   ],
+   "enonce": "Une entreprise engage un fournisseur SaaS tiers qui doit lire des métriques dans son compte AWS. Le fournisseur sert des centaines d'autres clients avec la même plateforme. Le responsable sécurité craint qu'un autre client du fournisseur puisse, en devinant l'identifiant du rôle, se faire passer pour le fournisseur et accéder au compte de l'entreprise. Aucun identifiant durable ne doit être remis au fournisseur.\n\nQuelle configuration protège le mieux l'entreprise ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Un rôle IAM dont la relation d'approbation vise le compte du fournisseur et exige un identifiant externe unique",
+     "correcte": true,
+     "explication_pourquoi": "Le fournisseur endosse le rôle avec des identifiants temporaires et doit fournir l'identifiant externe propre à l'entreprise, ce qui empêche qu'un autre client se serve du rôle (problème du substitut confus).",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Une policy de bucket publique en lecture seule sur les métriques",
+     "correcte": false,
+     "explication_pourquoi": "Tout internaute pourrait lire les métriques, ce qui est pire que le risque actuel.",
+     "serait_bonne_si": "Les métriques n'avaient aucune sensibilité."
+    },
+    {
+     "lettre": "C",
+     "texte": "Un rôle IAM dont la relation d'approbation vise le compte du fournisseur, sans condition supplémentaire",
+     "correcte": false,
+     "explication_pourquoi": "N'importe quel client du fournisseur qui connaît l'identifiant du rôle pourrait pousser le fournisseur à l'endosser.",
+     "serait_bonne_si": "Le fournisseur était un service interne de la même organisation."
+    },
+    {
+     "lettre": "D",
+     "texte": "Un utilisateur IAM avec des clés d'accès remises au fournisseur de façon sécurisée",
+     "correcte": false,
+     "explication_pourquoi": "Ce sont des identifiants durables, que l'énoncé interdit, et ils n'empêchent pas l'usage abusif.",
+     "serait_bonne_si": "Le fournisseur ne savait pas endosser de rôle."
+    }
+   ],
+   "mots_cles": [
+    "fournisseur tiers",
+    "se faire passer pour le fournisseur",
+    "aucun identifiant durable"
+   ],
+   "piege": "Le rôle entre comptes sans identifiant externe semble suffisant, mais il laisse le risque du substitut confus.",
+   "pour_retenir": "Accès d'un tiers à son compte : rôle avec identifiant externe.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Identifiant externe",
+     "diff": "Secret partagé qui évite le substitut confus."
+    },
+    {
+     "service": "Clés d'accès",
+     "diff": "Identifiants durables à transmettre et à renouveler."
+    }
+   ],
+   "doc_ref": "IAM : Access to AWS accounts owned by third parties",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q09",
+   "exam_id": "blanc2",
+   "numero": 9,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon Cognito",
+    "API Gateway",
+    "AWS Lambda"
+   ],
+   "enonce": "Une application mobile appelle une API construite avec Amazon API Gateway et des fonctions AWS Lambda. Les utilisateurs s'inscrivent et se connectent avec une adresse e-mail et un mot de passe, ou avec leur compte d'un réseau social. L'équipe ne veut pas écrire ni exploiter son propre système de comptes et de mots de passe, mais veut que l'API refuse les appels de personnes non connectées.\n\nQuelle solution convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Des clés d'accès IAM distribuées dans chaque application mobile",
+     "correcte": false,
+     "explication_pourquoi": "Des clés durables embarquées dans une application peuvent être extraites et ne représentent aucun utilisateur individuel.",
+     "serait_bonne_si": "L'API était appelée uniquement par des services internes d'AWS."
+    },
+    {
+     "lettre": "B",
+     "texte": "Un groupe d'utilisateurs Amazon Cognito qui authentifie, utilisé comme autorisateur de l'API",
+     "correcte": true,
+     "explication_pourquoi": "Cognito gère l'inscription, la connexion et la fédération sociale sans serveur à exploiter, et API Gateway peut refuser les appels sans jeton valide.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Une table Amazon DynamoDB de mots de passe avec une fonction Lambda de vérification",
+     "correcte": false,
+     "explication_pourquoi": "L'équipe devrait écrire et sécuriser son propre système de comptes, ce qu'elle veut éviter.",
+     "serait_bonne_si": "Les utilisateurs étaient des employés qui existaient déjà dans un annuaire."
+    },
+    {
+     "lettre": "D",
+     "texte": "Un contrôle par adresse IP dans un security group de l'API",
+     "correcte": false,
+     "explication_pourquoi": "Les appareils mobiles changent d'adresse IP et le filtrage ne vérifie pas l'identité de la personne.",
+     "serait_bonne_si": "L'API était réservée à un réseau d'entreprise avec des adresses fixes."
+    }
+   ],
+   "mots_cles": [
+    "inscrit et connecté",
+    "compte réseau social",
+    "ne pas exploiter son système de comptes"
+   ],
+   "piege": "Des clés IAM dans l'application mobile donnent l'illusion d'une API protégée mais peuvent être extraites.",
+   "pour_retenir": "Utilisateurs d'application mobile ou web : Amazon Cognito.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Cognito",
+     "diff": "Identité des utilisateurs d'applications, inscription, fédération."
+    },
+    {
+     "service": "IAM",
+     "diff": "Identité des ressources et personnes internes à AWS."
+    }
+   ],
+   "doc_ref": "Amazon Cognito : Developer Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q10",
+   "exam_id": "blanc2",
+   "numero": 10,
+   "domaine": 4,
+   "tache": "4.3",
+   "tag_anki": "D4::4.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon RDS",
+    "Instances réservées",
+    "Optimisation des coûts"
+   ],
+   "enonce": "Une entreprise exécute depuis trois ans une base Amazon RDS for PostgreSQL de production, sur une instance de la même classe, allumée en permanence, à la demande. Elle n'envisage aucun changement de moteur ni de classe d'instance pendant au moins trois ans. Elle veut réduire sa facture de base de données avec un minimum de changements.\n\nQuelle option est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Migrer vers une instance deux fois plus grande pour réduire le prix par unité de calcul",
+     "correcte": false,
+     "explication_pourquoi": "Une plus grande instance coûte plus cher, sans lien avec une remise d'engagement.",
+     "serait_bonne_si": "La charge dépassait la capacité de l'instance actuelle."
+    },
+    {
+     "lettre": "B",
+     "texte": "Convertir l'instance en déploiement Multi-AZ",
+     "correcte": false,
+     "explication_pourquoi": "Le Multi-AZ double le coût de calcul pour de la disponibilité, pas pour réduire la facture.",
+     "serait_bonne_si": "La disponibilité de la base devait être renforcée."
+    },
+    {
+     "lettre": "C",
+     "texte": "Acheter une instance réservée RDS de la même classe et du même moteur, pour trois ans",
+     "correcte": true,
+     "explication_pourquoi": "Une instance réservée applique une remise importante à l'utilisation en continu d'une configuration stable, sans modifier la base.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Arrêter l'instance chaque soir et chaque week-end",
+     "correcte": false,
+     "explication_pourquoi": "Une base de production doit rester disponible, et RDS redémarre automatiquement une instance arrêtée au bout de sept jours.",
+     "serait_bonne_si": "La base n'était utilisée qu'en heures de bureau, pour de l'analyse non critique."
+    }
+   ],
+   "mots_cles": [
+    "trois ans",
+    "même classe",
+    "minimum de changements"
+   ],
+   "piege": "Arrêter l'instance paraît économique mais ne convient pas à une base de production.",
+   "pour_retenir": "Charge stable et durable : instance réservée.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instance réservée RDS",
+     "diff": "Remise contre un engagement sur une classe et un moteur."
+    },
+    {
+     "service": "À la demande",
+     "diff": "Prix plein, sans engagement."
+    }
+   ],
+   "doc_ref": "Amazon RDS : Reserved DB instances",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q11",
+   "exam_id": "blanc2",
+   "numero": 11,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon S3",
+    "Versioning",
+    "Protection des données"
+   ],
+   "enonce": "Une société utilise un bucket Amazon S3 pour stocker des documents de travail partagés par une centaine d'employés. Plusieurs fois, des employés ont supprimé ou écrasé des fichiers par erreur, et l'équipe a dû les reconstituer à la main. Elle veut pouvoir récupérer facilement une version antérieure ou un objet supprimé, sans restaurer une sauvegarde.\n\nQuelle fonctionnalité faut-il activer ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "La classe de stockage S3 One Zone-IA",
+     "correcte": false,
+     "explication_pourquoi": "Elle change le coût et la résilience, sans conserver d'anciennes versions.",
+     "serait_bonne_si": "Les documents étaient reproductibles et rarement lus."
+    },
+    {
+     "lettre": "B",
+     "texte": "Le chiffrement SSE-S3 du bucket",
+     "correcte": false,
+     "explication_pourquoi": "Le chiffrement protège la confidentialité, pas contre les suppressions ou les écrasements.",
+     "serait_bonne_si": "L'exigence portait sur la protection des données au repos."
+    },
+    {
+     "lettre": "C",
+     "texte": "S3 Transfer Acceleration",
+     "correcte": false,
+     "explication_pourquoi": "Ce service accélère les transferts, sans lien avec la récupération.",
+     "serait_bonne_si": "Les employés étaient dispersés sur plusieurs continents."
+    },
+    {
+     "lettre": "D",
+     "texte": "Le versioning du bucket",
+     "correcte": true,
+     "explication_pourquoi": "Avec le versioning, chaque modification conserve l'ancienne version et une suppression ajoute un marqueur : on peut récupérer une version antérieure simplement.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "supprimé ou écrasé par erreur",
+    "version antérieure",
+    "sans restaurer une sauvegarde"
+   ],
+   "piege": "Le chiffrement et la réplication protègent d'autres risques, pas des erreurs humaines.",
+   "pour_retenir": "Récupérer un objet supprimé ou écrasé : versioning.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Versioning",
+     "diff": "Conserve les versions successives d'un objet."
+    },
+    {
+     "service": "Réplication",
+     "diff": "Copie les objets vers un autre bucket."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Using versioning in S3 buckets",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q12",
+   "exam_id": "blanc2",
+   "numero": 12,
+   "domaine": 3,
+   "tache": "3.2",
+   "tag_anki": "D3::3.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Lambda",
+    "Mémoire",
+    "Performance"
+   ],
+   "enonce": "Une fonction AWS Lambda calcule des statistiques sur des fichiers et met 9 secondes à s'exécuter avec 128 Mo de mémoire. Le traitement est limité par le processeur et ne dépasse pas 100 Mo de mémoire utilisée. L'équipe veut réduire le temps d'exécution sans modifier le code.\n\nQuel réglage est le plus approprié ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Augmenter la mémoire allouée à la fonction, ce qui augmente aussi la puissance de calcul",
+     "correcte": true,
+     "explication_pourquoi": "Avec Lambda, la puissance de processeur est proportionnelle à la mémoire configurée : plus de mémoire accélère un traitement limité par le CPU.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Augmenter le délai d'expiration de la fonction",
+     "correcte": false,
+     "explication_pourquoi": "Le délai d'expiration fixe la durée maximale, pas la vitesse d'exécution.",
+     "serait_bonne_si": "La fonction échouait en dépassant sa durée maximale."
+    },
+    {
+     "lettre": "C",
+     "texte": "Activer la concurrence réservée de la fonction",
+     "correcte": false,
+     "explication_pourquoi": "La concurrence réservée limite et garantit un nombre d'exécutions parallèles, sans accélérer chaque exécution.",
+     "serait_bonne_si": "Plusieurs exécutions simultanées étaient bloquées par un quota."
+    },
+    {
+     "lettre": "D",
+     "texte": "Réduire la mémoire allouée au minimum",
+     "correcte": false,
+     "explication_pourquoi": "Moins de mémoire donne moins de puissance de calcul, donc un traitement plus lent.",
+     "serait_bonne_si": "La fonction était limitée par le coût et non par le temps."
+    }
+   ],
+   "mots_cles": [
+    "limité par le processeur",
+    "128 Mo",
+    "sans modifier le code"
+   ],
+   "piege": "On pense à regarder la mémoire utilisée, mais la mémoire fixe aussi la puissance du processeur.",
+   "pour_retenir": "Fonction lente liée au CPU : augmenter la mémoire configurée.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Mémoire Lambda",
+     "diff": "Détermine aussi la puissance de calcul."
+    },
+    {
+     "service": "Délai d'expiration",
+     "diff": "Durée maximale d'une exécution."
+    }
+   ],
+   "doc_ref": "AWS Lambda : Configuring function memory",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q13",
+   "exam_id": "blanc2",
+   "numero": 13,
+   "domaine": 4,
+   "tache": "4.3",
+   "tag_anki": "D4::4.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon RDS",
+    "EventBridge Scheduler",
+    "Environnement de test"
+   ],
+   "enonce": "Une équipe utilise une base Amazon RDS for MySQL pour un environnement de développement. Elle n'est utilisée que du lundi au vendredi de 9 h à 18 h par des développeurs. La nuit et le week-end, personne ne s'y connecte. Les données doivent être conservées. L'équipe veut réduire le coût de calcul de cet environnement.\n\nQuelle solution est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Passer l'instance en déploiement Multi-AZ pour la disponibilité",
+     "correcte": false,
+     "explication_pourquoi": "Cela double le coût de calcul pour une disponibilité inutile en développement.",
+     "serait_bonne_si": "La base devait rester disponible pour tous les utilisateurs."
+    },
+    {
+     "lettre": "B",
+     "texte": "Arrêter l'instance hors des heures de travail avec une planification automatique",
+     "correcte": true,
+     "explication_pourquoi": "Une instance arrêtée n'est plus facturée en calcul (seul le stockage reste facturé), et les données sont conservées ; la planification évite toute action manuelle.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Supprimer l'instance chaque soir sans prendre d'instantané",
+     "correcte": false,
+     "explication_pourquoi": "Les données seraient perdues, alors qu'elles doivent être conservées.",
+     "serait_bonne_si": "Les données étaient régénérées chaque matin."
+    },
+    {
+     "lettre": "D",
+     "texte": "Acheter une instance réservée de trois ans pour cet environnement",
+     "correcte": false,
+     "explication_pourquoi": "L'engagement n'est rentable que pour un usage continu, alors que la base n'est utilisée que quelques heures par jour.",
+     "serait_bonne_si": "L'environnement était utilisé en continu et durerait des années."
+    }
+   ],
+   "mots_cles": [
+    "développement",
+    "heures de bureau",
+    "données conservées"
+   ],
+   "piege": "Une réservation réduit le prix de l'heure mais pas le nombre d'heures facturées.",
+   "pour_retenir": "Base de test utilisée en journée : arrêt et redémarrage planifiés.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instance arrêtée",
+     "diff": "Pas de coût de calcul, stockage facturé."
+    },
+    {
+     "service": "Instance réservée",
+     "diff": "Remise pour un usage continu."
+    }
+   ],
+   "doc_ref": "Amazon RDS : Stopping an Amazon RDS DB instance temporarily",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q14",
+   "exam_id": "blanc2",
+   "numero": 14,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "IAM",
+    "S3",
+    "Condition aws:PrincipalOrgID"
+   ],
+   "enonce": "Une entreprise partage des jeux de données dans un bucket Amazon S3 avec les 45 comptes AWS de son organisation, créés et supprimés régulièrement. Les équipes ne veulent pas modifier la politique du bucket à chaque création ou suppression de compte, ni lister tous les identifiants de comptes. Aucun compte extérieur à l'organisation ne doit pouvoir lire les données.\n\nQuelle solution respecte ces exigences avec le MOINS de maintenance ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Créer un utilisateur IAM par compte dans le compte du bucket et distribuer ses clés d'accès",
+     "correcte": false,
+     "explication_pourquoi": "Cela crée 45 identités durables à gérer et à renouveler, loin du moins de maintenance.",
+     "serait_bonne_si": "Les comptes consommateurs étaient hors de l'organisation et ne pouvaient pas endosser de rôle."
+    },
+    {
+     "lettre": "B",
+     "texte": "Rendre le bucket public en lecture seule et compter sur l'obscurité du nom du bucket",
+     "correcte": false,
+     "explication_pourquoi": "N'importe quel compte extérieur connaissant le nom pourrait lire les données.",
+     "serait_bonne_si": "Les données étaient volontairement publiques."
+    },
+    {
+     "lettre": "C",
+     "texte": "Ajouter à la bucket policy une condition aws:PrincipalOrgID égale à l'identifiant de l'organisation",
+     "correcte": true,
+     "explication_pourquoi": "La condition autorise tout principal appartenant à l'organisation : les comptes ajoutés ou retirés sont pris en compte sans modifier la politique, et les comptes extérieurs sont exclus.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Lister dans la bucket policy les 45 identifiants de comptes et la mettre à jour à chaque changement",
+     "correcte": false,
+     "explication_pourquoi": "La politique deviendrait lourde à maintenir, ce que l'équipe veut éviter.",
+     "serait_bonne_si": "Le partage ne concernait que trois comptes stables."
+    }
+   ],
+   "mots_cles": [
+    "45 comptes",
+    "sans modifier la politique",
+    "aucun compte extérieur"
+   ],
+   "piege": "Lister les comptes un à un fonctionne au départ, mais ne suit pas une organisation qui bouge.",
+   "pour_retenir": "Partager avec toute l'organisation : condition aws:PrincipalOrgID.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "aws:PrincipalOrgID",
+     "diff": "Condition qui désigne l'organisation entière."
+    },
+    {
+     "service": "Liste d'identifiants de comptes",
+     "diff": "Doit être modifiée à chaque changement de comptes."
+    }
+   ],
+   "doc_ref": "AWS Organizations : Using the aws:PrincipalOrgID condition key",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q15",
+   "exam_id": "blanc2",
+   "numero": 15,
+   "domaine": 4,
+   "tache": "4.2",
+   "tag_anki": "D4::4.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Auto Scaling",
+    "Instances Spot",
+    "Instances à la demande"
+   ],
+   "enonce": "Un site de commerce en ligne exécute son niveau web sur un groupe Auto Scaling. Il doit toujours disposer d'au moins quatre instances fiables, capables de servir le trafic de base, et peut absorber les pics au-delà avec des instances qui peuvent être interrompues. L'entreprise veut réduire le coût, avec le moins de gestion possible, sans perdre la capacité de base.\n\nQuelle configuration est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Toutes les instances à la demande avec une taille maximale élevée",
+     "correcte": false,
+     "explication_pourquoi": "Cela garantit la capacité mais coûte plus cher que d'utiliser Spot pour les pics.",
+     "serait_bonne_si": "Le site ne tolérait aucune interruption, même sur les pics."
+    },
+    {
+     "lettre": "B",
+     "texte": "Toutes les instances en Spot, y compris la base",
+     "correcte": false,
+     "explication_pourquoi": "La capacité de base pourrait disparaître lors d'une interruption Spot, ce qui met le site en danger.",
+     "serait_bonne_si": "Le site pouvait être entièrement interrompu sans conséquence."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une politique d'instances mixtes avec une base à la demande de quatre instances et des instances Spot au-delà",
+     "correcte": true,
+     "explication_pourquoi": "La capacité de base reste fiable, tandis que les instances Spot, moins chères, absorbent les pics sans engagement ; le groupe gère le mélange.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Des instances réservées pour les pics et des instances à la demande pour la base",
+     "correcte": false,
+     "explication_pourquoi": "Les pics sont occasionnels : une réservation serait payée même en période creuse.",
+     "serait_bonne_si": "Les pics duraient toute la journée, tous les jours."
+    }
+   ],
+   "mots_cles": [
+    "au moins quatre instances fiables",
+    "pics avec instances interruptibles",
+    "moins de gestion"
+   ],
+   "piege": "Tout mettre en Spot réduit le coût mais fragilise la capacité de base.",
+   "pour_retenir": "Base fiable + pics économiques : groupe à instances mixtes, base à la demande et Spot.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instances mixtes",
+     "diff": "Combine tailles et modèles d'achat dans un groupe."
+    },
+    {
+     "service": "Spot",
+     "diff": "Capacité inutilisée à prix réduit, interruptible."
+    }
+   ],
+   "doc_ref": "Amazon EC2 Auto Scaling : Auto Scaling groups with multiple instance types and purchase options",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q16",
+   "exam_id": "blanc2",
+   "numero": 16,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon SQS FIFO",
+    "Ordre des messages",
+    "Déduplication"
+   ],
+   "enonce": "Une application de commande en ligne publie des événements « commande modifiée » pour chaque client. Pour un même client, les événements doivent être traités dans l'ordre où ils ont été émis, et un événement ne doit jamais être traité deux fois. Les événements de clients différents peuvent être traités en parallèle. Le débit est de quelques centaines de messages par seconde.\n\nQuelle solution convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une file SQS FIFO avec l'identifiant du client comme identifiant de groupe",
+     "correcte": true,
+     "explication_pourquoi": "FIFO garantit l'ordre au sein d'un groupe de messages et supprime les doublons ; des groupes distincts permettent le parallélisme entre clients.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Un sujet Amazon SNS standard avec une fonction Lambda abonnée",
+     "correcte": false,
+     "explication_pourquoi": "SNS standard ne garantit ni l'ordre ni l'absence de doublons.",
+     "serait_bonne_si": "L'événement devait seulement être diffusé à plusieurs abonnés."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une file Amazon SQS standard avec déduplication par l'application",
+     "correcte": false,
+     "explication_pourquoi": "Une file standard offre une distribution au moins une fois sans garantie d'ordre : des doublons et un désordre sont possibles.",
+     "serait_bonne_si": "L'ordre n'avait pas d'importance et les traitements étaient idempotents."
+    },
+    {
+     "lettre": "D",
+     "texte": "Une file FIFO avec un seul groupe de messages pour tous les clients",
+     "correcte": false,
+     "explication_pourquoi": "Un seul groupe oblige à traiter tous les messages en séquence, sans parallélisme entre clients.",
+     "serait_bonne_si": "L'ordre global strict de tous les événements était exigé."
+    }
+   ],
+   "mots_cles": [
+    "ordre par client",
+    "jamais deux fois",
+    "clients différents en parallèle"
+   ],
+   "piege": "Une FIFO sans groupes par client perd le parallélisme.",
+   "pour_retenir": "Ordre par clé + déduplication : SQS FIFO avec un identifiant de groupe par clé.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SQS FIFO",
+     "diff": "Ordre par groupe de messages et déduplication."
+    },
+    {
+     "service": "SQS standard",
+     "diff": "Débit très élevé, ordre non garanti, doublons possibles."
+    }
+   ],
+   "doc_ref": "Amazon SQS : FIFO queues",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q17",
+   "exam_id": "blanc2",
+   "numero": 17,
+   "domaine": 1,
+   "tache": "1.3",
+   "tag_anki": "D1::1.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "AWS CloudHSM",
+    "AWS KMS",
+    "Conformité"
+   ],
+   "enonce": "Une entreprise de services financiers doit répondre à une exigence réglementaire : ses clés cryptographiques doivent être stockées dans un module de sécurité matériel (HSM) validé FIPS 140-2 niveau 3, à locataire unique, avec un contrôle exclusif de l'entreprise sur les clés, sans que AWS puisse les utiliser. L'entreprise accepte de gérer elle-même la disponibilité du service de clés.\n\nQuel service répond à ces exigences ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une clé gérée par le client dans AWS KMS avec rotation automatique",
+     "correcte": false,
+     "explication_pourquoi": "KMS est un service multi-locataire géré par AWS, qui ne fournit pas un HSM à locataire unique avec contrôle exclusif.",
+     "serait_bonne_si": "L'exigence était une clé gérée par le client avec journal et rotation."
+    },
+    {
+     "lettre": "B",
+     "texte": "AWS CloudHSM, avec un cluster de HSM dédiés à l'entreprise",
+     "correcte": true,
+     "explication_pourquoi": "CloudHSM fournit des HSM dédiés à locataire unique dont le client détient le contrôle exclusif des clés, validés FIPS 140-2 niveau 3.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Un certificat privé émis par AWS Private CA",
+     "correcte": false,
+     "explication_pourquoi": "Private CA émet des certificats : ce n'est pas un HSM pour stocker des clés avec contrôle exclusif.",
+     "serait_bonne_si": "Il fallait émettre des certificats pour des services internes."
+    },
+    {
+     "lettre": "D",
+     "texte": "AWS Secrets Manager avec chiffrement par la clé par défaut",
+     "correcte": false,
+     "explication_pourquoi": "Secrets Manager stocke des secrets applicatifs, il n'est pas un HSM dédié.",
+     "serait_bonne_si": "Il fallait stocker des mots de passe de bases de données."
+    }
+   ],
+   "mots_cles": [
+    "HSM à locataire unique",
+    "FIPS 140-2 niveau 3",
+    "contrôle exclusif"
+   ],
+   "piege": "KMS paraît suffisant, mais seul CloudHSM donne un HSM dédié contrôlé uniquement par le client.",
+   "pour_retenir": "HSM dédié à contrôle exclusif : CloudHSM.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "CloudHSM",
+     "diff": "HSM dédiés, contrôle exclusif, à gérer en cluster."
+    },
+    {
+     "service": "KMS",
+     "diff": "Service géré multi-locataire, intégré à de nombreux services."
+    }
+   ],
+   "doc_ref": "AWS CloudHSM : User Guide",
+   "confiance": "a_verifier"
+  },
+  {
+   "id": "BL2-Q18",
+   "exam_id": "blanc2",
+   "numero": 18,
+   "domaine": 3,
+   "tache": "3.1",
+   "tag_anki": "D3::3.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon EBS",
+    "gp3",
+    "Optimisation des performances"
+   ],
+   "enonce": "Une application exige 10 000 IOPS sur un volume Amazon EBS de seulement 200 Go. Elle tourne actuellement sur un volume gp2, dont les IOPS dépendent de la taille : l'équipe envisage d'agrandir le volume à plus de 3 Tio uniquement pour obtenir les IOPS nécessaires. Elle veut le moindre coût pour atteindre ces performances.\n\nQue doit-elle faire ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Agrandir le volume gp2 à plus de 3 Tio pour obtenir les IOPS",
+     "correcte": false,
+     "explication_pourquoi": "Cela fonctionne mais paie des téraoctets inutilisés, ce qui coûte plus cher.",
+     "serait_bonne_si": "L'application avait réellement besoin de plus de 3 Tio de stockage."
+    },
+    {
+     "lettre": "B",
+     "texte": "Migrer vers un volume gp3 de 200 Go en provisionnant 10 000 IOPS",
+     "correcte": true,
+     "explication_pourquoi": "Avec gp3, les IOPS et le débit se provisionnent indépendamment de la taille du volume, ce qui évite de payer de la capacité inutile.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Remplacer le volume par un volume Cold HDD (sc1)",
+     "correcte": false,
+     "explication_pourquoi": "Ce type est conçu pour des données rarement consultées à faible coût, avec peu d'IOPS.",
+     "serait_bonne_si": "Les données étaient archivées et très rarement lues."
+    },
+    {
+     "lettre": "D",
+     "texte": "Passer à un volume Throughput Optimized HDD (st1)",
+     "correcte": false,
+     "explication_pourquoi": "Les volumes HDD ne conviennent pas à des IOPS élevés : ils visent le débit séquentiel.",
+     "serait_bonne_si": "L'application lisait des fichiers volumineux de manière séquentielle."
+    }
+   ],
+   "mots_cles": [
+    "10 000 IOPS",
+    "volume de 200 Go",
+    "le moindre coût"
+   ],
+   "piege": "Agrandir le volume pour obtenir des IOPS marche, mais paie du stockage inutile.",
+   "pour_retenir": "IOPS indépendants de la taille : gp3.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "gp3",
+     "diff": "IOPS et débit provisionnables indépendamment de la taille."
+    },
+    {
+     "service": "gp2",
+     "diff": "IOPS liés à la taille du volume."
+    }
+   ],
+   "doc_ref": "Amazon EBS : General Purpose SSD volumes",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q19",
+   "exam_id": "blanc2",
+   "numero": 19,
+   "domaine": 4,
+   "tache": "4.2",
+   "tag_anki": "D4::4.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Graviton",
+    "Amazon EC2",
+    "Rapport coût-performance"
+   ],
+   "enonce": "Une entreprise exécute une application Java et des conteneurs Linux sur des instances Amazon EC2 à base de processeurs x86. L'application est portable et tous ses composants ont des versions pour l'architecture ARM. L'équipe veut réduire le coût de calcul à performance égale, avec un minimum de changements de code.\n\nQuelle option est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Migrer vers des instances GPU de la famille P",
+     "correcte": false,
+     "explication_pourquoi": "Elles sont chères et conçues pour l'accélération graphique ou l'apprentissage, pas pour cette charge.",
+     "serait_bonne_si": "L'application effectuait de l'entraînement de modèles."
+    },
+    {
+     "lettre": "B",
+     "texte": "Migrer vers des instances à processeurs AWS Graviton",
+     "correcte": true,
+     "explication_pourquoi": "Les instances Graviton offrent en général un meilleur rapport coût-performance pour des charges compatibles ARM, comme Java et les conteneurs Linux.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Passer à des instances plus grandes sur la même architecture x86",
+     "correcte": false,
+     "explication_pourquoi": "Une plus grande instance coûte plus cher à l'heure, sans amélioration du rapport coût-performance.",
+     "serait_bonne_si": "L'application était limitée par la mémoire de l'instance."
+    },
+    {
+     "lettre": "D",
+     "texte": "Garder les instances actuelles mais les arrêter la nuit sans analyse",
+     "correcte": false,
+     "explication_pourquoi": "L'énoncé veut réduire le coût à performance égale, sans interrompre le service.",
+     "serait_bonne_si": "Les instances servaient uniquement des utilisateurs en journée."
+    }
+   ],
+   "mots_cles": [
+    "application Java portable",
+    "versions ARM disponibles",
+    "même performance"
+   ],
+   "piege": "Un changement d'architecture inquiète, mais ici les composants sont compatibles et le gain est direct.",
+   "pour_retenir": "Charge portable sur ARM : Graviton pour un meilleur rapport coût-performance.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Graviton",
+     "diff": "Processeurs ARM d'AWS, bon rapport coût-performance."
+    },
+    {
+     "service": "Instance x86",
+     "diff": "Architecture historique, compatibilité la plus large."
+    }
+   ],
+   "doc_ref": "AWS Graviton : Getting started",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q20",
+   "exam_id": "blanc2",
+   "numero": 20,
+   "domaine": 3,
+   "tache": "3.3",
+   "tag_anki": "D3::3.3",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon DynamoDB",
+    "Clé de partition",
+    "Partitions chaudes"
+   ],
+   "enonce": "Une table Amazon DynamoDB stocke des événements de journalisation avec la date du jour (par exemple 2026-12-17) comme clé de partition. Tous les événements d'un même jour sont écrits dans la même partition, ce qui provoque des erreurs de limitation de débit en écriture alors que la capacité totale de la table n'est pas atteinte. Les lectures consultent les événements d'un jour entier.\n\nQuelles actions améliorent la répartition de la charge ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Ajouter un index secondaire local sur l'heure de l'événement",
+     "correcte": false,
+     "explication_pourquoi": "Un index local garde la même clé de partition et ne répartit pas la charge.",
+     "serait_bonne_si": "La requête fréquente portait sur l'heure d'un événement dans un jour."
+    },
+    {
+     "lettre": "B",
+     "texte": "Passer la table en classe de stockage Standard-IA",
+     "correcte": false,
+     "explication_pourquoi": "Cette classe réduit le coût de stockage, sans effet sur la répartition des écritures.",
+     "serait_bonne_si": "Les événements anciens étaient rarement relus."
+    },
+    {
+     "lettre": "C",
+     "texte": "Doubler la capacité d'écriture provisionnée de la table",
+     "correcte": false,
+     "explication_pourquoi": "La limitation vient de la concentration sur une partition : plus de capacité totale ne résout pas la partition chaude.",
+     "serait_bonne_si": "La table atteignait réellement sa capacité totale provisionnée."
+    },
+    {
+     "lettre": "D",
+     "texte": "Ajouter à la clé de partition un suffixe aléatoire ou calculé (par exemple un nombre de 0 à 9)",
+     "correcte": true,
+     "explication_pourquoi": "Ajouter un suffixe répartit les écritures d'une même journée sur plusieurs partitions.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "E",
+     "texte": "Lire les événements d'un jour en interrogeant chacune des valeurs du suffixe, puis en regroupant les résultats",
+     "correcte": true,
+     "explication_pourquoi": "Les lectures doivent interroger tous les suffixes, puisque les événements d'un jour sont désormais répartis.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "même partition",
+    "limitation de débit alors que la capacité n'est pas atteinte",
+    "lecture d'un jour entier"
+   ],
+   "piege": "Le suffixe répartit l'écriture mais complique la lecture ; sans interroger tous les suffixes, des événements manquent.",
+   "pour_retenir": "Partition chaude : répartir la clé (suffixe) et lire tous les suffixes.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Partition chaude",
+     "diff": "Clé de partition concentrant trop de trafic."
+    },
+    {
+     "service": "Capacité provisionnée",
+     "diff": "Totale pour la table, pas par clé de partition."
+    }
+   ],
+   "doc_ref": "Amazon DynamoDB : Designing partition keys to distribute your workload evenly",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q21",
+   "exam_id": "blanc2",
+   "numero": 21,
+   "domaine": 3,
+   "tache": "3.3",
+   "tag_anki": "D3::3.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon Neptune",
+    "Base de données de graphes",
+    "Détection de fraude"
+   ],
+   "enonce": "Une société de paiement veut détecter des réseaux de fraude en analysant les relations entre comptes, cartes, appareils et adresses. Les requêtes consistent à parcourir des relations sur plusieurs niveaux, par exemple « tous les comptes qui partagent un appareil avec un compte frauduleux, à trois sauts de distance ». Les jointures successives d'une base relationnelle sont trop lentes.\n\nQuel service de base de données convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Amazon Redshift pour les jointures",
+     "correcte": false,
+     "explication_pourquoi": "Redshift est un entrepôt analytique orienté agrégations, pas un moteur de parcours de relations à faible latence.",
+     "serait_bonne_si": "Les requêtes étaient des agrégations sur des milliards de lignes."
+    },
+    {
+     "lettre": "B",
+     "texte": "Amazon Neptune, une base de données de graphes",
+     "correcte": true,
+     "explication_pourquoi": "Neptune est conçue pour stocker des relations et les parcourir rapidement sur plusieurs niveaux, avec des langages de requêtes de graphes.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Amazon ElastiCache for Redis pour stocker les liens",
+     "correcte": false,
+     "explication_pourquoi": "Un cache en mémoire n'est pas conçu pour modéliser et interroger un graphe de relations durable.",
+     "serait_bonne_si": "Il s'agissait de mettre en cache des résultats de requêtes déjà calculés."
+    },
+    {
+     "lettre": "D",
+     "texte": "Amazon DynamoDB avec une clé de partition par compte",
+     "correcte": false,
+     "explication_pourquoi": "DynamoDB est efficace pour des accès par clé, mais les parcours de relations multi-niveaux sont difficiles et coûteux à écrire.",
+     "serait_bonne_si": "Les accès étaient des lectures d'enregistrements isolés par identifiant."
+    }
+   ],
+   "mots_cles": [
+    "relations entre comptes et appareils",
+    "plusieurs niveaux de sauts",
+    "jointures trop lentes"
+   ],
+   "piege": "Les jointures relationnelles sont le réflexe, mais un graphe parcourt directement les relations.",
+   "pour_retenir": "Relations multi-niveaux : base de données de graphes, Neptune.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Neptune",
+     "diff": "Base de graphes, parcours de relations."
+    },
+    {
+     "service": "DynamoDB",
+     "diff": "Clé-valeur et document, accès par clé."
+    }
+   ],
+   "doc_ref": "Amazon Neptune : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q22",
+   "exam_id": "blanc2",
+   "numero": 22,
+   "domaine": 3,
+   "tache": "3.4",
+   "tag_anki": "D3::3.4",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "moyenne",
+   "services": [
+    "Placement groups",
+    "Elastic Fabric Adapter",
+    "Calcul haute performance"
+   ],
+   "enonce": "Une équipe exécute une simulation de dynamique des fluides sur un groupe d'instances Amazon EC2. Les nœuds échangent sans arrêt de petits messages avec la latence la plus basse possible et un très haut débit réseau. Une panne de zone est tolérée : la simulation peut être relancée. L'objectif est la performance réseau entre les nœuds.\n\nQuelles actions améliorent le plus la communication entre les nœuds ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Relier les nœuds par un VPN site à site",
+     "correcte": false,
+     "explication_pourquoi": "Un VPN ajoute du chiffrement et de la latence, et n'est pas conçu pour des échanges internes à haut débit.",
+     "serait_bonne_si": "Les nœuds étaient situés dans deux réseaux distincts à relier."
+    },
+    {
+     "lettre": "B",
+     "texte": "Lancer les instances dans un groupe de placement de type cluster",
+     "correcte": true,
+     "explication_pourquoi": "Un groupe de placement cluster rapproche physiquement les instances dans une même zone pour obtenir la latence la plus basse et le débit le plus élevé.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Lancer les instances dans un groupe de placement de type spread",
+     "correcte": false,
+     "explication_pourquoi": "Il écarte les instances sur du matériel distinct pour la disponibilité, ce qui n'optimise pas la latence.",
+     "serait_bonne_si": "L'objectif était de limiter l'impact de la panne d'un hôte."
+    },
+    {
+     "lettre": "D",
+     "texte": "Répartir les instances sur trois zones de disponibilité",
+     "correcte": false,
+     "explication_pourquoi": "La communication entre zones ajoute de la latence, à l'inverse de l'objectif.",
+     "serait_bonne_si": "La simulation devait résister à la perte d'une zone."
+    },
+    {
+     "lettre": "E",
+     "texte": "Utiliser des types d'instances qui prennent en charge Elastic Fabric Adapter",
+     "correcte": true,
+     "explication_pourquoi": "L'adaptateur EFA contourne une partie de la pile réseau du système pour des communications entre nœuds à très faible latence.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "latence la plus basse",
+    "très haut débit",
+    "panne de zone tolérée"
+   ],
+   "piege": "Seul le groupe cluster rapproche les nœuds, et seule l'EFA réduit la latence logicielle : chacune seule est incomplète.",
+   "pour_retenir": "Calcul couplé : groupe de placement cluster et EFA.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Placement cluster",
+     "diff": "Instances proches dans une zone pour le réseau."
+    },
+    {
+     "service": "Placement spread",
+     "diff": "Instances isolées pour la disponibilité."
+    }
+   ],
+   "doc_ref": "Amazon EC2 : Placement groups et Elastic Fabric Adapter",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q23",
+   "exam_id": "blanc2",
+   "numero": 23,
+   "domaine": 4,
+   "tache": "4.4",
+   "tag_anki": "D4::4.4",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon CloudFront",
+    "Classes de prix",
+    "Transfert de données"
+   ],
+   "enonce": "Une société de presse sert des images et des vidéos avec Amazon CloudFront. Son audience est presque exclusivement en Amérique du Nord et en Europe. Les frais de transfert vers les autres continents sont élevés et le trafic y est négligeable. L'entreprise accepte que les rares visiteurs des autres continents soient servis depuis des points de présence plus éloignés.\n\nQuelle option réduit le coût de diffusion ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Répliquer le bucket d'origine dans chaque région du monde",
+     "correcte": false,
+     "explication_pourquoi": "Cela multiplie les coûts de stockage et de réplication sans traiter le coût de diffusion.",
+     "serait_bonne_si": "Les contenus devaient légalement rester dans chaque région."
+    },
+    {
+     "lettre": "B",
+     "texte": "Choisir une classe de prix de CloudFront qui exclut les emplacements les plus chers",
+     "correcte": true,
+     "explication_pourquoi": "Les classes de prix limitent les emplacements utilisés aux régions les moins coûteuses : le coût baisse, au prix d'une latence plus élevée pour les autres régions.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Activer Amazon S3 Transfer Acceleration sur le bucket d'origine",
+     "correcte": false,
+     "explication_pourquoi": "Ce service accélère les envois vers S3 et ajoute un coût.",
+     "serait_bonne_si": "Les contributeurs envoyaient de gros fichiers vers le bucket depuis le monde entier."
+    },
+    {
+     "lettre": "D",
+     "texte": "Désactiver la mise en cache pour que les contenus soient toujours récupérés à l'origine",
+     "correcte": false,
+     "explication_pourquoi": "Sans cache, davantage de requêtes arrivent à l'origine, ce qui augmente les coûts et la latence.",
+     "serait_bonne_si": "Les contenus changeaient à chaque requête."
+    }
+   ],
+   "mots_cles": [
+    "audience Amérique du Nord et Europe",
+    "frais élevés vers les autres continents",
+    "latence plus élevée acceptée"
+   ],
+   "piege": "Désactiver le cache semble réduire la complexité, mais augmente les coûts et la latence.",
+   "pour_retenir": "Audience limitée à certaines régions : classe de prix CloudFront réduite.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Classe de prix",
+     "diff": "Choix des emplacements de diffusion selon leur coût."
+    },
+    {
+     "service": "Cache",
+     "diff": "Réduit les requêtes envoyées à l'origine."
+    }
+   ],
+   "doc_ref": "Amazon CloudFront : Choosing the price class",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q24",
+   "exam_id": "blanc2",
+   "numero": 24,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "EC2 Auto Scaling",
+    "Mise à l'échelle prédictive",
+    "CloudWatch"
+   ],
+   "enonce": "Une application de réservation connaît chaque semaine les mêmes pics à 9 h et à 18 h. Les instances Amazon EC2 mettent environ 10 minutes à démarrer et à être prêtes à servir du trafic. Avec une mise à l'échelle qui réagit au CPU, les premières minutes de chaque pic subissent des lenteurs. L'équipe veut que la capacité soit prête avant les pics, avec le moins de configuration manuelle.\n\nQuelle politique est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une taille fixe du groupe au maximum en permanence",
+     "correcte": false,
+     "explication_pourquoi": "La capacité serait prête mais payée en continu, y compris pendant les creux.",
+     "serait_bonne_si": "Le coût n'avait aucune importance."
+    },
+    {
+     "lettre": "B",
+     "texte": "Une alarme qui envoie un e-mail à l'administrateur pour agrandir le groupe",
+     "correcte": false,
+     "explication_pourquoi": "Une intervention manuelle ne respecte pas le « moins de configuration manuelle » et arrive trop tard.",
+     "serait_bonne_si": "Les pics étaient rares et demandaient une validation humaine."
+    },
+    {
+     "lettre": "C",
+     "texte": "La mise à l'échelle prédictive d'Amazon EC2 Auto Scaling, fondée sur l'historique de charge",
+     "correcte": true,
+     "explication_pourquoi": "Elle analyse les cycles passés et lance les instances à l'avance, avant le pic, ce qui compense le temps de démarrage.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Un suivi de cible sur le CPU seulement",
+     "correcte": false,
+     "explication_pourquoi": "Cette politique réagit une fois la charge arrivée : les instances démarrent trop tard pour les premières minutes.",
+     "serait_bonne_si": "Les charges étaient imprévisibles et sans cycle."
+    }
+   ],
+   "mots_cles": [
+    "pics réguliers",
+    "10 minutes de démarrage",
+    "capacité prête avant les pics"
+   ],
+   "piege": "Le suivi de cible est la réponse habituelle mais il réagit après la montée de charge.",
+   "pour_retenir": "Charge cyclique + démarrage lent : mise à l'échelle prédictive.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Prédictive",
+     "diff": "Anticipe la charge à partir de l'historique."
+    },
+    {
+     "service": "Suivi de cible",
+     "diff": "Réagit à une métrique en cours."
+    }
+   ],
+   "doc_ref": "Amazon EC2 Auto Scaling : Predictive scaling",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q25",
+   "exam_id": "blanc2",
+   "numero": 25,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Reprise après sinistre",
+    "Sauvegarde et restauration",
+    "Coûts"
+   ],
+   "enonce": "Une entreprise exploite une application interne de reporting non critique. En cas de sinistre, elle accepte un objectif de point de reprise de 24 heures et un objectif de temps de reprise de 8 heures. Le budget consacré à la reprise après sinistre doit être le plus bas possible : aucun serveur ne doit tourner dans la région de secours en dehors d'un sinistre.\n\nQuelle stratégie convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Feu de veille avec une base répliquée en continu dans l'autre région",
+     "correcte": false,
+     "explication_pourquoi": "La réplication continue et ses instances coûtent plus cher que de simples sauvegardes, pour un objectif qui ne l'exige pas.",
+     "serait_bonne_si": "L'objectif de perte de données était de quelques secondes."
+    },
+    {
+     "lettre": "B",
+     "texte": "Veille tiède : version réduite de l'application active en permanence",
+     "correcte": false,
+     "explication_pourquoi": "Elle coûte en continu un environnement actif, ce que l'énoncé écarte.",
+     "serait_bonne_si": "L'objectif de reprise était de quelques minutes."
+    },
+    {
+     "lettre": "C",
+     "texte": "Sauvegarde et restauration : sauvegardes copiées dans la région de secours",
+     "correcte": true,
+     "explication_pourquoi": "Cette stratégie est la moins coûteuse : on ne paie que le stockage des sauvegardes, et les délais de reprise visés sont compatibles.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Multi-site actif-actif avec l'application complète dans deux régions",
+     "correcte": false,
+     "explication_pourquoi": "C'est la stratégie la plus coûteuse, injustifiée pour une application non critique.",
+     "serait_bonne_si": "L'application ne devait jamais être interrompue."
+    }
+   ],
+   "mots_cles": [
+    "RPO 24 heures",
+    "RTO 8 heures",
+    "coût le plus bas"
+   ],
+   "piege": "Les stratégies actives paraissent plus sûres mais l'énoncé impose le coût le plus bas.",
+   "pour_retenir": "Objectifs larges + budget minimal : sauvegarde et restauration.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Sauvegarde et restauration",
+     "diff": "Stockage de sauvegardes seul, reprise lente."
+    },
+    {
+     "service": "Feu de veille",
+     "diff": "Données répliquées, serveurs éteints."
+    }
+   ],
+   "doc_ref": "AWS Well-Architected, Reliability pillar : Disaster recovery options",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q26",
+   "exam_id": "blanc2",
+   "numero": 26,
+   "domaine": 4,
+   "tache": "4.4",
+   "tag_anki": "D4::4.4",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "VPC",
+    "NAT Gateway",
+    "Coûts réseau"
+   ],
+   "enonce": "Une application répartit des instances Amazon EC2 dans trois zones de disponibilité. Elles échangent en permanence de gros volumes de données avec une base Amazon ElastiCache et entre elles. La facture montre des frais élevés de transfert de données entre zones de disponibilité. Les performances sont bonnes. L'équipe veut réduire ces frais sans compromettre la disponibilité de l'application.\n\nQuelle approche est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Faire préférer à chaque instance les ressources de sa propre zone, en gardant les trois zones",
+     "correcte": true,
+     "explication_pourquoi": "Le trafic dans une même zone est gratuit, alors que le trafic entre zones est facturé : privilégier le trafic local réduit les frais tout en gardant la tolérance aux pannes.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Placer toutes les ressources dans une seule zone de disponibilité",
+     "correcte": false,
+     "explication_pourquoi": "Les frais entre zones disparaîtraient mais la disponibilité serait compromise, ce que l'énoncé interdit.",
+     "serait_bonne_si": "L'application tolérait une interruption d'une journée."
+    },
+    {
+     "lettre": "C",
+     "texte": "Ajouter une NAT Gateway dans chaque zone de disponibilité du VPC",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute des coûts et n'influence pas les échanges internes entre zones.",
+     "serait_bonne_si": "Les instances accédaient à Internet pour des mises à jour."
+    },
+    {
+     "lettre": "D",
+     "texte": "Passer le trafic entre instances par Internet via des adresses IP publiques",
+     "correcte": false,
+     "explication_pourquoi": "Le trafic par Internet est plus cher et moins sûr que le trafic privé.",
+     "serait_bonne_si": "Les instances étaient dans des régions différentes sans liaison privée."
+    }
+   ],
+   "mots_cles": [
+    "trafic entre zones de disponibilité",
+    "sans compromettre la disponibilité"
+   ],
+   "piege": "Réduire à une seule zone fait disparaître la facture, mais aussi la haute disponibilité.",
+   "pour_retenir": "Réduire les frais entre zones : favoriser le trafic local à chaque zone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Trafic dans la zone",
+     "diff": "Gratuit entre ressources d'une même zone par adresses privées."
+    },
+    {
+     "service": "Trafic entre zones",
+     "diff": "Facturé par gigaoctet dans chaque sens."
+    }
+   ],
+   "doc_ref": "AWS : Data transfer costs for common architectures",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q27",
+   "exam_id": "blanc2",
+   "numero": 27,
+   "domaine": 3,
+   "tache": "3.2",
+   "tag_anki": "D3::3.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "AWS Inferentia",
+    "Amazon EC2",
+    "Apprentissage automatique"
+   ],
+   "enonce": "Une entreprise déploie un modèle d'apprentissage profond en production pour répondre à des millions de requêtes d'inférence par jour avec une faible latence. Le modèle est déjà entraîné. L'objectif est le coût par inférence le plus bas possible. L'équipe accepte d'utiliser le kit de développement AWS Neuron pour compiler le modèle.\n\nQuel type d'instance Amazon EC2 est le mieux adapté ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Des instances P avec des GPU conçues pour l'entraînement intensif",
+     "correcte": false,
+     "explication_pourquoi": "Elles conviennent à l'entraînement et sont plus chères pour de la simple inférence à grande échelle.",
+     "serait_bonne_si": "Le modèle devait encore être entraîné et ré-entraîné chaque jour."
+    },
+    {
+     "lettre": "B",
+     "texte": "Des instances à usage général de la famille M",
+     "correcte": false,
+     "explication_pourquoi": "Sans accélérateur, l'inférence sur CPU est lente et souvent plus coûteuse par inférence.",
+     "serait_bonne_si": "Le modèle était très petit et tournait très bien sur CPU."
+    },
+    {
+     "lettre": "C",
+     "texte": "Des instances optimisées pour la mémoire de la famille R",
+     "correcte": false,
+     "explication_pourquoi": "Elles apportent de la mémoire en abondance mais aucun accélérateur d'apprentissage.",
+     "serait_bonne_si": "Le modèle exigeait des centaines de gigaoctets de mémoire."
+    },
+    {
+     "lettre": "D",
+     "texte": "Des instances Inf2 équipées de puces AWS Inferentia2",
+     "correcte": true,
+     "explication_pourquoi": "Les puces Inferentia sont conçues pour l'inférence au meilleur coût par inférence, avec le kit Neuron pour compiler les modèles.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "modèle déjà entraîné",
+    "coût par inférence le plus bas",
+    "kit Neuron"
+   ],
+   "piege": "Les instances GPU paraissent le choix évident pour l'IA, mais l'inférence au moindre coût cible les puces dédiées.",
+   "pour_retenir": "Inférence au moindre coût : Inferentia ; entraînement : GPU ou Trainium.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Inferentia",
+     "diff": "Puces AWS pour l'inférence."
+    },
+    {
+     "service": "Trainium",
+     "diff": "Puces AWS pour l'entraînement."
+    }
+   ],
+   "doc_ref": "AWS Neuron : Inferentia and Trainium",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q28",
+   "exam_id": "blanc2",
+   "numero": 28,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon EventBridge",
+    "AWS Fargate",
+    "Amazon ECS"
+   ],
+   "enonce": "Une entreprise exécute chaque nuit à 2 h un traitement de consolidation de données qui dure environ deux heures. Il est packagé dans un conteneur Docker et utilise 8 Go de mémoire. L'équipe ne veut pas garder de serveur allumé pendant la journée et ne veut gérer aucune instance Amazon EC2.\n\nQuelle solution est la plus adaptée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une fonction AWS Lambda déclenchée par une règle planifiée",
+     "correcte": false,
+     "explication_pourquoi": "Une fonction Lambda est limitée à 15 minutes d'exécution : un traitement de deux heures ne peut pas s'y terminer.",
+     "serait_bonne_si": "Le traitement durait deux minutes au maximum."
+    },
+    {
+     "lettre": "B",
+     "texte": "Une règle planifiée Amazon EventBridge qui lance une tâche Amazon ECS avec AWS Fargate",
+     "correcte": true,
+     "explication_pourquoi": "La tâche conteneurisée démarre à l'heure prévue, tourne aussi longtemps que nécessaire, puis s'arrête : rien n'est facturé en dehors de l'exécution, sans instance à gérer.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Une instance Amazon EC2 allumée en permanence avec un cron",
+     "correcte": false,
+     "explication_pourquoi": "L'instance resterait payée et gérée toute la journée, contre l'exigence.",
+     "serait_bonne_si": "Le traitement tournait toute la journée sans interruption."
+    },
+    {
+     "lettre": "D",
+     "texte": "Un groupe Auto Scaling avec une taille minimale de un",
+     "correcte": false,
+     "explication_pourquoi": "Une instance resterait allumée en permanence, avec des instances à gérer.",
+     "serait_bonne_si": "Le traitement devait pouvoir s'exécuter à tout moment sur demande."
+    }
+   ],
+   "mots_cles": [
+    "chaque nuit",
+    "deux heures",
+    "aucune instance EC2 à gérer"
+   ],
+   "piege": "Lambda est la réponse habituelle pour une tâche planifiée, mais sa durée maximale écarte un traitement de deux heures.",
+   "pour_retenir": "Tâche longue planifiée en conteneur : EventBridge + Fargate.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Fargate",
+     "diff": "Conteneurs sans serveur, sans limite de 15 minutes."
+    },
+    {
+     "service": "Lambda",
+     "diff": "Fonctions courtes, 15 minutes maximum."
+    }
+   ],
+   "doc_ref": "Amazon ECS : Scheduled tasks",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q29",
+   "exam_id": "blanc2",
+   "numero": 29,
+   "domaine": 3,
+   "tache": "3.5",
+   "tag_anki": "D3::3.5",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon QuickSight",
+    "Amazon Athena",
+    "Visualisation"
+   ],
+   "enonce": "Une équipe commerciale veut créer des tableaux de bord interactifs à partir de données déjà interrogeables avec Amazon Athena. Les utilisateurs métier doivent pouvoir filtrer, partager des visuels et les consulter sur mobile, sans serveur à gérer et sans écrire de code d'interface.\n\nQuel service doit-elle utiliser ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Amazon QuickSight, connecté à Athena comme source de données",
+     "correcte": true,
+     "explication_pourquoi": "QuickSight est un service de business intelligence sans serveur pour créer et partager des tableaux de bord interactifs.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Amazon CloudWatch Dashboards",
+     "correcte": false,
+     "explication_pourquoi": "Il visualise des métriques et journaux d'infrastructure, pas des données métier d'un entrepôt.",
+     "serait_bonne_si": "Le besoin était de surveiller la santé d'une application."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une application web développée sur mesure avec Amazon EC2",
+     "correcte": false,
+     "explication_pourquoi": "Elle demande beaucoup de développement et de maintenance pour un besoin de tableau de bord.",
+     "serait_bonne_si": "L'interface devait avoir un comportement très spécifique."
+    },
+    {
+     "lettre": "D",
+     "texte": "Un cluster Amazon EMR avec des notebooks de visualisation",
+     "correcte": false,
+     "explication_pourquoi": "Cela demande de gérer un cluster et d'écrire du code pour les visualisations.",
+     "serait_bonne_si": "Des data scientists devaient développer des analyses avec Spark."
+    }
+   ],
+   "mots_cles": [
+    "tableaux de bord interactifs",
+    "utilisateurs métier",
+    "sans serveur ni code"
+   ],
+   "piege": "Athena interroge les données mais ne les présente pas aux utilisateurs métier.",
+   "pour_retenir": "Tableaux de bord métier sans serveur : QuickSight.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "QuickSight",
+     "diff": "Business intelligence sans serveur."
+    },
+    {
+     "service": "Athena",
+     "diff": "Moteur de requêtes SQL sur S3."
+    }
+   ],
+   "doc_ref": "Amazon QuickSight : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q30",
+   "exam_id": "blanc2",
+   "numero": 30,
+   "domaine": 3,
+   "tache": "3.3",
+   "tag_anki": "D3::3.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon ElastiCache",
+    "Redis",
+    "Classements"
+   ],
+   "enonce": "Un jeu en ligne affiche un classement en temps réel des 100 meilleurs joueurs, mis à jour des milliers de fois par seconde. Interroger la base relationnelle avec un tri à chaque affichage la surcharge. Le classement doit être trié par score, rafraîchi immédiatement et lu avec une latence inférieure à la milliseconde.\n\nQuelle solution convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Amazon ElastiCache for Memcached",
+     "correcte": false,
+     "explication_pourquoi": "Memcached est un cache clé-valeur simple, sans ensembles triés : le tri devrait être fait par l'application.",
+     "serait_bonne_si": "Le besoin était un cache multithread très simple pour des objets volumineux."
+    },
+    {
+     "lettre": "B",
+     "texte": "Une réplique en lecture de la base relationnelle",
+     "correcte": false,
+     "explication_pourquoi": "Elle soulage la lecture mais le tri reste coûteux et la latence reste supérieure à la milliseconde.",
+     "serait_bonne_si": "Les requêtes de lecture n'impliquaient aucun tri."
+    },
+    {
+     "lettre": "C",
+     "texte": "Amazon ElastiCache for Redis avec des ensembles triés (sorted sets)",
+     "correcte": true,
+     "explication_pourquoi": "Redis offre des structures de données comme les ensembles triés qui maintiennent un classement par score avec des lectures et écritures très rapides.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Amazon S3 avec un fichier de classement mis à jour chaque seconde",
+     "correcte": false,
+     "explication_pourquoi": "S3 est un stockage d'objets : latence et mise à jour fréquente inadaptées à un classement en temps réel.",
+     "serait_bonne_si": "Le classement était mis à jour une fois par jour."
+    }
+   ],
+   "mots_cles": [
+    "classement trié par score",
+    "temps réel",
+    "latence inférieure à la milliseconde"
+   ],
+   "piege": "Memcached et Redis sont deux caches, mais seul Redis a des ensembles triés.",
+   "pour_retenir": "Classement en temps réel : Redis, ensembles triés.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "ElastiCache for Redis",
+     "diff": "Structures riches (ensembles triés, listes), persistance possible."
+    },
+    {
+     "service": "ElastiCache for Memcached",
+     "diff": "Cache clé-valeur simple et multithread."
+    }
+   ],
+   "doc_ref": "Amazon ElastiCache for Redis : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q31",
+   "exam_id": "blanc2",
+   "numero": 31,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Organizations",
+    "SCP",
+    "Régions AWS"
+   ],
+   "enonce": "Une entreprise européenne gère 25 comptes AWS dans une organisation. Pour des raisons de conformité, aucune ressource ne doit être créée en dehors des régions Europe (Irlande) et Europe (Paris), quel que soit le compte ou le rôle IAM utilisé, y compris pour les administrateurs de compte. Certains services globaux, comme IAM, doivent continuer à fonctionner.\n\nQuelle solution applique cette règle avec le MOINS de gestion ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une SCP attachée à la racine qui refuse les actions hors des deux régions, avec une exception pour les services globaux",
+     "correcte": true,
+     "explication_pourquoi": "Une SCP plafonne les permissions de tous les comptes membres, y compris des administrateurs ; la condition aws:RequestedRegion limite les régions et l'exception préserve les services globaux.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Une policy IAM identique attachée à chaque utilisateur de chaque compte",
+     "correcte": false,
+     "explication_pourquoi": "Il faudrait la déployer et la maintenir partout, et un administrateur de compte pourrait la détacher.",
+     "serait_bonne_si": "L'entreprise n'avait qu'un seul compte avec trois utilisateurs de confiance."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une permission boundary attachée à tous les rôles du compte de gestion",
+     "correcte": false,
+     "explication_pourquoi": "Elle ne concerne que les rôles du compte de gestion, pas les 25 comptes de l'organisation.",
+     "serait_bonne_si": "Les 25 comptes étaient tous créés par un même processus qui impose la boundary."
+    },
+    {
+     "lettre": "D",
+     "texte": "Une règle AWS Config qui détecte les ressources créées dans d'autres régions et alerte l'équipe",
+     "correcte": false,
+     "explication_pourquoi": "Config détecte après coup : elle n'empêche pas la création de la ressource.",
+     "serait_bonne_si": "L'exigence était seulement de recevoir des alertes de non-conformité."
+    }
+   ],
+   "mots_cles": [
+    "aucune ressource hors des régions",
+    "y compris les administrateurs",
+    "services globaux"
+   ],
+   "piege": "Config détecte la violation mais ne l'empêche pas ; seule une SCP bloque à l'échelle de l'organisation.",
+   "pour_retenir": "Interdire des régions pour tous les comptes : SCP avec aws:RequestedRegion.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SCP",
+     "diff": "Plafond de permissions posé par l'organisation."
+    },
+    {
+     "service": "AWS Config",
+     "diff": "Évalue la conformité après la création des ressources."
+    }
+   ],
+   "doc_ref": "AWS Organizations : SCP examples, Deny access based on requested region",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q32",
+   "exam_id": "blanc2",
+   "numero": 32,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon DynamoDB",
+    "Tables globales",
+    "Haute disponibilité"
+   ],
+   "enonce": "Une application de jeu mobile stocke les profils de joueurs dans Amazon DynamoDB dans une seule région. Des joueurs en Europe et aux États-Unis demandent une faible latence en lecture et en écriture dans leur région, et l'application doit continuer à fonctionner si une région devient indisponible, sans intervention manuelle. L'équipe veut éviter d'écrire sa propre réplication.\n\nQuelle solution répond au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Convertir la table en table globale DynamoDB avec des réplicas dans les deux régions",
+     "correcte": true,
+     "explication_pourquoi": "Les tables globales répliquent les données entre régions avec des écritures possibles dans chacune : latence locale et poursuite du service si une région tombe.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Exporter chaque nuit la table vers Amazon S3 et la réimporter dans l'autre région",
+     "correcte": false,
+     "explication_pourquoi": "Cela crée un retard d'une journée, un travail d'exploitation et des données obsolètes.",
+     "serait_bonne_si": "Un point de reprise de vingt-quatre heures était acceptable."
+    },
+    {
+     "lettre": "C",
+     "texte": "Écrire une fonction AWS Lambda qui copie chaque modification vers une seconde table",
+     "correcte": false,
+     "explication_pourquoi": "C'est de la réplication à écrire et à maintenir, ce que l'équipe veut éviter.",
+     "serait_bonne_si": "L'équipe disposait d'un budget et d'experts pour une réplication sur mesure."
+    },
+    {
+     "lettre": "D",
+     "texte": "Ajouter DynamoDB Accelerator (DAX) dans la région d'origine",
+     "correcte": false,
+     "explication_pourquoi": "DAX accélère les lectures dans une région mais ne protège pas d'une panne régionale ni n'accélère les écritures.",
+     "serait_bonne_si": "Le seul besoin était de réduire la latence de lecture."
+    }
+   ],
+   "mots_cles": [
+    "deux régions",
+    "faible latence locale",
+    "sans écrire sa propre réplication"
+   ],
+   "piege": "DAX est un cache de lecture : utile mais sans effet sur la disponibilité régionale.",
+   "pour_retenir": "DynamoDB multi-région actif-actif : tables globales.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Tables globales",
+     "diff": "Réplication multi-région multi-écritures gérée."
+    },
+    {
+     "service": "DAX",
+     "diff": "Cache en mémoire dans une région."
+    }
+   ],
+   "doc_ref": "Amazon DynamoDB : Global tables",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q33",
+   "exam_id": "blanc2",
+   "numero": 33,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon EC2 Auto Scaling",
+    "Amazon SQS",
+    "Amazon CloudWatch"
+   ],
+   "enonce": "Une application de traitement vidéo place les demandes de conversion dans une file Amazon SQS. Des instances Amazon EC2 d'un groupe Auto Scaling consomment la file. Pendant les pics, le délai d'attente des demandes monte à plusieurs heures car le groupe ne grossit pas assez vite, alors qu'il tourne trop grand la nuit. Les demandes doivent être traitées en moins de 10 minutes.\n\nQuelle politique de mise à l'échelle est la plus adaptée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Un suivi de cible sur l'utilisation moyenne du CPU des instances",
+     "correcte": false,
+     "explication_pourquoi": "Une instance qui attend de la donnée peut avoir un CPU bas alors que la file déborde : le CPU ne reflète pas le retard.",
+     "serait_bonne_si": "Les conversions saturaient toujours le processeur dès qu'il y avait un message."
+    },
+    {
+     "lettre": "B",
+     "texte": "Une mise à l'échelle planifiée chaque matin à 9 h",
+     "correcte": false,
+     "explication_pourquoi": "Les pics ne sont pas tous prévisibles : le groupe peut manquer de capacité ou en avoir trop.",
+     "serait_bonne_si": "Les pics tombaient toujours aux mêmes heures chaque jour."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une taille fixe du groupe au maximum attendu en permanence",
+     "correcte": false,
+     "explication_pourquoi": "La charge serait absorbée mais le coût serait élevé la nuit, alors que la demande varie.",
+     "serait_bonne_si": "La charge était constante 24 h sur 24."
+    },
+    {
+     "lettre": "D",
+     "texte": "Un suivi de cible sur une métrique personnalisée qui rapporte le nombre de messages en attente par instance",
+     "correcte": true,
+     "explication_pourquoi": "Le nombre de messages par instance lie directement la capacité à la charge réelle : le groupe grossit quand le retard augmente et réduit quand la file se vide.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "file SQS",
+    "délai d'attente",
+    "moins de 10 minutes"
+   ],
+   "piege": "Le CPU est la métrique habituelle, mais ici la bonne mesure est le retard de la file.",
+   "pour_retenir": "Consommateurs d'une file : mettre à l'échelle sur les messages en attente par instance.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Messages par instance",
+     "diff": "Métrique de charge réelle pour un groupe de consommateurs."
+    },
+    {
+     "service": "CPU moyen",
+     "diff": "Charge de calcul, pas le retard de traitement."
+    }
+   ],
+   "doc_ref": "Amazon EC2 Auto Scaling : Scaling based on Amazon SQS",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q34",
+   "exam_id": "blanc2",
+   "numero": 34,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Elastic Disaster Recovery",
+    "Serveurs sur site",
+    "Reprise après sinistre"
+   ],
+   "enonce": "Une entreprise exploite des serveurs physiques et virtuels sur site, hébergeant une application critique. Elle veut mettre en place une reprise après sinistre vers AWS avec un objectif de point de reprise de quelques secondes et un objectif de temps de reprise de quelques minutes, sans payer en permanence un environnement complet dans AWS. Les serveurs ne doivent pas être modifiés dans leur architecture.\n\nQuel service répond le mieux au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une réplique complète en fonctionnement à pleine échelle dans AWS",
+     "correcte": false,
+     "explication_pourquoi": "Cela répond à l'objectif mais coûte en permanence un environnement complet, ce que l'énoncé écarte.",
+     "serait_bonne_si": "Le budget permettait de doubler le coût de l'infrastructure."
+    },
+    {
+     "lettre": "B",
+     "texte": "Des sauvegardes hebdomadaires de fichiers copiées vers Amazon S3",
+     "correcte": false,
+     "explication_pourquoi": "Une sauvegarde hebdomadaire expose à une perte de plusieurs jours et à une restauration manuelle longue.",
+     "serait_bonne_si": "Un point de reprise d'une semaine était accepté."
+    },
+    {
+     "lettre": "C",
+     "texte": "Un export mensuel des machines virtuelles vers AWS avec VM Import/Export",
+     "correcte": false,
+     "explication_pourquoi": "Un export mensuel ne répond ni au point de reprise ni au temps de reprise demandés.",
+     "serait_bonne_si": "Il s'agissait de migrer définitivement les machines vers AWS."
+    },
+    {
+     "lettre": "D",
+     "texte": "AWS Elastic Disaster Recovery, qui réplique en continu les serveurs vers une zone de préparation à bas coût",
+     "correcte": true,
+     "explication_pourquoi": "Le service réplique les disques en continu vers un stockage à faible coût et lance les serveurs de reprise à la demande, avec un point de reprise de quelques secondes.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "serveurs sur site",
+    "point de reprise de quelques secondes",
+    "sans environnement complet permanent"
+   ],
+   "piege": "Une réplique complète est la plus sûre mais l'énoncé impose un coût contenu.",
+   "pour_retenir": "Reprise de serveurs sur site vers AWS à bas coût : Elastic Disaster Recovery.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Elastic Disaster Recovery",
+     "diff": "Réplication continue avec lancement à la demande."
+    },
+    {
+     "service": "AWS Backup",
+     "diff": "Sauvegardes planifiées, point de reprise plus large."
+    }
+   ],
+   "doc_ref": "AWS Elastic Disaster Recovery : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q35",
+   "exam_id": "blanc2",
+   "numero": 35,
+   "domaine": 4,
+   "tache": "4.2",
+   "tag_anki": "D4::4.2",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "AWS Lambda",
+    "Graviton",
+    "Optimisation de la mémoire"
+   ],
+   "enonce": "Une entreprise exécute des centaines de fonctions AWS Lambda écrites en Python, sans dépendance à une architecture de processeur précise. Sa facture Lambda augmente fortement. Certaines fonctions ont été configurées avec 3 Go de mémoire « par précaution » alors qu'elles en utilisent moins de 300 Mo. L'équipe veut réduire le coût sans dégrader les temps de réponse.\n\nQuelles actions réduisent le coût ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Passer les fonctions à l'architecture arm64 (processeurs Graviton)",
+     "correcte": true,
+     "explication_pourquoi": "Les fonctions arm64 sont facturées moins cher par milliseconde et offrent souvent de meilleures performances pour du code portable.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Déployer chaque fonction dans trois régions différentes",
+     "correcte": false,
+     "explication_pourquoi": "Cela triple les déploiements et les coûts sans rapport avec l'objectif.",
+     "serait_bonne_si": "L'application devait résister à la perte d'une région."
+    },
+    {
+     "lettre": "C",
+     "texte": "Ajuster la mémoire de chaque fonction avec Compute Optimizer ou un outil de réglage",
+     "correcte": true,
+     "explication_pourquoi": "Une mémoire adaptée à l'usage réel évite de payer un surdimensionnement tout en gardant les temps de réponse.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Activer la concurrence provisionnée sur toutes les fonctions",
+     "correcte": false,
+     "explication_pourquoi": "La concurrence provisionnée ajoute des frais pour garder des environnements prêts : le coût augmente.",
+     "serait_bonne_si": "Les fonctions souffraient de démarrages à froid gênants."
+    },
+    {
+     "lettre": "E",
+     "texte": "Augmenter le délai d'expiration de toutes les fonctions",
+     "correcte": false,
+     "explication_pourquoi": "Le délai d'expiration est une limite, pas un levier de coût ; il peut même allonger des exécutions bloquées.",
+     "serait_bonne_si": "Certaines fonctions échouaient en dépassant leur durée maximale."
+    }
+   ],
+   "mots_cles": [
+    "fonctions Python",
+    "3 Go alloués pour moins de 300 Mo utilisés",
+    "réduire le coût"
+   ],
+   "piege": "Chaque action seule ne couvre qu'une partie de la facture : le prix par milliseconde et la mémoire allouée.",
+   "pour_retenir": "Coût Lambda : arm64 et mémoire adaptée à l'usage.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "arm64",
+     "diff": "Architecture Graviton, tarif plus bas par milliseconde."
+    },
+    {
+     "service": "Mémoire allouée",
+     "diff": "Détermine le coût et la puissance de calcul."
+    }
+   ],
+   "doc_ref": "AWS Lambda : Configuring function memory et architectures",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q36",
+   "exam_id": "blanc2",
+   "numero": 36,
+   "domaine": 3,
+   "tache": "3.1",
+   "tag_anki": "D3::3.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon S3",
+    "Téléchargement parallèle",
+    "SDK AWS"
+   ],
+   "enonce": "Une application télécharge depuis Amazon S3 des fichiers de 10 Go dans un seul flux, ce qui prend plusieurs minutes et sature rarement la bande passante de l'instance. Les fichiers ne changent jamais. L'équipe veut accélérer les téléchargements avec le minimum de modifications et sans changer de stockage.\n\nQuelle approche est la plus efficace ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Activer le versioning sur le bucket de stockage",
+     "correcte": false,
+     "explication_pourquoi": "Le versioning n'a aucun effet sur la vitesse de lecture.",
+     "serait_bonne_si": "Les fichiers pouvaient être modifiés par des utilisateurs."
+    },
+    {
+     "lettre": "B",
+     "texte": "Télécharger plusieurs plages d'octets du même objet en parallèle (GET par plages)",
+     "correcte": true,
+     "explication_pourquoi": "Les requêtes par plages d'octets en parallèle augmentent le débit total vers un même objet, et les SDK proposent des gestionnaires de transfert prêts à l'emploi.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Copier les fichiers vers un volume Amazon EBS et les lire depuis ce volume",
+     "correcte": false,
+     "explication_pourquoi": "Cette copie exige elle-même un téléchargement, sans l'accélérer.",
+     "serait_bonne_si": "Les fichiers devaient être relus de nombreuses fois par l'instance."
+    },
+    {
+     "lettre": "D",
+     "texte": "Compresser les fichiers avec un algorithme à haut taux de compression",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute un traitement et ne parallélise pas le transfert.",
+     "serait_bonne_si": "Les fichiers contenaient du texte très compressible et la bande passante était limitée."
+    }
+   ],
+   "mots_cles": [
+    "10 Go dans un seul flux",
+    "fichiers qui ne changent jamais",
+    "minimum de modifications"
+   ],
+   "piege": "On cherche une solution de stockage, mais c'est la manière de lire qui limite le débit.",
+   "pour_retenir": "Accélérer la lecture d'un gros objet S3 : plages d'octets en parallèle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "GET par plages",
+     "diff": "Lecture partielle d'un objet par intervalle d'octets."
+    },
+    {
+     "service": "Téléversement multipartie",
+     "diff": "Parallélisation à l'envoi d'un gros objet."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Performance guidelines, Use byte-range fetches",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q37",
+   "exam_id": "blanc2",
+   "numero": 37,
+   "domaine": 1,
+   "tache": "1.3",
+   "tag_anki": "D1::1.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Systems Manager Parameter Store",
+    "AWS KMS",
+    "Configuration"
+   ],
+   "enonce": "Une application serverless doit lire au démarrage une chaîne de connexion à une API partenaire et quelques clés de configuration sensibles. Ces valeurs ne changent presque jamais et n'ont pas besoin de rotation automatique. L'équipe veut les stocker chiffrées avec une clé AWS KMS, organisées de façon hiérarchique par environnement, au coût le plus bas.\n\nQuel service convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "AWS Secrets Manager avec la rotation automatique",
+     "correcte": false,
+     "explication_pourquoi": "Secrets Manager fonctionne mais il facture chaque secret, et la rotation automatique n'est pas nécessaire ici.",
+     "serait_bonne_si": "Les valeurs devaient être renouvelées automatiquement."
+    },
+    {
+     "lettre": "B",
+     "texte": "Des variables d'environnement en clair dans la configuration de la fonction",
+     "correcte": false,
+     "explication_pourquoi": "Elles ne sont pas chiffrées dans la configuration visible et se mélangent au code de déploiement.",
+     "serait_bonne_si": "Les valeurs n'avaient aucune sensibilité."
+    },
+    {
+     "lettre": "C",
+     "texte": "Un fichier texte dans le dépôt de code de l'application",
+     "correcte": false,
+     "explication_pourquoi": "Des secrets dans un dépôt de code risquent d'être exposés, et ils ne sont pas chiffrés.",
+     "serait_bonne_si": "Le dépôt était privé et jamais copié."
+    },
+    {
+     "lettre": "D",
+     "texte": "Les paramètres de type SecureString d'AWS Systems Manager Parameter Store",
+     "correcte": true,
+     "explication_pourquoi": "Parameter Store stocke des valeurs chiffrées avec KMS dans une hiérarchie de noms, avec un niveau standard sans frais par paramètre.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "valeurs de configuration sensibles",
+    "pas de rotation",
+    "coût le plus bas"
+   ],
+   "piege": "Secrets Manager paraît le choix sûr, mais la rotation et le surcoût ne sont pas nécessaires.",
+   "pour_retenir": "Configuration sensible sans rotation : Parameter Store SecureString.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Parameter Store",
+     "diff": "Paramètres hiérarchiques, SecureString chiffré par KMS."
+    },
+    {
+     "service": "Secrets Manager",
+     "diff": "Secrets avec rotation, facturés par secret."
+    }
+   ],
+   "doc_ref": "AWS Systems Manager Parameter Store : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q38",
+   "exam_id": "blanc2",
+   "numero": 38,
+   "domaine": 3,
+   "tache": "3.4",
+   "tag_anki": "D3::3.4",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Transit Gateway",
+    "VPC",
+    "Connectivité hybride"
+   ],
+   "enonce": "Une entreprise possède 30 VPC répartis dans plusieurs comptes AWS et un centre de données sur site relié par AWS Direct Connect. Tous les VPC doivent pouvoir communiquer entre eux et avec le centre de données. La mise en place d'appairages de VPC deux à deux devient ingérable, et l'appairage n'est pas transitif. L'équipe veut une topologie centralisée en étoile.\n\nQuelle solution convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Des appairages de VPC entre chaque paire de VPC",
+     "correcte": false,
+     "explication_pourquoi": "Il faudrait des centaines d'appairages, sans routage transitif vers le site sur site.",
+     "serait_bonne_si": "L'entreprise n'avait que deux VPC à relier."
+    },
+    {
+     "lettre": "B",
+     "texte": "Un VPN site à site séparé entre chaque VPC et le centre de données",
+     "correcte": false,
+     "explication_pourquoi": "Cela multiplie les tunnels à gérer et ne relie pas les VPC entre eux de manière centralisée.",
+     "serait_bonne_si": "Un seul VPC devait être relié au site."
+    },
+    {
+     "lettre": "C",
+     "texte": "Un AWS Transit Gateway auquel sont attachés les VPC et la connexion hybride",
+     "correcte": true,
+     "explication_pourquoi": "Transit Gateway sert de routeur central en étoile : chaque VPC et la liaison sur site s'y attachent une fois, et le routage transitif est pris en charge.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Une instance EC2 de routage dans un VPC central",
+     "correcte": false,
+     "explication_pourquoi": "Elle doit être gérée, devient un point de défaillance unique et limite le débit.",
+     "serait_bonne_si": "Le trafic était minime et la disponibilité n'était pas critique."
+    }
+   ],
+   "mots_cles": [
+    "30 VPC",
+    "routage transitif",
+    "topologie en étoile"
+   ],
+   "piege": "L'appairage de VPC est simple pour deux VPC mais non transitif et ingérable à 30.",
+   "pour_retenir": "Beaucoup de VPC et du hybride : Transit Gateway.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Transit Gateway",
+     "diff": "Routeur central transitif pour VPC et réseaux sur site."
+    },
+    {
+     "service": "Appairage de VPC",
+     "diff": "Liaison un à un, non transitive."
+    }
+   ],
+   "doc_ref": "AWS Transit Gateway : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q39",
+   "exam_id": "blanc2",
+   "numero": 39,
+   "domaine": 1,
+   "tache": "1.3",
+   "tag_anki": "D1::1.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon S3",
+    "S3 Object Lock",
+    "Conformité"
+   ],
+   "enonce": "Une société d'assurance doit conserver des contrats numérisés dans Amazon S3 pendant sept ans, de manière à ce que personne, y compris un administrateur ou l'utilisateur root du compte, ne puisse supprimer ni modifier un objet avant la fin de la période. L'exigence réglementaire est de type « WORM » (écriture unique, lectures multiples).\n\nQuelle configuration répond à cette exigence ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Activer le versioning et l'authentification multifacteur sur la suppression",
+     "correcte": false,
+     "explication_pourquoi": "Un utilisateur autorisé avec un second facteur peut encore supprimer des versions : ce n'est pas du WORM.",
+     "serait_bonne_si": "L'objectif était de protéger contre les suppressions accidentelles."
+    },
+    {
+     "lettre": "B",
+     "texte": "Activer S3 Object Lock en mode gouvernance avec une période de rétention de sept ans",
+     "correcte": false,
+     "explication_pourquoi": "En mode gouvernance, des utilisateurs disposant d'une permission spéciale peuvent contourner la protection : l'exigence n'est pas respectée.",
+     "serait_bonne_si": "Des administrateurs de confiance devaient pouvoir lever la protection en cas de besoin."
+    },
+    {
+     "lettre": "C",
+     "texte": "Activer S3 Object Lock en mode conformité avec une période de rétention de sept ans",
+     "correcte": true,
+     "explication_pourquoi": "En mode conformité, aucun utilisateur, y compris le root, ne peut supprimer ni modifier la version d'objet ou raccourcir la rétention pendant la période.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Créer une bucket policy qui refuse s3:DeleteObject pour tous les utilisateurs",
+     "correcte": false,
+     "explication_pourquoi": "Une bucket policy peut être modifiée par un administrateur : ce n'est pas une garantie de conformité.",
+     "serait_bonne_si": "Aucun utilisateur n'avait le droit de modifier la bucket policy."
+    }
+   ],
+   "mots_cles": [
+    "même le root",
+    "sept ans",
+    "WORM"
+   ],
+   "piege": "Gouvernance et conformité sont proches, mais seule la conformité interdit même au root de contourner.",
+   "pour_retenir": "Immuabilité absolue : Object Lock en mode conformité.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Mode conformité",
+     "diff": "Aucune suppression ni modification, root compris."
+    },
+    {
+     "service": "Mode gouvernance",
+     "diff": "Protection contournable avec une permission spéciale."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Using S3 Object Lock",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q40",
+   "exam_id": "blanc2",
+   "numero": 40,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "Auto Scaling",
+    "Application Load Balancer",
+    "Surveillance de l'état"
+   ],
+   "enonce": "Une application web s'exécute sur des instances Amazon EC2 d'un groupe Auto Scaling, derrière un Application Load Balancer. Parfois, le processus applicatif d'une instance se bloque alors que l'instance elle-même reste en état « en cours d'exécution » : l'ALB envoie des requêtes qui échouent, et le groupe ne remplace pas l'instance. L'équipe veut que ces instances soient détectées et remplacées automatiquement.\n\nQuelles actions résolvent le problème ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Garder uniquement les contrôles d'état EC2 du groupe Auto Scaling",
+     "correcte": false,
+     "explication_pourquoi": "Ces contrôles ne voient que l'état matériel et système de l'instance, pas un processus applicatif bloqué.",
+     "serait_bonne_si": "Le problème venait de pannes matérielles de l'hôte."
+    },
+    {
+     "lettre": "B",
+     "texte": "Augmenter la taille minimale du groupe pour compenser les instances bloquées",
+     "correcte": false,
+     "explication_pourquoi": "Plus d'instances ne retirent pas les instances bloquées du service et coûtent plus cher.",
+     "serait_bonne_si": "Le groupe manquait de capacité en périodes de pointe."
+    },
+    {
+     "lettre": "C",
+     "texte": "Configurer le groupe Auto Scaling pour utiliser le type de contrôle de santé ELB",
+     "correcte": true,
+     "explication_pourquoi": "Avec ce type, le groupe remplace une instance que l'ALB déclare défaillante, et pas seulement une instance dont les contrôles EC2 échouent.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Définir sur le groupe cible de l'ALB un chemin de contrôle de santé qui vérifie réellement l'application",
+     "correcte": true,
+     "explication_pourquoi": "Un chemin de santé pertinent permet à l'ALB de détecter le blocage applicatif que les contrôles d'état de l'instance ne voient pas.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "E",
+     "texte": "Allonger le délai de grâce des contrôles de santé à plusieurs heures",
+     "correcte": false,
+     "explication_pourquoi": "Cela retarde encore la détection des défaillances au lieu de l'améliorer.",
+     "serait_bonne_si": "Les instances mettaient très longtemps à démarrer leur application."
+    }
+   ],
+   "mots_cles": [
+    "processus bloqué",
+    "instance en cours d'exécution",
+    "remplacée automatiquement"
+   ],
+   "piege": "Un contrôle ELB sans chemin de santé pertinent, ou un bon chemin sans contrôle ELB sur le groupe, ne remplace rien.",
+   "pour_retenir": "Instance saine pour EC2 mais cassée pour l'application : type de contrôle ELB et chemin de santé réel.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Contrôle de santé ELB",
+     "diff": "L'ALB juge la réponse de l'application."
+    },
+    {
+     "service": "Contrôle EC2",
+     "diff": "État de l'instance et du système sous-jacent."
+    }
+   ],
+   "doc_ref": "Amazon EC2 Auto Scaling : Health checks",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q41",
+   "exam_id": "blanc2",
+   "numero": 41,
+   "domaine": 3,
+   "tache": "3.5",
+   "tag_anki": "D3::3.5",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon Kinesis Data Streams",
+    "Amazon SQS",
+    "Traitement en flux"
+   ],
+   "enonce": "Une société collecte les mesures de milliers de capteurs industriels. Chaque capteur envoie des mesures dans l'ordre, et le traitement de chaque capteur doit conserver cet ordre. Deux applications indépendantes doivent lire la totalité du flux en même temps : l'une détecte des anomalies en temps réel, l'autre archive les données. Le débit total atteint des dizaines de milliers de messages par seconde.\n\nQuelle solution répond le mieux au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une file Amazon SQS standard lue par les deux applications",
+     "correcte": false,
+     "explication_pourquoi": "Une file standard ne garantit pas l'ordre et chaque message n'est reçu que par un consommateur : les deux applications ne liraient pas tout le flux.",
+     "serait_bonne_si": "L'ordre n'avait aucune importance et un seul consommateur traitait chaque message."
+    },
+    {
+     "lettre": "B",
+     "texte": "Une seule file Amazon SQS FIFO avec un seul groupe de messages",
+     "correcte": false,
+     "explication_pourquoi": "Un seul groupe de messages limite le parallélisme et le débit, et un seul consommateur reçoit chaque message.",
+     "serait_bonne_si": "Le débit n'était que de quelques messages par minute."
+    },
+    {
+     "lettre": "C",
+     "texte": "Un sujet Amazon SNS standard avec deux files abonnées",
+     "correcte": false,
+     "explication_pourquoi": "SNS standard ne garantit pas l'ordre et il n'y a pas de rejeu du flux.",
+     "serait_bonne_si": "L'ordre ne comptait pas et les deux applications recevaient chaque message une fois."
+    },
+    {
+     "lettre": "D",
+     "texte": "Amazon Kinesis Data Streams, avec l'identifiant du capteur comme clé de partition et deux consommateurs",
+     "correcte": true,
+     "explication_pourquoi": "Les enregistrements d'une même clé de partition restent ordonnés dans leur partition, et plusieurs consommateurs indépendants peuvent lire le même flux.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "ordre par capteur",
+    "deux applications lisent tout le flux",
+    "dizaines de milliers de messages par seconde"
+   ],
+   "piege": "SQS FIFO garantit l'ordre, mais pas la lecture du flux entier par plusieurs applications à ce débit.",
+   "pour_retenir": "Ordre par clé + plusieurs lecteurs du même flux : Kinesis Data Streams.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Kinesis Data Streams",
+     "diff": "Flux ordonné par partition, consommateurs multiples."
+    },
+    {
+     "service": "SQS FIFO",
+     "diff": "File ordonnée par groupe, un message traité par un consommateur."
+    }
+   ],
+   "doc_ref": "Amazon Kinesis Data Streams : Developer Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q42",
+   "exam_id": "blanc2",
+   "numero": 42,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "Network Load Balancer",
+    "Équilibrage inter-zones",
+    "Haute disponibilité"
+   ],
+   "enonce": "Une application TCP est servie par un Network Load Balancer devant deux instances dans la zone A et six instances dans la zone B. Les instances de la zone A sont très chargées tandis que celles de la zone B restent peu utilisées. L'équipe veut répartir le trafic équitablement entre les huit instances, quelle que soit leur zone, et accepte les frais de transfert entre zones.\n\nQuelle action corrige le déséquilibre ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Ajouter deux instances dans la zone A seulement",
+     "correcte": false,
+     "explication_pourquoi": "Cela atténue la charge de la zone A mais ne règle pas la répartition ; le déséquilibre subsiste.",
+     "serait_bonne_si": "La zone A manquait d'instances sans lien avec la répartition."
+    },
+    {
+     "lettre": "B",
+     "texte": "Remplacer le NLB par un Application Load Balancer sans autre modification",
+     "correcte": false,
+     "explication_pourquoi": "Le trafic est TCP non HTTP et le problème vient du paramètre inter-zones, pas du type de load balancer.",
+     "serait_bonne_si": "L'application utilisait le protocole HTTP."
+    },
+    {
+     "lettre": "C",
+     "texte": "Désactiver les contrôles de santé du groupe cible",
+     "correcte": false,
+     "explication_pourquoi": "Cela ne change pas la répartition et empêche de retirer des instances défaillantes.",
+     "serait_bonne_si": "Les contrôles de santé retiraient à tort des instances."
+    },
+    {
+     "lettre": "D",
+     "texte": "Activer l'équilibrage de charge entre zones sur le Network Load Balancer",
+     "correcte": true,
+     "explication_pourquoi": "Sans cette option, chaque nœud du NLB répartit sa part du trafic uniquement vers les instances de sa zone ; l'activer permet de répartir sur les huit instances.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "deux instances en zone A et six en zone B",
+    "répartition équitable",
+    "frais inter-zones acceptés"
+   ],
+   "piege": "L'ALB répartit entre zones par défaut ; le NLB doit l'activer explicitement.",
+   "pour_retenir": "Instances inégales par zone derrière un NLB : activer l'équilibrage entre zones.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Entre zones activé",
+     "diff": "Chaque nœud répartit sur toutes les instances."
+    },
+    {
+     "service": "Entre zones désactivé",
+     "diff": "Chaque nœud ne vise que sa zone."
+    }
+   ],
+   "doc_ref": "Elastic Load Balancing : Cross-zone load balancing",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q43",
+   "exam_id": "blanc2",
+   "numero": 43,
+   "domaine": 3,
+   "tache": "3.1",
+   "tag_anki": "D3::3.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon FSx for Windows File Server",
+    "Active Directory",
+    "SMB"
+   ],
+   "enonce": "Une entreprise migre des serveurs de fichiers Windows vers AWS. Les applications utilisent des partages SMB, des listes de contrôle d'accès NTFS et l'authentification Active Directory existante de l'entreprise. L'équipe veut un système de fichiers entièrement géré, avec des sauvegardes automatiques et un accès depuis des instances Windows et Linux, sans exploiter de serveurs de fichiers.\n\nQuel service répond le mieux au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Amazon EFS monté sur les instances Windows",
+     "correcte": false,
+     "explication_pourquoi": "EFS utilise le protocole NFS et n'est pas pris en charge par les instances Windows pour ces besoins SMB et NTFS.",
+     "serait_bonne_si": "Les applications étaient des applications Linux utilisant NFS."
+    },
+    {
+     "lettre": "B",
+     "texte": "Amazon FSx for Windows File Server intégré à Active Directory",
+     "correcte": true,
+     "explication_pourquoi": "FSx for Windows File Server est un système de fichiers Windows géré qui prend en charge SMB, les ACL NTFS et l'intégration Active Directory.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Un bucket Amazon S3 avec des utilisateurs IAM par employé",
+     "correcte": false,
+     "explication_pourquoi": "S3 est un stockage d'objets et ne fournit pas de partages SMB ni d'ACL NTFS.",
+     "serait_bonne_si": "Les fichiers étaient accédés par des applications web via des URL."
+    },
+    {
+     "lettre": "D",
+     "texte": "Un volume Amazon EBS partagé entre les instances",
+     "correcte": false,
+     "explication_pourquoi": "Un volume EBS standard s'attache à une instance et n'offre ni SMB ni Active Directory.",
+     "serait_bonne_si": "Une seule instance utilisait les fichiers."
+    }
+   ],
+   "mots_cles": [
+    "partages SMB",
+    "ACL NTFS",
+    "Active Directory existant"
+   ],
+   "piege": "EFS est le système de fichiers partagé le plus connu, mais il parle NFS.",
+   "pour_retenir": "Partages Windows SMB avec AD : FSx for Windows File Server.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "FSx for Windows",
+     "diff": "SMB, ACL NTFS, intégration AD."
+    },
+    {
+     "service": "EFS",
+     "diff": "NFS pour Linux, élastique."
+    }
+   ],
+   "doc_ref": "Amazon FSx for Windows File Server : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q44",
+   "exam_id": "blanc2",
+   "numero": 44,
+   "domaine": 3,
+   "tache": "3.4",
+   "tag_anki": "D3::3.4",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon Route 53",
+    "Géolocalisation",
+    "DNS"
+   ],
+   "enonce": "Une entreprise de streaming propose des catalogues différents selon le pays de l'utilisateur, pour des raisons de licences : les utilisateurs français doivent être dirigés vers le site de la région Paris, les utilisateurs allemands vers le site de Francfort, et les utilisateurs d'autres pays vers un site par défaut. La règle repose sur le pays de l'utilisateur, pas sur la proximité réseau.\n\nQuelle politique de routage Amazon Route 53 convient le mieux ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Le routage simple avec plusieurs valeurs",
+     "correcte": false,
+     "explication_pourquoi": "Il renvoie plusieurs adresses sans logique de pays.",
+     "serait_bonne_si": "Tous les utilisateurs devaient atteindre indifféremment l'un des serveurs."
+    },
+    {
+     "lettre": "B",
+     "texte": "Le routage pondéré",
+     "correcte": false,
+     "explication_pourquoi": "Il répartit le trafic selon des pourcentages, sans tenir compte du pays.",
+     "serait_bonne_si": "Les deux sites devaient recevoir chacun la moitié du trafic."
+    },
+    {
+     "lettre": "C",
+     "texte": "Le routage par latence",
+     "correcte": false,
+     "explication_pourquoi": "Il choisit la région qui répond le plus vite, ce qui peut envoyer un utilisateur vers un catalogue d'un autre pays.",
+     "serait_bonne_si": "L'objectif était de minimiser le temps de réponse sans contrainte de pays."
+    },
+    {
+     "lettre": "D",
+     "texte": "Le routage par géolocalisation",
+     "correcte": true,
+     "explication_pourquoi": "Il dirige les requêtes selon l'emplacement géographique de l'utilisateur, avec un enregistrement par défaut pour les pays non couverts.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "selon le pays",
+    "licences",
+    "pas la proximité réseau"
+   ],
+   "piege": "Le routage par latence est plus connu mais il ne respecte pas une contrainte de pays.",
+   "pour_retenir": "Contrainte de pays ou de région d'utilisateur : routage par géolocalisation.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Géolocalisation",
+     "diff": "Selon le pays ou le continent de l'utilisateur."
+    },
+    {
+     "service": "Latence",
+     "diff": "Selon la région la plus rapide."
+    }
+   ],
+   "doc_ref": "Amazon Route 53 : Geolocation routing",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q45",
+   "exam_id": "blanc2",
+   "numero": 45,
+   "domaine": 4,
+   "tache": "4.1",
+   "tag_anki": "D4::4.1",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon EBS",
+    "EBS Snapshots Archive",
+    "Data Lifecycle Manager"
+   ],
+   "enonce": "Une entreprise conserve des instantanés Amazon EBS de ses volumes de production pour des raisons légales pendant cinq ans. Ces instantanés sont créés chaque mois, très rarement restaurés et jamais modifiés. La facture de stockage des instantanés est élevée. Un délai de restauration de plusieurs heures à quelques jours est acceptable pour les instantanés anciens, et l'entreprise veut supprimer automatiquement ceux qui dépassent cinq ans.\n\nQuelles actions réduisent le coût avec le moins d'effort ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Déplacer les instantanés conservés plus de 90 jours vers le niveau d'archive des instantanés EBS",
+     "correcte": true,
+     "explication_pourquoi": "Le niveau d'archive coûte beaucoup moins cher que le niveau standard pour des instantanés rarement restaurés, avec un délai de restauration plus long.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Utiliser Amazon Data Lifecycle Manager pour supprimer automatiquement les instantanés de plus de cinq ans",
+     "correcte": true,
+     "explication_pourquoi": "La politique de cycle de vie automatise la suppression selon la rétention légale, sans script.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Copier chaque instantané vers une autre région chaque mois",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute des coûts de stockage et de transfert, sans réduire la facture.",
+     "serait_bonne_si": "L'exigence ajoutée était la protection contre la perte d'une région."
+    },
+    {
+     "lettre": "D",
+     "texte": "Convertir chaque instantané en volume EBS et le laisser détaché",
+     "correcte": false,
+     "explication_pourquoi": "Un volume complet coûte plus cher qu'un instantané incrémental.",
+     "serait_bonne_si": "Les volumes devaient être immédiatement disponibles pour une restauration rapide."
+    },
+    {
+     "lettre": "E",
+     "texte": "Remplacer les instantanés par des instances AMI complètes conservées indéfiniment",
+     "correcte": false,
+     "explication_pourquoi": "Les AMI reposent sur des instantanés : elles ne réduisent pas le coût et il faudrait les gérer.",
+     "serait_bonne_si": "L'entreprise devait pouvoir relancer rapidement une instance complète."
+    }
+   ],
+   "mots_cles": [
+    "cinq ans",
+    "rarement restaurés",
+    "suppression automatique"
+   ],
+   "piege": "Archiver sans supprimer laisse des instantanés au-delà de la rétention, et supprimer sans archiver laisse un coût élevé.",
+   "pour_retenir": "Conservation longue d'instantanés EBS : niveau d'archive, et suppression par Data Lifecycle Manager.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Niveau d'archive",
+     "diff": "Stockage d'instantanés moins cher, restauration plus lente."
+    },
+    {
+     "service": "Data Lifecycle Manager",
+     "diff": "Création et suppression automatiques d'instantanés."
+    }
+   ],
+   "doc_ref": "Amazon EBS : Snapshot archive",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q46",
+   "exam_id": "blanc2",
+   "numero": 46,
+   "domaine": 1,
+   "tache": "1.2",
+   "tag_anki": "D1::1.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Shield",
+    "Amazon CloudFront",
+    "Amazon Route 53"
+   ],
+   "enonce": "Une plateforme de vente de billets en ligne est la cible d'attaques par déni de service distribué qui saturent ses serveurs à chaque grand événement. Elle utilise Amazon CloudFront, Amazon Route 53 et un Application Load Balancer. Elle veut une protection renforcée, un accès à une équipe de réponse d'AWS pendant les attaques et une protection financière contre les frais de montée en charge dus aux attaques.\n\nQuel service doit-elle souscrire ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "AWS Shield Advanced, associé à CloudFront, à Route 53 et à l'ALB",
+     "correcte": true,
+     "explication_pourquoi": "Shield Advanced ajoute une protection DDoS renforcée, l'accès à l'équipe de réponse aux attaques et une protection financière contre les frais de montée en charge liés aux attaques.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "AWS Shield Standard, déjà inclus gratuitement",
+     "correcte": false,
+     "explication_pourquoi": "Shield Standard protège automatiquement contre les attaques courantes, mais n'offre ni équipe de réponse ni protection financière.",
+     "serait_bonne_si": "La protection de base contre les attaques courantes suffisait."
+    },
+    {
+     "lettre": "C",
+     "texte": "AWS Config avec une règle gérée sur le débit",
+     "correcte": false,
+     "explication_pourquoi": "Config évalue la conformité des configurations : il ne bloque pas une attaque en cours.",
+     "serait_bonne_si": "L'objectif était de vérifier une configuration de ressources."
+    },
+    {
+     "lettre": "D",
+     "texte": "Amazon GuardDuty activé sur tous les comptes de l'organisation",
+     "correcte": false,
+     "explication_pourquoi": "GuardDuty détecte des menaces dans les journaux, il ne fournit pas de protection DDoS renforcée.",
+     "serait_bonne_si": "L'objectif était de détecter des activités suspectes dans un compte."
+    }
+   ],
+   "mots_cles": [
+    "déni de service distribué",
+    "équipe de réponse",
+    "protection financière contre les frais de montée en charge"
+   ],
+   "piege": "Shield Standard est automatique et gratuit, mais l'énoncé demande des services qu'il n'a pas.",
+   "pour_retenir": "DDoS avec équipe de réponse et protection financière : Shield Advanced.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Shield Advanced",
+     "diff": "Abonnement : protection renforcée, équipe de réponse, protection des coûts."
+    },
+    {
+     "service": "Shield Standard",
+     "diff": "Inclus pour tous : protection de base contre les attaques courantes."
+    }
+   ],
+   "doc_ref": "AWS Shield : Shield Advanced overview",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q47",
+   "exam_id": "blanc2",
+   "numero": 47,
+   "domaine": 1,
+   "tache": "1.2",
+   "tag_anki": "D1::1.2",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon Inspector",
+    "AWS Systems Manager",
+    "Patch Manager"
+   ],
+   "enonce": "Une entreprise gère 200 instances Amazon EC2 Linux et Windows. L'équipe sécurité veut découvrir en continu les vulnérabilités logicielles connues sur ces instances, puis appliquer automatiquement les correctifs de sécurité du système pendant une fenêtre de maintenance hebdomadaire, sans se connecter à chaque instance.\n\nQuelles actions répondent au besoin ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Activer Amazon Inspector pour analyser en continu les instances",
+     "correcte": true,
+     "explication_pourquoi": "Inspector détecte les vulnérabilités connues des logiciels installés sur les instances et priorise les résultats.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Activer Amazon Macie sur les volumes des instances",
+     "correcte": false,
+     "explication_pourquoi": "Macie découvre des données sensibles dans Amazon S3, pas des vulnérabilités des instances.",
+     "serait_bonne_si": "L'objectif était d'identifier des données personnelles dans des buckets."
+    },
+    {
+     "lettre": "C",
+     "texte": "Activer Amazon GuardDuty sur le compte",
+     "correcte": false,
+     "explication_pourquoi": "GuardDuty détecte des menaces et des comportements suspects, pas des vulnérabilités de logiciels ni leur correction.",
+     "serait_bonne_si": "L'objectif était de détecter des activités malveillantes."
+    },
+    {
+     "lettre": "D",
+     "texte": "Utiliser AWS Systems Manager Patch Manager avec une fenêtre de maintenance",
+     "correcte": true,
+     "explication_pourquoi": "Patch Manager applique les correctifs aux instances gérées selon une base de référence et une planification, sans connexion manuelle.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "E",
+     "texte": "Consulter chaque semaine les recommandations d'AWS Trusted Advisor",
+     "correcte": false,
+     "explication_pourquoi": "Trusted Advisor fournit des recommandations générales, pas une analyse des vulnérabilités logicielles ni l'application de correctifs.",
+     "serait_bonne_si": "Le besoin était de vérifier des limites de service et des bonnes pratiques de coût."
+    }
+   ],
+   "mots_cles": [
+    "vulnérabilités connues",
+    "correctifs automatiques",
+    "fenêtre de maintenance"
+   ],
+   "piege": "Détecter ne corrige pas : Inspector seul laisse les failles, Patch Manager seul ne sait pas lesquelles prioriser.",
+   "pour_retenir": "Détecter les vulnérabilités : Inspector ; appliquer les correctifs : Patch Manager.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Inspector",
+     "diff": "Détecte les vulnérabilités logicielles."
+    },
+    {
+     "service": "Patch Manager",
+     "diff": "Applique les correctifs à une flotte d'instances."
+    }
+   ],
+   "doc_ref": "AWS Systems Manager : Patch Manager",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q48",
+   "exam_id": "blanc2",
+   "numero": 48,
+   "domaine": 1,
+   "tache": "1.3",
+   "tag_anki": "D1::1.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon S3",
+    "AWS KMS",
+    "Chiffrement côté serveur"
+   ],
+   "enonce": "Une entreprise stocke des fichiers de paie dans Amazon S3. La politique interne demande que les fichiers soient chiffrés au repos, sans aucune action des développeurs lors du dépôt, et que le chiffrement n'ajoute aucun coût de service de gestion de clés. Aucune exigence de journalisation de l'usage de la clé n'existe.\n\nQuelle option est la plus simple et la moins coûteuse ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Le chiffrement double couche DSSE-KMS",
+     "correcte": false,
+     "explication_pourquoi": "C'est une option réservée à des exigences réglementaires de double chiffrement, plus complexe et plus coûteuse.",
+     "serait_bonne_si": "Une réglementation exigeait explicitement deux couches de chiffrement."
+    },
+    {
+     "lettre": "B",
+     "texte": "Le chiffrement côté serveur SSE-S3 avec des clés gérées par Amazon S3",
+     "correcte": true,
+     "explication_pourquoi": "SSE-S3 chiffre chaque objet automatiquement avec des clés gérées par S3, sans surcoût ni configuration côté application.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Le chiffrement SSE-KMS avec une clé gérée par le client et un contrôle des accès à la clé",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute des appels et des frais KMS, alors que l'énoncé n'exige ni contrôle ni journal de l'usage de la clé.",
+     "serait_bonne_si": "L'exigence était de pouvoir désactiver la clé et d'auditer chaque usage."
+    },
+    {
+     "lettre": "D",
+     "texte": "Le chiffrement côté client avec une bibliothèque que chaque développeur doit appeler",
+     "correcte": false,
+     "explication_pourquoi": "Cela demande une action des développeurs, ce que la politique écarte.",
+     "serait_bonne_si": "AWS ne devait jamais voir les données en clair."
+    }
+   ],
+   "mots_cles": [
+    "au repos",
+    "aucune action des développeurs",
+    "aucun coût de gestion de clés"
+   ],
+   "piege": "Le chiffrement KMS paraît plus sérieux, mais l'énoncé ne l'exige pas et il ajoute des frais.",
+   "pour_retenir": "Chiffrement au repos sans exigence de clé : SSE-S3.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SSE-S3",
+     "diff": "Clés gérées par S3, sans coût ni contrôle."
+    },
+    {
+     "service": "SSE-KMS",
+     "diff": "Clé KMS avec contrôle et journaux, avec coûts d'appel."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Protecting data with server-side encryption",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q49",
+   "exam_id": "blanc2",
+   "numero": 49,
+   "domaine": 1,
+   "tache": "1.2",
+   "tag_anki": "D1::1.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "NAT Gateway",
+    "VPC",
+    "Internet Gateway"
+   ],
+   "enonce": "Des instances Amazon EC2 d'une application sont placées dans un sous-réseau privé d'un VPC, sans adresse IP publique. Elles doivent télécharger des mises à jour de logiciels depuis Internet, mais aucune connexion initiée depuis Internet ne doit pouvoir les atteindre. L'équipe veut une solution gérée par AWS, sans serveur à entretenir.\n\nQuelle configuration répond au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une Egress-only Internet Gateway avec les adresses IPv4 des instances",
+     "correcte": false,
+     "explication_pourquoi": "Ce type de passerelle ne fonctionne que pour IPv6 ; il ne fournit pas la sortie pour des adresses IPv4 privées.",
+     "serait_bonne_si": "Les instances utilisaient uniquement des adresses IPv6."
+    },
+    {
+     "lettre": "B",
+     "texte": "Une instance EC2 NAT configurée à la main dans le sous-réseau public",
+     "correcte": false,
+     "explication_pourquoi": "Elle doit être gérée, mise à jour et rendue disponible par l'équipe, ce que l'énoncé interdit.",
+     "serait_bonne_si": "L'équipe voulait maîtriser les règles de traduction d'adresses."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une NAT Gateway dans un sous-réseau public, avec une route par défaut du sous-réseau privé vers elle",
+     "correcte": true,
+     "explication_pourquoi": "La NAT Gateway permet aux instances privées de sortir vers Internet tout en bloquant les connexions entrantes initiées depuis Internet, sans serveur à gérer.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Une adresse IP publique sur chaque instance et une route vers l'Internet Gateway",
+     "correcte": false,
+     "explication_pourquoi": "Les instances deviendraient joignables depuis Internet, contrairement à l'exigence.",
+     "serait_bonne_si": "Les instances devaient être des serveurs web publics."
+    }
+   ],
+   "mots_cles": [
+    "sans adresse IP publique",
+    "aucune connexion initiée depuis Internet",
+    "géré par AWS"
+   ],
+   "piege": "L'Egress-only Internet Gateway ressemble à la bonne solution mais ne concerne que l'IPv6.",
+   "pour_retenir": "Sortie IPv4 privée vers Internet : NAT Gateway ; sortie IPv6 : Egress-only IGW.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "NAT Gateway",
+     "diff": "Sortie IPv4 gérée pour les sous-réseaux privés."
+    },
+    {
+     "service": "Egress-only IGW",
+     "diff": "Sortie IPv6 seulement, sans connexion entrante."
+    }
+   ],
+   "doc_ref": "Amazon VPC : NAT gateways",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q50",
+   "exam_id": "blanc2",
+   "numero": 50,
+   "domaine": 1,
+   "tache": "1.3",
+   "tag_anki": "D1::1.3",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon RDS",
+    "AWS KMS",
+    "Instantanés"
+   ],
+   "enonce": "Une base Amazon RDS for MySQL de production a été créée sans chiffrement au repos. Un audit impose de chiffrer cette base avec une clé AWS KMS gérée par le client. L'équipe constate que l'option de chiffrement n'est pas modifiable sur l'instance existante. Une courte interruption lors de la bascule est acceptable.\n\nQuelles actions faut-il réaliser ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Activer l'obligation de connexion SSL sur le groupe de paramètres de la base",
+     "correcte": false,
+     "explication_pourquoi": "SSL protège les données en transit, pas au repos.",
+     "serait_bonne_si": "L'audit exigeait le chiffrement des connexions des clients."
+    },
+    {
+     "lettre": "B",
+     "texte": "Copier un instantané de la base en activant le chiffrement avec la clé KMS du client",
+     "correcte": true,
+     "explication_pourquoi": "La copie d'un instantané permet d'activer le chiffrement : on obtient un instantané chiffré à partir de l'instantané non chiffré.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Restaurer une nouvelle instance à partir de l'instantané chiffré et rediriger l'application vers elle",
+     "correcte": true,
+     "explication_pourquoi": "La restauration crée une instance chiffrée ; l'application doit ensuite utiliser son nouveau point de terminaison.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Créer une réplique en lecture avec le chiffrement activé et la promouvoir",
+     "correcte": false,
+     "explication_pourquoi": "Une réplique d'une instance non chiffrée ne peut pas être chiffrée : elle doit avoir le même état de chiffrement que sa source.",
+     "serait_bonne_si": "La source était déjà chiffrée avec une autre clé."
+    },
+    {
+     "lettre": "E",
+     "texte": "Modifier l'instance existante en cochant « Activer le chiffrement » dans la console",
+     "correcte": false,
+     "explication_pourquoi": "Le chiffrement d'une instance existante non chiffrée ne peut pas être activé directement.",
+     "serait_bonne_si": "L'instance avait été créée chiffrée par erreur de configuration d'une autre option."
+    }
+   ],
+   "mots_cles": [
+    "instance existante non chiffrée",
+    "clé gérée par le client",
+    "courte interruption acceptable"
+   ],
+   "piege": "La console ne propose pas de chiffrer sur place : le chemin passe par l'instantané, puis la restauration.",
+   "pour_retenir": "Chiffrer une base RDS existante : copie d'instantané chiffrée, puis restauration.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Copie d'instantané",
+     "diff": "Permet d'activer le chiffrement sur une copie."
+    },
+    {
+     "service": "Réplique en lecture",
+     "diff": "Garde le même état de chiffrement que la source."
+    }
+   ],
+   "doc_ref": "Amazon RDS : Encrypting Amazon RDS resources",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q51",
+   "exam_id": "blanc2",
+   "numero": 51,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "moyenne",
+   "services": [
+    "IAM",
+    "AWS STS",
+    "Conditions"
+   ],
+   "enonce": "Une entreprise veut que ses administrateurs puissent supprimer des bases Amazon RDS en production, mais seulement lorsqu'ils se sont authentifiés avec un second facteur et pour une durée limitée. Les administrateurs se connectent à AWS via leur identité d'entreprise et ne doivent pas posséder de permissions de suppression permanentes. La solution doit pouvoir s'auditer.\n\nQuelles actions répondent au besoin ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Donner les permissions de suppression à un rôle IAM que les administrateurs endossent pour obtenir des identifiants temporaires",
+     "correcte": true,
+     "explication_pourquoi": "Le rôle porte les droits et ne les donne que pour la durée de la session temporaire ; chaque endossement est tracé dans CloudTrail.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Désactiver la protection contre la suppression de toutes les bases",
+     "correcte": false,
+     "explication_pourquoi": "Cela facilite les suppressions accidentelles et ne traite ni le second facteur ni la durée limitée.",
+     "serait_bonne_si": "Les bases étaient jetables et recréées chaque nuit."
+    },
+    {
+     "lettre": "C",
+     "texte": "Créer des clés d'accès durables partagées par l'équipe d'administration",
+     "correcte": false,
+     "explication_pourquoi": "Les clés durables partagées sont l'inverse du temporaire et de l'auditable.",
+     "serait_bonne_si": "Les administrateurs travaillaient hors d'AWS, sur des scripts de nuit."
+    },
+    {
+     "lettre": "D",
+     "texte": "Attacher la permission de suppression directement à chaque utilisateur administrateur",
+     "correcte": false,
+     "explication_pourquoi": "Les droits seraient permanents, ce que l'énoncé interdit.",
+     "serait_bonne_si": "Les administrateurs supprimaient des bases tous les jours."
+    },
+    {
+     "lettre": "E",
+     "texte": "Ajouter dans la relation d'approbation du rôle une condition qui exige l'authentification multifacteur",
+     "correcte": true,
+     "explication_pourquoi": "La condition aws:MultiFactorAuthPresent empêche d'endosser le rôle sans second facteur.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "second facteur",
+    "durée limitée",
+    "pas de permissions permanentes"
+   ],
+   "piege": "Un rôle sans condition MFA est temporaire mais sans second facteur ; une condition MFA sans rôle laisse des droits permanents.",
+   "pour_retenir": "Droits temporaires + MFA : rôle à endosser, approbation avec condition MFA.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Rôle IAM",
+     "diff": "Droits temporaires obtenus en endossant le rôle."
+    },
+    {
+     "service": "Utilisateur IAM",
+     "diff": "Droits permanents attachés à l'identité."
+    }
+   ],
+   "doc_ref": "IAM : Configuring MFA-protected API access",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q52",
+   "exam_id": "blanc2",
+   "numero": 52,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Application Load Balancer",
+    "Auto Scaling",
+    "Connexions en cours"
+   ],
+   "enonce": "Une application web est servie par un groupe Auto Scaling derrière un Application Load Balancer. Quand le groupe réduit sa capacité ou lors d'un déploiement, des utilisateurs reçoivent des erreurs : des requêtes de téléchargement de fichiers de plusieurs minutes sont coupées quand une instance est retirée. L'équipe veut que les requêtes en cours se terminent avant la suppression de l'instance.\n\nQuelle configuration résout le problème ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Augmenter le délai d'annulation de l'enregistrement (deregistration delay) du groupe cible",
+     "correcte": true,
+     "explication_pourquoi": "Pendant ce délai, l'ALB n'envoie plus de nouvelles requêtes à l'instance retirée mais laisse les requêtes en cours se terminer.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Réduire à zéro le délai d'annulation de l'enregistrement",
+     "correcte": false,
+     "explication_pourquoi": "Les requêtes en cours seraient coupées immédiatement, ce qui aggrave le problème.",
+     "serait_bonne_si": "Les requêtes étaient très courtes et le retrait devait être immédiat."
+    },
+    {
+     "lettre": "C",
+     "texte": "Désactiver le contrôle de santé de l'ALB",
+     "correcte": false,
+     "explication_pourquoi": "Cela empêche la détection des instances défaillantes et ne protège pas les requêtes en cours.",
+     "serait_bonne_si": "Les contrôles de santé étaient trop fréquents et coûteux."
+    },
+    {
+     "lettre": "D",
+     "texte": "Remplacer l'ALB par un Network Load Balancer",
+     "correcte": false,
+     "explication_pourquoi": "Un NLB aussi coupe les connexions en cours selon sa configuration ; le changement de type n'est pas la solution.",
+     "serait_bonne_si": "L'application utilisait un protocole TCP non HTTP."
+    }
+   ],
+   "mots_cles": [
+    "téléchargements de plusieurs minutes",
+    "retrait d'instance",
+    "requêtes en cours se terminent"
+   ],
+   "piege": "Le retrait d'une instance est vu comme immédiat, alors qu'un délai d'évacuation permet de finir les requêtes.",
+   "pour_retenir": "Terminer les requêtes en cours avant le retrait : délai d'annulation de l'enregistrement.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Deregistration delay",
+     "diff": "Délai d'évacuation des connexions en cours."
+    },
+    {
+     "service": "Contrôle de santé",
+     "diff": "Détection des instances défaillantes."
+    }
+   ],
+   "doc_ref": "Elastic Load Balancing : Deregistration delay",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q53",
+   "exam_id": "blanc2",
+   "numero": 53,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "IAM",
+    "Permission boundary",
+    "Policies"
+   ],
+   "enonce": "Un administrateur attache à un utilisateur IAM une policy d'identité qui autorise toutes les actions Amazon S3 (s3:*) sur toutes les ressources. Le même utilisateur a une permission boundary qui n'autorise que les actions Amazon EC2. Aucune SCP ne s'applique et aucune policy de bucket n'est définie.\n\nQue se passe-t-il quand cet utilisateur essaie de lister un bucket S3 ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "La requête est refusée, car la permission boundary n'autorise pas les actions S3",
+     "correcte": true,
+     "explication_pourquoi": "L'autorisation effective est l'intersection de la policy d'identité et de la permission boundary : S3 n'est autorisé que par l'une, donc refusé.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "La requête est autorisée, car une permission boundary ne s'applique qu'aux rôles",
+     "correcte": false,
+     "explication_pourquoi": "Les permission boundaries s'appliquent aux utilisateurs comme aux rôles IAM.",
+     "serait_bonne_si": "L'identité concernée était un groupe IAM."
+    },
+    {
+     "lettre": "C",
+     "texte": "La requête est autorisée, car la policy d'identité autorise s3:*",
+     "correcte": false,
+     "explication_pourquoi": "La boundary plafonne les permissions : la policy seule n'est pas suffisante.",
+     "serait_bonne_si": "Aucune permission boundary n'était attachée à l'utilisateur."
+    },
+    {
+     "lettre": "D",
+     "texte": "La requête est autorisée, car l'absence de refus explicite suffit",
+     "correcte": false,
+     "explication_pourquoi": "Sans autorisation dans les deux ensembles, l'action reste refusée par défaut ; le refus explicite n'est pas nécessaire.",
+     "serait_bonne_si": "Une policy de bucket autorisait aussi l'utilisateur."
+    }
+   ],
+   "mots_cles": [
+    "permission boundary",
+    "policy d'identité s3:*",
+    "aucune SCP"
+   ],
+   "piege": "On lit « s3:* » et l'on conclut à l'autorisation, mais la boundary réduit les droits.",
+   "pour_retenir": "Droits effectifs = intersection (identité ∩ boundary ∩ SCP).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Permission boundary",
+     "diff": "Plafond de permissions d'une identité IAM."
+    },
+    {
+     "service": "Policy d'identité",
+     "diff": "Accorde des permissions dans la limite du plafond."
+    }
+   ],
+   "doc_ref": "IAM : Permissions boundaries for IAM entities",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q54",
+   "exam_id": "blanc2",
+   "numero": 54,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "AWS Backup",
+    "Copie entre régions",
+    "Reprise après sinistre"
+   ],
+   "enonce": "Une entreprise sauvegarde ses bases Amazon RDS et ses volumes Amazon EBS avec AWS Backup dans la région eu-west-3. Pour se protéger d'une défaillance régionale, elle veut que chaque sauvegarde quotidienne soit copiée automatiquement dans une autre région, sans écrire de script ni intervenir à chaque sauvegarde.\n\nQuelle fonctionnalité faut-il configurer ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une fonction AWS Lambda qui copie les sauvegardes toutes les nuits",
+     "correcte": false,
+     "explication_pourquoi": "Cela demande d'écrire et de maintenir du code alors qu'une règle de plan fait le même travail.",
+     "serait_bonne_si": "Les copies devaient suivre une logique métier très particulière."
+    },
+    {
+     "lettre": "B",
+     "texte": "Des copies manuelles lancées chaque semaine par l'équipe d'exploitation",
+     "correcte": false,
+     "explication_pourquoi": "Une copie manuelle hebdomadaire n'est pas automatique ni quotidienne.",
+     "serait_bonne_si": "Les sauvegardes n'étaient copiées qu'à titre exceptionnel."
+    },
+    {
+     "lettre": "C",
+     "texte": "Le versioning d'un bucket Amazon S3 dans la région d'origine",
+     "correcte": false,
+     "explication_pourquoi": "Le versioning protège des objets S3 dans une région ; il ne copie pas des sauvegardes RDS et EBS ailleurs.",
+     "serait_bonne_si": "Les données étaient des objets S3 à protéger contre les suppressions."
+    },
+    {
+     "lettre": "D",
+     "texte": "Une règle de copie entre régions dans le plan de sauvegarde AWS Backup",
+     "correcte": true,
+     "explication_pourquoi": "Le plan peut copier automatiquement chaque point de récupération vers un coffre-fort d'une autre région.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "copiée automatiquement dans une autre région",
+    "sans script"
+   ],
+   "piege": "Un script de copie fonctionne, mais le plan de sauvegarde le fait nativement.",
+   "pour_retenir": "Sauvegardes copiées vers une autre région : règle de copie du plan AWS Backup.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Règle de copie",
+     "diff": "Copie automatique des points de récupération."
+    },
+    {
+     "service": "Coffre-fort",
+     "diff": "Conteneur qui stocke les sauvegardes."
+    }
+   ],
+   "doc_ref": "AWS Backup : Creating a backup copy",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q55",
+   "exam_id": "blanc2",
+   "numero": 55,
+   "domaine": 2,
+   "tache": "2.2",
+   "tag_anki": "D2::2.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "difficile",
+   "services": [
+    "Amazon S3",
+    "Réplication",
+    "Classes de stockage"
+   ],
+   "enonce": "Une société stocke des enregistrements d'appels dans un bucket Amazon S3 de la région eu-west-3. Elle doit pouvoir lire ses données même si la région n'est plus accessible, avec un point de reprise de quelques minutes, au coût de stockage le plus bas possible pour la copie. Les objets dans la copie sont consultés très rarement, et uniquement en cas de sinistre. Une attente de restauration de plusieurs heures est acceptable pour la copie.\n\nQuelle configuration répond le mieux au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Une réplication entre régions vers un bucket qui place les objets répliqués dans S3 Glacier Flexible Retrieval",
+     "correcte": true,
+     "explication_pourquoi": "La réplication fournit la copie dans une autre région, et la classe de destination choisie réduit le coût du stockage de la copie, avec une restauration en heures acceptée.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "Une sauvegarde AWS Backup quotidienne conservée dans le même compte et la même région",
+     "correcte": false,
+     "explication_pourquoi": "La copie reste dans la région menacée et n'offre pas un point de reprise de quelques minutes.",
+     "serait_bonne_si": "La perte maximale tolérée était de vingt-quatre heures."
+    },
+    {
+     "lettre": "C",
+     "texte": "Une réplication entre régions vers un bucket en S3 Standard",
+     "correcte": false,
+     "explication_pourquoi": "La copie fonctionne mais le stockage en classe Standard est le plus cher pour des données presque jamais lues.",
+     "serait_bonne_si": "La copie devait être lisible immédiatement lors du sinistre."
+    },
+    {
+     "lettre": "D",
+     "texte": "Une règle de cycle de vie qui déplace les objets vers S3 One Zone-IA dans la même région",
+     "correcte": false,
+     "explication_pourquoi": "Aucune copie hors de la région n'existe : un incident régional empêcherait l'accès, et One Zone-IA réduit encore la résilience.",
+     "serait_bonne_si": "L'exigence ne portait que sur la perte d'une zone."
+    }
+   ],
+   "mots_cles": [
+    "région inaccessible",
+    "coût de stockage le plus bas",
+    "restauration en heures acceptable"
+   ],
+   "piege": "La copie dans une autre région est évidente, mais le choix de la classe de destination fait la différence de coût.",
+   "pour_retenir": "Reprise régionale économique : réplication vers une classe d'archive.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Glacier Flexible Retrieval",
+     "diff": "Archive à bas coût, restauration en minutes à heures."
+    },
+    {
+     "service": "Standard",
+     "diff": "Lecture immédiate, coût le plus élevé."
+    }
+   ],
+   "doc_ref": "Amazon S3 : Replication, destination storage class",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q56",
+   "exam_id": "blanc2",
+   "numero": 56,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon Cognito",
+    "IAM",
+    "Amazon S3"
+   ],
+   "enonce": "Une application mobile permet à des utilisateurs de téléverser leurs photos directement dans un bucket Amazon S3, sans passer par un serveur intermédiaire. Les utilisateurs créent un compte dans l'application. Chaque utilisateur ne doit pouvoir écrire que dans son propre dossier du bucket. L'application ne doit contenir aucune clé d'accès AWS durable.\n\nQuelles actions répondent au besoin ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Intégrer dans l'application les clés d'accès d'un utilisateur IAM autorisé à écrire dans le bucket",
+     "correcte": false,
+     "explication_pourquoi": "Les clés d'accès durables intégrées à une application peuvent être extraites, et elles donnent les mêmes droits à tous les utilisateurs.",
+     "serait_bonne_si": "Seule une équipe interne de confiance utilisait l'application."
+    },
+    {
+     "lettre": "B",
+     "texte": "Authentifier les utilisateurs avec un groupe d'utilisateurs Amazon Cognito",
+     "correcte": true,
+     "explication_pourquoi": "Le groupe d'utilisateurs gère l'inscription et la connexion, et émet des jetons qui prouvent l'identité de chaque utilisateur.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "Envoyer toutes les photos à un serveur Amazon EC2 qui les écrit dans le bucket",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute un serveur à gérer et à dimensionner, alors que l'énoncé demande un envoi direct vers S3.",
+     "serait_bonne_si": "Les photos devaient être traitées par un serveur avant d'être stockées."
+    },
+    {
+     "lettre": "D",
+     "texte": "Utiliser un groupe d'identités Cognito qui fournit des identifiants AWS temporaires avec un rôle IAM limité au dossier de l'utilisateur",
+     "correcte": true,
+     "explication_pourquoi": "Le groupe d'identités échange le jeton contre des identifiants temporaires associés à un rôle IAM dont la policy peut restreindre le dossier à l'identité de l'utilisateur.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "E",
+     "texte": "Rendre le bucket public en écriture avec un nom d'objet aléatoire",
+     "correcte": false,
+     "explication_pourquoi": "Tout internaute pourrait écrire, et rien ne limiterait l'accès au dossier de chaque utilisateur.",
+     "serait_bonne_si": "Le bucket servait à recevoir des fichiers anonymes sans valeur."
+    }
+   ],
+   "mots_cles": [
+    "envoi direct vers S3",
+    "dossier propre à chaque utilisateur",
+    "aucune clé durable"
+   ],
+   "piege": "Le groupe d'utilisateurs authentifie mais ne donne pas d'accès AWS ; le groupe d'identités donne l'accès mais suppose une identité.",
+   "pour_retenir": "Utilisateurs d'application avec accès AWS temporaire : Cognito (groupe d'utilisateurs + groupe d'identités).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Groupe d'utilisateurs",
+     "diff": "Annuaire et authentification des utilisateurs."
+    },
+    {
+     "service": "Groupe d'identités",
+     "diff": "Échange d'un jeton contre des identifiants AWS temporaires."
+    }
+   ],
+   "doc_ref": "Amazon Cognito : Identity pools",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q57",
+   "exam_id": "blanc2",
+   "numero": 57,
+   "domaine": 4,
+   "tache": "4.3",
+   "tag_anki": "D4::4.3",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "Amazon DynamoDB",
+    "TTL",
+    "Coûts de stockage"
+   ],
+   "enonce": "Une application de session stocke des jetons dans une table Amazon DynamoDB. Chaque jeton n'est utile que 24 heures, mais les anciens jetons s'accumulent et augmentent le coût de stockage. L'équipe ne veut pas écrire de tâche de nettoyage ni payer d'opérations d'écriture supplémentaires pour les supprimer.\n\nQuelle solution est la plus appropriée ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Écrire une fonction AWS Lambda planifiée qui supprime les anciens jetons un par un",
+     "correcte": false,
+     "explication_pourquoi": "Cela demande du code à maintenir et consomme de la capacité d'écriture pour chaque suppression.",
+     "serait_bonne_si": "Les suppressions devaient être déclenchées par une règle métier complexe."
+    },
+    {
+     "lettre": "B",
+     "texte": "Passer la table en mode de capacité provisionnée",
+     "correcte": false,
+     "explication_pourquoi": "Le mode de capacité n'a aucun effet sur le nombre d'éléments conservés.",
+     "serait_bonne_si": "Le trafic était stable et prévisible."
+    },
+    {
+     "lettre": "C",
+     "texte": "Exporter la table chaque jour vers Amazon S3 puis la vider",
+     "correcte": false,
+     "explication_pourquoi": "Cela ajoute du travail et des coûts sans régler l'accumulation continue.",
+     "serait_bonne_si": "La table devait être archivée pour une obligation légale."
+    },
+    {
+     "lettre": "D",
+     "texte": "Activer la durée de vie (TTL) sur la table avec un attribut d'expiration",
+     "correcte": true,
+     "explication_pourquoi": "DynamoDB supprime automatiquement les éléments expirés en arrière-plan, sans consommer de capacité d'écriture.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "24 heures",
+    "anciens jetons s'accumulent",
+    "sans tâche de nettoyage ni écritures"
+   ],
+   "piege": "Une tâche de nettoyage planifiée est la réponse habituelle, mais elle coûte des écritures et du code.",
+   "pour_retenir": "Éléments qui expirent : TTL DynamoDB.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "TTL",
+     "diff": "Suppression automatique et gratuite des éléments expirés."
+    },
+    {
+     "service": "Suppression manuelle",
+     "diff": "Opérations d'écriture facturées."
+    }
+   ],
+   "doc_ref": "Amazon DynamoDB : Time to Live",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q58",
+   "exam_id": "blanc2",
+   "numero": 58,
+   "domaine": 1,
+   "tache": "1.1",
+   "tag_anki": "D1::1.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "IAM Access Analyzer",
+    "Amazon S3",
+    "Partage externe"
+   ],
+   "enonce": "Une équipe sécurité veut savoir quels buckets Amazon S3, rôles IAM et clés KMS de son compte AWS sont accessibles depuis l'extérieur du compte, par un autre compte, un accès public ou une identité fédérée. Elle veut recevoir des résultats de façon continue, sans écrire de script d'analyse des policies.\n\nQuel service répond au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "AWS Trusted Advisor, vérification des buckets à autorisations ouvertes",
+     "correcte": false,
+     "explication_pourquoi": "Trusted Advisor signale quelques cas de buckets ouverts, mais n'analyse pas toutes les ressources et tous les accès externes en continu.",
+     "serait_bonne_si": "L'exigence portait uniquement sur les buckets S3 ouverts au public."
+    },
+    {
+     "lettre": "B",
+     "texte": "Amazon Inspector avec analyse continue des instances",
+     "correcte": false,
+     "explication_pourquoi": "Inspector analyse des vulnérabilités logicielles, pas les accès externes accordés par des policies.",
+     "serait_bonne_si": "L'objectif était de rechercher des logiciels vulnérables sur des instances."
+    },
+    {
+     "lettre": "C",
+     "texte": "Amazon CloudWatch avec une alarme sur les appels refusés",
+     "correcte": false,
+     "explication_pourquoi": "Les appels refusés ne révèlent pas quels accès externes sont autorisés par des policies.",
+     "serait_bonne_si": "Le besoin était de surveiller les tentatives d'accès échouées."
+    },
+    {
+     "lettre": "D",
+     "texte": "IAM Access Analyzer, avec un analyseur d'accès externe",
+     "correcte": true,
+     "explication_pourquoi": "Access Analyzer analyse les policies de ressources et signale celles qui donnent accès à des entités extérieures au compte ou à l'organisation.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "accessibles depuis l'extérieur",
+    "résultats continus",
+    "sans écrire de script"
+   ],
+   "piege": "Trusted Advisor couvre un cas partiel : l'énoncé demande toutes les ressources et tous les types d'accès externes.",
+   "pour_retenir": "Quels accès externes mes policies accordent-elles : Access Analyzer.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Access Analyzer",
+     "diff": "Détecte les ressources partagées avec l'extérieur."
+    },
+    {
+     "service": "Trusted Advisor",
+     "diff": "Contrôles généraux de bonnes pratiques."
+    }
+   ],
+   "doc_ref": "IAM Access Analyzer : External access findings",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q59",
+   "exam_id": "blanc2",
+   "numero": 59,
+   "domaine": 3,
+   "tache": "3.5",
+   "tag_anki": "D3::3.5",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "AWS Lake Formation",
+    "Amazon S3",
+    "Gouvernance des données"
+   ],
+   "enonce": "Une entreprise a construit un lac de données dans Amazon S3. Les analystes du service marketing ne doivent voir que certaines colonnes des tables clients (par exemple pas les numéros de pièce d'identité), quel que soit l'outil d'analyse qu'ils utilisent (Athena, Redshift Spectrum). L'équipe veut gérer ces autorisations de façon centralisée, au niveau des colonnes, plutôt que par des policies de bucket.\n\nQuelles actions répondent au besoin ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Chiffrer le bucket avec une clé KMS et la partager avec les analystes",
+     "correcte": false,
+     "explication_pourquoi": "Le chiffrement protège le stockage mais donne accès à tout le contenu à qui détient la clé.",
+     "serait_bonne_si": "L'exigence portait uniquement sur le chiffrement au repos."
+    },
+    {
+     "lettre": "B",
+     "texte": "Écrire une bucket policy qui refuse la lecture des colonnes sensibles",
+     "correcte": false,
+     "explication_pourquoi": "Une bucket policy s'applique à des objets, pas à des colonnes à l'intérieur d'un fichier.",
+     "serait_bonne_si": "Les colonnes sensibles étaient dans des fichiers séparés."
+    },
+    {
+     "lettre": "C",
+     "texte": "Enregistrer l'emplacement S3 des données dans AWS Lake Formation",
+     "correcte": true,
+     "explication_pourquoi": "L'enregistrement place l'emplacement sous le contrôle de Lake Formation, qui peut alors appliquer les autorisations.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Donner aux analystes un accès complet aux fichiers et leur demander d'ignorer les colonnes sensibles",
+     "correcte": false,
+     "explication_pourquoi": "Cela repose sur la bonne volonté des personnes, sans contrôle d'accès.",
+     "serait_bonne_si": "Les analystes étaient tous autorisés à voir toutes les colonnes."
+    },
+    {
+     "lettre": "E",
+     "texte": "Accorder dans Lake Formation les permissions sur les colonnes autorisées aux rôles des analystes",
+     "correcte": true,
+     "explication_pourquoi": "Lake Formation gère des permissions fines au niveau des tables, colonnes et lignes, appliquées par les services analytiques intégrés.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "colonnes autorisées seulement",
+    "gestion centralisée",
+    "plusieurs outils d'analyse"
+   ],
+   "piege": "Sans enregistrer l'emplacement, les permissions de colonnes ne s'appliquent pas ; sans permissions, rien n'est limité.",
+   "pour_retenir": "Contrôle fin sur un lac de données : Lake Formation (emplacement enregistré, permissions de colonnes).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Lake Formation",
+     "diff": "Permissions fines et centralisées sur le lac de données."
+    },
+    {
+     "service": "Bucket policy",
+     "diff": "Contrôle au niveau des objets."
+    }
+   ],
+   "doc_ref": "AWS Lake Formation : Developer Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q60",
+   "exam_id": "blanc2",
+   "numero": 60,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "deux",
+   "nb_reponses": 2,
+   "difficulte": "difficile",
+   "services": [
+    "AWS Lambda",
+    "Amazon RDS Proxy",
+    "Amazon SQS"
+   ],
+   "enonce": "Une fonction AWS Lambda traite des commandes déposées dans une file Amazon SQS et écrit dans une base Amazon RDS for MySQL. Lors des pics, des centaines d'exécutions simultanées ouvrent chacune une connexion à la base, qui sature et refuse des connexions. La base ne peut pas être agrandie. L'équipe veut stabiliser le système sans perdre de commandes.\n\nQuelles actions résolvent le problème ? (Choisissez DEUX réponses.)",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Augmenter la mémoire allouée à la fonction",
+     "correcte": false,
+     "explication_pourquoi": "Plus de mémoire accélère l'exécution mais n'empêche pas les connexions simultanées d'augmenter.",
+     "serait_bonne_si": "La fonction manquait de mémoire et plantait."
+    },
+    {
+     "lettre": "B",
+     "texte": "Passer la base en déploiement Multi-AZ",
+     "correcte": false,
+     "explication_pourquoi": "Le Multi-AZ améliore la disponibilité, pas la capacité à accepter des connexions.",
+     "serait_bonne_si": "La base devait survivre à la panne d'une zone."
+    },
+    {
+     "lettre": "C",
+     "texte": "Supprimer la file SQS et appeler directement la fonction depuis l'application",
+     "correcte": false,
+     "explication_pourquoi": "Sans file, les pics arriveraient directement sur la fonction, ce qui aggrave la saturation et risque de perdre des commandes.",
+     "serait_bonne_si": "Le trafic était faible et régulier."
+    },
+    {
+     "lettre": "D",
+     "texte": "Placer Amazon RDS Proxy entre la fonction et la base pour mutualiser les connexions",
+     "correcte": true,
+     "explication_pourquoi": "RDS Proxy conserve un ensemble de connexions réutilisables et réduit le nombre de connexions ouvertes sur la base.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "E",
+     "texte": "Limiter la concurrence maximale de la source d'événements SQS de la fonction",
+     "correcte": true,
+     "explication_pourquoi": "Limiter le nombre d'exécutions simultanées étale le traitement : les messages attendent dans la file au lieu d'ouvrir trop de connexions.",
+     "serait_bonne_si": ""
+    }
+   ],
+   "mots_cles": [
+    "centaines d'exécutions simultanées",
+    "connexions refusées",
+    "sans perdre de commandes"
+   ],
+   "piege": "La mutualisation seule laisse la charge arriver en masse ; la limitation seule retarde sans réutiliser les connexions.",
+   "pour_retenir": "Lambda vers base relationnelle : RDS Proxy, et limiter la concurrence.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "RDS Proxy",
+     "diff": "Mutualise les connexions vers la base."
+    },
+    {
+     "service": "Concurrence maximale SQS",
+     "diff": "Plafonne le nombre d'exécutions simultanées."
+    }
+   ],
+   "doc_ref": "Amazon RDS Proxy : User Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q61",
+   "exam_id": "blanc2",
+   "numero": 61,
+   "domaine": 2,
+   "tache": "2.1",
+   "tag_anki": "D2::2.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon MQ",
+    "Amazon SQS",
+    "Migration"
+   ],
+   "enonce": "Une entreprise migre vers AWS une application de messagerie d'entreprise qui utilise Apache ActiveMQ sur site, avec le protocole JMS et des fonctionnalités comme les files et les sujets. L'application comporte des centaines de lignes de code qui dépendent de ces API. L'équipe veut migrer sans réécrire le code de messagerie et sans exploiter elle-même les serveurs de messagerie.\n\nQuel service doit-elle choisir ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Amazon SQS standard avec le kit de développement AWS",
+     "correcte": false,
+     "explication_pourquoi": "SQS utilise ses propres API : le code JMS devrait être réécrit.",
+     "serait_bonne_si": "L'application était nouvelle et sans dépendance à JMS."
+    },
+    {
+     "lettre": "B",
+     "texte": "Un cluster ActiveMQ installé sur des instances Amazon EC2",
+     "correcte": false,
+     "explication_pourquoi": "Cela conserve la compatibilité mais l'équipe devrait installer, mettre à jour et assurer la disponibilité du cluster.",
+     "serait_bonne_si": "L'entreprise voulait contrôler la version du logiciel et ses options système."
+    },
+    {
+     "lettre": "C",
+     "texte": "Amazon MQ, un courtier de messages géré compatible avec ActiveMQ",
+     "correcte": true,
+     "explication_pourquoi": "Amazon MQ prend en charge les protocoles et API standards comme JMS et ActiveMQ : le code existant se migre sans réécriture, et AWS gère les courtiers.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Amazon SNS avec des abonnements par protocole HTTP",
+     "correcte": false,
+     "explication_pourquoi": "SNS est un service de diffusion à API propre, sans compatibilité JMS ni files avec accusés de réception.",
+     "serait_bonne_si": "Le besoin était seulement de notifier plusieurs abonnés."
+    }
+   ],
+   "mots_cles": [
+    "ActiveMQ",
+    "JMS",
+    "sans réécrire le code de messagerie"
+   ],
+   "piege": "SQS et SNS sont les services de messagerie les plus connus, mais ils n'offrent pas la compatibilité de protocoles.",
+   "pour_retenir": "Migration d'un courtier existant (JMS, ActiveMQ, RabbitMQ) : Amazon MQ.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Amazon MQ",
+     "diff": "Courtier géré compatible avec les protocoles standards."
+    },
+    {
+     "service": "SQS",
+     "diff": "Service de files propriétaire, hautement scalable."
+    }
+   ],
+   "doc_ref": "Amazon MQ : Developer Guide",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q62",
+   "exam_id": "blanc2",
+   "numero": 62,
+   "domaine": 3,
+   "tache": "3.1",
+   "tag_anki": "D3::3.1",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "Amazon S3",
+    "Amazon EBS",
+    "Instances EC2"
+   ],
+   "enonce": "Une entreprise de cartographie traite des images satellite sur des instances Amazon EC2. Chaque tâche lit une image de 20 Go depuis Amazon S3, la transforme pendant plusieurs heures avec des lectures et des écritures aléatoires très fréquentes sur des fichiers intermédiaires, puis envoie le résultat dans S3. Les fichiers intermédiaires sont supprimés à la fin de la tâche et peuvent être recalculés. L'équipe veut les meilleures performances d'entrée-sortie, au moindre coût.\n\nQuel stockage faut-il utiliser pour les fichiers intermédiaires ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Un volume Amazon EBS Provisioned IOPS SSD (io2) conservé après la tâche",
+     "correcte": false,
+     "explication_pourquoi": "Les performances sont bonnes mais le volume est facturé en plus, et les données n'ont pas besoin de durabilité.",
+     "serait_bonne_si": "Les fichiers intermédiaires devaient survivre à l'arrêt de l'instance."
+    },
+    {
+     "lettre": "B",
+     "texte": "Un système de fichiers Amazon EFS partagé",
+     "correcte": false,
+     "explication_pourquoi": "EFS ajoute de la latence réseau et un coût pour des données purement locales et temporaires.",
+     "serait_bonne_si": "Plusieurs instances devaient accéder simultanément aux mêmes fichiers intermédiaires."
+    },
+    {
+     "lettre": "C",
+     "texte": "Le stockage d'instance NVMe local de l'instance",
+     "correcte": true,
+     "explication_pourquoi": "Il offre des performances d'entrée-sortie très élevées et une faible latence, sans surcoût de volume, pour des données temporaires qui peuvent être recalculées.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Un bucket Amazon S3 pour chaque fichier intermédiaire",
+     "correcte": false,
+     "explication_pourquoi": "Les petites écritures aléatoires fréquentes sont mal adaptées à un stockage d'objets, plus lent et plus coûteux en requêtes.",
+     "serait_bonne_si": "Les fichiers intermédiaires étaient écrits une fois et lus entièrement."
+    }
+   ],
+   "mots_cles": [
+    "écritures aléatoires fréquentes",
+    "fichiers intermédiaires recalculables",
+    "moindre coût"
+   ],
+   "piege": "L'io2 est la réponse habituelle pour les entrées-sorties intenses, mais les données temporaires n'ont pas besoin de durabilité.",
+   "pour_retenir": "Données temporaires + débit maximal : stockage d'instance local.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Stockage d'instance",
+     "diff": "Disque local très rapide, perdu à l'arrêt de l'instance."
+    },
+    {
+     "service": "EBS io2",
+     "diff": "Volume persistant à IOPS provisionnés, facturé en plus."
+    }
+   ],
+   "doc_ref": "Amazon EC2 : Instance store",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q63",
+   "exam_id": "blanc2",
+   "numero": 63,
+   "domaine": 3,
+   "tache": "3.2",
+   "tag_anki": "D3::3.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Lambda",
+    "Provisioned Concurrency",
+    "API Gateway"
+   ],
+   "enonce": "Une API sans serveur est construite avec Amazon API Gateway et AWS Lambda. La fonction, écrite en Java, charge de nombreuses bibliothèques. Après des périodes sans trafic, la première requête met plusieurs secondes à répondre, ce qui gêne les clients qui attendent une réponse rapide à 9 h chaque matin. Le reste de la journée, les temps de réponse sont corrects.\n\nQuelle solution réduit ces premières latences avec le moins de modifications ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Augmenter le délai d'expiration de la fonction à 15 minutes",
+     "correcte": false,
+     "explication_pourquoi": "Le délai d'expiration fixe la durée maximale d'exécution, pas la vitesse de démarrage.",
+     "serait_bonne_si": "La fonction échouait parce qu'elle dépassait sa durée maximale."
+    },
+    {
+     "lettre": "B",
+     "texte": "Réduire la mémoire allouée à la fonction",
+     "correcte": false,
+     "explication_pourquoi": "Moins de mémoire donne moins de puissance de calcul : l'initialisation serait plus lente.",
+     "serait_bonne_si": "La fonction était limitée par le coût et utilisait peu de mémoire."
+    },
+    {
+     "lettre": "C",
+     "texte": "Configurer la concurrence provisionnée de la fonction, planifiée autour de 9 h",
+     "correcte": true,
+     "explication_pourquoi": "La concurrence provisionnée garde des environnements d'exécution initialisés et prêts : le démarrage à froid disparaît pour les requêtes concernées.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "D",
+     "texte": "Réécrire la fonction en la déployant sur des instances Amazon EC2 toujours allumées",
+     "correcte": false,
+     "explication_pourquoi": "Cela change l'architecture, ajoute des serveurs à gérer et augmente fortement le coût.",
+     "serait_bonne_si": "L'application demandait un logiciel serveur que Lambda ne permet pas."
+    }
+   ],
+   "mots_cles": [
+    "première requête lente",
+    "après des périodes sans trafic",
+    "moins de modifications"
+   ],
+   "piege": "Le délai d'expiration et la mémoire semblent des réglages de performance, mais ils ne traitent pas le démarrage à froid.",
+   "pour_retenir": "Démarrage à froid gênant : concurrence provisionnée.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Concurrence provisionnée",
+     "diff": "Environnements préinitialisés, facturés en continu."
+    },
+    {
+     "service": "Concurrence réservée",
+     "diff": "Limite et garantit un nombre d'exécutions simultanées, sans préchauffer."
+    }
+   ],
+   "doc_ref": "AWS Lambda : Configuring provisioned concurrency",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q64",
+   "exam_id": "blanc2",
+   "numero": 64,
+   "domaine": 1,
+   "tache": "1.2",
+   "tag_anki": "D1::1.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "facile",
+   "services": [
+    "VPC Flow Logs",
+    "Amazon CloudWatch Logs",
+    "Réseau"
+   ],
+   "enonce": "Une équipe sécurité enquête sur des connexions suspectes vers des instances Amazon EC2. Elle veut enregistrer les métadonnées du trafic IP entrant et sortant des interfaces réseau du VPC : adresses source et destination, ports, protocole et décision (accepté ou rejeté), sans capturer le contenu des paquets.\n\nQuelle fonctionnalité répond au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Les journaux de flux VPC (VPC Flow Logs) publiés vers CloudWatch Logs ou Amazon S3",
+     "correcte": true,
+     "explication_pourquoi": "Les journaux de flux enregistrent les métadonnées du trafic des interfaces réseau, avec la décision de filtrage, sans le contenu des paquets.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "B",
+     "texte": "VPC Traffic Mirroring vers une appliance d'analyse",
+     "correcte": false,
+     "explication_pourquoi": "Il copie le contenu des paquets, ce que l'énoncé écarte, avec un coût et une infrastructure supplémentaires.",
+     "serait_bonne_si": "L'enquête exigeait l'analyse détaillée du contenu des paquets."
+    },
+    {
+     "lettre": "C",
+     "texte": "AWS CloudTrail avec l'enregistrement des événements de données",
+     "correcte": false,
+     "explication_pourquoi": "CloudTrail enregistre des appels d'API, pas le trafic réseau des instances.",
+     "serait_bonne_si": "Le besoin était de savoir qui avait modifié un security group."
+    },
+    {
+     "lettre": "D",
+     "texte": "AWS Config avec la règle des security groups ouverts",
+     "correcte": false,
+     "explication_pourquoi": "Config évalue la configuration des ressources et n'enregistre pas le trafic.",
+     "serait_bonne_si": "Le besoin était de vérifier qu'aucun security group n'autorise 0.0.0.0/0."
+    }
+   ],
+   "mots_cles": [
+    "métadonnées du trafic",
+    "accepté ou rejeté",
+    "sans le contenu des paquets"
+   ],
+   "piege": "Traffic Mirroring ressemble à la bonne réponse, mais il copie le contenu des paquets.",
+   "pour_retenir": "Qui parle à qui sur le réseau, accepté ou rejeté : VPC Flow Logs.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Flow Logs",
+     "diff": "Métadonnées du trafic IP."
+    },
+    {
+     "service": "Traffic Mirroring",
+     "diff": "Copie des paquets complets pour analyse."
+    }
+   ],
+   "doc_ref": "Amazon VPC : Logging IP traffic using VPC Flow Logs",
+   "confiance": "haute"
+  },
+  {
+   "id": "BL2-Q65",
+   "exam_id": "blanc2",
+   "numero": 65,
+   "domaine": 1,
+   "tache": "1.2",
+   "tag_anki": "D1::1.2",
+   "type": "unique",
+   "nb_reponses": 1,
+   "difficulte": "moyenne",
+   "services": [
+    "AWS Firewall Manager",
+    "AWS WAF",
+    "AWS Organizations"
+   ],
+   "enonce": "Une entreprise gère 40 comptes AWS dans une organisation. L'équipe sécurité veut déployer et appliquer automatiquement les mêmes règles AWS WAF à tous les Application Load Balancers existants et futurs de tous les comptes, et être alertée lorsqu'une ressource n'est pas conforme, sans configurer chaque compte à la main.\n\nQuel service répond le mieux au besoin ?",
+   "options": [
+    {
+     "lettre": "A",
+     "texte": "Amazon GuardDuty activé dans chaque compte",
+     "correcte": false,
+     "explication_pourquoi": "GuardDuty détecte des menaces, il ne déploie pas de règles WAF.",
+     "serait_bonne_si": "L'objectif était de détecter des comportements anormaux."
+    },
+    {
+     "lettre": "B",
+     "texte": "AWS Firewall Manager avec une politique WAF appliquée à toute l'organisation",
+     "correcte": true,
+     "explication_pourquoi": "Firewall Manager centralise le déploiement et la conformité des règles de sécurité réseau sur plusieurs comptes, y compris pour les ressources créées plus tard.",
+     "serait_bonne_si": ""
+    },
+    {
+     "lettre": "C",
+     "texte": "AWS Trusted Advisor avec l'alerte sur les ALB sans protection",
+     "correcte": false,
+     "explication_pourquoi": "Trusted Advisor ne déploie pas et n'applique pas des règles WAF à l'échelle de l'organisation.",
+     "serait_bonne_si": "L'objectif était de recevoir des recommandations générales."
+    },
+    {
+     "lettre": "D",
+     "texte": "Une ACL web AWS WAF créée à la main dans chaque compte",
+     "correcte": false,
+     "explication_pourquoi": "Cela demande de la configuration et du suivi dans 40 comptes, avec un risque d'oubli.",
+     "serait_bonne_si": "L'entreprise n'avait que deux comptes."
+    }
+   ],
+   "mots_cles": [
+    "40 comptes",
+    "ressources existantes et futures",
+    "règles WAF identiques"
+   ],
+   "piege": "WAF seul protège un compte à la fois : l'énoncé demande une application centralisée.",
+   "pour_retenir": "Règles de pare-feu appliquées à toute l'organisation : Firewall Manager.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Firewall Manager",
+     "diff": "Gestion centralisée des règles WAF, Shield et pare-feux."
+    },
+    {
+     "service": "AWS WAF",
+     "diff": "Filtrage des requêtes HTTP sur une ressource."
+    }
+   ],
+   "doc_ref": "AWS Firewall Manager : Developer Guide",
+   "confiance": "haute"
+  }
+ ]
+}

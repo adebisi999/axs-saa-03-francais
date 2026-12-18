@@ -1,0 +1,240 @@
+{
+ "L3.4-Q1": {
+  "pourquoi_bonne": "Avec gp2, les IOPS dépendent de la taille du volume. Avec gp3, les IOPS et le débit se règlent indépendamment de la capacité : on peut provisionner les IOPS nécessaires sans agrandir le volume. C'est plus pertinent et souvent moins cher que de payer de la capacité inutile.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "sc1 est un disque dur à froid, le plus lent des types : il n'offre pas les mêmes IOPS.",
+    "serait_bonne_si": "Il s'agissait de données rarement lues, sans besoin de performance."
+   },
+   "2": {
+    "pourquoi_fausse": "st1 est un disque dur optimisé pour le débit séquentiel : il offre peu d'IOPS aléatoires.",
+    "serait_bonne_si": "Il s'agissait de lire de gros fichiers de façon séquentielle."
+   },
+   "3": {
+    "pourquoi_fausse": "Agrandir à 2 To donnerait plus d'IOPS mais on paierait de la capacité inutile.",
+    "serait_bonne_si": "Il fallait aussi plus de stockage."
+   }
+  },
+  "piege": "Sur gp2, performance et capacité sont liées ; sur gp3, elles sont indépendantes.",
+  "pour_retenir": "Plus d'IOPS sans plus de capacité : gp3 avec IOPS provisionnés.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "gp2",
+    "diff": "IOPS liés à la taille du volume."
+   },
+   {
+    "service": "gp3",
+    "diff": "IOPS et débit réglables indépendamment de la taille."
+   }
+  ]
+ },
+ "L3.4-Q2": {
+  "pourquoi_bonne": "Un volume st1 est un disque dur optimisé pour le débit : il lit de gros fichiers de façon séquentielle à un coût faible. C'est le choix pour des journaux, du big data ou des entrepôts de données lus en continu.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un volume sc1 ne peut pas servir de volume de démarrage et il est plus lent que st1.",
+    "serait_bonne_si": "Les données étaient très rarement consultées."
+   },
+   "1": {
+    "pourquoi_fausse": "io2 est optimisé pour des IOPS aléatoires, très cher et inutile pour un débit séquentiel.",
+    "serait_bonne_si": "Il s'agissait d'une base critique avec de nombreuses petites lectures."
+   },
+   "3": {
+    "pourquoi_fausse": "Un gp2 très grand accumule des IOPS mais coûte plus cher pour un besoin de débit.",
+    "serait_bonne_si": "Les accès étaient aléatoires et nombreux."
+   }
+  },
+  "piege": "SSD pour l'aléatoire (gp, io), HDD pour le séquentiel (st1, sc1).",
+  "pour_retenir": "Gros fichiers lus de façon séquentielle, coût faible : st1.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "st1",
+    "diff": "HDD, débit élevé, pour le séquentiel."
+   },
+   {
+    "service": "sc1",
+    "diff": "HDD le moins cher, pour les données rares, non bootable."
+   }
+  ]
+ },
+ "L3.4-Q3": {
+  "pourquoi_bonne": "L'instance store est un disque physiquement attaché à l'hôte : il offre la latence la plus faible et un très haut débit. Il est éphémère, donc adapté à des fichiers intermédiaires recalculables, comme ici : perdre ces données n'est pas grave.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "S3 monté sur l'instance a une latence bien supérieure à celle d'un disque local.",
+    "serait_bonne_si": "Il fallait un stockage durable et partagé."
+   },
+   "2": {
+    "pourquoi_fausse": "Un volume EBS gp3 est un stockage réseau : plus lent que le disque local.",
+    "serait_bonne_si": "Les données devaient survivre à l'arrêt de l'instance."
+   },
+   "3": {
+    "pourquoi_fausse": "EFS passe par le réseau : sa latence est plus élevée.",
+    "serait_bonne_si": "Il fallait partager des fichiers entre plusieurs serveurs."
+   }
+  },
+  "piege": "Éphémère ne veut pas dire mauvais : pour des données recalculables, l'instance store est idéal.",
+  "pour_retenir": "Données temporaires, latence minimale : instance store.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Instance store",
+    "diff": "Disque local, très rapide, perdu à l'arrêt."
+   },
+   {
+    "service": "EBS",
+    "diff": "Persistant, via le réseau."
+   }
+  ]
+ },
+ "L3.4-Q4": {
+  "pourquoi_bonne": "Amazon FSx for Windows File Server offre un partage SMB natif avec les droits NTFS et l'intégration à Active Directory. En déploiement Multi-AZ, il assure la haute disponibilité avec une gestion réduite, car AWS administre le service.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un volume EBS ne peut pas être partagé entre deux zones et resterait à gérer.",
+    "serait_bonne_si": "Les serveurs étaient dans la même zone avec Multi-Attach, sans besoin NTFS."
+   },
+   "1": {
+    "pourquoi_fausse": "S3 n'offre ni SMB ni droits NTFS.",
+    "serait_bonne_si": "Il s'agissait de distribuer des fichiers par lien."
+   },
+   "2": {
+    "pourquoi_fausse": "EFS est un système NFS pensé pour Linux : il ne fournit pas SMB ni NTFS.",
+    "serait_bonne_si": "Les clients étaient des serveurs Linux."
+   }
+  },
+  "piege": "SMB, NTFS et Active Directory : réflexe FSx for Windows File Server.",
+  "pour_retenir": "Partages Windows avec droits NTFS et AD : FSx for Windows File Server.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "FSx for Windows",
+    "diff": "SMB, NTFS, Active Directory."
+   },
+   {
+    "service": "Amazon EFS",
+    "diff": "NFS, pour Linux."
+   }
+  ]
+ },
+ "L3.4-Q5": {
+  "pourquoi_bonne": "Amazon FSx for Lustre est un système de fichiers parallèle pour le calcul intensif. Relié à un bucket S3, il charge les données à la demande et sert un très haut débit à des centaines de nœuds. Le mode scratch est économique pour du stockage temporaire de quelques jours.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "EFS One Zone en Bursting est moins performant pour un calcul parallèle à cette échelle.",
+    "serait_bonne_si": "Le partage était général, avec un débit modéré."
+   },
+   "2": {
+    "pourquoi_fausse": "Un seul volume EBS ne peut pas être attaché à des centaines de nœuds à cette échelle.",
+    "serait_bonne_si": "Une seule instance utilisait le volume."
+   },
+   "3": {
+    "pourquoi_fausse": "FSx for Windows utilise SMB et n'est pas adapté à des nœuds Linux haute performance.",
+    "serait_bonne_si": "Les nœuds étaient des serveurs Windows."
+   }
+  },
+  "piege": "Calcul haute performance avec S3 : le couple FSx for Lustre et S3 est un classique.",
+  "pour_retenir": "HPC sur des données S3, haut débit temporaire : FSx for Lustre (scratch).",
+  "a_ne_pas_confondre": [
+   {
+    "service": "FSx for Lustre",
+    "diff": "Système parallèle haute performance, lié à S3."
+   },
+   {
+    "service": "Amazon EFS",
+    "diff": "Partage NFS généraliste."
+   }
+  ]
+ },
+ "L3.4-Q6": {
+  "pourquoi_bonne": "Avec le mode de débit Bursting, le débit dépend de la taille du système de fichiers : avec peu de données, il y a peu de débit disponible. Le mode Elastic ajuste le débit automatiquement à la demande, indépendamment des données stockées, ce qui convient à des pointes imprévisibles.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Ajouter des fichiers factices pour grossir est un bricolage coûteux.",
+    "serait_bonne_si": "Aucun autre mode de débit n'existait."
+   },
+   "1": {
+    "pourquoi_fausse": "La classe One Zone réduit le coût, elle n'augmente pas le débit disponible.",
+    "serait_bonne_si": "L'objectif était d'économiser sur des données reproductibles."
+   },
+   "2": {
+    "pourquoi_fausse": "Le mode Max I/O augmente la latence : ce n'est pas la solution à des pointes de débit.",
+    "serait_bonne_si": "Des milliers de clients accédaient en parallèle au système."
+   }
+  },
+  "piege": "Débit et performance sont deux réglages distincts dans EFS.",
+  "pour_retenir": "Pointes imprévisibles, peu de données : EFS en débit Elastic.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Débit Bursting",
+    "diff": "Proportionnel à la taille stockée."
+   },
+   {
+    "service": "Débit Elastic",
+    "diff": "S'ajuste automatiquement à la demande."
+   }
+  ]
+ },
+ "L3.4-Q7": {
+  "pourquoi_bonne": "Le débit plafonne alors que le volume est loin de sa limite : le goulot est l'instance, dont la bande passante vers EBS est limitée. Il faut un type d'instance offrant plus de bande passante EBS. Un volume io2 avec les IOPS provisionnés fournit des performances élevées et constantes pour une base critique.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Le type d'instance limite la bande passante vers EBS : en choisir un plus puissant lève le plafond."
+   },
+   "1": {
+    "pourquoi_fausse": "L'instance store est éphémère : les données seraient perdues à l'arrêt, inacceptable pour une base critique.",
+    "serait_bonne_si": "Les données étaient recalculables et temporaires."
+   },
+   "2": {
+    "pourquoi_fausse": "Réduire la taille de l'instance diminue sa bande passante EBS et aggrave le plafond.",
+    "serait_bonne_si": "Le plafond venait d'un surdimensionnement, ce qui n'est pas le cas."
+   },
+   "3": {
+    "pourquoi_fausse": "st1 est conçu pour le séquentiel et n'augmente pas les IOPS aléatoires.",
+    "serait_bonne_si": "L'accès était séquentiel et volumineux."
+   },
+   "4": {
+    "pourquoi_vraie": "io2 offre des IOPS élevés et constants, adaptés à une base critique."
+   }
+  },
+  "piege": "Un volume peut être performant mais bridé par l'instance : toujours vérifier la bande passante EBS du type.",
+  "pour_retenir": "IOPS élevées et stables : io2. Débit plafonné : vérifier la bande passante EBS de l'instance.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Limite de l'instance",
+    "diff": "Bande passante vers EBS propre au type."
+   },
+   {
+    "service": "Limite du volume",
+    "diff": "IOPS et débit propres au volume."
+   }
+  ]
+ },
+ "L3.4-Q8": {
+  "pourquoi_bonne": "Le cache reconstructible ultra rapide va sur l'instance store. Le partage NFS et SMB pour des données NetApp migrées : FSx for NetApp ONTAP. Le volume système peu coûteux aux IOPS ajustables : EBS gp3. Les fichiers Linux partagés entre zones à débit imprévisible : EFS en débit Elastic.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "EFS n'offre pas SMB, st1 ne peut pas démarrer une instance, et Multi-Attach reste dans une zone.",
+    "serait_bonne_si": "Les affectations répondaient à chaque besoin précis, ce qui n'est pas le cas."
+   },
+   "2": {
+    "pourquoi_fausse": "sc1 est lent, Lustre n'offre pas SMB, et l'instance store n'est pas un volume système persistant.",
+    "serait_bonne_si": "Il s'agissait de stockage froid et de calcul haute performance."
+   },
+   "3": {
+    "pourquoi_fausse": "Les coûts seraient excessifs, EFS ne parle pas SMB, et S3 monté n'est pas un vrai système de fichiers.",
+    "serait_bonne_si": "Les besoins ne comportaient ni SMB ni cache ultra rapide."
+   }
+  },
+  "piege": "Quatre besoins, quatre stockages : il suffit qu'un seul soit inadapté pour que la combinaison soit fausse.",
+  "pour_retenir": "Cache : instance store. NFS+SMB (NetApp) : FSx ONTAP. Système : gp3. Partage Linux : EFS.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "FSx for NetApp ONTAP",
+    "diff": "NFS, SMB, iSCSI sur un même système."
+   },
+   {
+    "service": "Amazon EFS",
+    "diff": "NFS seulement."
+   }
+  ]
+ }
+}

@@ -1,4 +1,4 @@
-"""Fabrique le dossier publication/ : la copie du site à mettre en ligne (Netlify : glisser le dossier).
+"""Fabrique le dossier publication/ : une copie du site partageable, sans contenu tiers.
 
 Seuls l'application, les nouvelles leçons (avec leurs questions) et les jeux sont copiés, d'après
 une liste fermée. L'ancienne banque de questions, les anciens cours et les fiches, qui ont
@@ -13,13 +13,16 @@ import sys
 import unicodedata
 from pathlib import Path
 
+import enrichir
+import importer_bonus
+
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = Path(__file__).resolve().parent.parent
 SOURCE = RACINE / "app"
 SORTIE = RACINE / "publication"
 DOCUMENTS = RACINE / "sources"
 
-COPIES = ["index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/jeux", "data/flashcards.json"]
+COPIES = ["index.html", "planning.html", "examen_blanc.html", "examen_blanc.js", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/jeux", "data/flashcards.json", "data/flashcards_bonus.json", "data/examen_blanc_1.json", "data/examen_blanc_2.json"]
 # Fichiers attendus par l'application, publiés vides.
 VIDES = {"data/index.json": {"lots": []}, "data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
 
@@ -55,6 +58,8 @@ def chaines(objet):
 
 
 def construire():
+    enrichir.main()  # fusionne les explications enrichies dans app/data/lecons
+    importer_bonus.main()  # régénère data/flashcards_bonus.json avant la copie
     SORTIE.mkdir(exist_ok=True)
     for element in SORTIE.iterdir():
         if element.name == ".git":
@@ -62,6 +67,8 @@ def construire():
         shutil.rmtree(element) if element.is_dir() else element.unlink()
     for nom in COPIES:
         origine, cible = SOURCE / nom, SORTIE / nom
+        if not origine.exists() and nom.startswith("data/examen_blanc_"):
+            continue  # examen blanc pas encore écrit : il n'est pas publié
         cible.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(origine, cible) if origine.is_dir() else shutil.copy2(origine, cible)
     for nom, contenu in VIDES.items():
@@ -102,7 +109,7 @@ def comparer_aux_documents():
         connues.update(tuple(m[i:i + SUITE]) for i in range(len(m) - SUITE + 1))
     communes = []
     for f in sorted([*(SORTIE / "data" / "lecons").glob("*.json"), *(SORTIE / "data" / "jeux").glob("*.json"),
-                     SORTIE / "data" / "flashcards.json"]):
+                     SORTIE / "data" / "flashcards.json", SORTIE / "data" / "flashcards_bonus.json"]):
         for chaine in chaines(json.loads(f.read_text(encoding="utf-8"))):
             m = mots(chaine)
             trouve = next((m[i:i + SUITE] for i in range(len(m) - SUITE + 1) if tuple(m[i:i + SUITE]) in connues), None)

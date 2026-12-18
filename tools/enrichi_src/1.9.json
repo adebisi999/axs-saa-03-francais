@@ -1,0 +1,240 @@
+{
+ "L1.9-Q1": {
+  "pourquoi_bonne": "CloudTrail est actif par défaut dans chaque compte : l'historique des événements conserve les 90 derniers jours d'événements de gestion, sans créer de trail. La suppression d'un bucket est un événement de gestion : on peut donc retrouver qui l'a supprimé, la semaine dernière, dans cet historique.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Inspector cherche des vulnérabilités, il ne garde aucun historique de suppressions.",
+    "serait_bonne_si": "Il s'agissait de trouver des failles dans des serveurs."
+   },
+   "2": {
+    "pourquoi_fausse": "L'historique des événements fonctionne sans trail, pour les 90 derniers jours.",
+    "serait_bonne_si": "L'événement datait de plus de 90 jours."
+   },
+   "3": {
+    "pourquoi_fausse": "Les Flow Logs décrivent le trafic réseau, pas les actions sur les buckets.",
+    "serait_bonne_si": "La question portait sur les connexions réseau d'une instance."
+   }
+  },
+  "piege": "« Aucun trail » ne veut pas dire « aucune trace » : 90 jours de gestion sont gardés par défaut.",
+  "pour_retenir": "CloudTrail : 90 jours d'événements de gestion sans rien configurer.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Historique d'événements",
+    "diff": "90 jours, gestion seulement, sans trail."
+   },
+   {
+    "service": "Trail",
+    "diff": "Conservation longue dans S3, avec événements de données possibles."
+   }
+  ]
+ },
+ "L1.9-Q2": {
+  "pourquoi_bonne": "AWS Config enregistre les états successifs de la configuration des ressources : on peut revoir un security group tel qu'il était il y a trois semaines. Il évalue aussi des règles de conformité et affiche la chronologie, donc depuis quand la ressource est non conforme.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Artifact ne contient que des documents d'AWS, pas les configurations des clients.",
+    "serait_bonne_si": "Il s'agissait d'obtenir un rapport de conformité d'AWS."
+   },
+   "1": {
+    "pourquoi_fausse": "CloudTrail liste des appels d'API, il ne reconstitue pas l'état complet d'une ressource.",
+    "serait_bonne_si": "Il fallait savoir qui a modifié le security group."
+   },
+   "2": {
+    "pourquoi_fausse": "Les métriques CloudWatch ne décrivent pas les configurations.",
+    "serait_bonne_si": "Il fallait suivre l'usage CPU ou réseau."
+   }
+  },
+  "piege": "Config répond à « dans quel état était la ressource ? », CloudTrail à « qui a fait quoi ? ».",
+  "pour_retenir": "Historique de configuration et conformité : AWS Config.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Config",
+    "diff": "États successifs et conformité des ressources."
+   },
+   {
+    "service": "AWS CloudTrail",
+    "diff": "Journal des appels d'API."
+   }
+  ]
+ },
+ "L1.9-Q3": {
+  "pourquoi_bonne": "CloudWatch ne voit que les métriques que l'hyperviseur peut mesurer (CPU, réseau, disque). La mémoire n'est visible que depuis le système d'exploitation : il faut installer l'agent CloudWatch sur l'instance pour la publier. On crée ensuite une alarme sur cette métrique.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "AWS Config n'observe pas l'utilisation, seulement la configuration.",
+    "serait_bonne_si": "Il fallait vérifier un réglage d'instance."
+   },
+   "1": {
+    "pourquoi_fausse": "CloudTrail ne mesure pas la mémoire : il enregistre des appels d'API.",
+    "serait_bonne_si": "Il s'agissait de savoir qui a démarré l'instance."
+   },
+   "3": {
+    "pourquoi_fausse": "La surveillance détaillée augmente la fréquence des métriques existantes mais n'ajoute pas la mémoire.",
+    "serait_bonne_si": "Il fallait une mesure du CPU chaque minute."
+   }
+  },
+  "piege": "Mémoire et espace disque ne sont pas des métriques EC2 par défaut : il faut l'agent.",
+  "pour_retenir": "Mémoire ou disque d'une instance dans CloudWatch : agent CloudWatch.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Métriques par défaut",
+    "diff": "CPU, réseau, disque brut, mesurés par l'hyperviseur."
+   },
+   {
+    "service": "Agent CloudWatch",
+    "diff": "Mémoire, espace disque, journaux, depuis l'instance."
+   }
+  ]
+ },
+ "L1.9-Q4": {
+  "pourquoi_bonne": "Les lectures d'objets S3 sont des événements de données, désactivés par défaut dans CloudTrail. Il faut créer un trail avec les événements de données S3 activés pour ce bucket : chaque GetObject est alors enregistré avec l'identité de l'appelant, ce qui permet de savoir qui lit les objets à l'avenir.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "AWS Config suit la configuration, pas les accès aux objets.",
+    "serait_bonne_si": "Il s'agissait de détecter une modification de la policy du bucket."
+   },
+   "2": {
+    "pourquoi_fausse": "Les Flow Logs ne désignent ni l'identité ni l'objet lu.",
+    "serait_bonne_si": "Il fallait connaître les adresses IP des connexions réseau."
+   },
+   "3": {
+    "pourquoi_fausse": "L'historique des événements ne contient que des événements de gestion, pas les lectures d'objets.",
+    "serait_bonne_si": "La question portait sur la suppression du bucket."
+   }
+  },
+  "piege": "Gestion (par défaut) et données (à activer) : les lectures d'objets sont des événements de données.",
+  "pour_retenir": "Qui lit les objets S3 : trail avec événements de données.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Événements de gestion",
+    "diff": "Créer, supprimer, modifier des ressources : actifs par défaut."
+   },
+   {
+    "service": "Événements de données",
+    "diff": "Lectures et écritures d'objets : à activer, payant."
+   }
+  ]
+ },
+ "L1.9-Q5": {
+  "pourquoi_bonne": "AWS Config évalue en continu la conformité des ressources avec des règles managées, comme « les buckets S3 ne doivent pas être publics ». La remédiation automatique lance un document Systems Manager Automation prêt à l'emploi qui referme le bucket. Détection et correction se font sans écrire de code, dans tous les comptes.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "La taille d'un bucket ne dit rien de son exposition publique.",
+    "serait_bonne_si": "Il fallait surveiller la croissance du stockage."
+   },
+   "2": {
+    "pourquoi_fausse": "Artifact ne surveille pas les buckets : il fournit des rapports d'AWS.",
+    "serait_bonne_si": "Un auditeur demandait les attestations d'AWS."
+   },
+   "3": {
+    "pourquoi_fausse": "Une relecture hebdomadaire n'est ni automatique ni corrective.",
+    "serait_bonne_si": "Il s'agissait d'un audit a posteriori."
+   }
+  },
+  "piege": "Détecter ne suffit pas : c'est la remédiation automatique qui referme réellement le bucket.",
+  "pour_retenir": "Corriger automatiquement une non-conformité : règle Config + remédiation SSM Automation.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Règle Config",
+    "diff": "Détecte la non-conformité."
+   },
+   {
+    "service": "Remédiation SSM Automation",
+    "diff": "Corrige automatiquement la ressource."
+   }
+  ]
+ },
+ "L1.9-Q6": {
+  "pourquoi_bonne": "AWS Artifact est le portail officiel qui met à disposition les rapports de conformité d'AWS, comme SOC 2 et ISO 27001, ainsi que des accords. L'entreprise y télécharge les attestations de l'infrastructure AWS qu'elle utilise, pour les fournir à son client.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Audit Manager collecte les preuves de ton propre environnement, il ne génère pas les certificats d'AWS.",
+    "serait_bonne_si": "Il fallait préparer un audit de ses propres contrôles."
+   },
+   "2": {
+    "pourquoi_fausse": "CloudTrail enregistre tes appels d'API, pas les attestations d'AWS.",
+    "serait_bonne_si": "L'auditeur demandait l'historique des actions des administrateurs."
+   },
+   "3": {
+    "pourquoi_fausse": "Un conformance pack évalue tes ressources : il n'atteste rien sur AWS.",
+    "serait_bonne_si": "Il fallait vérifier la conformité de ses propres ressources."
+   }
+  },
+  "piege": "Attestations d'AWS (Artifact) contre preuves de ton environnement (Audit Manager, Config).",
+  "pour_retenir": "Rapports SOC et ISO d'AWS : AWS Artifact.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Artifact",
+    "diff": "Rapports de conformité d'AWS lui-même."
+   },
+   {
+    "service": "AWS Audit Manager",
+    "diff": "Preuves de conformité de ton propre environnement."
+   }
+  ]
+ },
+ "L1.9-Q7": {
+  "pourquoi_bonne": "Deux exigences, deux mesures. Un trail d'organisation vers un bucket d'un compte dédié couvre tous les comptes, et la validation d'intégrité des fichiers journaux permet de détecter toute altération. S3 Object Lock en mode conformité, avec la durée de rétention requise, empêche quiconque de supprimer ou modifier les journaux avant l'échéance.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Sans rétention définie, rien n'empêche leur suppression par un administrateur.",
+    "serait_bonne_si": "Aucune exigence de preuve d'immuabilité n'existait."
+   },
+   "1": {
+    "pourquoi_vraie": "Tous les comptes sont couverts, et toute altération des journaux est détectable par la validation d'intégrité."
+   },
+   "2": {
+    "pourquoi_fausse": "L'historique des événements ne couvre que 90 jours, pas sept ans.",
+    "serait_bonne_si": "La durée demandée était de trois mois."
+   },
+   "3": {
+    "pourquoi_vraie": "En mode conformité, personne ne peut supprimer les journaux avant la fin de la rétention."
+   },
+   "4": {
+    "pourquoi_fausse": "Les équipes pourraient effacer leurs propres traces : il faut un compte dédié et central.",
+    "serait_bonne_si": "Chaque équipe était entièrement fiable et sans exigence de preuve."
+   }
+  },
+  "piege": "Conserver n'est pas prouver : il faut l'intégrité et l'immuabilité, dans un compte à part.",
+  "pour_retenir": "Journaux à conserver et à prouver : trail d'organisation + validation d'intégrité + Object Lock.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Validation d'intégrité",
+    "diff": "Détecte une modification des journaux."
+   },
+   {
+    "service": "S3 Object Lock",
+    "diff": "Empêche la suppression avant l'échéance."
+   }
+  ]
+ },
+ "L1.9-Q8": {
+  "pourquoi_bonne": "Chaque besoin a son outil. Une règle AWS Config avec remédiation corrige automatiquement un security group qui ouvre le port 3389 au monde. CloudTrail montre qui a effectué le changement. Une règle EventBridge sur la connexion root déclenche une alerte par SNS.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "GuardDuty ne corrige pas, Macie ne trace pas les auteurs, et Inspector ne surveille pas les connexions root.",
+    "serait_bonne_si": "Chaque service avait un autre rôle que celui qui est le sien."
+   },
+   "1": {
+    "pourquoi_fausse": "Une alarme CPU, des Flow Logs et une SCP ne répondent à aucun des trois besoins.",
+    "serait_bonne_si": "Il s'agissait de surveiller la charge et de limiter des actions."
+   },
+   "3": {
+    "pourquoi_fausse": "CloudTrail n'a pas de règles de remédiation, et Artifact n'alerte sur rien.",
+    "serait_bonne_si": "Les rôles de CloudTrail et de Config étaient inversés."
+   }
+  },
+  "piege": "Config corrige, CloudTrail désigne l'auteur, EventBridge alerte : trois rôles à ne pas mélanger.",
+  "pour_retenir": "Détecter et corriger : Config. Qui : CloudTrail. Alerter : EventBridge + SNS.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Config",
+    "diff": "État et conformité, avec remédiation."
+   },
+   {
+    "service": "CloudTrail",
+    "diff": "Auteur et chronologie des appels d'API."
+   }
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+#separator:tab
+#html:true
+#notetype:Basic
+#deck:AWS SAA::Bonus 3 Mes erreurs
+#tags column:3
+<b>Modèle</b><br>Mot-clé que j'ai manqué ? Service que j'ai confondu ?	Exemple : « sans modifier le code » → pas de refonte. Je confondais SNS et SQS.	Bonus::Erreurs

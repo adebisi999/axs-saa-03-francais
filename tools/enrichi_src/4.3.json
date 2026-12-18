@@ -1,0 +1,240 @@
+{
+ "L4.3-Q1": {
+  "pourquoi_bonne": "S3 Glacier Deep Archive est la classe de stockage la moins chère de S3, conçue pour des archives conservées des années, avec une récupération standard sous 12 heures. Le besoin (dix ans, prix minimal, 12 heures acceptables) correspond exactement à cette classe.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Glacier Instant Retrieval offre un accès immédiat, donc il coûte plus cher que Deep Archive.",
+    "serait_bonne_si": "L'archive devait s'ouvrir en millisecondes, une fois par trimestre."
+   },
+   "2": {
+    "pourquoi_fausse": "One Zone-IA est plus chère et limitée à une seule zone, donc moins résiliente.",
+    "serait_bonne_si": "Il s'agissait de copies recréables, consultées rarement mais immédiatement."
+   },
+   "3": {
+    "pourquoi_fausse": "Standard-IA est bien plus chère qu'une archive de dix ans sans accès.",
+    "serait_bonne_si": "Les données étaient lues une fois par mois, avec accès immédiat."
+   }
+  },
+  "piege": "Plus l'accès est lent, moins la classe est chère : l'archive profonde est au bas de l'échelle.",
+  "pour_retenir": "Archive longue durée au prix minimal, 12 heures acceptables : Glacier Deep Archive.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Glacier Deep Archive",
+    "diff": "Le moins cher, récupération sous 12 à 48 heures."
+   },
+   {
+    "service": "Glacier Instant Retrieval",
+    "diff": "Archive avec accès en millisecondes."
+   }
+  ]
+ },
+ "L4.3-Q2": {
+  "pourquoi_bonne": "S3 Standard-IA impose une durée de stockage minimale facturée de 30 jours. Si un objet est supprimé au bout de dix jours, S3 facture quand même les 30 jours. Il vaudrait mieux garder en Standard des objets de courte durée.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les objets ne repassent pas automatiquement en Standard : c'est une transition à configurer.",
+    "serait_bonne_si": "Une règle de cycle de vie le prévoyait."
+   },
+   "1": {
+    "pourquoi_fausse": "La durée minimale s'applique : on ne facture pas seulement les dix jours réels.",
+    "serait_bonne_si": "L'objet était en Standard, sans durée minimale."
+   },
+   "2": {
+    "pourquoi_fausse": "La suppression est possible avant 30 jours : elle est simplement payée comme si l'objet était resté.",
+    "serait_bonne_si": "Object Lock empêchait la suppression."
+   }
+  },
+  "piege": "Les classes IA ont une durée minimale et une taille minimale facturées : à éviter pour du stockage de courte durée.",
+  "pour_retenir": "Standard-IA et One Zone-IA : 30 jours minimum. Glacier IR : 90. Deep Archive : 180.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Durée minimale",
+    "diff": "Facturée même si l'objet est supprimé avant."
+   },
+   {
+    "service": "S3 Standard",
+    "diff": "Aucune durée minimale."
+   }
+  ]
+ },
+ "L4.3-Q3": {
+  "pourquoi_bonne": "S3 Intelligent-Tiering déplace automatiquement chaque objet entre des niveaux d'accès selon son usage réel, sans frais de récupération ni analyse manuelle. Il convient quand on ne connaît pas la fréquence de lecture : une petite redevance de surveillance par objet s'applique.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "One Zone-IA a des frais de récupération et stocke dans une seule zone.",
+    "serait_bonne_si": "Les données étaient recréables et rarement lues."
+   },
+   "1": {
+    "pourquoi_fausse": "Standard-IA facture une récupération : cher si les accès sont fréquents.",
+    "serait_bonne_si": "Les fichiers étaient connus comme rarement lus."
+   },
+   "3": {
+    "pourquoi_fausse": "Glacier Flexible Retrieval demande une restauration avant lecture.",
+    "serait_bonne_si": "Les fichiers étaient archivés et jamais lus immédiatement."
+   }
+  },
+  "piege": "Intelligent-Tiering évite l'analyse, mais n'est pas gratuit : une redevance par objet s'applique.",
+  "pour_retenir": "Fréquence d'accès inconnue, sans frais de récupération : Intelligent-Tiering.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Intelligent-Tiering",
+    "diff": "Déplacement automatique, sans frais de récupération."
+   },
+   {
+    "service": "Cycle de vie",
+    "diff": "Transitions selon l'âge, définies à l'avance."
+   }
+  ]
+ },
+ "L4.3-Q4": {
+  "pourquoi_bonne": "Les miniatures sont régénérables : perdre la copie d'une zone n'est pas grave. S3 One Zone-IA les stocke dans une seule zone, moins cher que Standard-IA, avec un accès immédiat. Elle convient à des données recréables, rarement consultées mais devant s'afficher tout de suite.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "S3 Standard est plus chère pour des accès rares.",
+    "serait_bonne_si": "Les miniatures étaient consultées souvent."
+   },
+   "2": {
+    "pourquoi_fausse": "Glacier Flexible Retrieval demande une restauration trop lente.",
+    "serait_bonne_si": "L'affichage pouvait attendre plusieurs minutes ou heures."
+   },
+   "3": {
+    "pourquoi_fausse": "Deep Archive rend les miniatures non immédiates : récupération en heures.",
+    "serait_bonne_si": "C'étaient des archives de longue durée sans affichage."
+   }
+  },
+  "piege": "One Zone convient parce que les données sont recréables : c'est le critère qui rend le risque acceptable.",
+  "pour_retenir": "Rarement lues, immédiates, recréables : S3 One Zone-IA.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "One Zone-IA",
+    "diff": "Une seule zone, moins cher, pour données recréables."
+   },
+   {
+    "service": "Standard-IA",
+    "diff": "Plusieurs zones, pour données non recréables."
+   }
+  ]
+ },
+ "L4.3-Q5": {
+  "pourquoi_bonne": "Les journaux sont analysés pendant 30 jours : ils restent en Standard. Puis ils sont presque jamais lus, mais doivent rester accessibles en millisecondes : Glacier Instant Retrieval offre un accès en millisecondes à un coût de stockage réduit. Une expiration à 365 jours supprime ensuite les journaux, sans intervention.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Deep Archive n'offre plus d'accès en millisecondes : la récupération prend des heures.",
+    "serait_bonne_si": "Un délai de récupération de 12 heures était acceptable."
+   },
+   "2": {
+    "pourquoi_fausse": "Rester en Standard toute l'année ne réalise aucune économie, et la suppression manuelle est un effort inutile.",
+    "serait_bonne_si": "Les journaux étaient lus quotidiennement toute l'année."
+   },
+   "3": {
+    "pourquoi_fausse": "One Zone-IA dès le premier jour fait payer des accès fréquents, et l'absence d'expiration garde les données indéfiniment.",
+    "serait_bonne_si": "Les journaux étaient recréables et rarement lus dès le début."
+   }
+  },
+  "piege": "La règle de cycle de vie doit respecter les durées minimales de chaque classe.",
+  "pour_retenir": "Rarement lu mais en millisecondes : Glacier Instant Retrieval, puis expiration.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Glacier Instant Retrieval",
+    "diff": "Archive avec accès en millisecondes."
+   },
+   {
+    "service": "Glacier Flexible Retrieval",
+    "diff": "Archive avec restauration de minutes à heures."
+   }
+  ]
+ },
+ "L4.3-Q6": {
+  "pourquoi_bonne": "Avec le versioning, chaque écrasement ou suppression conserve l'ancienne version, qui occupe de la place invisible. Les uploads multipart incomplets aussi. Une règle de cycle de vie qui expire les versions non courantes et supprime les uploads incomplets fait disparaître ce stockage caché sans toucher aux objets visibles.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Suspendre le versioning ne supprime pas les versions existantes.",
+    "serait_bonne_si": "Aucune ancienne version n'existait encore."
+   },
+   "1": {
+    "pourquoi_fausse": "Transfer Acceleration est sans effet sur le volume de stockage.",
+    "serait_bonne_si": "Le souci était la vitesse des envois lointains."
+   },
+   "2": {
+    "pourquoi_fausse": "Les anciennes versions restent : transiter les seules versions courantes n'y change rien.",
+    "serait_bonne_si": "L'objectif était de changer la classe des objets visibles."
+   }
+  },
+  "piege": "Un bucket versionné cache des versions non courantes : le stockage grossit sans objet de plus.",
+  "pour_retenir": "Facture qui grossit, objets stables : expirer les versions non courantes et les multipart incomplets.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Version courante",
+    "diff": "L'objet visible dans la liste."
+   },
+   {
+    "service": "Version non courante",
+    "diff": "Ancienne version conservée, facturée."
+   }
+  ]
+ },
+ "L4.3-Q7": {
+  "pourquoi_bonne": "S3 Storage Class Analysis observe les modèles d'accès d'un bucket et aide à fixer le bon moment pour passer à une classe en accès peu fréquent. L'option Requester Pays fait payer au demandeur, un compte AWS authentifié, les frais de requêtes et de transfert de ses téléchargements.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Avec Requester Pays, le demandeur paie requêtes et transfert."
+   },
+   "1": {
+    "pourquoi_fausse": "Transfer Acceleration accélère les transferts, il ne facture personne d'autre.",
+    "serait_bonne_si": "Le but était d'accélérer des envois lointains."
+   },
+   "2": {
+    "pourquoi_fausse": "Les accès anonymes ne paient rien : Requester Pays exige des comptes AWS identifiés.",
+    "serait_bonne_si": "Le propriétaire acceptait de payer les téléchargements."
+   },
+   "3": {
+    "pourquoi_vraie": "La Storage Class Analysis aide à décider quand faire la transition vers une classe moins chère."
+   },
+   "4": {
+    "pourquoi_fausse": "Object Lock verrouille les objets : il ne mesure rien.",
+    "serait_bonne_si": "Il s'agissait de rendre des objets immuables."
+   }
+  },
+  "piege": "Requester Pays refuse les requêtes anonymes : le demandeur doit pouvoir être facturé.",
+  "pour_retenir": "Quand changer de classe : Storage Class Analysis. Faire payer le téléchargeur : Requester Pays.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Storage Class Analysis",
+    "diff": "Analyse les accès pour recommander des transitions."
+   },
+   {
+    "service": "S3 Storage Lens",
+    "diff": "Vue d'ensemble de l'usage et des coûts sur l'organisation."
+   }
+  ]
+ },
+ "L4.3-Q8": {
+  "pourquoi_bonne": "Chaque jeu de données reçoit la classe adaptée. Usage imprévisible : Intelligent-Tiering. Copies secondaires recréables rarement lues : One Zone-IA. Dossiers médicaux consultés une fois par an en millisecondes : Glacier Instant Retrieval. Bandes à garder dix ans, récupérables en deux jours : Glacier Deep Archive.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les copies et dossiers ne seraient plus immédiats, et les bandes coûteraient cher en Flexible.",
+    "serait_bonne_si": "Les copies et dossiers pouvaient attendre plusieurs heures."
+   },
+   "2": {
+    "pourquoi_fausse": "Conforme sur les délais, mais nettement plus cher que nécessaire pour les bandes et les copies.",
+    "serait_bonne_si": "Le coût n'était pas une contrainte."
+   },
+   "3": {
+    "pourquoi_fausse": "Les données principales seraient sur une seule zone, et les dossiers médicaux trop lents en Deep Archive.",
+    "serait_bonne_si": "Les dossiers n'exigeaient aucun accès immédiat."
+   }
+  },
+  "piege": "Vérifier chaque ligne : fréquence, délai de récupération, recréable ou non.",
+  "pour_retenir": "Imprévisible : Intelligent-Tiering. Recréable : One Zone-IA. Archive immédiate : Glacier IR. Archive longue : Deep Archive.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Glacier Instant Retrieval",
+    "diff": "Accès en millisecondes, durée minimale de 90 jours."
+   },
+   {
+    "service": "Deep Archive",
+    "diff": "Accès en heures, durée minimale de 180 jours."
+   }
+  ]
+ }
+}

@@ -1,0 +1,240 @@
+{
+ "L4.4-Q1": {
+  "pourquoi_bonne": "Elastic Volumes permet de modifier le type, la taille et les performances d'un volume EBS sans interrompre l'instance. Passer de gp2 à gp3 est moins cher par gigaoctet (environ 20 %), et gp3 fournit un niveau de base de 3 000 IOPS et 125 Mo/s indépendamment de la taille. L'opération se fait à chaud.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "io2 est plus cher : il vise des performances très élevées et garanties, pas la réduction de coût.",
+    "serait_bonne_si": "Une base critique exigeait des IOPS élevés et stables."
+   },
+   "1": {
+    "pourquoi_fausse": "Supprimer puis recréer interrompt les applications et fait courir un risque de perte.",
+    "serait_bonne_si": "Les volumes n'étaient plus utilisés."
+   },
+   "3": {
+    "pourquoi_fausse": "L'instance store est éphémère : les données ne seraient plus persistantes.",
+    "serait_bonne_si": "Les données étaient des fichiers temporaires recalculables."
+   }
+  },
+  "piege": "gp3 est moins cher que gp2 et se migre à chaud : c'est souvent la première économie EBS.",
+  "pour_retenir": "Réduire le coût d'EBS sans arrêt : migrer gp2 vers gp3 avec Elastic Volumes.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "gp3",
+    "diff": "Moins cher, IOPS et débit réglables séparément."
+   },
+   {
+    "service": "gp2",
+    "diff": "IOPS liés à la taille, plus cher par Go."
+   }
+  ]
+ },
+ "L4.4-Q2": {
+  "pourquoi_bonne": "Une instance arrêtée ne facture plus le calcul, mais ses volumes EBS continuent d'exister et de se facturer à la capacité provisionnée, qu'ils soient utilisés ou non. Les frais d'une instance arrêtée depuis trois mois viennent presque sûrement de ses volumes EBS.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Les rôles IAM sont gratuits : aucun frais ne vient d'eux.",
+    "serait_bonne_si": "Le service facturait à l'objet, ce qui n'est pas le cas d'IAM."
+   },
+   "2": {
+    "pourquoi_fausse": "Le calcul n'est plus facturé quand l'instance est arrêtée.",
+    "serait_bonne_si": "L'instance était en cours d'exécution."
+   },
+   "3": {
+    "pourquoi_fausse": "Les security groups sont gratuits.",
+    "serait_bonne_si": "L'on parlait d'une adresse Elastic IP non utilisée, qui, elle, est facturée."
+   }
+  },
+  "piege": "Arrêter une instance ne supprime pas ses volumes : ils restent facturés jusqu'à leur suppression.",
+  "pour_retenir": "Instance arrêtée, facture persistante : volumes EBS (et Elastic IP).",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Calcul EC2",
+    "diff": "Facturé seulement pendant l'exécution."
+   },
+   {
+    "service": "Volume EBS",
+    "diff": "Facturé tant qu'il existe."
+   }
+  ]
+ },
+ "L4.4-Q3": {
+  "pourquoi_bonne": "Les snapshots EBS sont incrémentaux, mais chaque snapshot reste complet du point de vue de la restauration. Quand on supprime un snapshot ancien, AWS conserve les blocs nécessaires aux snapshots suivants : ils restent restaurables. Seuls les blocs inutiles sont libérés.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "L'archivage est une action distincte, jamais automatique après une suppression.",
+    "serait_bonne_si": "Une règle de Data Lifecycle Manager archivait les snapshots."
+   },
+   "2": {
+    "pourquoi_fausse": "Ce n'est pas le fonctionnement d'EBS : les snapshots suivants ne dépendent pas du premier de façon visible.",
+    "serait_bonne_si": "Le stockage était un système de sauvegarde différentielle classique."
+   },
+   "3": {
+    "pourquoi_fausse": "Les snapshots suivants ne sont pas supprimés avec le premier.",
+    "serait_bonne_si": "Une règle de rétention les supprimait ensemble."
+   }
+  },
+  "piege": "Supprimer un ancien snapshot est sûr : AWS gère la chaîne et conserve les blocs utiles.",
+  "pour_retenir": "Supprimer un snapshot EBS ancien ne casse pas les suivants.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Snapshot EBS",
+    "diff": "Incrémental, chacun restaurable seul."
+   },
+   {
+    "service": "Sauvegarde différentielle classique",
+    "diff": "Dépend d'une sauvegarde complète précédente."
+   }
+  ]
+ },
+ "L4.4-Q4": {
+  "pourquoi_bonne": "EBS Snapshots Archive est un niveau de stockage pour des snapshots rarement restaurés, à un coût bien plus bas que le niveau standard. La restauration prend de 24 à 72 heures, délai acceptable pour un audit. Il s'applique à une conservation longue, avec une durée minimale de 90 jours.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Copier dans trois régions multiplie les frais sans réduire le coût.",
+    "serait_bonne_si": "Une exigence de reprise après sinistre dans plusieurs régions existait."
+   },
+   "1": {
+    "pourquoi_fausse": "Garder un volume io2 attaché est beaucoup plus cher qu'un snapshot archivé.",
+    "serait_bonne_si": "Les données devaient rester accessibles en continu."
+   },
+   "3": {
+    "pourquoi_fausse": "Fast Snapshot Restore est un supplément inutile pour une restauration rare.",
+    "serait_bonne_si": "Il fallait créer rapidement des volumes entièrement initialisés."
+   }
+  },
+  "piege": "Conservation longue et restauration rare : le niveau archive, pas un volume ni un snapshot standard.",
+  "pour_retenir": "Snapshot conservé longtemps, rarement restauré : EBS Snapshots Archive.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Snapshot standard",
+    "diff": "Restauration immédiate, stockage plus cher."
+   },
+   {
+    "service": "Snapshots Archive",
+    "diff": "Stockage moins cher, restauration en 24 à 72 heures."
+   }
+  ]
+ },
+ "L4.4-Q5": {
+  "pourquoi_bonne": "La gestion du cycle de vie d'EFS déplace automatiquement les fichiers non consultés depuis un certain temps vers la classe Infrequent Access, moins chère. Les chemins et l'accès restent identiques : l'application ne change pas. Un fichier relu repasse en classe standard si on le configure.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Réécrire l'application pour lire dans S3 Glacier demande beaucoup de changements.",
+    "serait_bonne_si": "L'application pouvait être adaptée pour utiliser S3."
+   },
+   "2": {
+    "pourquoi_fausse": "Supprimer chaque mois les fichiers de plus de trente jours provoque une perte de données.",
+    "serait_bonne_si": "Ces fichiers étaient jetables."
+   },
+   "3": {
+    "pourquoi_fausse": "Le débit provisionné élevé fait monter le coût, sans rien économiser.",
+    "serait_bonne_si": "Le problème était un manque de débit."
+   }
+  },
+  "piege": "Le cycle de vie EFS est transparent : même point de montage, même chemin, coût réduit.",
+  "pour_retenir": "Fichiers froids sur EFS : cycle de vie vers Infrequent Access.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "EFS Standard",
+    "diff": "Pour les fichiers fréquemment utilisés."
+   },
+   {
+    "service": "EFS Infrequent Access",
+    "diff": "Moins cher pour les fichiers rarement lus."
+   }
+  ]
+ },
+ "L4.4-Q6": {
+  "pourquoi_bonne": "Data Lifecycle Manager (DLM) automatise la création et la rétention des snapshots : plus de script maison, et les anciens sont supprimés selon la politique, donc les coûts sont maîtrisés. La Corbeille (Recycle Bin) conserve pendant une durée choisie les snapshots supprimés par erreur, qu'on peut restaurer.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un second script manuel est fragile : il dépend de quelqu'un qui le lance.",
+    "serait_bonne_si": "Aucune solution managée n'existait."
+   },
+   "1": {
+    "pourquoi_fausse": "Fast Snapshot Restore coûte cher et ne protège ni de la suppression ni du coût.",
+    "serait_bonne_si": "Il fallait restaurer très vite des volumes entiers."
+   },
+   "2": {
+    "pourquoi_fausse": "Convertir en volume io2 est très cher et sans lien avec la rétention.",
+    "serait_bonne_si": "Les données devaient être servies avec des IOPS élevés."
+   }
+  },
+  "piege": "Deux problèmes, deux outils complémentaires : DLM pour la rétention, Recycle Bin pour le filet de sécurité.",
+  "pour_retenir": "Snapshots : DLM pour planifier et supprimer, Recycle Bin pour récupérer les suppressions accidentelles.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Data Lifecycle Manager",
+    "diff": "Planifie création et rétention des snapshots."
+   },
+   {
+    "service": "Recycle Bin",
+    "diff": "Conserve les ressources supprimées pour les restaurer."
+   }
+  ]
+ },
+ "L4.4-Q7": {
+  "pourquoi_bonne": "Des volumes « available » ne sont attachés à aucune instance mais restent facturés. Imposer des tags de propriétaire et de date de fin permet d'identifier et de nettoyer à l'avenir. Pour les volumes douteux, un snapshot suivi de la suppression fait baisser la dépense tout en laissant les données récupérables.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Convertir en io2 est plus cher et ne règle pas l'identification.",
+    "serait_bonne_si": "Une exigence de performance existait."
+   },
+   "1": {
+    "pourquoi_fausse": "Attacher tous les volumes à une instance pour les justifier maintient la dépense.",
+    "serait_bonne_si": "Chaque volume avait un propriétaire clair."
+   },
+   "2": {
+    "pourquoi_vraie": "Les tags de propriétaire et de fin rendent l'identification systématique."
+   },
+   "3": {
+    "pourquoi_fausse": "Les volumes available sont facturés : ils ne sont pas gratuits sans instance.",
+    "serait_bonne_si": "Le service était une adresse non facturée, ce qui n'est pas le cas."
+   },
+   "4": {
+    "pourquoi_vraie": "La dépense baisse et les données restent récupérables depuis le snapshot."
+   }
+  },
+  "piege": "Ne pas supprimer sans filet : snapshot d'abord, suppression ensuite.",
+  "pour_retenir": "Volumes orphelins : tags de gouvernance, snapshot puis suppression.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Volume in-use",
+    "diff": "Attaché à une instance."
+   },
+   {
+    "service": "Volume available",
+    "diff": "Non attaché, mais toujours facturé."
+   }
+  ]
+ },
+ "L4.4-Q8": {
+  "pourquoi_bonne": "Chaque poste a la bonne économie. Disques système : gp3, moins cher que gp2. Fichiers Linux froids : cycle de vie EFS vers Infrequent Access et Archive, sans changer l'application. Snapshots annuels de dix ans : Snapshots Archive. Fichiers temporaires réécrits en permanence : instance store, gratuit avec l'instance et très rapide.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Chaque changement coûte davantage : gp2 plus grand, EFS provisionné, copies inter-régions, temporaire sur EFS.",
+    "serait_bonne_si": "Le but était d'augmenter la performance ou la résilience."
+   },
+   "1": {
+    "pourquoi_fausse": "io2 pour les disques système, EFS One Zone et Fast Snapshot Restore font monter les coûts et baisser la résilience.",
+    "serait_bonne_si": "Les disques système exigeaient des IOPS garanties très élevées."
+   },
+   "2": {
+    "pourquoi_fausse": "sc1 ne peut pas démarrer une instance, S3 imposé change l'application, et supprimer les snapshots viole l'obligation de dix ans.",
+    "serait_bonne_si": "Les contraintes de conservation n'existaient pas."
+   }
+  },
+  "piege": "Réduire un coût ne doit jamais enfreindre une contrainte : un seul poste mal traité invalide le plan.",
+  "pour_retenir": "gp3, cycle de vie EFS, Snapshots Archive, instance store pour le temporaire.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Instance store",
+    "diff": "Inclus avec l'instance, éphémère, idéal pour le temporaire."
+   },
+   {
+    "service": "io2",
+    "diff": "IOPS garanties, coûteux, inutile pour des fichiers jetables."
+   }
+  ]
+ }
+}

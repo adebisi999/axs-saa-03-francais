@@ -1,0 +1,240 @@
+{
+ "L2.10-Q1": {
+  "pourquoi_bonne": "La réplication S3 (CRR ou SRR) ne copie que les objets créés après l'activation de la règle. Les millions d'objets déjà présents restent hors de la destination. S3 Batch Replication permet de lancer une réplication sur les objets existants, et de retenter ceux dont la réplication avait échoué.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Replication Time Control garantit un délai de 15 minutes pour les nouveaux objets, il ne touche pas aux anciens.",
+    "serait_bonne_si": "Il fallait un engagement de délai pour les objets à venir."
+   },
+   "2": {
+    "pourquoi_fausse": "La réplication des marqueurs de suppression concerne les suppressions, pas la copie des objets existants.",
+    "serait_bonne_si": "Il fallait propager les suppressions vers la destination."
+   },
+   "3": {
+    "pourquoi_fausse": "Désactiver puis réactiver le versioning ne réplique rien : le versioning ne peut d'ailleurs pas être désactivé, seulement suspendu.",
+    "serait_bonne_si": "L'on cherchait à créer de nouvelles versions des objets."
+   }
+  },
+  "piege": "Activer la réplication ne rattrape pas le passé : il faut une opération séparée pour l'existant.",
+  "pour_retenir": "Objets déjà présents à répliquer : S3 Batch Replication.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Réplication S3 standard",
+    "diff": "Copie les nouveaux objets seulement."
+   },
+   {
+    "service": "S3 Batch Replication",
+    "diff": "Copie aussi les objets existants ou en échec."
+   }
+  ]
+ },
+ "L2.10-Q2": {
+  "pourquoi_bonne": "Un volume EBS existe dans une seule zone. Pour le retrouver dans une autre zone, on crée un snapshot du volume, stocké de façon durable au niveau de la région, puis on crée un nouveau volume à partir de ce snapshot dans la zone cible. On peut ensuite l'attacher à l'instance.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "EBS n'offre pas de réplication inter-zones à la demande sous cette forme.",
+    "serait_bonne_si": "Le service était EFS, qui réplique entre zones."
+   },
+   "1": {
+    "pourquoi_fausse": "Un volume ne quitte pas sa zone : on ne peut pas l'attacher à une instance d'une autre zone.",
+    "serait_bonne_si": "L'instance cible était dans la même zone."
+   },
+   "2": {
+    "pourquoi_fausse": "Le Multi-Attach permet d'attacher un volume à plusieurs instances, mais seulement dans la même zone.",
+    "serait_bonne_si": "Les deux instances étaient dans la même zone et le volume de type io1 ou io2."
+   }
+  },
+  "piege": "Le snapshot est le seul passage entre zones (et entre régions) pour un volume EBS.",
+  "pour_retenir": "Volume EBS vers une autre zone : snapshot puis nouveau volume.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Volume EBS",
+    "diff": "Lié à une seule zone."
+   },
+   {
+    "service": "Snapshot EBS",
+    "diff": "Sauvegarde stockée dans S3, utilisable dans toute la région."
+   }
+  ]
+ },
+ "L2.10-Q3": {
+  "pourquoi_bonne": "L'instance store est un stockage physiquement attaché à l'hôte : il est éphémère. Ses données sont perdues lorsque l'instance est arrêtée, mise en veille prolongée ou terminée, ou si le disque tombe en panne. Elles survivent seulement à un simple redémarrage, pas à un arrêt suivi d'un démarrage.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Il n'existe pas de snapshot automatique d'un instance store : seul EBS en propose.",
+    "serait_bonne_si": "Les données étaient sur un volume EBS avec une politique de snapshots."
+   },
+   "2": {
+    "pourquoi_fausse": "L'arrêt suffit à perdre les données, que le type d'instance change ou non.",
+    "serait_bonne_si": "Il s'agissait d'un redémarrage et non d'un arrêt."
+   },
+   "3": {
+    "pourquoi_fausse": "EC2 ne copie rien automatiquement vers un volume EBS.",
+    "serait_bonne_si": "L'application copiait elle-même les données vers EBS."
+   }
+  },
+  "piege": "Redémarrage et arrêt ne se valent pas : l'instance store survit au premier, pas au second.",
+  "pour_retenir": "Instance store = cache et données temporaires, jamais de données à conserver.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Instance store",
+    "diff": "Local à l'hôte, très rapide, éphémère."
+   },
+   {
+    "service": "Volume EBS",
+    "diff": "Persistant, indépendant de l'instance."
+   }
+  ]
+ },
+ "L2.10-Q4": {
+  "pourquoi_bonne": "Avec le versioning activé, S3 conserve chaque version d'un objet. Quand un utilisateur écrase un document, l'ancienne version reste disponible : on la restaure en quelques clics, sans sauvegarde à reconstituer. C'est la protection contre l'écrasement et la suppression accidentelle.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "La durabilité de onze neuf protège de la perte d'infrastructure, pas d'un écrasement par un utilisateur.",
+    "serait_bonne_si": "Le risque était la perte de disque et non l'erreur humaine."
+   },
+   "2": {
+    "pourquoi_fausse": "La réplication exige le versioning, et elle recopie aussi les écrasements vers la destination.",
+    "serait_bonne_si": "Il fallait une copie dans une autre région pour un sinistre."
+   },
+   "3": {
+    "pourquoi_fausse": "One Zone-IA est moins résilient et ne garde aucun historique des versions.",
+    "serait_bonne_si": "Le besoin était d'économiser sur des données reproductibles."
+   }
+  },
+  "piege": "Durabilité et protection contre l'erreur humaine sont deux notions distinctes.",
+  "pour_retenir": "Écrasement ou suppression accidentelle dans S3 : versioning.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Durabilité S3",
+    "diff": "Les données ne disparaissent pas par panne matérielle."
+   },
+   {
+    "service": "Versioning S3",
+    "diff": "Garde les anciennes versions après écrasement."
+   }
+  ]
+ },
+ "L2.10-Q5": {
+  "pourquoi_bonne": "Amazon EFS est un système de fichiers NFS partagé. Le type Regional (standard) stocke les données de façon redondante sur plusieurs zones et permet à des instances de plusieurs zones de le monter en même temps. La panne d'une zone ne coupe donc pas l'accès pour les serveurs des deux autres.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un instance store est éphémère, et un serveur de fichiers unique est un point unique de défaillance.",
+    "serait_bonne_si": "Il s'agissait d'un cache temporaire sur un seul serveur."
+   },
+   "1": {
+    "pourquoi_fausse": "Un volume EBS io2 avec Multi-Attach reste dans une seule zone.",
+    "serait_bonne_si": "Tous les serveurs étaient dans la même zone."
+   },
+   "3": {
+    "pourquoi_fausse": "EFS One Zone stocke les données dans une seule zone : la perte de la zone coupe l'accès.",
+    "serait_bonne_si": "L'économie primait sur la disponibilité."
+   }
+  },
+  "piege": "EFS existe en deux types : seul Regional survit à la perte d'une zone.",
+  "pour_retenir": "Fichiers partagés multi-zones sous Linux : EFS Regional.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "EFS Regional",
+    "diff": "Réparti sur plusieurs zones."
+   },
+   {
+    "service": "EFS One Zone",
+    "diff": "Une seule zone, moins cher, moins résilient."
+   }
+  ]
+ },
+ "L2.10-Q6": {
+  "pourquoi_bonne": "AWS Backup centralise les sauvegardes de nombreux services (RDS, EBS, DynamoDB, EFS, etc.) dans un seul plan. On y définit la fréquence, la rétention et une règle de copie vers une autre région. La sélection par tag applique le plan automatiquement aux nouvelles ressources taguées : très peu d'entretien.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "Data Lifecycle Manager ne gère que les snapshots et les AMI EBS, pas RDS ni DynamoDB.",
+    "serait_bonne_si": "Seuls des volumes EBS étaient concernés."
+   },
+   "2": {
+    "pourquoi_fausse": "Des sauvegardes configurées à la main rendent les oublis probables, surtout pour les nouvelles ressources.",
+    "serait_bonne_si": "Il n'y avait que quelques ressources fixes."
+   },
+   "3": {
+    "pourquoi_fausse": "Une Lambda par service est du code à écrire et à maintenir, alors qu'un service géré existe.",
+    "serait_bonne_si": "Une logique de sauvegarde très particulière était nécessaire."
+   }
+  },
+  "piege": "DLM ressemble à AWS Backup mais ne couvre que les snapshots EBS.",
+  "pour_retenir": "Une politique de sauvegarde multi-services, par tags : AWS Backup.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Backup",
+    "diff": "Plan central pour plusieurs services, avec copie inter-régions."
+   },
+   {
+    "service": "Data Lifecycle Manager",
+    "diff": "Planifie seulement les snapshots et AMI EBS."
+   }
+  ]
+ },
+ "L2.10-Q7": {
+  "pourquoi_bonne": "Si un administrateur du compte de production est compromis, l'attaquant peut supprimer tout ce qu'il contrôle. Il faut donc que les sauvegardes soient hors de portée de ce compte. Une copie vers un coffre d'un compte séparé empêche ce compte d'y accéder. Vault Lock en mode compliance rend les sauvegardes immuables : personne, pas même le compte racine, ne peut les supprimer avant l'échéance.",
+  "options": {
+   "0": {
+    "pourquoi_vraie": "Les identités du compte de production n'ont pas accès à un coffre d'un autre compte : l'attaquant ne peut pas le supprimer."
+   },
+   "1": {
+    "pourquoi_fausse": "Le mode governance peut être contourné par une identité autorisée : un administrateur compromis pourrait le lever.",
+    "serait_bonne_si": "Il s'agissait de protéger contre des erreurs, avec des administrateurs de confiance."
+   },
+   "2": {
+    "pourquoi_fausse": "Le chiffrement protège la confidentialité, il n'empêche pas la suppression.",
+    "serait_bonne_si": "Le risque était la lecture non autorisée des données."
+   },
+   "3": {
+    "pourquoi_vraie": "En mode compliance, personne ne peut supprimer ni modifier le verrou avant l'échéance de la rétention."
+   },
+   "4": {
+    "pourquoi_fausse": "Garder plus de snapshots dans le compte de production permet à l'attaquant de tous les supprimer.",
+    "serait_bonne_si": "Le risque était une simple erreur de suppression, non une compromission."
+   }
+  },
+  "piege": "Un compte compromis détruit ce qu'il contient : l'isolement et l'immuabilité sont les deux défenses.",
+  "pour_retenir": "Sauvegardes résistantes à un attaquant : autre compte + Vault Lock en mode compliance.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Vault Lock governance",
+    "diff": "Contournable par des identités autorisées."
+   },
+   {
+    "service": "Vault Lock compliance",
+    "diff": "Immuable : même le compte racine ne peut le lever."
+   }
+  ]
+ },
+ "L2.10-Q8": {
+  "pourquoi_bonne": "Chaque stockage a sa protection. Pour S3 : le versioning (retour à la facture écrasée), la CRR (copie dans une autre région) et Batch Replication (rattrapage des anciennes factures). Pour EFS : la réplication vers une autre région. Pour le volume EBS : des snapshots copiés dans la région de secours. Tout peut repartir ailleurs.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Aucune copie inter-régions de S3 ni du volume, et le Multi-Attach reste dans une zone.",
+    "serait_bonne_si": "L'exigence se limitait à la panne d'une zone."
+   },
+   "1": {
+    "pourquoi_fausse": "One Zone-IA est moins résilient et l'instance store est éphémère : rien ne survit à un sinistre.",
+    "serait_bonne_si": "Les données étaient temporaires et reproductibles."
+   },
+   "2": {
+    "pourquoi_fausse": "La CRR exige le versioning, et des snapshots gardés dans la région d'origine sont perdus avec elle.",
+    "serait_bonne_si": "Le versioning était activé et les snapshots copiés ailleurs."
+   }
+  },
+  "piege": "Il faut vérifier chaque stockage : une seule donnée sans copie dans l'autre région fait échouer le plan.",
+  "pour_retenir": "S3 : versioning + CRR + Batch. EFS : réplication. EBS : snapshots copiés en région.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "CRR",
+    "diff": "Réplique les nouveaux objets vers un autre bucket."
+   },
+   {
+    "service": "Batch Replication",
+    "diff": "Rattrape les objets déjà présents."
+   }
+  ]
+ }
+}

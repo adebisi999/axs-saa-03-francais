@@ -466,7 +466,43 @@
    "motsCles": [
     "énormément de RAM",
     "en mémoire"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les instances de la famille R sont optimisées pour la mémoire : elles offrent beaucoup de RAM par vCPU. Elles conviennent aux bases de données en mémoire, aux caches et à l'analyse de grands jeux de données. C'est le bon choix quand la mémoire est la ressource limitante.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "La famille T vise les charges légères et irrégulières, avec une performance variable à crédits.",
+      "serait_bonne_si": "L'application avait des besoins modestes avec des pics occasionnels."
+     },
+     "1": {
+      "pourquoi_fausse": "Les GPU de la famille G n'apportent rien à un besoin de mémoire.",
+      "serait_bonne_si": "Il s'agissait d'inférence graphique ou de rendu."
+     },
+     "3": {
+      "pourquoi_fausse": "La famille C offre peu de mémoire par vCPU : elle est optimisée pour le calcul.",
+      "serait_bonne_si": "L'application était limitée par le processeur, par exemple un encodage vidéo."
+     }
+    },
+    "piege": "Chaque famille a une lettre : R mémoire, C calcul, I stockage local, G GPU, T usage général économique.",
+    "pour_retenir": "Beaucoup de RAM par vCPU : famille R (ou X pour l'extrême).",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Famille R",
+      "diff": "Optimisée mémoire, base en mémoire, cache."
+     },
+     {
+      "service": "Famille C",
+      "diff": "Optimisée calcul, charges liées au processeur."
+     }
+    ],
+    "mots_cles": [
+     "énormément de RAM",
+     "en mémoire"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s2",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q2",
@@ -505,7 +541,44 @@
     "t3",
     "calcul continu",
     "performances s'effondrent"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les instances T (burstables) fonctionnent avec des crédits CPU. En mode standard, quand les crédits sont épuisés, l'instance retombe à sa performance de base, sans erreur. Un calcul continu consomme tous les crédits : les performances s'effondrent après quelques heures.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un placement group n'a aucun effet sur le processeur de l'instance.",
+      "serait_bonne_si": "La question portait sur la latence réseau entre instances."
+     },
+     "1": {
+      "pourquoi_fausse": "Les zones de disponibilité n'imposent pas de limite à la durée de calcul d'une instance.",
+      "serait_bonne_si": "L'on parlait de quotas de lancement, qui n'agissent pas sur le CPU."
+     },
+     "2": {
+      "pourquoi_fausse": "Rien n'indique un disque plein, et il ne ralentirait pas le CPU de cette façon.",
+      "serait_bonne_si": "Des erreurs d'écriture apparaissaient dans les journaux."
+     }
+    },
+    "piege": "Une chute de performance sans erreur sur une instance T, c'est presque toujours des crédits épuisés.",
+    "pour_retenir": "Charge continue : éviter les T en mode standard, choisir M ou C, ou activer unlimited.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "T3 mode standard",
+      "diff": "Bridé à la base quand les crédits sont épuisés."
+     },
+     {
+      "service": "T3 mode unlimited",
+      "diff": "Continue au-delà de la base, avec un surcoût."
+     }
+    ],
+    "mots_cles": [
+     "t3",
+     "calcul continu",
+     "performances s'effondrent"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s3",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q3",
@@ -543,7 +616,43 @@
    "motsCles": [
     "latence la plus faible",
     "entre nœuds"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un placement group de type cluster regroupe des instances au plus près physiquement, dans une seule zone de disponibilité. Cela donne la latence la plus faible et le débit réseau le plus élevé entre elles : c'est le choix pour des nœuds de calcul qui échangent beaucoup de données.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le groupe partition isole des groupes de nœuds sur des racks différents : il vise la tolérance aux pannes.",
+      "serait_bonne_si": "Il s'agissait de répartir un cluster distribué comme Cassandra."
+     },
+     "1": {
+      "pourquoi_fausse": "Le groupe spread éloigne les instances sur du matériel distinct : l'inverse de la proximité.",
+      "serait_bonne_si": "Il fallait isoler quelques instances critiques."
+     },
+     "3": {
+      "pourquoi_fausse": "Sans groupe, la proximité n'est pas garantie et la latence peut varier.",
+      "serait_bonne_si": "La latence entre nœuds n'avait aucune importance."
+     }
+    },
+    "piege": "Trois groupes, trois buts : cluster = proche, spread = séparé, partition = isolé par ensembles.",
+    "pour_retenir": "Latence minimale entre instances : placement group cluster.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Cluster",
+      "diff": "Instances proches, une zone, latence minimale."
+     },
+     {
+      "service": "Spread",
+      "diff": "Instances sur du matériel distinct, pour limiter les pannes."
+     }
+    ],
+    "mots_cles": [
+     "latence la plus faible",
+     "entre nœuds"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s4",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q4",
@@ -582,7 +691,44 @@
     "60 nœuds",
     "panne d'un rack",
     "sait tenir compte"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un placement group de type partition répartit les instances en partitions, chacune sur un ensemble de racks distinct, sans matériel partagé entre partitions. Une application qui connaît sa topologie (comme Cassandra ou Hadoop) place les copies d'une donnée dans des partitions différentes : la panne d'un rack n'en perd qu'une copie.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un cluster regroupe tout sur du matériel proche : une panne toucherait beaucoup de nœuds.",
+      "serait_bonne_si": "L'objectif était la latence et non la tolérance aux pannes."
+     },
+     "2": {
+      "pourquoi_fausse": "Le groupe spread est limité à sept instances par zone : soixante nœuds n'y tiennent pas.",
+      "serait_bonne_si": "Il n'y avait que quelques instances critiques."
+     },
+     "3": {
+      "pourquoi_fausse": "Une seule instance n'est plus un système distribué et reste un point unique de défaillance.",
+      "serait_bonne_si": "Aucune exigence de disponibilité n'existait."
+     }
+    },
+    "piege": "Spread plafonne à 7 instances par zone : pour de gros clusters, partition.",
+    "pour_retenir": "Gros cluster distribué qui connaît ses racks : placement group partition.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Partition",
+      "diff": "Grands clusters, jusqu'à 7 partitions par zone."
+     },
+     {
+      "service": "Spread",
+      "diff": "Petit nombre d'instances, chacune sur du matériel distinct."
+     }
+    ],
+    "mots_cles": [
+     "60 nœuds",
+     "panne d'un rack",
+     "sait tenir compte"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s4",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q5",
@@ -621,7 +767,43 @@
    "motsCles": [
     "MPI",
     "communications limitent"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une simulation MPI fortement couplée est limitée par la latence des échanges entre nœuds. Elastic Fabric Adapter (EFA) est une interface réseau qui contourne la pile réseau du système pour réduire cette latence. Combiné à un placement group cluster, il offre les communications les plus rapides possibles.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Un ALB sert à répartir des requêtes HTTP, pas à des échanges MPI entre nœuds.",
+      "serait_bonne_si": "Il s'agissait de répartir des requêtes web."
+     },
+     "2": {
+      "pourquoi_fausse": "Des instances T réparties entre régions aggravent la latence au lieu de la réduire.",
+      "serait_bonne_si": "La charge était légère et indépendante entre régions."
+     },
+     "3": {
+      "pourquoi_fausse": "Le goulot est le réseau entre nœuds, pas les disques : des volumes plus rapides n'aident pas.",
+      "serait_bonne_si": "Les nœuds attendaient des lectures disque."
+     }
+    },
+    "piege": "Il faut identifier le goulot : ici, le réseau entre nœuds, non le stockage.",
+    "pour_retenir": "HPC et MPI : EFA + placement group cluster.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "EFA",
+      "diff": "Interface réseau à faible latence pour le HPC."
+     },
+     {
+      "service": "ENA standard",
+      "diff": "Interface réseau classique, latence plus élevée."
+     }
+    ],
+    "mots_cles": [
+     "MPI",
+     "communications limitent"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s5",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q6",
@@ -660,7 +842,43 @@
    "motsCles": [
     "code source disponible",
     "performance-prix"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les instances Graviton, basées sur des processeurs ARM d'AWS, offrent généralement un meilleur rapport performance-prix. Python et Node.js sont des langages interprétés dont le code source est disponible : il suffit de reconstruire les images de conteneurs pour ARM, le portage est donc simple.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Les Dedicated Hosts coûtent plus cher et servent aux licences liées au matériel ou à la conformité.",
+      "serait_bonne_si": "Des licences par socket ou par cœur imposaient un serveur physique."
+     },
+     "2": {
+      "pourquoi_fausse": "Les instances GPU sont coûteuses et inutiles pour des requêtes web.",
+      "serait_bonne_si": "Il s'agissait d'apprentissage automatique ou de rendu graphique."
+     },
+     "3": {
+      "pourquoi_fausse": "Une seule très grosse instance x86 est moins disponible et n'améliore pas le rapport performance-prix.",
+      "serait_bonne_si": "La charge était monolithique et indivisible."
+     }
+    },
+    "piege": "Graviton exige que le logiciel tourne en ARM : le code source disponible rend le portage facile.",
+    "pour_retenir": "Meilleur rapport performance-prix, code portable : Graviton.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Graviton (ARM)",
+      "diff": "Moins cher à performance égale, demande une recompilation."
+     },
+     {
+      "service": "Instances x86 (Intel, AMD)",
+      "diff": "Compatibilité large, sans recompilation."
+     }
+    ],
+    "mots_cles": [
+     "code source disponible",
+     "performance-prix"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s3",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q7",
@@ -703,7 +921,49 @@
    "motsCles": [
     "douze minutes à s'installer",
     "sous-utilisés"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux problèmes. Un temps d'installation de douze minutes au démarrage disparaît avec une AMI préconfigurée contenant l'application déjà installée : l'instance démarre prête. Un type choisi au hasard et sous-utilisé se corrige avec AWS Compute Optimizer, qui recommande un type adapté à l'utilisation réelle.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "L'AMI préconfigurée raccourcit nettement le démarrage, car l'installation est déjà faite."
+     },
+     "1": {
+      "pourquoi_fausse": "On n'ajoute pas d'instance store à un type qui n'en a pas, et l'installation resterait à faire.",
+      "serait_bonne_si": "Le goulot était la vitesse du stockage local."
+     },
+     "2": {
+      "pourquoi_fausse": "Le placement group ne change pas le temps d'installation.",
+      "serait_bonne_si": "Le problème était la tolérance aux pannes matérielles."
+     },
+     "3": {
+      "pourquoi_vraie": "Compute Optimizer propose un type adapté à l'utilisation observée."
+     },
+     "4": {
+      "pourquoi_fausse": "Des instances très grandes en permanence coûtent plus cher et sont moins élastiques.",
+      "serait_bonne_si": "La charge était constante et prévisible à pleine capacité."
+     }
+    },
+    "piege": "L'automatisation de la préparation (AMI) est la clé d'une montée en charge rapide.",
+    "pour_retenir": "Démarrage long : AMI préconfigurée. Mauvais type : Compute Optimizer.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "AMI préconfigurée",
+      "diff": "Application déjà installée, démarrage rapide."
+     },
+     {
+      "service": "Script au démarrage",
+      "diff": "Installe à chaque lancement : plus lent."
+     }
+    ],
+    "mots_cles": [
+     "douze minutes à s'installer",
+     "sous-utilisés"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s6",
+    "tag_anki": "D3::3.1"
+   }
   },
   {
    "id": "L3.1-Q8",
@@ -745,7 +1005,44 @@
     "MPI",
     "jamais le même matériel",
     "trente brokers"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Chaque charge a son placement group. La simulation MPI exige la latence minimale : cluster avec EFA. Les trois serveurs de licences ne doivent jamais partager le matériel : spread, qui place chaque instance sur du matériel distinct. Le cluster Kafka de trente brokers connaît sa topologie : partition.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Les rôles sont inversés : les licences en cluster partageraient le matériel, et la simulation en spread serait ralentie.",
+      "serait_bonne_si": "Les groupes avaient des fonctions opposées à celles qu'ils ont."
+     },
+     "1": {
+      "pourquoi_fausse": "Les licences ne seraient pas isolées, et spread plafonne à sept instances par zone, donc impossible pour trente brokers.",
+      "serait_bonne_si": "Il n'y avait que sept brokers au plus par zone."
+     },
+     "2": {
+      "pourquoi_fausse": "La latence de la simulation et l'isolation des licences ne sont pas assurées par ces choix.",
+      "serait_bonne_si": "Les besoins de latence et d'isolation étaient absents."
+     }
+    },
+    "piege": "Associer chaque besoin (latence, isolation, grand cluster) au bon type de groupe, sans en inverser.",
+    "pour_retenir": "Latence : cluster. Isolation de quelques instances : spread. Grand cluster distribué : partition.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Spread",
+      "diff": "Maximum 7 instances par zone, matériel distinct."
+     },
+     {
+      "service": "Partition",
+      "diff": "Grands clusters, racks distincts par partition."
+     }
+    ],
+    "mots_cles": [
+     "MPI",
+     "jamais le même matériel",
+     "trente brokers"
+    ],
+    "lesson_id": "3.1",
+    "section_id": "3.1-s5",
+    "tag_anki": "D3::3.1"
+   }
   }
  ]
 }

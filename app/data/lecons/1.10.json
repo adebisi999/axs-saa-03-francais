@@ -448,7 +448,44 @@
     "sans compte AWS",
     "une heure",
     "privé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une URL pré-signée donne un accès temporaire à un objet précis, avec les droits de la personne qui l'a générée. Elle expire à l'heure choisie, ici une heure. Le client n'a pas besoin de compte AWS et le bucket reste privé.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Rendre l'objet public l'expose à tous et dépend d'une action manuelle pour le refermer.",
+      "serait_bonne_si": "Le rapport était destiné au public sans limite de temps."
+     },
+     "1": {
+      "pourquoi_fausse": "Les access keys n'expirent pas seules et créent un compte inutile.",
+      "serait_bonne_si": "Une durée longue et un compte nominatif étaient voulus."
+     },
+     "2": {
+      "pourquoi_fausse": "Le chiffrement SSE-S3 ne donne aucun droit d'accès temporaire.",
+      "serait_bonne_si": "Le besoin était de protéger les données stockées sur les disques."
+     }
+    },
+    "piege": "Chiffrement et autorisation sont deux choses : chiffrer un objet ne donne ni ne retire un droit d'accès.",
+    "pour_retenir": "Accès temporaire à un objet privé, sans compte : URL pré-signée.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "URL pré-signée",
+      "diff": "Accès temporaire à un objet précis, signé par ses droits."
+     },
+     {
+      "service": "Bucket public",
+      "diff": "Accessible à tous, sans limite de durée."
+     }
+    ],
+    "mots_cles": [
+     "sans compte AWS",
+     "une heure",
+     "privé"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s4",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q2",
@@ -487,7 +524,44 @@
     "même root",
     "raccourcir",
     "cinq ans"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "S3 Object Lock en mode compliance empêche toute identité, même le compte root, de supprimer l'objet ou de raccourcir sa durée de rétention avant la fin des cinq ans. C'est le mode adapté aux obligations réglementaires strictes.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "En mode governance, des identités autorisées peuvent contourner la rétention.",
+      "serait_bonne_si": "Des administrateurs de confiance devaient pouvoir lever le verrou en cas de besoin."
+     },
+     "2": {
+      "pourquoi_fausse": "Un administrateur peut modifier la bucket policy, donc supprimer la protection.",
+      "serait_bonne_si": "Il s'agissait d'une protection contre des erreurs, pas d'une obligation légale."
+     },
+     "3": {
+      "pourquoi_fausse": "Un legal hold peut être retiré par qui en a la permission, et il n'a pas de durée.",
+      "serait_bonne_si": "Il fallait protéger un objet pendant une enquête, sans date de fin."
+     }
+    },
+    "piege": "Governance et compliance se ressemblent : seul compliance est incontournable, même pour root.",
+    "pour_retenir": "Immuabilité réglementaire stricte : Object Lock en mode compliance.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Object Lock governance",
+      "diff": "Contournable par des identités autorisées."
+     },
+     {
+      "service": "Object Lock compliance",
+      "diff": "Aucune identité ne peut le lever, root compris."
+     }
+    ],
+    "mots_cles": [
+     "même root",
+     "raccourcir",
+     "cinq ans"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s5",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q3",
@@ -525,7 +599,43 @@
    "motsCles": [
     "lecture à tout le monde",
     "refusé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "S3 Block Public Access est un réglage qui l'emporte sur les policies et les ACL : tant qu'il est actif, une bucket policy qui rendrait le bucket public est refusée à l'envoi, même si la personne a le droit de modifier la policy.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "SSE-S3 est compatible avec la lecture publique : le chiffrement n'interdit rien.",
+      "serait_bonne_si": "Le chiffrement concernait aussi la gestion des accès, ce qui n'est pas le cas."
+     },
+     "2": {
+      "pourquoi_fausse": "Désactiver les ACL n'empêche pas les bucket policies, qui restent la méthode recommandée.",
+      "serait_bonne_si": "Il s'agissait d'ajouter une ACL sur un bucket où elles sont désactivées."
+     },
+     "3": {
+      "pourquoi_fausse": "Le versioning ne concerne que les objets, pas la policy du bucket.",
+      "serait_bonne_si": "L'on parlait de la restauration d'anciennes versions d'objets."
+     }
+    },
+    "piege": "Un droit IAM correct n'empêche pas un refus venant d'un garde-fou comme Block Public Access.",
+    "pour_retenir": "Policy publique refusée malgré les droits : S3 Block Public Access est actif.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Block Public Access",
+      "diff": "Garde-fou global qui empêche tout accès public."
+     },
+     {
+      "service": "Bucket policy",
+      "diff": "Règles d'accès, soumises à Block Public Access."
+     }
+    ],
+    "mots_cles": [
+     "lecture à tout le monde",
+     "refusé"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s3",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q4",
@@ -565,7 +675,43 @@
    "motsCles": [
     "que depuis un VPC",
     "même autorisé par IAM"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un gateway endpoint ouvre un chemin privé vers S3 depuis le VPC. La bucket policy avec un Deny conditionnel (aws:SourceVpce ou aws:sourceVpc) refuse toute requête hors de cet endpoint, quelles que soient les permissions IAM : même un utilisateur autorisé ne peut pas lire depuis Internet.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un Allow n'empêche pas les autres accès, et les adresses IP privées ne conviennent pas à cette condition.",
+      "serait_bonne_si": "Il suffisait d'ajouter un accès sans fermer les autres."
+     },
+     "1": {
+      "pourquoi_fausse": "Un bucket S3 n'a pas de security group.",
+      "serait_bonne_si": "Il s'agissait d'une instance ou d'un point de terminaison d'interface."
+     },
+     "2": {
+      "pourquoi_fausse": "L'endpoint ouvre un chemin privé mais ne ferme pas les autres chemins vers le bucket.",
+      "serait_bonne_si": "Une policy de bucket complétait le dispositif."
+     }
+    },
+    "piege": "L'endpoint seul n'interdit rien : c'est le Deny de la bucket policy qui ferme les autres chemins.",
+    "pour_retenir": "S3 accessible seulement depuis un VPC : endpoint + Deny hors endpoint.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Gateway endpoint",
+      "diff": "Ouvre un chemin privé vers S3."
+     },
+     {
+      "service": "Deny conditionnel",
+      "diff": "Ferme tous les autres chemins."
+     }
+    ],
+    "mots_cles": [
+     "que depuis un VPC",
+     "même autorisé par IAM"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s6",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q5",
@@ -605,7 +751,43 @@
    "motsCles": [
     "code MFA",
     "effacer définitivement une version"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "MFA Delete exige un code MFA pour supprimer définitivement une version d'objet ou changer l'état du versioning. Il faut d'abord activer le versioning. L'activation de MFA Delete ne peut se faire que par le propriétaire du compte (root) avec son MFA, via l'AWS CLI ou l'API, et pas par la console.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "MFA Delete ne s'active ni par un utilisateur IAM ni par la console.",
+      "serait_bonne_si": "Il existait une case à cocher dans la console, ce qui n'est pas le cas."
+     },
+     "1": {
+      "pourquoi_fausse": "Object Lock exige le versioning et ne demande aucun code MFA à la lecture.",
+      "serait_bonne_si": "Le besoin était d'immuabilité plutôt que d'un code MFA."
+     },
+     "3": {
+      "pourquoi_fausse": "Une règle de cycle de vie ne demande jamais de MFA.",
+      "serait_bonne_si": "Il s'agissait de supprimer automatiquement des objets après un délai."
+     }
+    },
+    "piege": "MFA Delete est un cas particulier : root, MFA, CLI, et versioning préalable.",
+    "pour_retenir": "MFA Delete : versioning actif, activé par root via la CLI.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "MFA Delete",
+      "diff": "Code MFA pour supprimer une version ou changer le versioning."
+     },
+     {
+      "service": "Object Lock",
+      "diff": "Empêche la suppression pendant une durée."
+     }
+    ],
+    "mots_cles": [
+     "code MFA",
+     "effacer définitivement une version"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s5",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q6",
@@ -645,7 +827,44 @@
     "organisation",
     "HTTPS",
     "liste qui change"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La condition aws:PrincipalOrgID autorise tout principal de l'organisation, sans lister les comptes : les nouveaux comptes sont couverts sans modification. Un Deny quand aws:SecureTransport est faux impose le HTTPS. La policy demande peu d'entretien, même si la liste des comptes change souvent.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Mettre à jour 15 numéros de compte demande un entretien permanent, et rien n'impose le HTTPS.",
+      "serait_bonne_si": "Les comptes étaient fixes et peu nombreux."
+     },
+     "2": {
+      "pourquoi_fausse": "Connaître le nom d'un objet n'est pas un contrôle d'accès.",
+      "serait_bonne_si": "Le contenu était public et sans sensibilité."
+     },
+     "3": {
+      "pourquoi_fausse": "Les ACL sont déconseillées, et un bucket ne reçoit pas de certificat.",
+      "serait_bonne_si": "Il s'agissait d'une ressource avec ACL activées, ce qui est rare."
+     }
+    },
+    "piege": "Une liste de comptes vieillit mal : une condition sur l'organisation se met à jour toute seule.",
+    "pour_retenir": "Accès réservé à l'organisation : aws:PrincipalOrgID + Deny sans SecureTransport.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "aws:PrincipalOrgID",
+      "diff": "Tous les comptes de l'organisation, présents et futurs."
+     },
+     {
+      "service": "aws:SecureTransport",
+      "diff": "Vrai si la requête est en HTTPS."
+     }
+    ],
+    "mots_cles": [
+     "organisation",
+     "HTTPS",
+     "liste qui change"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s2",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q7",
@@ -687,7 +906,49 @@
    "motsCles": [
     "aucun bucket public",
     "sans compte AWS"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux besoins. S3 Block Public Access activé au niveau du compte empêche qu'un bucket devienne public, quelle que soit la policy ou l'ACL. Pour qu'un partenaire sans compte AWS dépose un fichier, on lui fournit une URL pré-signée de dépôt à durée courte : l'envoi est authentifié par la signature, sans accès public.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "Le dépôt reste authentifié par la signature, sans rendre le bucket public."
+     },
+     "1": {
+      "pourquoi_fausse": "Un bucket public en écriture contredit la première exigence et s'ouvre à tous.",
+      "serait_bonne_si": "Aucune exigence de non-exposition n'existait."
+     },
+     "2": {
+      "pourquoi_fausse": "Un identifiant durable partagé n'est pas traçable et reste un risque.",
+      "serait_bonne_si": "Chaque partenaire avait son propre accès nominatif et temporaire."
+     },
+     "3": {
+      "pourquoi_fausse": "Le versioning n'a aucun lien avec l'exposition publique d'un bucket.",
+      "serait_bonne_si": "Le besoin était de conserver les anciennes versions des objets."
+     },
+     "4": {
+      "pourquoi_vraie": "Aucune policy ni ACL publique ne prendra effet : aucun bucket ne peut devenir public."
+     }
+    },
+    "piege": "Fermer le bucket au public n'empêche pas les dépôts externes : les URL pré-signées les permettent.",
+    "pour_retenir": "Rien de public, mais des dépôts externes : Block Public Access + URL pré-signées.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Block Public Access",
+      "diff": "Interdit l'exposition publique du bucket."
+     },
+     {
+      "service": "URL pré-signée de dépôt",
+      "diff": "Autorise un envoi précis et limité dans le temps."
+     }
+    ],
+    "mots_cles": [
+     "aucun bucket public",
+     "sans compte AWS"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s3",
+    "tag_anki": "D1::1.10"
+   }
   },
   {
    "id": "L1.10-Q8",
@@ -730,7 +991,44 @@
     "immuables dix ans",
     "seulement depuis ce VPC",
     "aucun contournement"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le versioning protège les contrats et permet de récupérer les autres objets supprimés par erreur. Object Lock en mode compliance rend les contrats immuables dix ans, sans contournement possible. Un Deny hors du VPC endpoint limite l'accès aux applications du VPC.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le mode governance est contournable, et sans condition dans la bucket policy l'accès depuis Internet reste possible.",
+      "serait_bonne_si": "Des administrateurs autorisés pouvaient lever le verrou."
+     },
+     "1": {
+      "pourquoi_fausse": "MFA Delete exige le versioning, et les ACL ne filtrent pas par VPC.",
+      "serait_bonne_si": "L'on cherchait une protection supplémentaire de la suppression avec versioning."
+     },
+     "3": {
+      "pourquoi_fausse": "Un legal hold est retirable, et un accès public est contraire au besoin.",
+      "serait_bonne_si": "Il fallait geler un objet pendant une enquête."
+     }
+    },
+    "piege": "L'énoncé veut tout à la fois : versioning, immuabilité stricte et restriction réseau. Il faut cocher chaque exigence.",
+    "pour_retenir": "Immuabilité sans contournement : compliance. Limiter le chemin : Deny hors endpoint.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Compliance mode",
+      "diff": "Aucune identité ne peut supprimer ou raccourcir."
+     },
+     {
+      "service": "Governance mode",
+      "diff": "Contournable par des identités autorisées."
+     }
+    ],
+    "mots_cles": [
+     "immuables dix ans",
+     "seulement depuis ce VPC",
+     "aucun contournement"
+    ],
+    "lesson_id": "1.10",
+    "section_id": "1.10-s5",
+    "tag_anki": "D1::1.10"
+   }
   }
  ]
 }

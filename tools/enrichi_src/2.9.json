@@ -1,0 +1,240 @@
+{
+ "L2.9-Q1": {
+  "pourquoi_bonne": "Dans un pilot light, seul le cœur tourne en permanence dans la région de secours : ici la base, tenue à jour par réplication continue. Les serveurs applicatifs ne démarrent qu'au sinistre, ce que disent « serveurs non lancés » et « base répliquée en continu ».",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Avec backup and restore, rien ne tourne dans la région de secours : on garde des sauvegardes.",
+    "serait_bonne_si": "L'énoncé disait que seules des sauvegardes sont copiées vers la région de secours."
+   },
+   "2": {
+    "pourquoi_fausse": "En actif/actif, les deux régions servent du trafic en même temps, application comprise.",
+    "serait_bonne_si": "L'énoncé disait que les deux régions servent déjà les utilisateurs."
+   },
+   "3": {
+    "pourquoi_fausse": "Un warm standby garde déjà une application réduite allumée, serveurs compris.",
+    "serait_bonne_si": "L'énoncé disait que quelques serveurs applicatifs tournent déjà en petit nombre."
+   }
+  },
+  "piege": "Pilot light et warm standby se ressemblent : seul le warm standby a déjà des serveurs applicatifs allumés.",
+  "pour_retenir": "Backup : rien ; pilot light : les données ; warm standby : tout en petit ; actif/actif : tout en grand.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Pilot light",
+    "diff": "Seules les données tournent, l'application est éteinte."
+   },
+   {
+    "service": "Warm standby",
+    "diff": "Une pile complète tourne déjà, en taille réduite."
+   }
+  ]
+ },
+ "L2.9-Q8": {
+  "pourquoi_bonne": "Chaque application reçoit la stratégie la moins chère qui tient ses chiffres. Paiement sans interruption : actif/actif. Stocks (trente minutes, une minute de perte) : pilot light. Serveurs sur site, secondes de perte : Elastic Disaster Recovery, qui réplique les serveurs entiers vers AWS.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un warm standby doit être agrandi après la panne : le paiement serait interrompu.",
+    "serait_bonne_si": "L'énoncé acceptait quelques minutes d'interruption pour le paiement."
+   },
+   "1": {
+    "pourquoi_fausse": "Un pilot light démarre les serveurs après la panne : le paiement serait coupé.",
+    "serait_bonne_si": "L'énoncé acceptait une courte coupure pour le paiement."
+   },
+   "3": {
+    "pourquoi_fausse": "L'actif/actif partout ignore « coût le plus bas », et des serveurs sur site ne tournent pas déjà dans AWS.",
+    "serait_bonne_si": "L'énoncé disait que le coût n'a aucune importance."
+   }
+  },
+  "piege": "« Coût le plus bas » veut dire la stratégie la moins chère qui respecte les chiffres de chaque application.",
+  "pour_retenir": "Aucune coupure : actif/actif ; trente minutes : pilot light ; serveurs sur site : Elastic Disaster Recovery.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Elastic Disaster Recovery",
+    "diff": "Réplique en continu des serveurs entiers pour les relancer vite."
+   },
+   {
+    "service": "AWS DataSync",
+    "diff": "Copie des fichiers, ne relance aucun serveur."
+   }
+  ]
+ },
+ "L2.9-Q2": {
+  "pourquoi_bonne": "Le service accepte une journée d'arrêt (RTO) et quelques heures de perte de données (RPO), avec un budget minimal. Backup and restore est la stratégie la moins chère : on copie les sauvegardes dans une autre région et on reconstruit seulement après un sinistre. Les délais sont longs, mais ils correspondent exactement à ce qui est toléré.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le multi-site actif/actif double l'infrastructure en permanence : c'est la stratégie la plus coûteuse.",
+    "serait_bonne_si": "Le service ne pouvait tolérer aucune interruption."
+   },
+   "1": {
+    "pourquoi_fausse": "Un warm standby garde une pile réduite allumée : c'est une dépense injustifiée pour une journée de tolérance.",
+    "serait_bonne_si": "Le RTO exigé était de quelques minutes."
+   },
+   "3": {
+    "pourquoi_fausse": "Un pilot light garde un réplica de base actif en permanence : plus cher que nécessaire ici.",
+    "serait_bonne_si": "Le RPO était de quelques secondes."
+   }
+  },
+  "piege": "Le piège est de viser la meilleure stratégie plutôt que la moins chère qui respecte le RTO et le RPO.",
+  "pour_retenir": "Plus la tolérance est grande, moins la stratégie coûte : backup and restore en bas de l'échelle.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Backup and restore",
+    "diff": "Sauvegardes seules, reconstruction après sinistre : RTO de plusieurs heures."
+   },
+   {
+    "service": "Pilot light",
+    "diff": "Base active en permanence, serveurs créés au sinistre."
+   }
+  ]
+ },
+ "L2.9-Q3": {
+  "pourquoi_bonne": "AWS Elastic Disaster Recovery (DRS) installe un agent sur les serveurs physiques ou virtuels du site et réplique leurs disques en continu, bloc par bloc, vers AWS. En cas de sinistre, il lance des instances EC2 à partir des disques répliqués. La perte se limite à quelques secondes et la reprise dure quelques minutes.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "DataSync copie des fichiers, il ne relance pas des serveurs, et une copie horaire dépasse la perte tolérée.",
+    "serait_bonne_si": "Le besoin était de transférer des fichiers vers S3 ou EFS."
+   },
+   "1": {
+    "pourquoi_fausse": "S3 Cross-Region Replication copie des objets entre buckets : il ne réplique pas des serveurs sur site.",
+    "serait_bonne_si": "Il s'agissait de répliquer des données déjà dans S3 vers une autre région."
+   },
+   "2": {
+    "pourquoi_fausse": "Une sauvegarde nocturne peut perdre jusqu'à une journée de données, bien plus que quelques secondes.",
+    "serait_bonne_si": "Une journée de perte était acceptable."
+   }
+  },
+  "piege": "Pour un RPO de quelques secondes, il faut une réplication continue, pas une sauvegarde planifiée.",
+  "pour_retenir": "Reprise de serveurs physiques ou virtuels vers AWS : Elastic Disaster Recovery.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "AWS Elastic Disaster Recovery",
+    "diff": "Réplication continue des disques et lancement des serveurs au sinistre."
+   },
+   {
+    "service": "AWS Backup",
+    "diff": "Sauvegardes planifiées, RPO plus long."
+   }
+  ]
+ },
+ "L2.9-Q4": {
+  "pourquoi_bonne": "Le warm standby garde dans la région de secours une version réduite mais fonctionnelle de l'application, déjà démarrée et à jour. À la bascule, il suffit d'agrandir la capacité automatiquement : le service répond tout de suite, ce qui tient les cinq minutes, et le coût reste inférieur à un doublement complet.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un pilot light crée les serveurs et les load balancers au sinistre : tenir cinq minutes serait très difficile.",
+    "serait_bonne_si": "Le RTO toléré était de dix à trente minutes."
+   },
+   "2": {
+    "pourquoi_fausse": "Le multi-site actif/actif à pleine capacité coûte le double, ce que l'énoncé interdit.",
+    "serait_bonne_si": "Aucune interruption ni baisse de capacité n'était tolérée."
+   },
+   "3": {
+    "pourquoi_fausse": "Restaurer des sauvegardes avec des modèles prêts prend trop de temps pour cinq minutes.",
+    "serait_bonne_si": "Le RTO toléré était de plusieurs heures."
+   }
+  },
+  "piege": "Les quatre stratégies se classent par RTO : cinq minutes avec capacité réduite, c'est le warm standby.",
+  "pour_retenir": "RTO de quelques minutes à coût modéré : warm standby.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Warm standby",
+    "diff": "Pile réduite déjà allumée, agrandie après la bascule."
+   },
+   {
+    "service": "Pilot light",
+    "diff": "Seules les données sont actives, les serveurs sont créés ensuite."
+   }
+  ]
+ },
+ "L2.9-Q5": {
+  "pourquoi_bonne": "Deux symptômes, deux causes. Seules quelques instances peuvent être lancées : les quotas de la région de secours sont trop bas et doivent être relevés à l'avance. Le réseau recréé à la main diffère de l'original : l'infrastructure n'est pas décrite en code. Il faut la recréer avec CloudFormation (ou Terraform).",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "L'absence de Multi-AZ ou de réplicas concerne la région d'origine, pas la reconstruction en secours.",
+    "serait_bonne_si": "Le problème était une indisponibilité dans la région principale."
+   },
+   "2": {
+    "pourquoi_fausse": "La rétention et la taille des volumes n'expliquent ni la limite d'instances ni les écarts de réseau.",
+    "serait_bonne_si": "Des données manquaient lors de la restauration."
+   },
+   "3": {
+    "pourquoi_fausse": "Un TTL DNS trop long ralentit la redirection, mais n'empêche pas de lancer des instances.",
+    "serait_bonne_si": "Les clients continuaient d'atteindre l'ancienne région après la bascule."
+   }
+  },
+  "piege": "Un plan non testé cache souvent des quotas insuffisants et des environnements recréés à la main.",
+  "pour_retenir": "Reprise fiable : quotas relevés à l'avance et infrastructure en code.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Service Quotas",
+    "diff": "Limites par région, à relever avant le sinistre."
+   },
+   {
+    "service": "CloudFormation",
+    "diff": "Décrit l'infrastructure en code, reproductible partout."
+   }
+  ]
+ },
+ "L2.9-Q6": {
+  "pourquoi_bonne": "Un plan jamais essayé ne donne aucune donnée fiable. Les exercices de bascule mesurés révèlent le RTO réel et les points faibles. Automatiser les étapes (scripts, CloudFormation, runbooks) réduit les erreurs humaines pendant un vrai incident.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Des sauvegardes plus fréquentes améliorent le RPO, pas le RTO réel, et les procédures restent non testées.",
+    "serait_bonne_si": "L'objectif était de réduire la perte de données."
+   },
+   "1": {
+    "pourquoi_fausse": "Un document plus détaillé et signé ne vérifie rien : il reste théorique.",
+    "serait_bonne_si": "Une obligation administrative demandait un plan formalisé."
+   },
+   "3": {
+    "pourquoi_fausse": "Attendre l'incident réel maximise le risque : on découvre les erreurs au pire moment.",
+    "serait_bonne_si": "L'application n'avait aucune importance pour l'activité."
+   }
+  },
+  "piege": "Un plan de reprise qui n'a pas été testé est une hypothèse, pas une garantie.",
+  "pour_retenir": "Mesurer le RTO réel : exercices de bascule, puis automatisation.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "RTO théorique",
+    "diff": "Estimation écrite dans un document."
+   },
+   {
+    "service": "RTO réel",
+    "diff": "Durée mesurée lors d'un exercice de bascule."
+   }
+  ]
+ },
+ "L2.9-Q7": {
+  "pourquoi_bonne": "Un pilot light garde en permanence seulement le cœur critique, ici la base, et recrée le reste au sinistre. Il faut donc des données prêtes dans la région de secours (un read replica RDS) et de quoi recréer les serveurs vite (AMI copiées et modèle CloudFormation). Route 53 avec health checks redirige les clients vers la région de secours.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Des snapshots seulement dans la région principale sont inutilisables si cette région tombe.",
+    "serait_bonne_si": "Ils étaient copiés dans la région de secours."
+   },
+   "1": {
+    "pourquoi_vraie": "Le basculement Route 53 avec health checks redirige automatiquement les clients vers la région de secours."
+   },
+   "2": {
+    "pourquoi_fausse": "Une flotte complète en pleine taille allumée n'est plus un pilot light, c'est un multi-site.",
+    "serait_bonne_si": "Le RTO exigé était proche de zéro."
+   },
+   "3": {
+    "pourquoi_fausse": "Un volume EBS appartient à une seule zone : il ne peut pas être partagé entre deux régions.",
+    "serait_bonne_si": "Il fallait partager un disque entre instances d'une même zone."
+   },
+   "4": {
+    "pourquoi_vraie": "Le replica garde les données prêtes dans la région de secours, et les AMI avec CloudFormation recréent les serveurs rapidement."
+   }
+  },
+  "piege": "Un pilot light prépare tout sauf les serveurs applicatifs, qui restent éteints jusqu'au sinistre.",
+  "pour_retenir": "Pilot light : données répliquées, serveurs recréables, DNS de basculement.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Pilot light",
+    "diff": "Base active, serveurs éteints, recréés au sinistre."
+   },
+   {
+    "service": "Warm standby",
+    "diff": "Pile réduite déjà allumée en permanence."
+   }
+  ]
+ }
+}

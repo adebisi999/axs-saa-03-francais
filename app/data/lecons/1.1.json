@@ -411,7 +411,43 @@
    "motsCles": [
     "aucun identifiant durable",
     "instance EC2"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un rôle IAM attaché à l'instance (via un profil d'instance) fournit des identifiants temporaires que le SDK récupère et renouvelle automatiquement. L'application lit le bucket S3 sans qu'aucun secret durable ne soit écrit sur le serveur, ce qui respecte la règle de l'équipe sécurité.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Les user data restent lisibles depuis l'instance, et les access keys restent des identifiants durables.",
+      "serait_bonne_si": "L'énoncé acceptait des clés durables à condition de bien les protéger."
+     },
+     "2": {
+      "pourquoi_fausse": "Les clés restent durables et doivent être déchiffrées sur le serveur : l'exigence n'est pas respectée.",
+      "serait_bonne_si": "L'application tournait hors AWS, sans rôle possible."
+     },
+     "3": {
+      "pourquoi_fausse": "Un groupe IAM ne contient que des utilisateurs IAM, jamais une instance EC2.",
+      "serait_bonne_si": "Il s'agissait de regrouper les permissions de plusieurs personnes."
+     }
+    },
+    "piege": "Les groupes IAM regroupent des utilisateurs, pas des machines : une machine utilise un rôle.",
+    "pour_retenir": "Application sur AWS : rôle IAM, jamais de clés durables sur le serveur.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Rôle IAM",
+      "diff": "Identifiants temporaires, renouvelés automatiquement."
+     },
+     {
+      "service": "Utilisateur IAM + access keys",
+      "diff": "Identifiants durables à protéger et faire tourner."
+     }
+    ],
+    "mots_cles": [
+     "aucun identifiant durable",
+     "instance EC2"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s2",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q2",
@@ -450,7 +486,43 @@
    "motsCles": [
     "Deny",
     "autorise explicitement"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Pour évaluer une requête, AWS regroupe toutes les policies applicables. S'il existe un Deny explicite, il l'emporte sur tous les Allow, quelle que soit leur origine : groupe, utilisateur ou bucket policy. Ici le Deny de la policy de l'utilisateur sur la suppression suffit à refuser, même si deux autres policies autorisent.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "L'ordre d'attachement des policies n'a aucun effet sur l'évaluation.",
+      "serait_bonne_si": "L'évaluation dépendait d'un ordre, ce qui n'existe pas dans IAM."
+     },
+     "2": {
+      "pourquoi_fausse": "AWS ne compte pas les Allow : un seul Deny explicite suffit à refuser.",
+      "serait_bonne_si": "Aucun Deny explicite n'existait, et un Allow suffisait."
+     },
+     "3": {
+      "pourquoi_fausse": "La proximité avec la ressource ne donne aucune priorité face à un Deny explicite.",
+      "serait_bonne_si": "Les permissions étaient en conflit seulement entre deux Allow."
+     }
+    },
+    "piege": "Un Allow, même explicite, ne peut jamais annuler un Deny explicite.",
+    "pour_retenir": "Ordre de décision : Deny explicite, puis Allow explicite, sinon refus implicite.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Deny explicite",
+      "diff": "Refus écrit dans une policy : il l'emporte toujours."
+     },
+     {
+      "service": "Refus implicite",
+      "diff": "Absence d'Allow : peut être levé par un Allow."
+     }
+    ],
+    "mots_cles": [
+     "Deny",
+     "autorise explicitement"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s4",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q3",
@@ -489,7 +561,43 @@
    "motsCles": [
     "autre compte",
     "envois refusés"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Entre deux comptes, il faut une autorisation des deux côtés. L'appelant a déjà une policy d'identité l'autorisant à envoyer. Il manque l'autorisation du propriétaire de la file : une policy de ressource (queue policy) qui désigne le rôle externe comme Principal.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une file n'est pas une identité, et une policy d'identité ne contient pas de Principal.",
+      "serait_bonne_si": "La policy était attachée à un utilisateur ou à un rôle, non à une file."
+     },
+     "1": {
+      "pourquoi_fausse": "Un groupe ne contient ni rôle ni identité d'un autre compte.",
+      "serait_bonne_si": "L'appelant était un utilisateur IAM du compte propriétaire."
+     },
+     "3": {
+      "pourquoi_fausse": "Une file SQS n'a pas d'access key : l'accès se règle par des policies.",
+      "serait_bonne_si": "Le service était une API tierce avec clé d'API."
+     }
+    },
+    "piege": "Pour un accès entre comptes, l'autorisation d'un seul côté ne suffit pas.",
+    "pour_retenir": "Cross-account : policy d'identité côté appelant et policy de ressource côté propriétaire.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Policy d'identité",
+      "diff": "Attachée à un utilisateur, groupe ou rôle."
+     },
+     {
+      "service": "Policy de ressource",
+      "diff": "Attachée à la ressource, avec un Principal."
+     }
+    ],
+    "mots_cles": [
+     "autre compte",
+     "envois refusés"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s3",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q4",
@@ -528,7 +636,44 @@
     "root",
     "access key root",
     "auditeur"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "L'utilisateur root a tous les droits et ne peut pas être restreint. On le protège avec la MFA, on supprime son access key et on cesse de l'utiliser au quotidien. Chaque fondateur reçoit un accès nominatif limité (utilisateur ou identité fédérée) : les actions sont attribuables à une personne et les droits restent minimaux.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une policy IAM ne peut pas restreindre root, et la clé root reste un risque majeur.",
+      "serait_bonne_si": "Une SCP d'AWS Organizations visait le compte (elle peut limiter root des comptes membres)."
+     },
+     "1": {
+      "pourquoi_fausse": "Root reste partagé et le script garde des droits illimités : le risque demeure.",
+      "serait_bonne_si": "Le partage de root était acceptable avec une rotation régulière."
+     },
+     "2": {
+      "pourquoi_fausse": "La MFA s'active par identité, et le partage d'un utilisateur empêche toute traçabilité.",
+      "serait_bonne_si": "Un groupe pouvait porter une MFA, ce qui n'existe pas."
+     }
+    },
+    "piege": "Un groupe n'a pas de MFA ni d'identifiants : on active la MFA sur chaque identité.",
+    "pour_retenir": "Root : MFA, aucune access key, usage exceptionnel. Le quotidien : accès nominatifs.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Utilisateur root",
+      "diff": "Tous les droits, non restreignable, à réserver à quelques tâches."
+     },
+     {
+      "service": "Utilisateur ou rôle IAM",
+      "diff": "Droits limités et traçables."
+     }
+    ],
+    "mots_cles": [
+     "root",
+     "access key root",
+     "auditeur"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s5",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q5",
@@ -566,7 +711,43 @@
    "motsCles": [
     "liste des utilisateurs sans MFA",
     "sans développer"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le Credential report d'IAM est un fichier CSV qui liste, pour chaque utilisateur du compte, l'état du mot de passe, de la MFA et des access keys (dates de création, de rotation et de dernier usage). On le génère en un clic et on filtre : aucun script à écrire, c'est la solution la moins coûteuse en effort.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Ouvrir 80 utilisateurs un par un est long et source d'erreurs.",
+      "serait_bonne_si": "Il n'y avait que deux ou trois utilisateurs."
+     },
+     "2": {
+      "pourquoi_fausse": "Access Analyzer signale les accès partagés avec l'extérieur, pas la MFA de chaque utilisateur.",
+      "serait_bonne_si": "Il fallait détecter un bucket ou un rôle accessible depuis un autre compte."
+     },
+     "3": {
+      "pourquoi_fausse": "Une Lambda demande du développement, que l'énoncé veut éviter.",
+      "serait_bonne_si": "Le contrôle devait être automatisé et répété chaque nuit."
+     }
+    },
+    "piege": "Access Analyzer et Credential report se ressemblent par leur vocation d'audit, mais ne contrôlent pas la même chose.",
+    "pour_retenir": "Audit des utilisateurs (MFA, clés) : Credential report.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Credential report",
+      "diff": "État des mots de passe, MFA et clés de chaque utilisateur."
+     },
+     {
+      "service": "IAM Access Analyzer",
+      "diff": "Détecte les accès accordés à l'extérieur du compte."
+     }
+    ],
+    "mots_cles": [
+     "liste des utilisateurs sans MFA",
+     "sans développer"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s5",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q6",
@@ -605,7 +786,43 @@
    "motsCles": [
     "exige une double authentification",
     "actions précises"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une condition « MFA présente » dans une policy IAM permet de cibler exactement les actions sensibles. En refusant l'arrêt et la suppression des instances de production quand la MFA est absente (aws:MultiFactorAuthPresent), on exige la double authentification uniquement pour ces deux actions, et les autres restent inchangées.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Utiliser root pour des tâches courantes va contre les bonnes pratiques.",
+      "serait_bonne_si": "Il s'agissait d'une tâche réservée à root, par exemple fermer le compte."
+     },
+     "1": {
+      "pourquoi_fausse": "Un mot de passe plus fort n'est pas une double authentification.",
+      "serait_bonne_si": "L'énoncé demandait seulement un mot de passe plus robuste."
+     },
+     "3": {
+      "pourquoi_fausse": "Un compte partagé détruit la traçabilité et change l'organisation sans nécessité.",
+      "serait_bonne_si": "La traçabilité individuelle n'était pas une exigence."
+     }
+    },
+    "piege": "La MFA se réclame par une condition dans une policy, pas en créant un compte spécial.",
+    "pour_retenir": "Exiger la MFA sur des actions précises : Deny avec condition « MFA absente ».",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Condition MFA",
+      "diff": "Cible des actions précises dans une policy."
+     },
+     {
+      "service": "Politique de mot de passe",
+      "diff": "Règles de complexité, sans double authentification."
+     }
+    ],
+    "mots_cles": [
+     "exige une double authentification",
+     "actions précises"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s3",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q7",
@@ -648,7 +865,49 @@
    "motsCles": [
     "entre comptes",
     "aucun accès public"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Pour un accès entre comptes, les deux côtés doivent autoriser. La bucket policy du compte B doit désigner le rôle du compte A comme Principal. La policy d'identité du rôle du compte A doit aussi autoriser s3:GetObject sur ce bucket. Avec SSE-S3, aucune permission de clé KMS n'est nécessaire.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "L'énoncé interdit tout accès public, et une URL difficile à deviner ne protège pas réellement.",
+      "serait_bonne_si": "L'accès public était autorisé pour des contenus sans sensibilité."
+     },
+     "1": {
+      "pourquoi_fausse": "Un groupe ne peut pas contenir un rôle ni une identité d'un autre compte.",
+      "serait_bonne_si": "Il s'agissait d'utilisateurs IAM du même compte."
+     },
+     "2": {
+      "pourquoi_vraie": "Le propriétaire de la ressource doit accepter ce principal externe dans sa bucket policy."
+     },
+     "3": {
+      "pourquoi_fausse": "Copier des access keys introduit des identifiants durables partagés, une mauvaise pratique.",
+      "serait_bonne_si": "Aucun rôle n'était possible, ce qui est rare."
+     },
+     "4": {
+      "pourquoi_vraie": "Le compte de l'appelant doit autoriser son identité à faire l'action s3:GetObject."
+     }
+    },
+    "piege": "SSE-S3 n'ajoute aucune exigence de clé : avec SSE-KMS, il aurait fallu aussi autoriser la clé.",
+    "pour_retenir": "Cross-account : Allow côté appelant ET côté ressource.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "SSE-S3",
+      "diff": "Clé gérée par S3, sans permission supplémentaire."
+     },
+     {
+      "service": "SSE-KMS",
+      "diff": "Clé KMS : son accès doit aussi être autorisé."
+     }
+    ],
+    "mots_cles": [
+     "entre comptes",
+     "aucun accès public"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s4",
+    "tag_anki": "D1::1.1"
+   }
   },
   {
    "id": "L1.1-Q8",
@@ -693,7 +952,44 @@
     "Deny",
     "VPC endpoint",
     "Access Denied"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La bucket policy contient un Deny pour toute requête qui ne passe pas par un VPC endpoint précis. Un Deny explicite l'emporte sur l'Allow du rôle. La fonction n'est pas dans un VPC : sa requête S3 arrive d'ailleurs et reçoit « Access Denied ». DynamoDB n'est pas concerné par ce Deny, d'où sa réponse normale. Il faut rattacher la fonction au VPC qui utilise le endpoint autorisé.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "DynamoDB n'a aucun effet sur la décision d'accès à S3.",
+      "serait_bonne_si": "Les deux services partageaient une même policy de ressource."
+     },
+     "2": {
+      "pourquoi_fausse": "Aucun Allow supplémentaire ne peut annuler un Deny explicite, même avec tous les droits.",
+      "serait_bonne_si": "Aucun Deny n'était présent et que le rôle manquait de droits."
+     },
+     "3": {
+      "pourquoi_fausse": "Lambda utilise normalement un rôle, et des clés subiraient le même Deny.",
+      "serait_bonne_si": "Le Deny ne portait que sur les rôles et non sur le chemin réseau."
+     }
+    },
+    "piege": "Un Access Denied avec un rôle correct vient souvent d'un Deny explicite ailleurs (bucket policy, SCP).",
+    "pour_retenir": "Allow présent mais Access Denied : cherche un Deny explicite et ses conditions.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Condition aws:SourceVpce",
+      "diff": "Impose de passer par un VPC endpoint précis."
+     },
+     {
+      "service": "Rôle d'exécution Lambda",
+      "diff": "Donne des droits, mais ne contourne pas un Deny."
+     }
+    ],
+    "mots_cles": [
+     "Deny",
+     "VPC endpoint",
+     "Access Denied"
+    ],
+    "lesson_id": "1.1",
+    "section_id": "1.1-s4",
+    "tag_anki": "D1::1.1"
+   }
   }
  ]
 }

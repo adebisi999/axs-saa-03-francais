@@ -442,7 +442,43 @@
    "motsCles": [
     "RDS arrêtée",
     "un mois"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une instance RDS arrêtée ne peut rester arrêtée que sept jours consécutifs : au-delà, RDS la redémarre automatiquement. Pendant l'arrêt, le calcul n'est pas facturé, mais le stockage et les sauvegardes le sont. Pour laisser une base de côté un mois, il faut la sauvegarder puis la supprimer, ou replanifier l'arrêt.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "L'instance n'est pas supprimée : elle redémarre, et ses sauvegardes restent.",
+      "serait_bonne_si": "Une règle personnelle de suppression avait été configurée."
+     },
+     "2": {
+      "pourquoi_fausse": "Une limite existe, et le stockage se paie pendant l'arrêt.",
+      "serait_bonne_si": "L'instance était supprimée avec un dernier snapshot."
+     },
+     "3": {
+      "pourquoi_fausse": "Il n'y a aucune conversion automatique vers Aurora Serverless v2.",
+      "serait_bonne_si": "Une migration avait été planifiée par l'équipe."
+     }
+    },
+    "piege": "« Arrêtée » ne veut pas dire « arrêtée pour toujours » : RDS la redémarre au bout de sept jours.",
+    "pour_retenir": "RDS arrêtée : redémarrage automatique après 7 jours, stockage facturé.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Instance RDS arrêtée",
+      "diff": "Sans calcul facturé, stockage conservé, redémarrage après 7 jours."
+     },
+     {
+      "service": "Instance RDS supprimée",
+      "diff": "Plus rien à payer, sauf les snapshots conservés."
+     }
+    ],
+    "mots_cles": [
+     "RDS arrêtée",
+     "un mois"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s2",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q2",
@@ -480,7 +516,43 @@
    "motsCles": [
     "disparaître",
     "sans capacité d'écriture"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le TTL (Time To Live) de DynamoDB supprime automatiquement les éléments dont l'attribut d'expiration est dépassé. Cette suppression ne consomme aucune capacité d'écriture et ne coûte rien : c'est la façon économique de faire disparaître des données au bout de 48 heures.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un Scan quotidien et des suppressions élément par élément consomment lectures et écritures, payées.",
+      "serait_bonne_si": "Le TTL n'existait pas."
+     },
+     "1": {
+      "pourquoi_fausse": "La sauvegarde à un instant donné protège, mais ne supprime rien.",
+      "serait_bonne_si": "Il s'agissait de pouvoir restaurer la table à un moment passé."
+     },
+     "3": {
+      "pourquoi_fausse": "Les règles de cycle de vie ne concernent que S3, pas DynamoDB.",
+      "serait_bonne_si": "Les données étaient des objets S3."
+     }
+    },
+    "piege": "La suppression par TTL n'est pas instantanée : elle intervient en général dans les quarante-huit heures suivant l'expiration.",
+    "pour_retenir": "Faire expirer des éléments DynamoDB sans coût d'écriture : TTL.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "TTL DynamoDB",
+      "diff": "Suppression automatique, sans capacité d'écriture."
+     },
+     {
+      "service": "Suppression manuelle",
+      "diff": "Consomme des lectures et des écritures."
+     }
+    ],
+    "mots_cles": [
+     "disparaître",
+     "sans capacité d'écriture"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s5",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q3",
@@ -518,7 +590,43 @@
    "motsCles": [
     "imprévisible",
     "sans activité"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le mode on-demand de DynamoDB facture les lectures et écritures réellement effectuées, sans prévoir de capacité. Pour un trafic imprévisible avec de longues périodes d'inactivité, il évite de payer de la capacité inutilisée et s'adapte aux pics sans réglage.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une capacité réservée de trois ans est un engagement sans visibilité sur le trafic.",
+      "serait_bonne_si": "Le trafic était stable et connu."
+     },
+     "2": {
+      "pourquoi_fausse": "Standard-IA est une classe de stockage, pas un mode de capacité, et un provisionnement maximal gaspille.",
+      "serait_bonne_si": "Le stockage dominait la facture pour un accès rare."
+     },
+     "3": {
+      "pourquoi_fausse": "Le mode provisionné sur le pic espéré fait payer la capacité inutilisée.",
+      "serait_bonne_si": "Le trafic était prévisible avec peu d'écart."
+     }
+    },
+    "piege": "On-demand n'est pas toujours moins cher : il l'est surtout pour un trafic irrégulier ou inconnu.",
+    "pour_retenir": "Trafic imprévisible et par à-coups : DynamoDB on-demand.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "On-demand",
+      "diff": "Paiement à la requête, sans planification."
+     },
+     {
+      "service": "Provisionné",
+      "diff": "Capacité fixée à l'avance, moins cher si stable."
+     }
+    ],
+    "mots_cles": [
+     "imprévisible",
+     "sans activité"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s4",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q4",
@@ -558,7 +666,43 @@
    "motsCles": [
     "très régulière",
     "trois ans"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une charge très régulière et stable pour trois ans est le cas idéal des engagements. Une Reserved Instance RDS réduit le prix de l'instance, et la capacité DynamoDB provisionnée avec réservation (reserved capacity) réduit le coût des lectures et écritures. L'engagement est rentable quand l'usage est stable.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Spot n'existe pas pour RDS, et une seconde table identique double le coût.",
+      "serait_bonne_si": "Il s'agissait d'instances EC2 relançables."
+     },
+     "1": {
+      "pourquoi_fausse": "Le paiement à l'usage coûte plus cher sur une charge constante qu'une capacité réservée.",
+      "serait_bonne_si": "La charge était irrégulière."
+     },
+     "3": {
+      "pourquoi_fausse": "Arrêter la base ou supprimer la table la nuit est impossible : la charge est permanente.",
+      "serait_bonne_si": "Les bases étaient des environnements de test."
+     }
+    },
+    "piege": "Stable et durable : s'engager. Irrégulier : payer à l'usage.",
+    "pour_retenir": "Charge régulière sur trois ans : Reserved Instance RDS + capacité DynamoDB réservée.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Reserved Instance RDS",
+      "diff": "Remise contre un engagement d'un ou trois ans."
+     },
+     {
+      "service": "Aurora Serverless",
+      "diff": "Pour une charge variable, pas stable."
+     }
+    ],
+    "mots_cles": [
+     "très régulière",
+     "trois ans"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s2",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q5",
@@ -597,7 +741,44 @@
     "quelques heures",
     "imprévisibles",
     "reprise acceptable"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Aurora Serverless v2, compatible PostgreSQL, ajuste sa capacité à la charge, et peut se mettre en pause automatiquement quand elle n'est pas utilisée : hors usage, la capacité tombe à zéro. Le délai de reprise de quelques secondes est acceptable, donc le coût et la gestion sont minimaux pour un usage imprévisible de quelques heures par semaine.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une grande instance réservée trois ans et toujours allumée est payée presque tout le temps pour rien.",
+      "serait_bonne_si": "L'usage était continu."
+     },
+     "2": {
+      "pourquoi_fausse": "Un cluster Redshift provisionné permanent est inadapté à des requêtes PostgreSQL et très coûteux.",
+      "serait_bonne_si": "Il s'agissait d'analyses sur de gros volumes."
+     },
+     "3": {
+      "pourquoi_fausse": "Arrêter et redémarrer à la main est de la gestion manuelle, impossible pour des usages imprévisibles.",
+      "serait_bonne_si": "Les usages étaient planifiés à l'avance."
+     }
+    },
+    "piege": "Pour un usage rare, le « serverless avec pause » évite le coût de la capacité au repos.",
+    "pour_retenir": "Usage rare et imprévisible, SQL PostgreSQL ou MySQL : Aurora Serverless v2 avec pause.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Aurora Serverless v2",
+      "diff": "Capacité ajustée, pause possible."
+     },
+     {
+      "service": "RDS provisionné",
+      "diff": "Capacité fixe, payée tant qu'elle est allumée."
+     }
+    ],
+    "mots_cles": [
+     "quelques heures",
+     "imprévisibles",
+     "reprise acceptable"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s2",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q6",
@@ -637,7 +818,44 @@
     "téraoctets",
     "rarement consulté",
     "stockage domine"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "DynamoDB propose une classe de table Standard-IA (Infrequent Access) : le stockage coûte nettement moins cher, mais les lectures et écritures sont un peu plus chères. Pour un historique de plusieurs téraoctets rarement consulté, où le stockage domine la facture, c'est le bon compromis.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Le mode on-demand change la facturation des requêtes, pas le prix du stockage.",
+      "serait_bonne_si": "Le trafic de requêtes dominait la facture."
+     },
+     "2": {
+      "pourquoi_fausse": "Des GSI supplémentaires augmentent le stockage au lieu de le réduire.",
+      "serait_bonne_si": "Il fallait accélérer une recherche par un autre attribut."
+     },
+     "3": {
+      "pourquoi_fausse": "Un cluster DAX ajoute un coût sans réduire le stockage.",
+      "serait_bonne_si": "Les lectures répétées étaient très nombreuses."
+     }
+    },
+    "piege": "Il faut identifier ce qui domine la facture : stockage ou requêtes, pour choisir la classe.",
+    "pour_retenir": "Gros historique DynamoDB rarement lu : classe de table Standard-IA.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "DynamoDB Standard",
+      "diff": "Requêtes moins chères, stockage plus cher."
+     },
+     {
+      "service": "DynamoDB Standard-IA",
+      "diff": "Stockage moins cher, requêtes plus chères."
+     }
+    ],
+    "mots_cles": [
+     "téraoctets",
+     "rarement consulté",
+     "stockage domine"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s4",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q7",
@@ -682,7 +900,50 @@
     "test",
     "Multi-AZ",
     "requête mensuelle"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux économies sans risque. Pour les bases de test, passer en Single-AZ et supprimer les snapshots manuels inutiles : la haute disponibilité y est superflue et chaque snapshot a un coût. Pour une requête mensuelle, remplacer le cluster Redshift permanent par Athena sur S3 ou Redshift Serverless : on paie à l'usage.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "Athena ou Redshift Serverless se facturent à l'usage, sans cluster allumé en permanence."
+     },
+     "1": {
+      "pourquoi_fausse": "Des IOPS provisionnés font monter le coût, sans rapport avec le besoin.",
+      "serait_bonne_si": "Les tests exigeaient des performances très élevées."
+     },
+     "2": {
+      "pourquoi_vraie": "Le Multi-AZ est superflu pour des tests, et les vieux snapshots se paient."
+     },
+     "3": {
+      "pourquoi_fausse": "Désactiver sauvegardes et Multi-AZ de la production est un risque inacceptable.",
+      "serait_bonne_si": "La base était un environnement de test sans valeur."
+     },
+     "4": {
+      "pourquoi_fausse": "Chaque read replica coûte comme une instance, ce qui augmente la facture.",
+      "serait_bonne_si": "Le problème était la charge de lecture et non le coût."
+     }
+    },
+    "piege": "Réduire les coûts de test ne doit pas toucher à la production : la question le précise.",
+    "pour_retenir": "Tests : Single-AZ et nettoyage. Requête rare : Athena ou Redshift Serverless.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Multi-AZ",
+      "diff": "Haute disponibilité, coût double : pour la production."
+     },
+     {
+      "service": "Single-AZ",
+      "diff": "Moins cher, suffisant pour des tests."
+     }
+    ],
+    "mots_cles": [
+     "test",
+     "Multi-AZ",
+     "requête mensuelle"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s3",
+    "tag_anki": "D4::4.5"
+   }
   },
   {
    "id": "L4.5-Q8",
@@ -726,7 +987,45 @@
     "à l'improviste",
     "imprévisibles",
     "sessions"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Chaque profil reçoit le mécanisme adapté. La base permanente : Reserved Instance (engagement sur un usage stable). La démo utilisée à l'improviste : Aurora Serverless v2 en pause. La table au trafic en dents de scie : DynamoDB on-demand. Les sessions qui s'accumulent : TTL, suppression automatique sans coût d'écriture.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Arrêter la production chaque semaine est inacceptable, et la suppression manuelle des sessions est un effort élevé.",
+      "serait_bonne_si": "La base permanente était un environnement de test."
+     },
+     "1": {
+      "pourquoi_fausse": "Les engagements et capacités sont inversés : serverless au maximum en production, réservation pour la démo.",
+      "serait_bonne_si": "Les profils d'usage étaient l'inverse de ceux décrits."
+     },
+     "2": {
+      "pourquoi_fausse": "La démo serait surpayée avec une réservation, et DAX est un cache, il ne supprime rien.",
+      "serait_bonne_si": "La démo était utilisée en continu."
+     }
+    },
+    "piege": "Associer chaque modèle de facturation à son profil d'usage : stable, sporadique, imprévisible, à expirer.",
+    "pour_retenir": "Stable : réservation. Sporadique : serverless en pause. Imprévisible : on-demand. Expirant : TTL.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "TTL",
+      "diff": "Supprime les sessions expirées sans coût."
+     },
+     {
+      "service": "DAX",
+      "diff": "Cache de lecture, ne supprime rien."
+     }
+    ],
+    "mots_cles": [
+     "permanente",
+     "à l'improviste",
+     "imprévisibles",
+     "sessions"
+    ],
+    "lesson_id": "4.5",
+    "section_id": "4.5-s5",
+    "tag_anki": "D4::4.5"
+   }
   }
  ]
 }

@@ -581,3 +581,32 @@ body.sans-nav .nav { display: none; }
 .synchro p + p { margin-top: 6px; }
 .code-synchro { font: 700 20px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; padding: 10px; border-radius: var(--rayon); background: var(--fond); user-select: all; -webkit-user-select: all; }
 .champ-code { width: 100%; min-height: var(--tactile); margin-top: 6px; padding: 0 12px; border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--fond); color: var(--texte); font: 600 17px ui-monospace, Menlo, Consolas, monospace; }
+
+.champ textarea, .champ input { width: 100%; padding: 10px 12px; border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--fond); color: var(--texte); font: inherit; }
+.champ textarea { resize: vertical; }
+.fc-perso { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 8px 0; }
+.fc-perso small { color: var(--texte-2); }
+.fc-paquet-nom { overflow-wrap: anywhere; }
+.fc-dos { overflow-wrap: anywhere; }
+
+a.mode { text-decoration: none; color: inherit; }
+.mode + a.mode, a.mode + .mode { margin-top: 10px; }
+
+.pct-plan { text-align: center; font-size: 34px; font-weight: 800; margin: 10px 0 0; }
+.pct-plan.ok { color: var(--vert); } .pct-plan.mid { color: var(--accent); } .pct-plan.ko { color: var(--rouge); }
+.verdict-plan { text-align: center; font-weight: 700; margin-top: 6px; }
+.verdict-plan.ok { color: var(--vert); } .verdict-plan.mid { color: var(--accent); } .verdict-plan.ko { color: var(--rouge); }
+.carnet-e { margin-top: 12px; }
+.carnet-champs { display: grid; gap: 6px; padding: 10px 12px 12px; background: var(--carte); border: 1px solid var(--bord); border-top: 0; border-radius: 0 0 var(--rayon) var(--rayon); }
+.carnet-champs label { font-weight: 600; font-size: 14px; }
+.carnet-champs input, .carnet-champs textarea, .carnet-select { width: 100%; min-height: 44px; padding: 8px 12px; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: var(--rayon); font: inherit; }
+.carnet-select { margin-bottom: 8px; }
+
+.serait { display: block; margin-top: 4px; font-style: italic; color: var(--texte-2); }
+.enrichi { margin-top: 14px; }
+.bloc-enr { margin-top: 10px; padding: 10px 12px; border-radius: var(--rayon); background: var(--carte); border: 1px solid var(--bord); overflow-wrap: anywhere; }
+.bloc-enr h4 { margin: 0 0 4px; font-size: 14px; }
+.bloc-enr p { margin: 0; line-height: 1.5; }
+.bloc-enr p + p { margin-top: 6px; }
+.bloc-enr.bon { border-color: var(--vert); } .bloc-enr.piege { border-color: var(--accent); } .bloc-enr.retenir { border-color: var(--bleu); }
+.enrichi .rate-detail { margin-top: 10px; }

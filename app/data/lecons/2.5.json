@@ -429,7 +429,44 @@
     "traitées plusieurs fois",
     "deux minutes",
     "défaut"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Quand un consommateur lit un message, SQS le rend invisible pendant le visibility timeout, 30 secondes par défaut. Le traitement dure deux minutes : au bout de 30 secondes le message redevient visible et un autre consommateur le reprend. Porter le timeout au-delà de la durée maximale de traitement garde le message invisible jusqu'à sa suppression.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le long polling réduit les réponses vides, il ne change pas le moment où le message redevient visible.",
+      "serait_bonne_si": "Le problème était un grand nombre de requêtes de lecture sans résultat."
+     },
+     "1": {
+      "pourquoi_fausse": "Une delay queue retarde la première visibilité du message, mais ne protège pas un message déjà en cours de traitement.",
+      "serait_bonne_si": "Il fallait laisser passer un délai avant le premier traitement."
+     },
+     "2": {
+      "pourquoi_fausse": "La rétention fixe la durée de conservation des messages, pas leur réapparition au bout de 30 secondes.",
+      "serait_bonne_si": "Des messages disparaissaient avant d'être lus."
+     }
+    },
+    "piege": "Un timeout plus court que le traitement produit des doublons : le message revient alors qu'un consommateur travaille encore dessus.",
+    "pour_retenir": "Traitement long et doublons : visibility timeout supérieur à la durée du traitement.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Visibility timeout",
+      "diff": "Cache un message déjà lu pendant son traitement."
+     },
+     {
+      "service": "Delay queue",
+      "diff": "Retarde la première visibilité d'un nouveau message."
+     }
+    ],
+    "mots_cles": [
+     "traitées plusieurs fois",
+     "deux minutes",
+     "défaut"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s4",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q2",
@@ -467,7 +504,43 @@
    "motsCles": [
     "file souvent vide",
     "requêtes inutiles"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Avec le short polling, chaque requête de lecture répond tout de suite, même vide, et facture donc des appels inutiles. Le long polling fait attendre SQS jusqu'à 20 secondes l'arrivée d'un message avant de répondre : il y a beaucoup moins de réponses vides, donc moins de requêtes et une facture réduite.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Une file FIFO n'empêche pas les consommateurs d'interroger sans cesse : les réponses vides subsistent.",
+      "serait_bonne_si": "L'ordre strict des messages était exigé."
+     },
+     "2": {
+      "pourquoi_fausse": "Réduire la rétention à une minute supprimerait des messages non traités sans réduire le nombre de requêtes.",
+      "serait_bonne_si": "Les messages n'avaient aucune valeur au-delà d'une minute."
+     },
+     "3": {
+      "pourquoi_fausse": "Un visibility timeout à zéro rend les messages visibles aussitôt : plus de doublons, sans moins de requêtes.",
+      "serait_bonne_si": "Le traitement était instantané et sans risque de doublon."
+     }
+    },
+    "piege": "Le piège est de penser qu'il faut changer le type de file : la solution est dans le mode de lecture.",
+    "pour_retenir": "File souvent vide, facture en hausse : long polling (jusqu'à 20 secondes).",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Short polling",
+      "diff": "Répond tout de suite, même vide : plus de requêtes."
+     },
+     {
+      "service": "Long polling",
+      "diff": "Attend un message jusqu'à 20 s : moins de réponses vides."
+     }
+    ],
+    "mots_cles": [
+     "file souvent vide",
+     "requêtes inutiles"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s4",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q3",
@@ -505,7 +578,43 @@
    "motsCles": [
     "arrêté cinq jours",
     "réglages par défaut"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La rétention par défaut d'une file SQS est de quatre jours. Le consommateur est arrêté cinq jours : les messages envoyés le premier jour ont dépassé les quatre jours et ont été supprimés. Il aurait fallu allonger la rétention, jusqu'à 14 jours au maximum.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Quatorze jours est le maximum configurable, pas la valeur par défaut, qui est de quatre jours.",
+      "serait_bonne_si": "La rétention avait été portée manuellement à 14 jours."
+     },
+     "2": {
+      "pourquoi_fausse": "La rétention est toujours limitée : aucun message ne reste indéfiniment dans SQS.",
+      "serait_bonne_si": "Le service était un stockage durable comme S3, sans durée limite."
+     },
+     "3": {
+      "pourquoi_fausse": "La DLQ reçoit les messages relus trop souvent et doit être configurée ; elle ne récupère pas les messages expirés.",
+      "serait_bonne_si": "Les messages avaient été reçus plus de fois que le maximum autorisé."
+     }
+    },
+    "piege": "Confondre la valeur par défaut (4 jours) et le maximum (14 jours) fait croire que tout est conservé.",
+    "pour_retenir": "SQS : rétention de 4 jours par défaut, jusqu'à 14 jours.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Rétention",
+      "diff": "Durée de conservation d'un message non traité."
+     },
+     {
+      "service": "Dead Letter Queue",
+      "diff": "File des messages échoués après plusieurs réceptions."
+     }
+    ],
+    "mots_cles": [
+     "arrêté cinq jours",
+     "réglages par défaut"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s2",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q4",
@@ -544,7 +653,44 @@
     "ordre par article",
     "sans doublon",
     "en parallèle"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une file FIFO garantit l'ordre et empêche les doublons, mais l'ordre s'applique à l'intérieur d'un message group ID. En prenant l'identifiant de l'article comme group ID, les mises à jour d'un même article restent dans l'ordre, tandis que les articles différents sont traités en parallèle.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Une file standard ne garantit ni l'ordre ni l'absence de doublon, quel que soit le polling.",
+      "serait_bonne_si": "L'ordre et les doublons n'avaient aucune importance."
+     },
+     "1": {
+      "pourquoi_fausse": "Un seul group ID garantit l'ordre, mais tout est alors traité en série : pas de parallélisme.",
+      "serait_bonne_si": "Un seul flux ordonné suffisait et le débit était faible."
+     },
+     "2": {
+      "pourquoi_fausse": "Une DLQ ne rétablit aucun ordre : elle ne fait qu'isoler des messages en échec.",
+      "serait_bonne_si": "Il fallait examiner les messages qui échouent trop souvent."
+     }
+    },
+    "piege": "FIFO seul ne suffit pas : le choix du message group ID fixe le degré de parallélisme.",
+    "pour_retenir": "Ordre par clé et parallélisme : FIFO avec un group ID par clé.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "File standard",
+      "diff": "Débit très élevé, ordre non garanti, doublons possibles."
+     },
+     {
+      "service": "File FIFO",
+      "diff": "Ordre garanti par groupe, sans doublon."
+     }
+    ],
+    "mots_cles": [
+     "ordre par article",
+     "sans doublon",
+     "en parallèle"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s3",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q5",
@@ -582,7 +728,43 @@
    "motsCles": [
     "relus sans fin",
     "isoler"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une Dead Letter Queue est une file où SQS déplace seul les messages reçus plus de fois que le maximum fixé (maxReceiveCount). Les messages au format invalide cessent de bloquer la file principale et sont conservés pour examen. Il suffit de la configurer, sans écrire de code.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Écrire une fonction pour parcourir et recopier les messages est du développement inutile alors qu'une fonction native existe.",
+      "serait_bonne_si": "Aucune fonctionnalité intégrée n'existait pour isoler les messages."
+     },
+     "1": {
+      "pourquoi_fausse": "Supprimer les messages en erreur les fait perdre sans analyse, alors qu'on veut les examiner.",
+      "serait_bonne_si": "Les messages invalides pouvaient être ignorés sans conséquence."
+     },
+     "3": {
+      "pourquoi_fausse": "Un timeout de douze heures retarde seulement leur retour : ils reviennent toujours et bloquent le traitement.",
+      "serait_bonne_si": "Le traitement d'un message prenait réellement jusqu'à douze heures."
+     }
+    },
+    "piege": "Pas de code à écrire : la DLQ est un réglage de la file, pas un développement.",
+    "pour_retenir": "Messages poison : Dead Letter Queue avec un nombre maximal de réceptions.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Dead Letter Queue",
+      "diff": "Reçoit les messages qui échouent trop souvent."
+     },
+     {
+      "service": "Visibility timeout",
+      "diff": "Retarde seulement le retour d'un message en traitement."
+     }
+    ],
+    "mots_cles": [
+     "relus sans fin",
+     "isoler"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s5",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q6",
@@ -623,7 +805,44 @@
     "dix fois plus",
     "différé",
     "rien perdu"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le pic dépasse dix fois la capacité d'écriture de la base, mais un enregistrement différé est accepté. Une file SQS absorbe les demandes sans perte, puis un consommateur les écrit au rythme que la base supporte. C'est le découplage classique : la file amortit le pic.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Dimensionner la base pour le pic maximal est coûteux et ne garantit rien au-delà du pic prévu.",
+      "serait_bonne_si": "Le pic était constant et que l'écriture devait être immédiate."
+     },
+     "2": {
+      "pourquoi_fausse": "Les read replicas n'acceptent que des lectures : ils n'absorbent pas des écritures.",
+      "serait_bonne_si": "Le problème venait d'un excès de lectures."
+     },
+     "3": {
+      "pourquoi_fausse": "Faire réessayer le navigateur perd les demandes si l'utilisateur ferme la page.",
+      "serait_bonne_si": "Une perte occasionnelle de demandes était acceptable."
+     }
+    },
+    "piege": "Si l'énoncé accepte un traitement différé et exige zéro perte, pense file de messages.",
+    "pour_retenir": "Pic supérieur à la capacité, différé accepté : SQS devant la base.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon SQS",
+      "diff": "File durable : garde les demandes jusqu'à leur traitement."
+     },
+     {
+      "service": "Read replica",
+      "diff": "Pour les lectures, pas pour les écritures."
+     }
+    ],
+    "mots_cles": [
+     "dix fois plus",
+     "différé",
+     "rien perdu"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s6",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q7",
@@ -666,7 +885,50 @@
     "deux fois",
     "file standard",
     "débit élevé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Une file standard garantit une livraison « au moins une fois » : un message peut être livré deux fois. Deux approches : rendre le consommateur idempotent, c'est-à-dire qu'un message traité deux fois n'a aucun effet de plus, et allonger le visibility timeout pour que le message ne réapparaisse pas pendant l'envoi.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "La DLQ n'est pas la cause des doublons : la supprimer ne change rien au problème.",
+      "serait_bonne_si": "Des messages passaient en boucle entre la file et la DLQ."
+     },
+     "1": {
+      "pourquoi_fausse": "Le short polling relit plus souvent, sans effet sur les doublons.",
+      "serait_bonne_si": "L'enjeu était la rapidité de lecture et non l'unicité."
+     },
+     "2": {
+      "pourquoi_vraie": "Un consommateur idempotent enregistre ce qui est déjà traité : un message livré deux fois n'a alors aucun effet."
+     },
+     "3": {
+      "pourquoi_vraie": "Un timeout supérieur au temps d'envoi évite que le message réapparaisse pendant le traitement."
+     },
+     "4": {
+      "pourquoi_fausse": "Raccourcir le timeout fait revenir les messages plus tôt, ce qui augmente les doublons.",
+      "serait_bonne_si": "Des messages restaient invisibles trop longtemps après un échec."
+     }
+    },
+    "piege": "FIFO supprime les doublons mais limite le débit : ici, le débit élevé impose de garder la file standard.",
+    "pour_retenir": "File standard : prévoir les doublons avec un consommateur idempotent.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Idempotence",
+      "diff": "Traiter deux fois donne le même résultat que traiter une fois."
+     },
+     {
+      "service": "File FIFO",
+      "diff": "Évite les doublons, avec un débit plus limité."
+     }
+    ],
+    "mots_cles": [
+     "deux fois",
+     "file standard",
+     "débit élevé"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s3",
+    "tag_anki": "D2::2.5"
+   }
   },
   {
    "id": "L2.5-Q8",
@@ -711,7 +973,45 @@
     "10 appels simultanés",
     "cinq minutes",
     "échecs conservés"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Quatre contraintes à respecter. Les documents de 50 Mo restent dans S3 car un message SQS est limité à 256 Ko : la file ne contient que la référence. La concurrence de Lambda limitée à 10 respecte l'API partenaire. Un visibility timeout supérieur à cinq minutes évite les doublons. Une DLQ conserve les échecs.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un document de 50 Mo dépasse la limite d'un message SQS, l'API serait saturée et le timeout de 30 secondes créerait des doublons.",
+      "serait_bonne_si": "Les documents faisaient quelques Ko et l'API n'avait aucune limite."
+     },
+     "1": {
+      "pourquoi_fausse": "DynamoDB limite un élément à 400 Ko, trop petit pour 50 Mo, et la relance manuelle n'est pas une solution.",
+      "serait_bonne_si": "Les données étaient de petits éléments structurés."
+     },
+     "3": {
+      "pourquoi_fausse": "Sans file, la limite de 10 appels simultanés n'est pas maîtrisée et les échecs se perdent.",
+      "serait_bonne_si": "L'API partenaire acceptait un nombre illimité d'appels."
+     }
+    },
+    "piege": "Une seule exigence oubliée rend l'architecture fausse : taille, limite du partenaire, durée, échecs.",
+    "pour_retenir": "Gros fichier : S3 + référence dans la file. Limite externe : concurrence réservée.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Limite SQS",
+      "diff": "Un message ne dépasse pas 256 Ko."
+     },
+     {
+      "service": "Amazon S3",
+      "diff": "Stocke les gros fichiers, la file ne transporte que le lien."
+     }
+    ],
+    "mots_cles": [
+     "50 Mo",
+     "10 appels simultanés",
+     "cinq minutes",
+     "échecs conservés"
+    ],
+    "lesson_id": "2.5",
+    "section_id": "2.5-s6",
+    "tag_anki": "D2::2.5"
+   }
   }
  ]
 }

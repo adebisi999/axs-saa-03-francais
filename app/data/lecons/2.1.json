@@ -421,7 +421,43 @@
    "motsCles": [
     "perdre au plus",
     "revenir en moins de"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La phrase donne deux limites distinctes. « Perdre au plus dix minutes de commandes » fixe la perte de données acceptable : c'est le RPO, ici 10 minutes. « Revenir en moins de deux heures » fixe la durée de coupure acceptable : c'est le RTO, ici 2 heures. La bonne réponse associe chaque durée à la bonne notion.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Les deux durées ne s'additionnent pas : elles mesurent deux choses indépendantes, la perte de données et le temps de coupure.",
+      "serait_bonne_si": "L'énoncé ne donnait qu'une seule durée globale pour tout l'incident."
+     },
+     "1": {
+      "pourquoi_fausse": "Les deux notions sont inversées : dix minutes concernent les commandes perdues (RPO), pas le délai de retour (RTO).",
+      "serait_bonne_si": "La direction disait que le site doit revenir en dix minutes et que deux heures de commandes perdues sont acceptables."
+     },
+     "2": {
+      "pourquoi_fausse": "La disponibilité et la durabilité décrivent le fonctionnement normal d'un service, pas les objectifs de reprise après un incident.",
+      "serait_bonne_si": "La question portait sur le pourcentage de temps de fonctionnement ou sur la protection à long terme des données."
+     }
+    },
+    "piege": "RPO et RTO se confondent facilement : le P est pour les Pertes de données (Point dans le temps), le T pour le Temps de coupure.",
+    "pour_retenir": "RPO = combien de données je peux perdre. RTO = combien de temps je peux rester arrêté.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "RPO",
+      "diff": "Perte de données tolérée, mesurée en temps (dernière sauvegarde valide)."
+     },
+     {
+      "service": "RTO",
+      "diff": "Durée maximale de coupure avant le retour du service."
+     }
+    ],
+    "mots_cles": [
+     "perdre au plus",
+     "revenir en moins de"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s2",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q2",
@@ -461,7 +497,42 @@
    ],
    "motsCles": [
     "une seule zone de disponibilité"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Un volume EBS est créé dans une zone de disponibilité précise et ne peut être attaché qu'à une instance de cette même zone. Si la zone tombe, le volume et ses données deviennent indisponibles tant qu'on n'a pas restauré un snapshot ailleurs. C'est donc la seule ressource de la liste liée à une seule zone.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "S3 Standard stocke chaque objet sur plusieurs zones de la région : la panne d'une zone ne le rend pas indisponible.",
+      "serait_bonne_si": "Le bucket utilisait la classe S3 One Zone-IA, qui garde les données dans une seule zone."
+     },
+     "2": {
+      "pourquoi_fausse": "SQS est un service régional : il répartit ses messages sur plusieurs zones sans rien configurer.",
+      "serait_bonne_si": "L'énoncé parlait d'un broker déployé sur une seule instance EC2."
+     },
+     "3": {
+      "pourquoi_fausse": "DynamoDB réplique automatiquement les données sur plusieurs zones de la région.",
+      "serait_bonne_si": "La base était installée à la main sur une seule instance EC2."
+     }
+    },
+    "piege": "Les services « gérés » régionaux (S3, SQS, DynamoDB) survivent à la perte d'une zone. Les ressources que vous placez vous-même dans une zone (EBS, instance EC2) non.",
+    "pour_retenir": "Quand on te demande « liée à une seule zone », pense EBS et instance EC2.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon EBS",
+      "diff": "Disque attaché à une instance, limité à une zone de disponibilité."
+     },
+     {
+      "service": "Amazon S3",
+      "diff": "Stockage d'objets régional, réparti sur plusieurs zones."
+     }
+    ],
+    "mots_cles": [
+     "une seule zone de disponibilité"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s4",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q3",
@@ -501,7 +572,44 @@
     "déconnectés",
     "serveur remplacé",
     "sessions en mémoire"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les utilisateurs sont déconnectés parce que la session vit dans la mémoire du serveur qui disparaît. Pour rendre l'application sans état, on sort la session des serveurs et on la met dans un magasin externe partagé, comme ElastiCache ou DynamoDB. N'importe quel serveur, ancien ou nouveau, retrouve alors la session de l'utilisateur.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Empêcher le remplacement supprime la résilience : un serveur défaillant resterait en panne, et l'état local existerait toujours.",
+      "serait_bonne_si": "L'objectif était seulement d'éviter les remplacements, sans chercher la haute disponibilité."
+     },
+     "2": {
+      "pourquoi_fausse": "Un snapshot EBS ne capture pas la mémoire vive, et une copie nocturne serait de toute façon périmée.",
+      "serait_bonne_si": "Les sessions étaient écrites sur le disque EBS plutôt que gardées en mémoire."
+     },
+     "3": {
+      "pourquoi_fausse": "Plus de mémoire garde plus de sessions, mais l'état reste local et disparaît quand le serveur est remplacé.",
+      "serait_bonne_si": "Le problème venait d'un manque de mémoire et non du remplacement de serveurs."
+     }
+    },
+    "piege": "Augmenter la taille d'un serveur ne règle pas un problème d'état local : seul le déplacement de l'état hors du serveur le fait.",
+    "pour_retenir": "Application sans état = l'état (session, panier) est stocké à l'extérieur des serveurs.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon ElastiCache",
+      "diff": "Cache en mémoire très rapide, utilisé pour stocker des sessions."
+     },
+     {
+      "service": "Amazon DynamoDB",
+      "diff": "Base NoSQL durable, aussi utilisable pour les sessions."
+     }
+    ],
+    "mots_cles": [
+     "déconnectés",
+     "serveur remplacé",
+     "sessions en mémoire"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s5",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q4",
@@ -540,7 +648,43 @@
    "motsCles": [
     "pleine capacité immédiatement",
     "moindre coût"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Il faut 6 instances même après la perte d'une zone. Avec 3 zones et 3 instances par zone, on a 9 instances : si une zone tombe, il en reste 6, donc la pleine capacité est conservée tout de suite. C'est la solution la moins chère qui respecte la contrainte.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "12 instances respectent bien l'exigence, mais 3 de plus que nécessaire : ce n'est pas le moindre coût.",
+      "serait_bonne_si": "Seules 2 zones étaient disponibles dans la région."
+     },
+     "1": {
+      "pourquoi_fausse": "Avec 2 instances par zone, la perte d'une zone en laisse 4, sous le minimum de 6.",
+      "serait_bonne_si": "Une baisse de capacité de un tiers était acceptable pendant une panne."
+     },
+     "3": {
+      "pourquoi_fausse": "Tout dans une seule zone la rend critique : si elle tombe, la capacité est nulle le temps que l'Auto Scaling relance ailleurs.",
+      "serait_bonne_si": "L'énoncé acceptait un arrêt de plusieurs minutes pendant la remontée."
+     }
+    },
+    "piege": "Il ne suffit pas d'avoir « le bon nombre » d'instances : il faut compter ce qui reste après la perte de la plus grosse zone.",
+    "pour_retenir": "Capacité N après perte d'une zone sur 3 zones : prévoir N × 3/2 instances, réparties à égalité.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Auto Scaling",
+      "diff": "Ajoute des instances après la panne, avec un délai de démarrage."
+     },
+     {
+      "service": "Capacité répartie",
+      "diff": "Instances déjà actives dans chaque zone : pas de délai."
+     }
+    ],
+    "mots_cles": [
+     "pleine capacité immédiatement",
+     "moindre coût"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s3",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q5",
@@ -580,7 +724,43 @@
    "motsCles": [
     "panne d'un centre de données",
     "budget serré"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Il faut survivre à la panne d'un centre de données, c'est-à-dire d'une zone de disponibilité, avec un budget serré. Répartir l'application et les données sur plusieurs zones d'une même région (Multi-AZ) couvre ce risque, avec une reprise automatique rapide et une réplication synchrone qui garantit un RPO quasi nul. Le coût reste raisonnable.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Deux serveurs dans la même zone tombent ensemble si la zone tombe : le load balancer ne règle rien.",
+      "serait_bonne_si": "Le besoin était seulement de survivre à la panne d'un serveur, pas d'une zone."
+     },
+     "1": {
+      "pourquoi_fausse": "Actif-actif sur deux régions est solide mais bien plus cher et complexe que ne l'exige la panne d'un seul centre de données.",
+      "serait_bonne_si": "Le besoin était de survivre à la panne d'une région entière, avec un budget confortable."
+     },
+     "2": {
+      "pourquoi_fausse": "Une copie nocturne laisse jusqu'à 24 heures de données perdues, alors que le RPO toléré est de 15 minutes.",
+      "serait_bonne_si": "L'outil tolérait une journée entière de données perdues."
+     }
+    },
+    "piege": "Ne pas surdimensionner : plusieurs régions répondent à un risque plus grand que celui de l'énoncé et coûtent bien plus.",
+    "pour_retenir": "Panne d'un centre de données = plusieurs zones. Panne d'une région = plusieurs régions.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Multi-AZ",
+      "diff": "Plusieurs zones d'une région : protège contre la panne d'un centre de données."
+     },
+     {
+      "service": "Multi-région",
+      "diff": "Plusieurs régions : protège contre un sinistre régional, plus coûteux."
+     }
+    ],
+    "mots_cles": [
+     "panne d'un centre de données",
+     "budget serré"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s7",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q6",
@@ -620,7 +800,43 @@
    "motsCles": [
     "point unique de défaillance",
     "priorité"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "La base MySQL est installée à la main sur une seule instance EC2 : si cette instance ou sa zone tombe, toute l'application s'arrête, quel que soit le nombre de serveurs applicatifs. C'est le point unique de défaillance à traiter en premier, par exemple avec Amazon RDS en Multi-AZ.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Un load balancer AWS est lui-même réparti sur toutes les zones activées : il n'est pas un point unique.",
+      "serait_bonne_si": "L'énoncé précisait qu'il était remplacé par une seule instance EC2 faisant office de répartiteur."
+     },
+     "2": {
+      "pourquoi_fausse": "Doubler la région est un risque rare et très coûteux : ce n'est pas la priorité tant qu'un point unique plus simple existe.",
+      "serait_bonne_si": "Tous les autres composants étaient déjà redondants et qu'un sinistre régional était exigé."
+     },
+     "3": {
+      "pourquoi_fausse": "Les instances applicatives sont déjà réparties sur deux zones : elles sont redondantes.",
+      "serait_bonne_si": "Elles étaient toutes dans la même zone."
+     }
+    },
+    "piege": "Un composant « géré » comme le load balancer est déjà redondant. Le point faible est souvent ce que l'on a installé soi-même.",
+    "pour_retenir": "Cherche d'abord la ressource en un seul exemplaire, surtout les données.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "MySQL sur EC2",
+      "diff": "Installé et administré à la main, une seule instance par défaut."
+     },
+     {
+      "service": "Amazon RDS Multi-AZ",
+      "diff": "Base managée avec réplique de secours dans une autre zone."
+     }
+    ],
+    "mots_cles": [
+     "point unique de défaillance",
+     "priorité"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s1",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q7",
@@ -662,7 +878,49 @@
    "motsCles": [
     "appellent directement",
     "jamais essayé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Les composants s'appellent directement et le plan n'a jamais été essayé. Une file SQS entre eux les découple : si la facturation tombe, les demandes attendent dans la file. Tester la restauration vérifie le plan avant le vrai incident.",
+    "options": {
+     "0": {
+      "pourquoi_vraie": "Un plan jamais essayé n'est qu'une hypothèse : le tester révèle ses trous pendant un exercice."
+     },
+     "1": {
+      "pourquoi_fausse": "Un seul gros serveur crée un point unique de défaillance : s'il tombe, tout tombe.",
+      "serait_bonne_si": "L'énoncé demandait de réduire la latence en acceptant de perdre la tolérance aux pannes."
+     },
+     "2": {
+      "pourquoi_fausse": "Attendre plus longtemps garde les appelants bloqués plus longtemps : la panne se propage.",
+      "serait_bonne_si": "L'énoncé disait que la facturation est seulement lente, jamais en panne."
+     },
+     "3": {
+      "pourquoi_fausse": "Une file n'est pas une sauvegarde : ses messages sont gardés 14 jours au maximum et disparaissent une fois traités.",
+      "serait_bonne_si": "Elle ne le serait que si une autre copie durable des données existait déjà."
+     },
+     "4": {
+      "pourquoi_vraie": "La file absorbe les demandes pendant la panne et la facturation rattrape son retard ensuite."
+     }
+    },
+    "piege": "Une file améliore la disponibilité, mais elle ne remplace ni les sauvegardes ni les tests de reprise.",
+    "pour_retenir": "Découpler avec une file, puis tester la reprise : un plan jamais testé ne compte pas.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Amazon SQS",
+      "diff": "File : garde les messages jusqu'à leur traitement."
+     },
+     {
+      "service": "Amazon SNS",
+      "diff": "Diffusion : envoie un message à plusieurs abonnés en même temps."
+     }
+    ],
+    "mots_cles": [
+     "appellent directement",
+     "jamais essayé"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s6",
+    "tag_anki": "D2::2.1"
+   }
   },
   {
    "id": "L2.1-Q8",
@@ -707,7 +965,45 @@
     "autre région",
     "quatre heures",
     "coût maîtrisé"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Trois exigences sont à couvrir. Les serveurs sans état sur trois zones, dimensionnés pour garder toute la capacité après la perte d'une zone, répondent à la panne de zone. Les fichiers dans S3 les sortent des serveurs. La copie vers une seconde région permet de relancer en moins de quatre heures sans payer une infrastructure active en double.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un seul serveur arrête tout si sa zone tombe, et le redémarrage manuel dans une autre région n'est pas préparé.",
+      "serait_bonne_si": "L'énoncé acceptait une interruption de service lors de la panne d'une zone."
+     },
+     "1": {
+      "pourquoi_fausse": "Les fichiers sur disques locaux gardent un état local, et deux régions à pleine capacité en permanence dépassent le budget pour un besoin de quatre heures.",
+      "serait_bonne_si": "Il fallait une reprise quasi instantanée et le coût n'était pas une contrainte."
+     },
+     "3": {
+      "pourquoi_fausse": "Deux serveurs dans une zone s'arrêtent avec elle, et des snapshots dans la même région ne servent à rien si la région est perdue.",
+      "serait_bonne_si": "Les snapshots étaient copiés dans une autre région et les serveurs répartis sur deux zones."
+     }
+    },
+    "piege": "Chaque exigence vise un risque différent : la zone se règle avec le Multi-AZ, la région avec une copie ailleurs, le coût avec une reprise « à froid ».",
+    "pour_retenir": "Multi-AZ pour la zone, copie inter-régions pour le sinistre, sans infrastructure en double.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Pilot light / sauvegarde",
+      "diff": "Copies et reprise rapide en cas de besoin : coût faible."
+     },
+     {
+      "service": "Actif-actif multi-région",
+      "diff": "Deux régions à pleine capacité en permanence : coût élevé."
+     }
+    ],
+    "mots_cles": [
+     "sans baisse de capacité",
+     "autre région",
+     "quatre heures",
+     "coût maîtrisé"
+    ],
+    "lesson_id": "2.1",
+    "section_id": "2.1-s4",
+    "tag_anki": "D2::2.1"
+   }
   }
  ]
 }

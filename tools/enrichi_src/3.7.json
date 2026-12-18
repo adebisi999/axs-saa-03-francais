@@ -1,0 +1,240 @@
+{
+ "L3.7-Q1": {
+  "pourquoi_bonne": "Avec le Lazy Loading (cache-aside), l'application cherche d'abord dans le cache. Si la donnée est absente (cache miss), elle la lit dans la base puis la met en cache. Seules les données réellement demandées entrent dans le cache, donc pas de mémoire gaspillée sur des données jamais lues.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Le Write-Through écrit dans le cache à chaque écriture : il y charge aussi des données jamais lues.",
+    "serait_bonne_si": "Il fallait un cache toujours à jour après chaque écriture."
+   },
+   "1": {
+    "pourquoi_fausse": "La sauvegarde du cluster n'est pas une stratégie de remplissage du cache.",
+    "serait_bonne_si": "Il s'agissait de protéger le contenu du cache contre une perte."
+   },
+   "3": {
+    "pourquoi_fausse": "La réplication Multi-AZ sert la disponibilité, pas le choix des données mises en cache.",
+    "serait_bonne_si": "Il fallait survivre à la panne d'un nœud de cache."
+   }
+  },
+  "piege": "Lazy Loading garde des données potentiellement périmées jusqu'à leur expiration (TTL).",
+  "pour_retenir": "Ne cacher que ce qui est lu : Lazy Loading. Toujours à jour : Write-Through.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Lazy Loading",
+    "diff": "Remplit le cache à la lecture d'une absence."
+   },
+   {
+    "service": "Write-Through",
+    "diff": "Met le cache à jour à chaque écriture."
+   }
+  ]
+ },
+ "L3.7-Q2": {
+  "pourquoi_bonne": "ElastiCache avec Redis OSS ou Valkey propose la réplication, le basculement automatique (Multi-AZ) et les sauvegardes, avec des structures de données riches. C'est le moteur à choisir quand le cache doit résister aux pannes et être restauré.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un instance store n'a aucune réplication gérée et est perdu à l'arrêt.",
+    "serait_bonne_si": "Il s'agissait d'un cache temporaire local à un serveur."
+   },
+   "2": {
+    "pourquoi_fausse": "Memcached n'a ni réplication ni sauvegarde ; un nœud perdu emporte ses données.",
+    "serait_bonne_si": "Le cache était simple, multithread, sans besoin de persistance."
+   },
+   "3": {
+    "pourquoi_fausse": "Le cache d'API Gateway n'est pas un cache de données général : il met en cache des réponses d'API.",
+    "serait_bonne_si": "Il s'agissait de réponses d'une REST API."
+   }
+  },
+  "piege": "Redis (ou Valkey) réplique et sauvegarde ; Memcached non.",
+  "pour_retenir": "Cache résilient, avec sauvegarde : ElastiCache Redis OSS ou Valkey.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Redis / Valkey",
+    "diff": "Réplication, bascule, sauvegarde, structures riches."
+   },
+   {
+    "service": "Memcached",
+    "diff": "Simple, multithread, sans réplication."
+   }
+  ]
+ },
+ "L3.7-Q3": {
+  "pourquoi_bonne": "DynamoDB Accelerator (DAX) est un cache en mémoire entièrement géré pour DynamoDB, qui ramène les lectures de quelques millisecondes à des microsecondes. Il est compatible avec l'API DynamoDB : on remplace le point d'accès par celui de DAX, avec peu de changements de code.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Un read replica RDS n'existe pas pour DynamoDB.",
+    "serait_bonne_si": "La base était une instance RDS."
+   },
+   "1": {
+    "pourquoi_fausse": "Un GSI offre un autre chemin de recherche, pas des réponses en microsecondes.",
+    "serait_bonne_si": "Il fallait interroger sur un autre attribut."
+   },
+   "2": {
+    "pourquoi_fausse": "Memcached demande de réécrire la logique de cache dans l'application : plus de code.",
+    "serait_bonne_si": "La source n'était pas DynamoDB."
+   }
+  },
+  "piege": "DAX n'est utile que pour DynamoDB, et surtout pour les lectures répétées.",
+  "pour_retenir": "Lectures DynamoDB en microsecondes, peu de code : DAX.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "DAX",
+    "diff": "Cache compatible DynamoDB, microsecondes."
+   },
+   {
+    "service": "ElastiCache",
+    "diff": "Cache général, logique à écrire dans l'application."
+   }
+  ]
+ },
+ "L3.7-Q4": {
+  "pourquoi_bonne": "Pour que les utilisateurs ne soient plus déconnectés quand un serveur est remplacé, les sessions doivent sortir des serveurs. ElastiCache Redis ou Valkey avec des réplicas Multi-AZ les stocke à l'extérieur, partagées par tous les serveurs, et résiste à la panne d'un nœud grâce à la bascule automatique.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Les sticky sessions ne règlent rien : la session disparaît toujours avec le serveur.",
+    "serait_bonne_si": "Le serveur n'était jamais remplacé."
+   },
+   "2": {
+    "pourquoi_fausse": "L'instance store reste local et éphémère : la session est perdue avec le serveur.",
+    "serait_bonne_si": "Les sessions pouvaient être recréées sans importance."
+   },
+   "3": {
+    "pourquoi_fausse": "Un cluster Memcached à un seul nœud perd les sessions si ce nœud tombe.",
+    "serait_bonne_si": "La perte occasionnelle de sessions était acceptable."
+   }
+  },
+  "piege": "Externaliser ne suffit pas : le magasin externe doit lui-même résister à une panne.",
+  "pour_retenir": "Sessions partagées et résilientes : Redis ou Valkey avec réplicas Multi-AZ.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Sticky sessions",
+    "diff": "Colle l'utilisateur à un serveur, sans copier l'état."
+   },
+   {
+    "service": "Session externe répliquée",
+    "diff": "Partagée entre serveurs, résiste aux pannes."
+   }
+  ]
+ },
+ "L3.7-Q5": {
+  "pourquoi_bonne": "Le cache d'API Gateway (REST API) garde les réponses pendant un TTL. Pour un catalogue identique pour tous et mis à jour toutes les heures, les réponses sont servies depuis le cache sans invoquer Lambda : moins d'invocations, moins de coût, et rien à coder, il suffit de l'activer.",
+  "options": {
+   "1": {
+    "pourquoi_fausse": "La provisioned concurrency accélère les démarrages, mais le nombre d'invocations reste aussi élevé.",
+    "serait_bonne_si": "Le problème était la latence de démarrage à froid."
+   },
+   "2": {
+    "pourquoi_fausse": "Stocker dans /tmp n'évite pas l'invocation : la fonction est toujours appelée.",
+    "serait_bonne_si": "Le coût dépendait du temps d'exécution et non du nombre d'appels."
+   },
+   "3": {
+    "pourquoi_fausse": "DAX ne sert que DynamoDB : il ne se place pas entre API Gateway et Lambda.",
+    "serait_bonne_si": "La fonction lisait une table DynamoDB très sollicitée."
+   }
+  },
+  "piege": "Le meilleur cache est celui qui évite l'appel : ici, avant même d'atteindre Lambda.",
+  "pour_retenir": "Réponse identique pour tous derrière une REST API : cache d'API Gateway.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Cache API Gateway",
+    "diff": "Évite d'invoquer le backend."
+   },
+   {
+    "service": "DAX",
+    "diff": "Cache pour DynamoDB seulement."
+   }
+  ]
+ },
+ "L3.7-Q6": {
+  "pourquoi_bonne": "Avec le Write-Through, chaque écriture met aussi à jour le cache : celui-ci reflète toujours les écritures de l'application, donc les soldes ne sont jamais périmés après une écriture. Le coût est de cacher aussi des données peu lues, mais c'est le prix de la fraîcheur.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Sans TTL, les données ne seraient jamais rafraîchies, donc périmées.",
+    "serait_bonne_si": "Les données ne changeaient jamais."
+   },
+   "1": {
+    "pourquoi_fausse": "Des nœuds plus gros n'améliorent pas la fraîcheur des données.",
+    "serait_bonne_si": "Le cache manquait de mémoire et évinçait des données utiles."
+   },
+   "2": {
+    "pourquoi_fausse": "Avec un TTL d'une journée, les soldes resteraient périmés longtemps après une écriture.",
+    "serait_bonne_si": "Un retard d'une journée était acceptable."
+   }
+  },
+  "piege": "La fraîcheur demande de mettre à jour le cache à l'écriture, pas seulement d'attendre l'expiration.",
+  "pour_retenir": "Jamais périmé après écriture : Write-Through.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Write-Through",
+    "diff": "Cache mis à jour à chaque écriture."
+   },
+   {
+    "service": "TTL",
+    "diff": "Expiration après un délai, sans garantie de fraîcheur."
+   }
+  ]
+ },
+ "L3.7-Q7": {
+  "pourquoi_bonne": "Deux leviers pour CloudFront. Réduire la clé de cache aux seuls paramètres qui changent la réponse permet à plus de requêtes de partager la même entrée, donc d'augmenter le taux de cache. Publier les images sous des noms de fichiers versionnés fait que la nouvelle version a une nouvelle URL : elle est prise tout de suite, sans attendre l'expiration.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "Ajouter tous les cookies à la clé de cache fragmente le cache : le taux chuterait encore.",
+    "serait_bonne_si": "Le contenu variait réellement selon un cookie."
+   },
+   "1": {
+    "pourquoi_fausse": "DAX est un cache pour DynamoDB, pas un réseau de diffusion de contenu.",
+    "serait_bonne_si": "Les lectures portaient sur une table DynamoDB."
+   },
+   "2": {
+    "pourquoi_vraie": "Un nouveau nom de fichier contourne le cache : la nouvelle version est servie immédiatement."
+   },
+   "3": {
+    "pourquoi_vraie": "Moins de variantes dans la clé de cache : davantage de requêtes partagent la même entrée."
+   },
+   "4": {
+    "pourquoi_fausse": "Un TTL d'un an sur des noms inchangés rendrait les mises à jour invisibles.",
+    "serait_bonne_si": "Les noms de fichiers étaient versionnés, ce qui rend un long TTL sûr."
+   }
+  },
+  "piege": "Un long TTL n'est sûr que si le nom du fichier change à chaque version.",
+  "pour_retenir": "Taux de cache faible : réduire la clé de cache. Nouvelles versions : noms versionnés.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "Clé de cache",
+    "diff": "Détermine quelles requêtes partagent une entrée."
+   },
+   {
+    "service": "Invalidation",
+    "diff": "Retire des objets du cache, payante au-delà d'un quota."
+   }
+  ]
+ },
+ "L3.7-Q8": {
+  "pourquoi_bonne": "Chaque cache correspond à sa source. DAX accélère les lectures répétées de profils dans DynamoDB. ElastiCache Redis Multi-AZ gère le classement en temps réel (sorted sets) avec résilience, et peut aussi cacher les résultats SQL d'Aurora avec un TTL de dix minutes, délai de retard accepté.",
+  "options": {
+   "0": {
+    "pourquoi_fausse": "DAX ne cache pas Aurora, et un Memcached à un seul nœud rend le classement fragile.",
+    "serait_bonne_si": "La source des profils était la seule à accélérer."
+   },
+   "1": {
+    "pourquoi_fausse": "Memcached et le cache d'API Gateway n'offrent pas de classement trié ni de fraîcheur maîtrisée pour le SQL.",
+    "serait_bonne_si": "Les besoins se limitaient à des réponses d'API identiques."
+   },
+   "3": {
+    "pourquoi_fausse": "Les replicas, DAX et CloudFront sont des outils sans rapport avec ces trois besoins.",
+    "serait_bonne_si": "Chaque outil servait sa source propre, ce qui n'est pas le cas."
+   }
+  },
+  "piege": "Vérifier à chaque fois : DAX ne sert que DynamoDB, Redis sert le classement et les résultats SQL.",
+  "pour_retenir": "DynamoDB : DAX. Classement : Redis sorted sets. Résultats SQL lourds : Redis avec TTL.",
+  "a_ne_pas_confondre": [
+   {
+    "service": "DAX",
+    "diff": "Cache de DynamoDB uniquement."
+   },
+   {
+    "service": "ElastiCache Redis",
+    "diff": "Cache général, classement, sessions, résultats SQL."
+   }
+  ]
+ }
+}

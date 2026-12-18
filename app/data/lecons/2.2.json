@@ -453,7 +453,43 @@
    "motsCles": [
     "UDP",
     "adresses IP fixes"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Deux besoins s'additionnent : transporter de l'UDP et offrir des adresses IP fixes. Le Network Load Balancer travaille au niveau 4, gère TCP, UDP et TLS, et accepte une adresse Elastic IP par zone. Les clients peuvent donc autoriser ces adresses dans leurs pare-feu, ce qu'aucun autre répartiteur ne permet ici.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un ALB ne gère ni l'UDP, ni les adresses Elastic IP : son adresse change et il ne parle que HTTP et HTTPS.",
+      "serait_bonne_si": "Le trafic était du HTTP avec routage par chemin et sans besoin d'IP fixes."
+     },
+     "1": {
+      "pourquoi_fausse": "L'ALB ne traite que HTTP et HTTPS : il n'existe pas d'écouteur UDP, et un certificat ACM ne change rien à cela.",
+      "serait_bonne_si": "Les clients envoyaient du HTTPS à chiffrer sur le répartiteur."
+     },
+     "2": {
+      "pourquoi_fausse": "Le Gateway Load Balancer insère des appliances réseau (pare-feu, inspection) dans le flux, il ne sert pas à publier une application.",
+      "serait_bonne_si": "Il fallait faire passer le trafic par des pare-feu virtuels d'un éditeur."
+     }
+    },
+    "piege": "Le piège est de choisir l'ALB par habitude : dès qu'on lit UDP ou IP fixes, c'est le NLB.",
+    "pour_retenir": "UDP, TCP, adresses statiques, très forte performance : Network Load Balancer.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Network Load Balancer",
+      "diff": "Niveau 4 : TCP, UDP, TLS, adresses IP statiques."
+     },
+     {
+      "service": "Application Load Balancer",
+      "diff": "Niveau 7 : HTTP/HTTPS, routage par chemin ou par hôte."
+     }
+    ],
+    "mots_cles": [
+     "UDP",
+     "adresses IP fixes"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s2",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q2",
@@ -491,7 +527,43 @@
    "motsCles": [
     "pare-feu virtuels d'un éditeur",
     "tout le trafic"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le Gateway Load Balancer est fait pour insérer de façon transparente des appliances réseau tierces : pare-feu, détection d'intrusion, inspection. Il envoie le trafic vers un groupe d'appliances, les répartit et les met à l'échelle, tout en conservant le flux d'origine grâce au protocole GENEVE. C'est exactement le besoin décrit.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un ALB ne traite que du HTTP et du HTTPS : il ne peut pas faire passer tout le trafic par des appliances tierces.",
+      "serait_bonne_si": "Le besoin était de router des requêtes web par chemin vers différents services."
+     },
+     "2": {
+      "pourquoi_fausse": "Le Classic Load Balancer est une génération ancienne et ne propose pas l'insertion transparente d'appliances.",
+      "serait_bonne_si": "Il s'agissait d'une vieille application qui l'utilise déjà et qu'on ne souhaite pas migrer."
+     },
+     "3": {
+      "pourquoi_fausse": "Un NLB répartit des connexions entre cibles, mais n'insère pas de manière transparente des appliances dans le flux.",
+      "serait_bonne_si": "Le besoin était des adresses IP fixes et un fort débit pour un service TCP."
+     }
+    },
+    "piege": "Un NLB paraît proche (couche 4, très rapide), mais seul le GWLB gère le flux GENEVE vers des appliances.",
+    "pour_retenir": "Pare-feu ou inspection tierce à l'échelle : Gateway Load Balancer.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Gateway Load Balancer",
+      "diff": "Insère des appliances tierces de façon transparente (GENEVE)."
+     },
+     {
+      "service": "Network Load Balancer",
+      "diff": "Répartit des connexions vers des cibles qui sont l'application elle-même."
+     }
+    ],
+    "mots_cles": [
+     "pare-feu virtuels d'un éditeur",
+     "tout le trafic"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s2",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q3",
@@ -530,7 +602,44 @@
     "NLB",
     "zone a saturée",
     "répartition"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Sur un Network Load Balancer, le cross-zone load balancing est désactivé par défaut. Chaque zone reçoit donc une part égale du trafic, quelle que soit sa taille. Avec 2 instances dans la zone a et 8 dans la zone b, chaque instance de la zone a reçoit quatre fois plus de trafic. Il faut activer le cross-zone pour répartir selon le nombre de cibles.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Le deregistration delay ne concerne que le temps laissé aux requêtes en cours quand une cible est retirée, pas la répartition.",
+      "serait_bonne_si": "Des requêtes étaient coupées lors de retraits de cibles."
+     },
+     "2": {
+      "pourquoi_fausse": "Sur un NLB il est désactivé par défaut, contrairement à l'ALB. Changer le type d'instance ne règle pas la cause.",
+      "serait_bonne_si": "Le répartiteur était un ALB où le cross-zone est actif par défaut."
+     },
+     "3": {
+      "pourquoi_fausse": "Les health checks vérifient la santé des cibles, pas la répartition ; les désactiver masquerait les pannes.",
+      "serait_bonne_si": "Les instances étaient retirées à tort à cause de contrôles trop stricts."
+     }
+    },
+    "piege": "Le défaut change selon le type : actif sur l'ALB, désactivé sur le NLB (et sur le GWLB).",
+    "pour_retenir": "NLB : cross-zone désactivé par défaut, à activer si les zones sont inégales.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "ALB",
+      "diff": "Cross-zone toujours actif au niveau du répartiteur."
+     },
+     {
+      "service": "NLB",
+      "diff": "Cross-zone désactivé par défaut, à activer."
+     }
+    ],
+    "mots_cles": [
+     "NLB",
+     "zone a saturée",
+     "répartition"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s3",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q4",
@@ -570,7 +679,44 @@
     "running",
     "ne répond plus",
     "jamais remplacées"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Par défaut, un groupe Auto Scaling juge la santé d'une instance avec les contrôles EC2 : tant que la machine est « running », elle est saine, même si l'application est bloquée. En activant les health checks ELB, le groupe tient compte de l'avis du load balancer et remplace les instances qu'il juge malades.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Augmenter le maximum ajoute de la capacité possible mais ne remplace pas les instances malades qui restent en place.",
+      "serait_bonne_si": "Le problème était un manque de capacité en cas de forte charge."
+     },
+     "2": {
+      "pourquoi_fausse": "Le type de load balancer ne déclenche pas le remplacement : c'est la configuration de la santé du groupe qui le fait.",
+      "serait_bonne_si": "Le besoin était des adresses IP fixes par zone."
+     },
+     "3": {
+      "pourquoi_fausse": "Le cross-zone change la répartition du trafic entre zones, pas le remplacement des instances.",
+      "serait_bonne_si": "Le trafic était déséquilibré entre les zones."
+     }
+    },
+    "piege": "« running » veut dire que la machine tourne, pas que l'application répond : le contrôle EC2 seul ne le voit pas.",
+    "pour_retenir": "ASG derrière un load balancer : active les health checks ELB.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Health check EC2",
+      "diff": "Vérifie que la machine est démarrée et joignable."
+     },
+     {
+      "service": "Health check ELB",
+      "diff": "Vérifie que l'application répond au load balancer."
+     }
+    ],
+    "mots_cles": [
+     "running",
+     "ne répond plus",
+     "jamais remplacées"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s4",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q5",
@@ -608,7 +754,43 @@
    "motsCles": [
     "chaque jour à 9 h",
     "dix minutes pour démarrer"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Le pic arrive tous les jours à la même heure : il est prévisible. Une action de scaling planifiée augmente la capacité avant 9 h, par exemple à 8 h 45, ce qui laisse aux instances les dix minutes pour démarrer. Aucune mesure ni réglage fin n'est nécessaire, donc c'est la solution qui demande le moins d'effort.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le target tracking réagit après la montée de charge, donc trop tard, et une cible à 5 % gaspillerait de la capacité toute la journée.",
+      "serait_bonne_si": "La charge était imprévisible et les instances démarraient en quelques secondes."
+     },
+     "1": {
+      "pourquoi_fausse": "Un lifecycle hook retient l'instance avant sa mise en service : il rallonge encore le délai au lieu de l'anticiper.",
+      "serait_bonne_si": "Il fallait exécuter une configuration avant que l'instance ne reçoive du trafic."
+     },
+     "2": {
+      "pourquoi_fausse": "Allonger le cooldown fait réagir le groupe encore plus lentement après chaque ajout.",
+      "serait_bonne_si": "Le groupe ajoutait trop d'instances en rafale et qu'il fallait le calmer."
+     }
+    },
+    "piege": "Quand l'énoncé donne une heure précise et répétée, pense au scaling planifié plutôt qu'à une politique dynamique.",
+    "pour_retenir": "Pic connu : scaling planifié. Pic inconnu : target tracking.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Scaling planifié",
+      "diff": "Change la capacité à une date ou heure choisie."
+     },
+     {
+      "service": "Target tracking",
+      "diff": "Ajuste la capacité pour tenir une métrique cible, après coup."
+     }
+    ],
+    "mots_cles": [
+     "chaque jour à 9 h",
+     "dix minutes pour démarrer"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s5",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q6",
@@ -648,7 +830,43 @@
    "motsCles": [
     "réductions de capacité",
     "interrompus"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Quand l'Auto Scaling retire une instance, l'ALB cesse de lui envoyer de nouvelles requêtes mais laisse celles en cours se terminer pendant le deregistration delay (300 secondes par défaut). Les exports durent huit minutes, soit 480 secondes : il faut augmenter ce délai au-delà de cette durée pour que les requêtes en cours puissent finir.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Un second ALB ne change rien : le retrait d'une cible couperait toujours les requêtes en cours.",
+      "serait_bonne_si": "Le problème était l'isolation du trafic ou du routage par nom d'hôte."
+     },
+     "1": {
+      "pourquoi_fausse": "Désactiver le cross-zone n'empêche pas le retrait d'une cible lors d'une réduction de capacité.",
+      "serait_bonne_si": "Le souci était une répartition inégale du trafic entre zones."
+     },
+     "3": {
+      "pourquoi_fausse": "Des health checks plus fréquents retirent plus vite les cibles, ce qui aggrave les coupures au lieu de les éviter.",
+      "serait_bonne_si": "L'application restait trop longtemps visible après une panne."
+     }
+    },
+    "piege": "Le délai par défaut de 300 s est inférieur à huit minutes : c'est ce qui coupe les exports longs.",
+    "pour_retenir": "Requêtes longues coupées au scale-in : allonge le deregistration delay.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Deregistration delay",
+      "diff": "Temps laissé aux requêtes en cours quand la cible est retirée."
+     },
+     {
+      "service": "Health check",
+      "diff": "Contrôle périodique de la santé d'une cible."
+     }
+    ],
+    "mots_cles": [
+     "réductions de capacité",
+     "interrompus"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s3",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q7",
@@ -693,7 +911,50 @@
     "file SQS",
     "imprévisible",
     "journaux avant suppression"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "Il y a deux besoins : suivre une charge imprévisible et copier les journaux avant la suppression. Le target tracking sur le nombre de messages en attente par instance ajuste la capacité au retard réel de la file. Le lifecycle hook de terminaison met l'instance en attente pour laisser le temps de copier les journaux vers S3.",
+    "options": {
+     "0": {
+      "pourquoi_fausse": "Le deregistration delay concerne le trafic d'un load balancer, absent ici puisque les workers lisent une file SQS.",
+      "serait_bonne_si": "Les instances étaient derrière un ALB et recevaient des requêtes HTTP."
+     },
+     "1": {
+      "pourquoi_vraie": "Le hook met l'instance en état d'attente à l'arrêt : le script copie les journaux dans S3, puis l'arrêt se poursuit."
+     },
+     "2": {
+      "pourquoi_fausse": "Une action planifiée suppose une charge prévisible, alors qu'ici elle ne l'est pas.",
+      "serait_bonne_si": "Le pic arrivait chaque matin à la même heure."
+     },
+     "3": {
+      "pourquoi_vraie": "La métrique « messages en attente par instance » suit le retard réel de traitement, donc la capacité s'adapte à la charge."
+     },
+     "4": {
+      "pourquoi_fausse": "Un health check ELB mesure la santé d'une cible, pas la longueur d'une file ; SQS n'est pas derrière un load balancer.",
+      "serait_bonne_si": "Les workers étaient derrière un load balancer qui devait détecter les instances défaillantes."
+     }
+    },
+    "piege": "Ne pas confondre le délai d'un load balancer (trafic) avec le hook de l'Auto Scaling (cycle de vie de l'instance).",
+    "pour_retenir": "File SQS : scaling sur la longueur de la file. Avant de tuer une instance : lifecycle hook.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "Lifecycle hook",
+      "diff": "Met une instance en pause au lancement ou à l'arrêt pour exécuter une action."
+     },
+     {
+      "service": "Deregistration delay",
+      "diff": "Laisse finir les requêtes d'un load balancer."
+     }
+    ],
+    "mots_cles": [
+     "file SQS",
+     "imprévisible",
+     "journaux avant suppression"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s6",
+    "tag_anki": "D2::2.2"
+   }
   },
   {
    "id": "L2.2-Q8",
@@ -738,7 +999,45 @@
     "effectifs inégaux",
     "bloquées remplacées",
     "CPU 50 %"
-   ]
+   ],
+   "enrichi": {
+    "pourquoi_bonne": "L'ALB gère le routage par chemin vers deux groupes de cibles (API et administration) et répartit entre zones, même avec des effectifs inégaux, grâce au cross-zone actif par défaut. Les health checks ELB font remplacer les applications bloquées, et le target tracking sur le CPU à 50 % maintient la charge sans intervention.",
+    "options": {
+     "1": {
+      "pourquoi_fausse": "Le GWLB sert à insérer des appliances réseau, et un scaling déclenché à la main n'est pas automatique.",
+      "serait_bonne_si": "Le besoin était un pare-feu virtuel tiers pour inspecter le trafic."
+     },
+     "2": {
+      "pourquoi_fausse": "Route 53 pondéré n'assure ni santé des applications ni mise à l'échelle, et les scripts de redémarrage demandent beaucoup de gestion.",
+      "serait_bonne_si": "Il fallait répartir entre régions ou entre points d'accès distincts."
+     },
+     "3": {
+      "pourquoi_fausse": "Deux NLB n'offrent pas le routage par chemin, le cross-zone désactivé répartit mal, et des health checks EC2 ne détectent pas une application bloquée.",
+      "serait_bonne_si": "Le trafic était du TCP ou de l'UDP avec des adresses IP fixes."
+     }
+    },
+    "piege": "Il faut cocher toutes les exigences : une architecture qui en oublie une seule (routage, santé, CPU) est fausse.",
+    "pour_retenir": "ALB + règles de chemin + health checks ELB + target tracking : le « tout-en-un » web géré.",
+    "a_ne_pas_confondre": [
+     {
+      "service": "ALB (routage par chemin)",
+      "diff": "Un seul répartiteur dirige /api et /admin vers des groupes différents."
+     },
+     {
+      "service": "Route 53 pondéré",
+      "diff": "Répartit au niveau DNS, sans vérifier l'état des applications."
+     }
+    ],
+    "mots_cles": [
+     "chemins différents",
+     "effectifs inégaux",
+     "bloquées remplacées",
+     "CPU 50 %"
+    ],
+    "lesson_id": "2.2",
+    "section_id": "2.2-s4",
+    "tag_anki": "D2::2.2"
+   }
   }
  ]
 }
