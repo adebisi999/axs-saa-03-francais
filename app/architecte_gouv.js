@@ -7,9 +7,11 @@
   window.demarrerGouv = function () {
     const G = window.GOUVERNANCE_DATA || GOUV; if (!G || !G.scenarios || !G.scenarios.length) { $$("gpb").innerHTML = '<div class="carte">Aucun scénario pour le moment.</div>'; return; }
     const f = $$("gfiltre"); f.innerHTML = G.scenarios.map((s, i) => '<option value="' + i + '">' + (ETAT.gouv && ETAT.gouv[s.id] ? "✓ " : "") + esc(s.titre) + "</option>").join("");
-    f.onchange = () => ouvrir(G.scenarios[+f.value]); ouvrir(G.scenarios[0]);
+    const d = (ETAT.dernier || {}).gv, k = Math.max(0, G.scenarios.findIndex((s) => s.id === d)); f.value = k;
+    f.onchange = () => ouvrir(G.scenarios[+f.value]); ouvrir(G.scenarios[k]);
   };
   function ouvrir(s) {
+    ETAT.dernier = Object.assign(ETAT.dernier || {}, { gv: s.id }); sauver();
     sc = s; pos = {}; sel = null; resultat = null; gdire("Pose les politiques sur l'arbre, puis lance les requêtes.");
     $$("gpb").innerHTML = '<div class="carte"><b>' + esc(s.titre) + "</b><br>" + esc(s.histoire) + "</div>";
     $$("gpal").innerHTML = ""; s.politiques.forEach((p) => { const b = document.createElement("button"); b.dataset.id = p.id; b.innerHTML = esc(p.nom) + '<span class="cat">' + esc(p.couche) + "</span>"; b.onclick = () => { sel = p.id; majPal(); gdire(p.nom + " (" + p.couche + ") : " + p.texte + "\nTouche maintenant un emplacement."); }; $$("gpal").appendChild(b); });

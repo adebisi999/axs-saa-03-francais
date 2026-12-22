@@ -152,6 +152,7 @@ function listeNiveaux() {
   });
 }
 function charge(p) {
+  ETAT.dernier = Object.assign(ETAT.dernier || {}, { pb: p.id }); sauver();
   cur = p; put = {}; selSvc = selSlot = bad = null; dead = []; okFlux = false; anim = null; yaw = 0.5; pitch = 0.95; zoom = 1; panX = panY = 0;
   $("vue").textContent = "Vue 2D"; $("panne").hidden = true; $("suiv").hidden = true;
   const i = PB.indexOf(p) + 1;
@@ -239,7 +240,8 @@ $("suiv").onclick = () => charge(PB[PB.indexOf(cur) + 1]);
 addEventListener("resize", taille);
 
 /* ---------- onglets ---------- */
-function onglet(n) { ["pb", "id", "sv"].forEach((k) => { $("v-" + k).hidden = k !== n; $("t-" + k).className = k === n ? "on" : ""; }); if (n === "sv") pageServices(); if (n === "pb") taille(); }
+function onglet(n) {
+  ETAT.dernier = Object.assign(ETAT.dernier || {}, { onglet: n }); sauver(); ["pb", "id", "sv"].forEach((k) => { $("v-" + k).hidden = k !== n; $("t-" + k).className = k === n ? "on" : ""; }); if (n === "sv") pageServices(); if (n === "pb") taille(); }
 $("t-pb").onclick = () => onglet("pb"); $("t-id").onclick = () => onglet("id"); $("t-sv").onclick = () => onglet("sv");
 
 /* ---------- « Mes services » ---------- */
@@ -288,7 +290,9 @@ async function demarrer() {
   const f = $("filtre"); f.innerHTML = '<option value="tous">Tous les domaines</option>' + [1, 2, 3, 4].map((d) => '<option value="' + d + '">Domaine ' + d + " · " + DOMAINES[d] + "</option>").join("");
   f.onchange = listeNiveaux; majScore();
   // reprendre au premier problème non résolu
-  charge(PB.find((p) => !ETAT.pb[p.id]?.ok) || PB[0]);
+  const d = ETAT.dernier || {};
+  charge(PB.find((p) => p.id === d.pb) || PB.find((p) => !ETAT.pb[p.id]?.ok) || PB[0]);
   if (window.demarrerGouv) window.demarrerGouv();
+  if (d.onglet && d.onglet !== "pb") onglet(d.onglet);
 }
 demarrer();
