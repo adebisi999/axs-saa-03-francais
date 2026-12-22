@@ -625,3 +625,15 @@ a.mode { text-decoration: none; color: inherit; }
 .jeu-expl { align-items: flex-start; }
 .jeu-expl small { font-weight: 400; color: var(--texte-2); }
 @media (min-width: 640px) { .schema-c { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; } .nd-fl { transform: rotate(-90deg); } .nd { min-width: 120px; } }
+
+/* Guides rangés par fonction / domaine ; choix des jeux par fonction */
+.groupe-guides { margin: 8px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon, 12px); overflow: hidden; }
+.groupe-guides summary { list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 700; min-height: 48px; display: flex; justify-content: space-between; align-items: center; }
+.groupe-guides summary::-webkit-details-marker { display: none; }
+.groupe-guides summary small { color: var(--texte-2); font-weight: 400; }
+.groupe-guides[open] summary { border-bottom: 1px solid var(--bord); }
+.guide-ligne { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 48px; text-decoration: none; color: inherit; border-top: 1px solid var(--bord); }
+.guide-ligne:first-of-type { border-top: 0; }
+.guide-num { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--carte-2, #1e3040); color: var(--accent); }
+.guide-ligne > span:nth-child(2) { flex: 1; }
+.etiquette-choix { margin: 12px 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--texte-2); }

@@ -434,7 +434,7 @@ function rendreAccueil() {
     <h2 class="section-titre">Modes d'étude</h2>
     <a class="mode" href="planning.html"><span class="mode-icone" aria-hidden="true">📅</span><span class="mode-texte"><strong>Planning examen</strong><span>Du 3 au 17 janvier : activités du jour, scores, sujets faibles</span></span><span class="mode-fleche" aria-hidden="true">›</span></a>
     <button class="mode" data-action="carnet"><span class="mode-icone" aria-hidden="true">📓</span><span class="mode-texte"><strong>Carnet d'erreurs</strong><span>${nbCarnetARevoir() ? pluriel(nbCarnetARevoir(), "erreur") + " à revoir" : "Aucune erreur à revoir"}</span></span><span class="mode-fleche" aria-hidden="true">›</span></button>
-    ${mode("cours", "📘", "Cours", `${sp.validees} / ${sp.total} leçons validées${sp.prochaine ? ` · suite : ${esc(sp.prochaine.titre)}` : ""}`)}
+    ${mode("cours", "📘", "Cours", sp.total ? `${sp.validees} / ${sp.total} leçons validées${sp.prochaine ? ` · suite : ${esc(sp.prochaine.titre)}` : ""}` : `${pluriel(GUIDES.length, "guide")} par fonction et par domaine`)}
     ${mode("revision", "🗓️", "Révision du jour", dues ? `${pluriel(dues, "question")} à revoir aujourd'hui` : revisionsAVenir() ? "Rien aujourd'hui, reviens demain" : "Les questions ratées reviennent à J+1, J+3 et J+7", !dues)}
     ${mode("jour", "☀️", "Question du jour", qj ? (qj.ok ? "Réussie aujourd'hui ✓" : "Faite aujourd'hui · à revoir") : "Une nouvelle question chaque jour")}
     ${mode("rapide", "⚡", "Quiz rapide", "5 à 20 questions, domaine et difficulté au choix")}
@@ -1303,6 +1303,35 @@ document.addEventListener("change", async (ev) => {
 });
 
 /* ---------- Cours ---------- */
+/* ---------- Guides par service (app/cours/*.md) : rangés par fonction et par domaine ---------- */
+let GUIDES = []; // [{ fichier, titre }] lus dans cours/index.json
+const GUIDES_FONCTIONS = [
+  ["🔐 Sécurité et identité", [1, 19, 20, 21, 22, 23, 24, 29]],
+  ["🗄️ Stockage et transfert de données", [2, 4, 25, 26, 27]],
+  ["🖥️ Calcul, conteneurs et sans serveur", [3, 5, 13, 14, 15]],
+  ["🌐 Réseau et distribution", [6, 7, 8, 16, 32, 33]],
+  ["🛢️ Bases de données", [9, 10, 11, 12]],
+  ["🔗 Messagerie et intégration", [17, 18]],
+  ["🏛️ Gouvernance, coûts et architecture", [28, 30, 31, 34, 35, 36, 37]],
+];
+const GUIDES_DOMAINES = [
+  [1, "Architectures sécurisées", [1, 19, 20, 21, 22, 23, 24, 29, 2]],
+  [2, "Architectures résilientes", [5, 7, 9, 13, 16, 17, 18, 35, 34]],
+  [3, "Architectures performantes", [3, 4, 6, 8, 10, 11, 12, 14, 25, 26, 32, 33]],
+  [4, "Architectures optimisées en coûts", [31, 27, 30, 2, 3, 34]],
+];
+function blocGuides() {
+  if (!GUIDES.length) return "";
+  const par = Object.fromEntries(GUIDES.map((g) => [parseInt(g.fichier, 10), g]));
+  const ligne = (n) => par[n] ? `<a class="guide-ligne" href="guides.html?g=${encodeURIComponent(par[n].fichier)}"><span class="guide-num">${String(n).padStart(2, "0")}</span>
+    <span>${esc(par[n].titre.replace(/^Section \d+ : /, ""))}</span><span class="mode-fleche" aria-hidden="true">›</span></a>` : "";
+  const groupe = (titre, ids, ouvert = false) => `<details class="groupe-guides" ${ouvert ? "open" : ""}><summary>${titre} <small>${ids.filter((n) => par[n]).length}</small></summary>${ids.map(ligne).join("")}</details>`;
+  return `<h2 class="section-titre">Guides par fonction</h2>
+    ${GUIDES_FONCTIONS.map(([t, ids], k) => groupe(t, ids, k === 0)).join("")}
+    <h2 class="section-titre">Guides par domaine</h2>
+    <p class="note" style="text-align:left">Les guides utiles à chaque domaine de l'examen (certains servent à plusieurs).</p>
+    ${GUIDES_DOMAINES.map(([d, nom, ids]) => groupe(`D${d} · ${esc(nom)}`, ids)).join("")}`;
+}
 function rendreCours() {
   const err = erreursParSujet().filter(([s]) => COURS[s]);
   const tous = Object.keys(COURS).sort((a, b) => COURS[a].titre.localeCompare(COURS[b].titre, "fr"));
@@ -1394,11 +1423,8 @@ function rendreParcours() {
   };
   afficher(`
     <header class="entete"><div><h1>Cours</h1>
-      <p class="sous-titre">${sp.validees} / ${sp.total} leçons validées · lire, faire le quiz, revoir ses erreurs</p></div></header>
-    <a class="mode" href="guides.html" style="text-decoration:none;color:inherit">
-      <span class="mode-icone" aria-hidden="true">📚</span>
-      <span class="mode-texte"><strong>Guides par service</strong><span>37 guides traduits en français, avec schémas et pièges d'examen</span></span>
-      <span class="mode-fleche" aria-hidden="true">›</span></a>
+      <p class="sous-titre">${sp.total ? `${sp.validees} / ${sp.total} leçons validées · ` : ""}${pluriel(GUIDES.length, "guide")} traduits en français, avec schémas et pièges d'examen</p></div></header>
+    ${blocGuides()}
     ${suite ? `<button class="mode" data-action="${suite.action}" data-id="${esc(suite.id)}">
         <span class="mode-icone" aria-hidden="true">▶️</span>
         <span class="mode-texte"><strong>Continuer</strong><span>${esc(suite.texte)}</span></span>
@@ -1406,8 +1432,7 @@ function rendreParcours() {
     ${[1, 2, 3, 4].map((d) => {
       if (REECRITS.has(d)) return blocLeconsDomaine(d);
       const dom = PARCOURS.find((x) => x.domaine === d);
-      if (!dom) return `<section class="cours-domaine"><div class="cours-domaine-tete">${pastille(d)}</div>
-        <p class="note" style="text-align:left">Leçons en cours de rédaction.</p></section>`;
+      if (!dom) return "";
       const v = dom.sections.filter((s) => sectionValidee(s.id)).length;
       return `<section class="cours-domaine">
         <div class="cours-domaine-tete">${pastille(d)}<span>${v} / ${dom.sections.length}</span></div>
@@ -1660,6 +1685,7 @@ async function demarrerApp() {
     await chargerParcours();
     await chargerJeux();
     await chargerFlashcards();
+    try { GUIDES = (await lireJson("cours/index.json")).guides || []; } catch { GUIDES = []; }
   } catch (err) {
     $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Vérifie ta connexion Internet, puis recharge la page.</p>`;
     return;

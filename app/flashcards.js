@@ -7,7 +7,21 @@ const FC_CATS = {
   3: "Différence entre services",
   4: "Trace le chemin",
   5: "Faits à trous",
+  notion: "Notion",
+  probleme: "Problème",
 };
+// Modules officiels du guide d'examen SAA-C03 (tâches) et regroupement par fonction (service concerné).
+const MODULES_FC = {
+  "1.1": "Accès sécurisé aux ressources", "1.2": "Charges de travail et applications sécurisées", "1.3": "Sécurité des données",
+  "2.1": "Scalabilité et couplage faible", "2.2": "Haute disponibilité et tolérance aux pannes",
+  "3.1": "Stockage performant", "3.2": "Calcul performant", "3.3": "Bases de données performantes", "3.4": "Réseau performant", "3.5": "Ingestion et transformation des données",
+  "4.1": "Stockage économique", "4.2": "Calcul économique", "4.3": "Bases de données économiques", "4.4": "Réseau économique",
+};
+const FONCTIONS_FC = [
+  ["Sécurité et accès", ["1.1", "1.2", "1.3"]], ["Résilience et découplage", ["2.1", "2.2"]], ["Stockage", ["3.1", "4.1"]],
+  ["Calcul", ["3.2", "4.2"]], ["Bases de données", ["3.3", "4.3"]], ["Réseau", ["3.4", "4.4"]], ["Ingestion et analytique", ["3.5"]],
+];
+let fcVue = "domaine"; // "domaine" | "fonction"
 const FC_NOTES = ["À revoir", "Difficile", "Correct", "Facile"];
 const FC_MIN = 60000, FC_JOUR = 86400000;
 let FC = [];            // toutes les cartes : domaines + Bonus + mes erreurs
@@ -191,9 +205,10 @@ const compteursFc = (k, actif = "") => `<span class="fc-compteurs">
   <span class="fc-l ${k.l ? "" : "zero"} ${actif === "l" ? "actif" : ""}">${k.l}</span>
   <span class="fc-r ${k.r ? "" : "zero"} ${actif === "r" ? "actif" : ""}">${k.r}</span></span>`;
 function lignePaquet(nom, f, { sous = false, depliable = false } = {}) {
-  const fleche = depliable ? `<span class="fc-plier" data-action="fc-plier" data-d="${f.d}">${fcOuverts[f.d] ? "−" : "+"}</span>` : "";
+  const cle = f.cle ?? f.d;
+  const fleche = depliable ? `<span class="fc-plier" data-action="fc-plier" data-cle="${esc(String(cle))}">${fcOuverts[cle] ? "−" : "+"}</span>` : "";
   return `<div class="fc-paquet ${sous ? "sous" : ""}">${fleche}
-    <button class="fc-paquet-nom" data-action="fc-etudier" data-d="${f.d ?? ""}" data-cat="${f.cat ?? ""}" data-p="${f.p ?? ""}">${esc(nom)}</button>
+    <button class="fc-paquet-nom" data-action="fc-etudier" data-d="${f.d ?? ""}" data-cat="${f.cat ?? ""}" data-p="${f.p ?? ""}" data-t="${esc((f.taches || []).join(","))}">${esc(nom)}</button>
     ${compteursFc(compterFc(f))}</div>`;
 }
 
@@ -240,8 +255,14 @@ function rendreFlashcards() {
   assemblerFc(); // un import ou une synchro a pu changer mes erreurs
   if (!FC.length) return afficher(`<header class="entete"><h1>Cartes</h1></header><p class="vide">Les flashcards n'ont pas pu être chargées.</p>`);
   const p = progresFc();
-  const paquets = [1, 2, 3, 4].map((d) => lignePaquet(`D${d} · ${DOMAINES[d].nom}`, { d }, { depliable: true })
-    + (fcOuverts[d] ? Object.keys(FC_CATS).map((k) => lignePaquet(FC_CATS[k], { d, cat: k }, { sous: true })).join("") : "")).join("");
+  const lignesModules = (mods) => mods.map((m) => lignePaquet(`${m} · ${MODULES_FC[m]}`, { taches: [m] }, { sous: true })).join("");
+  const paquets = fcVue === "fonction"
+    ? FONCTIONS_FC.map(([nom, mods]) => lignePaquet(nom, { taches: mods, cle: "f:" + nom }, { depliable: true })
+      + (fcOuverts["f:" + nom] ? lignesModules(mods) : "")).join("")
+    : [1, 2, 3, 4].map((d) => lignePaquet(`D${d} · ${DOMAINES[d].nom}`, { d, cle: d }, { depliable: true })
+      + (fcOuverts[d] ? lignesModules(Object.keys(MODULES_FC).filter((m) => m[0] === String(d)))
+        + lignePaquet("Notions (tableaux)", { d, cat: "notion" }, { sous: true }) + lignePaquet("Problèmes (schéma de la panne)", { d, cat: "probleme" }, { sous: true }) : "")).join("");
+  const vues = [["domaine", "Par domaine"], ["fonction", "Par fonction"]].map(([v, n]) => `<button class="puce-jeu ${fcVue === v ? "actif" : ""}" data-action="fc-vue" data-v="${v}">${n}</button>`).join("");
   afficher(`
     <header class="entete"><div><h1>Cartes</h1>
       <p class="sous-titre">${pluriel(p.faites, "carte")} aujourd'hui · ${Object.keys(p.cartes).length}/${FC.length} vues</p></div>
@@ -249,8 +270,9 @@ function rendreFlashcards() {
     ${rappelSauvegarde()}
     <div class="fc-legende"><span>Nouvelles</span><span>En cours</span><span>À réviser</span></div>
     ${lignePaquet("Toutes les cartes", {})}
+    <div class="puces-jeu" style="margin:10px 0">${vues}</div>
     ${paquets}
-    <p class="note" style="text-align:left">Touche + pour voir les 5 types de cartes d'un domaine.</p>
+    <p class="note" style="text-align:left">Touche + pour voir les modules, les notions et les problèmes.</p>
     ${FC_PAQUETS.length ? `<h2 class="section-titre">Bonus</h2>${FC_PAQUETS.map((pq) => lignePaquet(pq.nom, { p: pq.id })).join("")}${blocErreurs()}` : ""}
     <h2 class="section-titre">Nouvelles cartes par jour</h2>
     <div class="puces-jeu">${[20, 50, 100, 200].map((t) => `<button class="puce-jeu ${p.limite === t ? "actif" : ""}" data-action="fc-limite" data-t="${t}">${t}</button>`).join("")}</div>
@@ -288,7 +310,7 @@ function etudierFc() {
     <header class="entete"><button class="btn-icone" data-action="fc-accueil" aria-label="Retour">${ICONES.retour}</button>${compteursFc(k, actif)}</header>
     <div class="carte fc-carte">
       ${c.p ? `<p class="fc-tag">${esc(FC_PAQUETS.find((q) => q.id === c.p)?.nom || "Bonus")}${c.tag ? " · " + esc(c.tag) : ""}</p>`
-        : `<p class="fc-tag">${pastille(c.d)} ${esc(c.t)} · ${esc(FC_CATS[c.cat])}</p>
+        : `<p class="fc-tag">${pastille(c.d)} ${esc(c.t)} · ${esc(MODULES_FC[c.t] || "")} · ${esc(FC_CATS[c.cat] || "")}</p>
       <p class="fc-titre">${esc(c.ti)}</p>`}
       <div class="fc-question">${questionFc(c, false)}</div>
       <div id="fc-reponse"></div>
@@ -340,7 +362,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 const ACTIONS_FC = {
-  "fc-etudier": (d) => { fcFiltre = { d: d.d ? +d.d : null, cat: d.cat || null, p: d.p || null }; etudierFc(); },
+  "fc-etudier": (d) => { fcFiltre = { d: d.d ? +d.d : null, cat: d.cat || null, p: d.p || null, taches: d.t ? d.t.split(",") : null }; etudierFc(); },
+  "fc-vue": (d) => { fcVue = d.v; rendreFlashcards(); },
   "fc-limite-bonus": (d) => { progresFc().limiteBonus = +d.t; sauver(); rendreFlashcards(); },
   "fc-erreur-ouvrir": () => { fcForm = true; rendreFlashcards(); },
   "fc-erreur-annuler": () => { fcForm = false; rendreFlashcards(); },
@@ -348,7 +371,7 @@ const ACTIONS_FC = {
   "fc-supprimer": (d) => { if (supprimerErreur(d.id)) rendreFlashcards(); },
   "fc-supprimer-etude": () => { if (fcCarte?.perso && supprimerErreur(fcCarte.id)) etudierFc(); },
   "fc-etudier-encore": () => etudierFc(),
-  "fc-plier": (d) => { fcOuverts[d.d] = !fcOuverts[d.d]; rendreFlashcards(); },
+  "fc-plier": (d) => { fcOuverts[d.cle] = !fcOuverts[d.cle]; rendreFlashcards(); },
   "fc-limite": (d) => { progresFc().limite = +d.t; sauver(); rendreFlashcards(); },
   "fc-montrer": () => montrerFc(),
   "fc-noter": (d) => { if (fcCarte) { noterFc(fcCarte, +d.g); etudierFc(); } },

@@ -10,7 +10,20 @@ const NOMS_JEUX = {
 let JEUX = {};          // domaine -> { principes, A, B, C }
 let CARTES_JEU = {};    // id -> carte, avec jeu et domaine
 let partie = null;      // session en cours
-let jeuMode = "service"; // "service" | "domaine" | "tous"
+let jeuMode = "fonction"; // "fonction" | "domaine" | "tous"
+let jeuFonction = "";
+let jeuModule = "";
+// Services regroupés par fonction (un service absent de cette liste tombe dans « Autres »).
+const FONCTIONS_JEU = [
+  ["Sécurité et identité", ["IAM", "KMS", "Secrets Manager", "Organizations", "Sécurité (ACM, Config…)"]],
+  ["Stockage", ["S3", "EBS", "EFS / FSx"]],
+  ["Calcul et conteneurs", ["EC2", "Lambda", "ECS / Fargate", "Auto Scaling"]],
+  ["Bases de données", ["Aurora / RDS", "DynamoDB", "ElastiCache"]],
+  ["Réseau et distribution", ["VPC", "Route 53", "CloudFront", "ELB", "Direct Connect"]],
+  ["Messagerie et intégration", ["SQS", "SNS", "Step Functions"]],
+  ["Données et analytique", ["Kinesis", "Glue / Athena"]],
+];
+const fonctionDe = (service) => FONCTIONS_JEU.find(([, l]) => l.includes(service))?.[0] || "Autres";
 let jeuDomaine = 1;
 let jeuService = "";
 let jeuMinuteur = null;
@@ -58,8 +71,9 @@ function noterCarte(id, ok) {
   if (r.serie >= JEUX_CFG.delais.length) { r.sortie = true; delete r.due; }
   else r.due = isoJour(auj + JEUX_CFG.delais[r.serie]);
 }
-const filtreActuel = () => (jeuMode === "service" ? { service: jeuService } : jeuMode === "domaine" ? { d: jeuDomaine } : {});
-const cartesDe = (jeu, f = {}) => Object.values(CARTES_JEU).filter((c) => c.jeu === jeu && (!f.d || c.domaine === f.d) && (!f.service || c.service === f.service));
+const filtreActuel = () => (jeuMode === "fonction" ? { fonction: jeuFonction, service: jeuService } : jeuMode === "domaine" ? { d: jeuDomaine, module: jeuModule } : {});
+const cartesDe = (jeu, f = {}) => Object.values(CARTES_JEU).filter((c) => c.jeu === jeu && (!f.d || c.domaine === f.d) && (!f.service || c.service === f.service)
+  && (!f.fonction || fonctionDe(c.service) === f.fonction) && (!f.module || String(c.lesson_id) === f.module));
 function servicesPresents() {
   const m = {};
   for (const c of Object.values(CARTES_JEU)) if (c.service) m[c.service] = (m[c.service] || 0) + 1;
@@ -101,19 +115,28 @@ function rendreJeux() {
   const j = progresJeux();
   if (!Object.keys(JEUX).length) return afficher(`<header class="entete"><h1>Jeux</h1></header><p class="vide">Les jeux n'ont pas pu être chargés.</p>`);
   const services = servicesPresents();
-  if (!services.some(([n]) => n === jeuService)) jeuService = services[0]?.[0] || "";
-  if (jeuMode === "service" && !services.length) jeuMode = "domaine";
+  const parFonction = {}; // fonction -> [[service, nombre de cartes]]
+  for (const [n, k] of services) (parFonction[fonctionDe(n)] ||= []).push([n, k]);
+  const fonctions = [...FONCTIONS_JEU.map(([n]) => n), "Autres"].filter((n) => parFonction[n]);
+  if (!fonctions.includes(jeuFonction)) { jeuFonction = fonctions[0] || ""; jeuService = ""; }
+  if (jeuService && !(parFonction[jeuFonction] || []).some(([n]) => n === jeuService)) jeuService = "";
+  if (jeuMode === "fonction" && !fonctions.length) jeuMode = "domaine";
   const doms = Object.keys(JEUX).map(Number).sort();
   if (!doms.includes(jeuDomaine)) jeuDomaine = doms[0];
-  const modes = [["service", "Par service"], ["domaine", "Par domaine"], ["tous", "Mélangé"]].map(([m, n]) => `<button class="puce-jeu ${jeuMode === m ? "actif" : ""}" data-action="jeu-mode" data-m="${m}">${n}</button>`).join("");
+  const modulesDom = [...new Set(Object.values(CARTES_JEU).filter((c) => c.domaine === jeuDomaine).map((c) => String(c.lesson_id)))].sort();
+  if (jeuModule && !modulesDom.includes(jeuModule)) jeuModule = "";
+  const modes = [["fonction", "Par fonction"], ["domaine", "Par domaine"], ["tous", "Mélangé"]].map(([m, n]) => `<button class="puce-jeu ${jeuMode === m ? "actif" : ""}" data-action="jeu-mode" data-m="${m}">${n}</button>`).join("");
   let choix = "", titre = "";
-  if (jeuMode === "service") {
-    choix = `<div class="puces-service">${services.map(([n, k]) => `<button class="puce-jeu ${jeuService === n ? "actif" : ""}" data-action="jeu-service" data-s="${esc(n)}">${esc(n)} <small>${k}</small></button>`).join("")}</div>`;
-    titre = `Service : ${esc(jeuService)}`;
+  if (jeuMode === "fonction") {
+    const tot = (l) => l.reduce((s, [, k]) => s + k, 0);
+    choix = `<p class="etiquette-choix">Fonction</p><div class="puces-service">${fonctions.map((n) => `<button class="puce-jeu ${jeuFonction === n ? "actif" : ""}" data-action="jeu-fonction" data-f="${esc(n)}">${esc(n)} <small>${tot(parFonction[n])}</small></button>`).join("")}</div>
+      <p class="etiquette-choix">Service</p><div class="puces-service"><button class="puce-jeu ${jeuService === "" ? "actif" : ""}" data-action="jeu-service" data-s="">Toute la fonction</button>${(parFonction[jeuFonction] || []).map(([n, k]) => `<button class="puce-jeu ${jeuService === n ? "actif" : ""}" data-action="jeu-service" data-s="${esc(n)}">${esc(n)} <small>${k}</small></button>`).join("")}</div>`;
+    titre = jeuService ? `${esc(jeuFonction)} · ${esc(jeuService)}` : esc(jeuFonction);
   } else if (jeuMode === "domaine") {
-    choix = `<div class="puces-jeu">${doms.map((d) => `<button class="puce-jeu ${jeuDomaine === d ? "actif" : ""}" data-action="jeu-domaine" data-d="${d}">D${d}</button>`).join("")}</div>`;
-    titre = esc(DOMAINES?.[jeuDomaine]?.nom || `Domaine ${jeuDomaine}`);
-  } else titre = "Tous les services et domaines mélangés";
+    choix = `<p class="etiquette-choix">Domaine</p><div class="puces-jeu">${doms.map((d) => `<button class="puce-jeu ${jeuDomaine === d ? "actif" : ""}" data-action="jeu-domaine" data-d="${d}">D${d}</button>`).join("")}</div>
+      <p class="etiquette-choix">Module</p><div class="puces-service"><button class="puce-jeu ${jeuModule === "" ? "actif" : ""}" data-action="jeu-module" data-m="">Tout le domaine</button>${modulesDom.map((m) => `<button class="puce-jeu ${jeuModule === m ? "actif" : ""}" data-action="jeu-module" data-m="${esc(m)}">${esc(m)}${typeof MODULES_FC !== "undefined" && MODULES_FC[m] ? ` · ${esc(MODULES_FC[m])}` : ""}</button>`).join("")}</div>`;
+    titre = esc(DOMAINES?.[jeuDomaine]?.nom || `Domaine ${jeuDomaine}`) + (jeuModule ? ` · module ${esc(jeuModule)}` : "");
+  } else titre = "Tout mélangé : toutes les fonctions et tous les domaines";
   const f = filtreActuel();
   const jeux = ["A", "B", "C"].map((k) => {
     const p = paquet(k, f), total = cartesDe(k, f).length;
@@ -398,8 +421,10 @@ function rendreBilanJeu() {
 
 const ACTIONS_JEUX = {
   "jeu-mode": (d) => { jeuMode = d.m; rendreJeux(); },
-  "jeu-service": (d) => { jeuService = d.s; rendreJeux(); },
-  "jeu-domaine": (d) => { jeuDomaine = +d.d; rendreJeux(); },
+  "jeu-fonction": (d) => { jeuFonction = d.f; jeuService = ""; rendreJeux(); },
+  "jeu-service": (d) => { jeuService = d.s || ""; rendreJeux(); },
+  "jeu-domaine": (d) => { jeuDomaine = +d.d; jeuModule = ""; rendreJeux(); },
+  "jeu-module": (d) => { jeuModule = d.m || ""; rendreJeux(); },
   "jeu-taille": (d) => { progresJeux().taille = +d.t; sauver(); rendreJeux(); },
   "jeu-lancer": (d) => lancerJeu(d.jeu),
   "jeu-a": (d) => repondreA(+d.k),
