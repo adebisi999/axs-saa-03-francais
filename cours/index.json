@@ -1,0 +1,152 @@
+{
+ "guides": [
+  {
+   "fichier": "01-IAM.md",
+   "titre": "Section 1 : IAM — Identity and Access Management"
+  },
+  {
+   "fichier": "02-S3.md",
+   "titre": "Section 2 : S3 — Simple Storage Service"
+  },
+  {
+   "fichier": "03-EC2.md",
+   "titre": "Section 3 : EC2 — Elastic Compute Cloud"
+  },
+  {
+   "fichier": "04-EBS-EFS-InstanceStore.md",
+   "titre": "Section 4 : EBS, EFS et Instance Store"
+  },
+  {
+   "fichier": "05-ELB-AutoScaling.md",
+   "titre": "Section 5 : Elastic Load Balancing et Auto Scaling"
+  },
+  {
+   "fichier": "06-VPC.md",
+   "titre": "Section 6 : VPC — Virtual Private Cloud"
+  },
+  {
+   "fichier": "07-Route53.md",
+   "titre": "Section 7 : Route 53"
+  },
+  {
+   "fichier": "08-CloudFront-GlobalAccelerator.md",
+   "titre": "Section 8 : CloudFront & Global Accelerator"
+  },
+  {
+   "fichier": "09-RDS-Aurora.md",
+   "titre": "Section 9 : RDS & Aurora"
+  },
+  {
+   "fichier": "10-DynamoDB.md",
+   "titre": "Section 10 : DynamoDB"
+  },
+  {
+   "fichier": "11-ElastiCache.md",
+   "titre": "Section 11 : ElastiCache"
+  },
+  {
+   "fichier": "12-Other-Databases.md",
+   "titre": "Section 12 : Les autres bases de données (bestiaire de mots-clés)"
+  },
+  {
+   "fichier": "13-Lambda.md",
+   "titre": "Section 13 : Lambda"
+  },
+  {
+   "fichier": "14-ECS-EKS-Fargate.md",
+   "titre": "Section 14 : ECS, EKS et Fargate"
+  },
+  {
+   "fichier": "15-Elastic-Beanstalk.md",
+   "titre": "Section 15 : Elastic Beanstalk"
+  },
+  {
+   "fichier": "16-API-Gateway.md",
+   "titre": "Section 16 : API Gateway"
+  },
+  {
+   "fichier": "17-SQS-SNS-Kinesis.md",
+   "titre": "Section 17 : SQS, SNS et Kinesis — le bloc messagerie"
+  },
+  {
+   "fichier": "18-EventBridge-StepFunctions.md",
+   "titre": "Section 18 : EventBridge et Step Functions"
+  },
+  {
+   "fichier": "19-CloudWatch-CloudTrail-Config.md",
+   "titre": "Section 19 : CloudWatch, CloudTrail et AWS Config"
+  },
+  {
+   "fichier": "20-KMS-CloudHSM.md",
+   "titre": "Section 20 : KMS et CloudHSM"
+  },
+  {
+   "fichier": "21-SecretsManager-ParameterStore.md",
+   "titre": "Section 21 : Secrets Manager et Parameter Store"
+  },
+  {
+   "fichier": "22-WAF-Shield-SecurityServices.md",
+   "titre": "Section 22 : WAF, Shield et le zoo des services de sécurité"
+  },
+  {
+   "fichier": "23-Cognito.md",
+   "titre": "Section 23 : Cognito"
+  },
+  {
+   "fichier": "24-Directory-Services.md",
+   "titre": "Section 24 : Directory Services"
+  },
+  {
+   "fichier": "25-StorageGateway-DataSync-TransferFamily.md",
+   "titre": "Section 25 : Storage Gateway, DataSync et Transfer Family"
+  },
+  {
+   "fichier": "26-FSx.md",
+   "titre": "Section 26 : la famille FSx"
+  },
+  {
+   "fichier": "27-Snow-Family.md",
+   "titre": "Section 27 : la Snow Family"
+  },
+  {
+   "fichier": "28-CloudFormation.md",
+   "titre": "Section 28 : CloudFormation"
+  },
+  {
+   "fichier": "29-Organizations-ControlTower.md",
+   "titre": "Section 29 : AWS Organizations et Control Tower"
+  },
+  {
+   "fichier": "30-ServiceCatalog-TrustedAdvisor.md",
+   "titre": "Section 30 : Service Catalog et Trusted Advisor"
+  },
+  {
+   "fichier": "31-Cost-Management.md",
+   "titre": "Section 31 : Outils de gestion des coûts"
+  },
+  {
+   "fichier": "32-DirectConnect-VPN.md",
+   "titre": "Section 32 : Direct Connect et VPN"
+  },
+  {
+   "fichier": "33-Transit-Gateway.md",
+   "titre": "Section 33 : Transit Gateway"
+  },
+  {
+   "fichier": "34-Well-Architected.md",
+   "titre": "Section 34 : Well-Architected Framework"
+  },
+  {
+   "fichier": "35-Disaster-Recovery.md",
+   "titre": "Section 35 : Reprise après sinistre (Disaster Recovery)"
+  },
+  {
+   "fichier": "36-Exam-Traps-KeyPatterns.md",
+   "titre": "Section 36 : Pièges classiques et combinaisons à connaître"
+  },
+  {
+   "fichier": "37-GapFill-Services.md",
+   "titre": "Section 37 : Les services de comblement (petits mais testés)"
+  }
+ ]
+}

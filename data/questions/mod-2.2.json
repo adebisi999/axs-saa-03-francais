@@ -1,0 +1,1580 @@
+[
+ {
+  "id": "M2.2-S1-01",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Application Load Balancer",
+   "EC2 Auto Scaling"
+  ],
+  "scenario": "Les nouvelles instances d'un groupe Auto Scaling mettent environ deux minutes à chauffer leurs caches : dès leur enregistrement, elles reçoivent une pleine part du trafic et répondent lentement. Le groupe cible de l'Application Load Balancer utilise l'algorithme du moins de requêtes en cours (least outstanding requests). L'équipe veut que les nouvelles instances montent en charge progressivement.",
+  "question": "Quelle configuration du groupe cible répond au besoin ?",
+  "choix": [
+   "Passer l'algorithme de routage en round robin, puis activer le démarrage lent sur 120 secondes.",
+   "Passer l'algorithme de routage en aléatoire pondéré, puis activer le démarrage lent sur 120 secondes.",
+   "Passer l'algorithme de routage en round robin, puis porter le délai de désenregistrement à 120 secondes.",
+   "Conserver l'algorithme du moins de requêtes en cours et activer le démarrage lent sur 120 secondes."
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le démarrage lent est compatible avec le round robin et augmente linéairement le trafic envoyé aux nouvelles cibles.",
+   "Le démarrage lent ne peut pas non plus être activé avec l'algorithme aléatoire pondéré.",
+   "Le délai de désenregistrement agit sur les cibles retirées ; les nouvelles cibles reçoivent toujours une pleine part du trafic.",
+   "Le démarrage lent ne peut pas être activé avec l'algorithme du moins de requêtes en cours."
+  ],
+  "motsCles": [
+   "montent en charge progressivement",
+   "moins de requêtes en cours",
+   "chauffer leurs caches"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le démarrage lent est compatible avec le round robin et augmente linéairement le trafic envoyé aux nouvelles cibles.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le démarrage lent est compatible avec le round robin et augmente linéairement le trafic envoyé aux nouvelles cibles."
+    },
+    "1": {
+     "pourquoi_fausse": "Le démarrage lent ne peut pas non plus être activé avec l'algorithme aléatoire pondéré.",
+     "serait_bonne_si": "Le groupe cible utilisait déjà le round robin."
+    },
+    "2": {
+     "pourquoi_fausse": "Le délai de désenregistrement agit sur les cibles retirées ; les nouvelles cibles reçoivent toujours une pleine part du trafic.",
+     "serait_bonne_si": "Le problème concernait des requêtes interrompues lors du retrait des instances."
+    },
+    "3": {
+     "pourquoi_fausse": "Le démarrage lent ne peut pas être activé avec l'algorithme du moins de requêtes en cours.",
+     "serait_bonne_si": "Le groupe cible utilisait déjà le round robin."
+    }
+   },
+   "piege": "Le démarrage lent est refusé avec l'algorithme du moins de requêtes en cours et avec l'aléatoire pondéré : seul le round robin l'accepte.",
+   "pour_retenir": "Slow start : round robin obligatoire.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Least outstanding requests",
+     "diff": "Idéal pour des requêtes de durées variables, incompatible avec slow start."
+    },
+    {
+     "service": "Round robin",
+     "diff": "Algorithme par défaut, compatible avec slow start."
+    }
+   ],
+   "mots_cles": [
+    "montent en charge progressivement",
+    "moins de requêtes en cours",
+    "chauffer leurs caches"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-02",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "RDS Proxy"
+  ],
+  "scenario": "Une application Java utilise une base Amazon RDS for MySQL en déploiement Multi-AZ. À chaque basculement, elle met près de deux minutes à se reconnecter à cause du cache DNS et des connexions rompues. L'équipe veut réduire cette interruption sans réécrire la logique de reconnexion.",
+  "question": "Quelle solution est la PLUS adaptée ?",
+  "choix": [
+   "Placer RDS Proxy devant la base et pointer l'application sur le point de terminaison du proxy.",
+   "Créer un réplica en lecture dans la seconde zone et pointer l'application dessus.",
+   "Placer une instance EC2 HAProxy dans une seule zone de disponibilité devant la base.",
+   "Ajouter un enregistrement CNAME Route 53 avec un TTL de 5 secondes vers le point de terminaison de la base."
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le proxy conserve les connexions des clients, contourne le cache DNS et redirige vers la nouvelle instance principale.",
+   "Un réplica en lecture n'accepte pas les écritures et n'est pas promu automatiquement lors d'un basculement Multi-AZ.",
+   "L'instance HAProxy devient un point de défaillance unique : si sa zone tombe, l'application perd la base.",
+   "Le point de terminaison RDS est déjà un nom DNS ; le CNAME n'évite ni les connexions rompues ni les caches de l'application."
+  ],
+  "motsCles": [
+   "deux minutes",
+   "cache DNS",
+   "sans réécrire"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le proxy conserve les connexions des clients, contourne le cache DNS et redirige vers la nouvelle instance principale.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le proxy conserve les connexions des clients, contourne le cache DNS et redirige vers la nouvelle instance principale."
+    },
+    "1": {
+     "pourquoi_fausse": "Un réplica en lecture n'accepte pas les écritures et n'est pas promu automatiquement lors d'un basculement Multi-AZ.",
+     "serait_bonne_si": "L'application ne faisait que des lectures."
+    },
+    "2": {
+     "pourquoi_fausse": "L'instance HAProxy devient un point de défaillance unique : si sa zone tombe, l'application perd la base.",
+     "serait_bonne_si": "L'application était déployée dans une seule zone de disponibilité."
+    },
+    "3": {
+     "pourquoi_fausse": "Le point de terminaison RDS est déjà un nom DNS ; le CNAME n'évite ni les connexions rompues ni les caches de l'application.",
+     "serait_bonne_si": "Le problème était une résolution DNS trop lente depuis un autre réseau."
+    }
+   },
+   "piege": "Réduire le TTL ou ajouter un nom DNS ne conserve pas les connexions : seul un proxy les maintient pendant le basculement.",
+   "pour_retenir": "Basculement Multi-AZ plus rapide, sans code : RDS Proxy.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "RDS Proxy",
+     "diff": "Pool de connexions, résiste au basculement."
+    },
+    {
+     "service": "Réplica en lecture",
+     "diff": "Lecture seule, promotion manuelle."
+    }
+   ],
+   "mots_cles": [
+    "deux minutes",
+    "cache DNS",
+    "sans réécrire"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.howitworks.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-03",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Multi-Region Access Points"
+  ],
+  "scenario": "Une application charge ses documents dans deux compartiments S3, un par Région, synchronisés par réplication. L'équipe veut un seul point d'accès pour l'application. En cas de panne d'une Région, elle veut rediriger le trafic S3 vers l'autre Région en quelques minutes, sans modifier l'application.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Une réplication inter-Régions S3 seule, avec appel direct du compartiment secondaire en cas de panne.",
+   "Un point d'accès multi-Régions S3 en mode actif-passif, avec règles de réplication entre les compartiments.",
+   "Un point d'accès S3 classique par Région, que l'application choisit selon la disponibilité.",
+   "Un point d'accès multi-Régions S3 en mode actif-passif, sans aucune règle de réplication entre les compartiments."
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La réplication copie les objets mais ne fournit ni point d'accès unique ni redirection du trafic.",
+   "Les contrôles de basculement déplacent le trafic vers l'autre Région, et la réplication fournit les données.",
+   "L'application devrait elle-même détecter la panne et changer de point d'accès, ce que l'équipe refuse.",
+   "Après le basculement, la Région secondaire ne contiendrait pas les derniers documents : le point d'accès ne réplique pas les données."
+  ],
+  "motsCles": [
+   "un seul point d'accès",
+   "quelques minutes",
+   "sans modifier l'application"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les contrôles de basculement déplacent le trafic vers l'autre Région, et la réplication fournit les données.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La réplication copie les objets mais ne fournit ni point d'accès unique ni redirection du trafic.",
+     "serait_bonne_si": "Le basculement pouvait se faire par une modification manuelle de l'application."
+    },
+    "1": {
+     "pourquoi_vraie": "Les contrôles de basculement déplacent le trafic vers l'autre Région, et la réplication fournit les données."
+    },
+    "2": {
+     "pourquoi_fausse": "L'application devrait elle-même détecter la panne et changer de point d'accès, ce que l'équipe refuse.",
+     "serait_bonne_si": "L'équipe acceptait de modifier le code de l'application."
+    },
+    "3": {
+     "pourquoi_fausse": "Après le basculement, la Région secondaire ne contiendrait pas les derniers documents : le point d'accès ne réplique pas les données.",
+     "serait_bonne_si": "Les compartiments contenaient des jeux de données indépendants."
+    }
+   },
+   "piege": "Un Multi-Region Access Point route le trafic ; il ne remplace pas la réplication, qu'il faut configurer séparément.",
+   "pour_retenir": "Un seul endpoint S3 + basculement entre Régions : Multi-Region Access Point (actif-passif) + réplication.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Multi-Region Access Point",
+     "diff": "Routage global et contrôles de basculement."
+    },
+    {
+     "service": "Réplication S3",
+     "diff": "Copie des objets entre compartiments."
+    }
+   ],
+   "mots_cles": [
+    "un seul point d'accès",
+    "quelques minutes",
+    "sans modifier l'application"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-04",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon DynamoDB",
+   "Global tables"
+  ],
+  "scenario": "Une application de paiement écrit dans une table DynamoDB et doit survivre à la perte complète d'une Région sans perdre aucune écriture confirmée. Les lectures effectuées dans les autres Régions doivent toujours renvoyer la dernière version validée. L'application utilise trois Régions.",
+  "question": "Quelle solution répond au besoin ?",
+  "choix": [
+   "Une table globale DynamoDB en mode de cohérence éventuelle multi-Région (MREC).",
+   "Une table DynamoDB par Région, avec restauration PITR vers la Région de secours.",
+   "Une table globale DynamoDB en mode de cohérence forte multi-Région (MRSC).",
+   "Une table DynamoDB avec Streams et une fonction Lambda qui recopie les écritures dans la Région de secours."
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "La réplication est asynchrone : une écriture confirmée peut ne pas être répliquée au moment de la panne et les lectures distantes peuvent être en retard.",
+   "Une restauration PITR crée une nouvelle table avec un retard et une intervention : le RPO n'est pas nul.",
+   "Le mode MRSC offre une réplication synchrone entre Régions : RPO nul et lectures toujours à jour.",
+   "La copie par Lambda est asynchrone : les écritures peuvent manquer et les lectures distantes ne sont pas cohérentes."
+  ],
+  "motsCles": [
+   "aucune écriture confirmée",
+   "dernière version validée",
+   "perte complète d'une Région"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le mode MRSC offre une réplication synchrone entre Régions : RPO nul et lectures toujours à jour.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La réplication est asynchrone : une écriture confirmée peut ne pas être répliquée au moment de la panne et les lectures distantes peuvent être en retard.",
+     "serait_bonne_si": "L'application acceptait quelques secondes de retard et une faible perte potentielle."
+    },
+    "1": {
+     "pourquoi_fausse": "Une restauration PITR crée une nouvelle table avec un retard et une intervention : le RPO n'est pas nul.",
+     "serait_bonne_si": "Un RPO de quelques minutes et une reprise manuelle étaient admis."
+    },
+    "2": {
+     "pourquoi_vraie": "Le mode MRSC offre une réplication synchrone entre Régions : RPO nul et lectures toujours à jour."
+    },
+    "3": {
+     "pourquoi_fausse": "La copie par Lambda est asynchrone : les écritures peuvent manquer et les lectures distantes ne sont pas cohérentes.",
+     "serait_bonne_si": "La Région de secours n'était qu'une archive en lecture."
+    }
+   },
+   "piege": "Le mode se choisit à la création de la table globale et ne peut plus être changé ; MREC est le mode par défaut.",
+   "pour_retenir": "RPO nul entre Régions pour DynamoDB : MRSC.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "MREC",
+     "diff": "Asynchrone, écritures actives dans chaque Région."
+    },
+    {
+     "service": "MRSC",
+     "diff": "Synchrone, cohérence forte, RPO nul."
+    }
+   ],
+   "mots_cles": [
+    "aucune écriture confirmée",
+    "dernière version validée",
+    "perte complète d'une Région"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-05",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon EFS",
+   "Amazon EBS"
+  ],
+  "scenario": "Une flotte de serveurs web Linux répartie sur trois zones de disponibilité partage un répertoire de fichiers téléversés. Le stockage doit rester accessible sans intervention manuelle si une zone tombe en panne. L'accès se fait par NFS.",
+  "question": "Quelle solution est la PLUS adaptée ?",
+  "choix": [
+   "Un système de fichiers Amazon EFS Regional avec une seule cible de montage, dans la zone principale.",
+   "Un système de fichiers Amazon EFS Regional avec une cible de montage dans chacune des trois zones.",
+   "Un volume Amazon EBS io2 en Multi-Attach monté par les instances des trois zones.",
+   "Un système de fichiers Amazon EFS One Zone, monté depuis les trois zones."
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les instances des autres zones dépendent de cette unique cible : sa zone en panne, elles perdent l'accès.",
+   "Les données sont stockées sur plusieurs zones et chaque zone accède au système de fichiers par sa propre cible de montage.",
+   "Un volume EBS est lié à une seule zone et le Multi-Attach ne fonctionne qu'entre instances de cette même zone.",
+   "Les données restent dans une seule zone : si elle tombe, le système de fichiers devient indisponible."
+  ],
+  "motsCles": [
+   "trois zones de disponibilité",
+   "sans intervention manuelle",
+   "NFS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les données sont stockées sur plusieurs zones et chaque zone accède au système de fichiers par sa propre cible de montage.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les instances des autres zones dépendent de cette unique cible : sa zone en panne, elles perdent l'accès.",
+     "serait_bonne_si": "Tous les serveurs se trouvaient dans la zone principale."
+    },
+    "1": {
+     "pourquoi_vraie": "Les données sont stockées sur plusieurs zones et chaque zone accède au système de fichiers par sa propre cible de montage."
+    },
+    "2": {
+     "pourquoi_fausse": "Un volume EBS est lié à une seule zone et le Multi-Attach ne fonctionne qu'entre instances de cette même zone.",
+     "serait_bonne_si": "Toutes les instances étaient dans la même zone de disponibilité."
+    },
+    "3": {
+     "pourquoi_fausse": "Les données restent dans une seule zone : si elle tombe, le système de fichiers devient indisponible.",
+     "serait_bonne_si": "Les données pouvaient être indisponibles pendant une panne de zone, pour réduire le coût."
+    }
+   },
+   "piege": "EFS One Zone et un EBS Multi-Attach sont limités à une zone : c'est l'argument décisif contre eux.",
+   "pour_retenir": "Stockage fichiers partagé multi-AZ : EFS Regional + une cible de montage par zone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "EFS Regional",
+     "diff": "Données sur plusieurs zones."
+    },
+    {
+     "service": "EFS One Zone",
+     "diff": "Données dans une zone, moins cher."
+    }
+   ],
+   "mots_cles": [
+    "trois zones de disponibilité",
+    "sans intervention manuelle",
+    "NFS"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/efs/latest/ug/availability-durability.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-06",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "Multi-AZ DB cluster"
+  ],
+  "scenario": "Une base Amazon RDS for PostgreSQL en déploiement Multi-AZ classique supporte aussi de lourdes requêtes de reporting, ce qui la ralentit. L'équipe veut deux instances de lecture dans le même cluster, qui servent aussi de cibles de basculement automatique. Elle ne veut pas gérer de réplicas séparés.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Une instance Multi-AZ classique, avec les lectures envoyées à l'instance de secours.",
+   "Une instance Multi-AZ classique avec un réplica en lecture dans une autre Région.",
+   "Un cluster de bases Multi-AZ avec une instance d'écriture et deux instances de lecture dans trois zones.",
+   "Une instance Single-AZ avec deux réplicas en lecture dans d'autres zones."
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Dans un déploiement Multi-AZ classique, l'instance de secours n'accepte aucune connexion ni requête.",
+   "Cela ajoute un réplica séparé à gérer et ne donne pas deux lecteurs servant de cibles de basculement dans le cluster.",
+   "Les deux instances de lecture répondent aux requêtes et sont aussi les cibles du basculement automatique.",
+   "Les réplicas en lecture ne sont pas des cibles de basculement automatique : l'écriture reste sur un point unique."
+  ],
+  "motsCles": [
+   "deux instances de lecture",
+   "même cluster",
+   "basculement automatique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les deux instances de lecture répondent aux requêtes et sont aussi les cibles du basculement automatique.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Dans un déploiement Multi-AZ classique, l'instance de secours n'accepte aucune connexion ni requête.",
+     "serait_bonne_si": "L'équipe n'avait besoin d'aucune lecture sur d'autres instances."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela ajoute un réplica séparé à gérer et ne donne pas deux lecteurs servant de cibles de basculement dans le cluster.",
+     "serait_bonne_si": "L'équipe voulait un réplica de reprise après sinistre entre Régions."
+    },
+    "2": {
+     "pourquoi_vraie": "Les deux instances de lecture répondent aux requêtes et sont aussi les cibles du basculement automatique."
+    },
+    "3": {
+     "pourquoi_fausse": "Les réplicas en lecture ne sont pas des cibles de basculement automatique : l'écriture reste sur un point unique.",
+     "serait_bonne_si": "La base pouvait tolérer une promotion manuelle."
+    }
+   },
+   "piege": "Dans le Multi-AZ classique, la veille n'est pas lisible ; le cluster Multi-AZ a deux lecteurs.",
+   "pour_retenir": "Multi-AZ DB cluster = 1 écrivain + 2 lecteurs, 3 zones, semi-synchrone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Multi-AZ DB cluster",
+     "diff": "Deux instances de lecture, cibles de basculement."
+    },
+    {
+     "service": "Multi-AZ classique",
+     "diff": "Une veille non lisible."
+    }
+   ],
+   "mots_cles": [
+    "deux instances de lecture",
+    "même cluster",
+    "basculement automatique"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-07",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon SNS",
+   "Amazon SQS"
+  ],
+  "scenario": "Une boutique en ligne publie un événement à chaque commande. Les services de facturation, de stock et de notification doivent chacun recevoir toutes les commandes et les traiter à leur rythme. Si un service est arrêté plusieurs heures, il doit retrouver ses messages à son retour.",
+  "question": "Quelle architecture est la PLUS adaptée ?",
+  "choix": [
+   "Une seule file Amazon SQS lue par les trois services.",
+   "Un sujet Amazon SNS avec les trois services abonnés directement par des points de terminaison HTTPS.",
+   "Une file Amazon SQS FIFO avec un groupe de messages par service.",
+   "Un sujet Amazon SNS avec une file Amazon SQS abonnée pour chacun des trois services."
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Chaque message n'est reçu que par un seul consommateur : les deux autres services manqueraient des commandes.",
+   "Sans file, un service arrêté longtemps ne retrouve pas ses messages : les livraisons échouent après les nouvelles tentatives de SNS.",
+   "Les groupes de messages ordonnent les messages, ils ne les dupliquent pas vers plusieurs services.",
+   "SNS copie chaque message dans chaque file, et chaque file conserve les messages jusqu'à la lecture par son service."
+  ],
+  "motsCles": [
+   "chacun",
+   "toutes les commandes",
+   "arrêté plusieurs heures"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "SNS copie chaque message dans chaque file, et chaque file conserve les messages jusqu'à la lecture par son service.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Chaque message n'est reçu que par un seul consommateur : les deux autres services manqueraient des commandes.",
+     "serait_bonne_si": "Un seul service devait traiter chaque commande."
+    },
+    "1": {
+     "pourquoi_fausse": "Sans file, un service arrêté longtemps ne retrouve pas ses messages : les livraisons échouent après les nouvelles tentatives de SNS.",
+     "serait_bonne_si": "Les services étaient toujours disponibles et les pertes acceptées."
+    },
+    "2": {
+     "pourquoi_fausse": "Les groupes de messages ordonnent les messages, ils ne les dupliquent pas vers plusieurs services.",
+     "serait_bonne_si": "Les trois services devaient se partager les commandes."
+    },
+    "3": {
+     "pourquoi_vraie": "SNS copie chaque message dans chaque file, et chaque file conserve les messages jusqu'à la lecture par son service."
+    }
+   },
+   "piege": "Un seul consommateur par message dans une file : pour diffuser à plusieurs services, il faut un sujet SNS.",
+   "pour_retenir": "Fanout : un sujet SNS vers plusieurs files SQS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SNS",
+     "diff": "Diffusion (publication/abonnement)."
+    },
+    {
+     "service": "SQS",
+     "diff": "File persistante, un consommateur par message."
+    }
+   ],
+   "mots_cles": [
+    "chacun",
+    "toutes les commandes",
+    "arrêté plusieurs heures"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-08",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon SQS"
+  ],
+  "scenario": "Une file Amazon SQS standard reçoit des demandes de génération de miniatures. Chaque traitement dure jusqu'à trois minutes, mais la file utilise le délai de visibilité par défaut. Les consommateurs, répartis sur plusieurs instances EC2, traitent donc certaines images deux fois.",
+  "question": "Quel réglage évite le double traitement avec le MOINS de changements ?",
+  "choix": [
+   "Porter le temps d'attente de l'interrogation longue (long polling) de la file à cinq minutes.",
+   "Porter la durée de conservation des messages de la file à cinq minutes.",
+   "Porter le délai de visibilité de la file à cinq minutes, au-delà de la durée maximale d'un traitement.",
+   "Porter le délai de livraison (delivery delay) de la file à cinq minutes."
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Ce temps d'attente est limité à 20 secondes et concerne la réception des messages, pas leur invisibilité après réception.",
+   "La conservation fixe la durée de vie du message dans la file, pas le temps pendant lequel il reste invisible après réception.",
+   "Le message reste invisible pendant tout le traitement : aucun autre consommateur ne le reçoit avant sa suppression.",
+   "Le délai de livraison retarde la première apparition du message ; il n'empêche pas une nouvelle réception pendant le traitement."
+  ],
+  "motsCles": [
+   "délai de visibilité",
+   "traitent deux fois",
+   "trois minutes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le message reste invisible pendant tout le traitement : aucun autre consommateur ne le reçoit avant sa suppression.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Ce temps d'attente est limité à 20 secondes et concerne la réception des messages, pas leur invisibilité après réception.",
+     "serait_bonne_si": "L'objectif était de réduire le nombre de réceptions vides."
+    },
+    "1": {
+     "pourquoi_fausse": "La conservation fixe la durée de vie du message dans la file, pas le temps pendant lequel il reste invisible après réception.",
+     "serait_bonne_si": "Les messages devaient être supprimés automatiquement s'ils restaient trop longtemps sans être lus."
+    },
+    "2": {
+     "pourquoi_vraie": "Le message reste invisible pendant tout le traitement : aucun autre consommateur ne le reçoit avant sa suppression."
+    },
+    "3": {
+     "pourquoi_fausse": "Le délai de livraison retarde la première apparition du message ; il n'empêche pas une nouvelle réception pendant le traitement.",
+     "serait_bonne_si": "Les consommateurs devaient attendre cinq minutes avant de voir un nouveau message."
+    }
+   },
+   "piege": "Les trois autres paramètres (conservation, délai de livraison, attente de l'interrogation) ont des noms voisins mais ne protègent pas un message en cours de traitement.",
+   "pour_retenir": "Traitement plus long que 30 s (valeur par défaut) : augmenter le délai de visibilité, ou l'étendre avec ChangeMessageVisibility.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Délai de visibilité",
+     "diff": "Invisibilité après réception, 30 s par défaut."
+    },
+    {
+     "service": "Délai de livraison",
+     "diff": "Retard avant la première visibilité du message."
+    }
+   ],
+   "mots_cles": [
+    "délai de visibilité",
+    "traitent deux fois",
+    "trois minutes"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-09",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon SQS",
+   "Dead-letter queue"
+  ],
+  "scenario": "Une file Amazon SQS standard conserve ses messages 10 jours. Elle est associée à une file de lettres mortes (DLQ) qui garde les messages 4 jours, durée par défaut. Un message qui échoue au bout de neuf jours dans la file source disparaît de la DLQ presque aussitôt, avant que l'équipe puisse l'analyser.",
+  "question": "Quelle modification corrige le problème ?",
+  "choix": [
+   "Fixer la conservation de la file source à 14 jours, en gardant 4 jours sur la DLQ.",
+   "Fixer maxReceiveCount de la file source à 14 réceptions, en gardant 4 jours sur la DLQ.",
+   "Fixer le délai de visibilité de la DLQ à 14 jours, en gardant 4 jours de conservation.",
+   "Fixer la conservation de la DLQ à 14 jours, plus longue que celle de la file source."
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le message arriverait dans la DLQ encore plus âgé : il dépasserait ses 4 jours de conservation et disparaîtrait aussitôt.",
+   "maxReceiveCount règle le nombre d'essais avant le transfert, pas la durée de conservation dans la DLQ.",
+   "Le délai de visibilité concerne la réception d'un message, pas son expiration dans la file.",
+   "Dans une file standard, l'expiration se calcule depuis l'horodatage d'origine : la DLQ doit conserver plus longtemps que la file source."
+  ],
+  "motsCles": [
+   "neuf jours",
+   "disparaît",
+   "4 jours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Dans une file standard, l'expiration se calcule depuis l'horodatage d'origine : la DLQ doit conserver plus longtemps que la file source.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le message arriverait dans la DLQ encore plus âgé : il dépasserait ses 4 jours de conservation et disparaîtrait aussitôt.",
+     "serait_bonne_si": "La DLQ avait une conservation supérieure à celle de la file source."
+    },
+    "1": {
+     "pourquoi_fausse": "maxReceiveCount règle le nombre d'essais avant le transfert, pas la durée de conservation dans la DLQ.",
+     "serait_bonne_si": "Le problème était un transfert trop précoce vers la DLQ."
+    },
+    "2": {
+     "pourquoi_fausse": "Le délai de visibilité concerne la réception d'un message, pas son expiration dans la file.",
+     "serait_bonne_si": "Le problème était une double lecture des messages de la DLQ."
+    },
+    "3": {
+     "pourquoi_vraie": "Dans une file standard, l'expiration se calcule depuis l'horodatage d'origine : la DLQ doit conserver plus longtemps que la file source."
+    }
+   },
+   "piege": "L'âge d'un message se mesure depuis son envoi initial dans la file source, pas depuis son arrivée dans la DLQ (files standard).",
+   "pour_retenir": "Conservation de la DLQ toujours supérieure à celle de la file source.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "File standard",
+     "diff": "L'horodatage d'origine est conservé dans la DLQ."
+    },
+    {
+     "service": "File FIFO",
+     "diff": "L'horodatage est réinitialisé au transfert dans la DLQ."
+    }
+   ],
+   "mots_cles": [
+    "neuf jours",
+    "disparaît",
+    "4 jours"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S1-10",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Elastic Load Balancing",
+   "Application Load Balancer",
+   "EC2 Auto Scaling"
+  ],
+  "scenario": "Une application derrière un Application Load Balancer exécute des requêtes qui durent jusqu'à 90 secondes. Un administrateur a ramené le délai de désenregistrement du groupe cible à 10 secondes. Depuis, chaque réduction de capacité du groupe Auto Scaling provoque des erreurs 5xx pour des requêtes en cours.",
+  "question": "Quel réglage du groupe cible corrige le problème ?",
+  "choix": [
+   "Porter la durée de la persistance de session (stickiness) à 120 secondes.",
+   "Porter le délai de désenregistrement (deregistration delay) à 120 secondes.",
+   "Activer le mode de démarrage lent (slow start) sur 120 secondes.",
+   "Porter l'intervalle du contrôle d'intégrité à 120 secondes."
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La persistance associe un client à une cible ; elle ne retarde pas l'arrêt d'une cible retirée du groupe.",
+   "L'instance en retrait reste en état draining : elle termine les requêtes en cours avant d'être arrêtée.",
+   "Le démarrage lent augmente progressivement le trafic vers les nouvelles cibles ; il ne protège pas les cibles qui se retirent.",
+   "L'intervalle règle la fréquence des contrôles et n'accorde aucun délai aux requêtes en cours lors d'un retrait."
+  ],
+  "motsCles": [
+   "90 secondes",
+   "10 secondes",
+   "requêtes en cours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'instance en retrait reste en état draining : elle termine les requêtes en cours avant d'être arrêtée.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La persistance associe un client à une cible ; elle ne retarde pas l'arrêt d'une cible retirée du groupe.",
+     "serait_bonne_si": "Les clients devaient rester sur la même instance pendant leur session."
+    },
+    "1": {
+     "pourquoi_vraie": "L'instance en retrait reste en état draining : elle termine les requêtes en cours avant d'être arrêtée."
+    },
+    "2": {
+     "pourquoi_fausse": "Le démarrage lent augmente progressivement le trafic vers les nouvelles cibles ; il ne protège pas les cibles qui se retirent.",
+     "serait_bonne_si": "Le problème concernait des instances qui reçoivent trop de trafic dès leur entrée en service."
+    },
+    "3": {
+     "pourquoi_fausse": "L'intervalle règle la fréquence des contrôles et n'accorde aucun délai aux requêtes en cours lors d'un retrait.",
+     "serait_bonne_si": "Le problème était un contrôle d'intégrité trop fréquent qui surchargeait les instances."
+    }
+   },
+   "piege": "Slow start concerne les nouvelles cibles, deregistration delay les cibles qui partent : les deux sont faciles à échanger.",
+   "pour_retenir": "Requêtes longues + scale-in : délai de désenregistrement supérieur à la durée maximale d'une requête (300 s par défaut).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Deregistration delay",
+     "diff": "Draining des cibles retirées."
+    },
+    {
+     "service": "Slow start",
+     "diff": "Montée en charge progressive des nouvelles cibles."
+    }
+   ],
+   "mots_cles": [
+    "90 secondes",
+    "10 secondes",
+    "requêtes en cours"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+  },
+  "serie": 1,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-01",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Replication Time Control"
+  ],
+  "scenario": "Une entreprise de services financiers réplique ses fichiers S3 vers une autre Région pour la reprise après sinistre. Une exigence réglementaire impose que 99,9 % des objets soient répliqués en moins de 15 minutes. L'équipe veut aussi être alertée lorsqu'un objet dépasse ce délai.",
+  "question": "Quelle configuration répond à l'exigence ?",
+  "choix": [
+   "Une règle de réplication inter-Régions standard, avec les métriques de stockage CloudWatch.",
+   "Une règle de réplication inter-Régions vers un compartiment dont le transfert accéléré est activé.",
+   "Une règle de réplication inter-Régions avec S3 Replication Time Control et des notifications d'événements.",
+   "Une fonction Lambda déclenchée à chaque envoi, qui copie l'objet vers l'autre Région."
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "La réplication standard n'offre aucun délai garanti, et les métriques de stockage ne mesurent pas le retard de réplication.",
+   "Le transfert accéléré accélère les envois des clients vers S3 ; il ne fixe pas de délai de réplication.",
+   "S3 RTC réplique 99,9 % des objets en 15 minutes et signale ceux qui dépassent ce délai.",
+   "La copie par Lambda n'a aucun engagement de délai et ne fournit pas de métriques ni d'événements de dépassement."
+  ],
+  "motsCles": [
+   "99,9 %",
+   "15 minutes",
+   "alertée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "S3 RTC réplique 99,9 % des objets en 15 minutes et signale ceux qui dépassent ce délai.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La réplication standard n'offre aucun délai garanti, et les métriques de stockage ne mesurent pas le retard de réplication.",
+     "serait_bonne_si": "La réplication devait seulement être asynchrone, sans délai imposé."
+    },
+    "1": {
+     "pourquoi_fausse": "Le transfert accéléré accélère les envois des clients vers S3 ; il ne fixe pas de délai de réplication.",
+     "serait_bonne_si": "Des utilisateurs éloignés devaient envoyer plus vite leurs fichiers vers le compartiment."
+    },
+    "2": {
+     "pourquoi_vraie": "S3 RTC réplique 99,9 % des objets en 15 minutes et signale ceux qui dépassent ce délai."
+    },
+    "3": {
+     "pourquoi_fausse": "La copie par Lambda n'a aucun engagement de délai et ne fournit pas de métriques ni d'événements de dépassement.",
+     "serait_bonne_si": "La copie pouvait se faire sans engagement de délai."
+    }
+   },
+   "piege": "Seul S3 RTC apporte un délai garanti (99,9 % en 15 minutes) ; la réplication standard n'en donne pas.",
+   "pour_retenir": "Délai de réplication S3 imposé : Replication Time Control.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "S3 RTC",
+     "diff": "Délai de 15 minutes pour 99,9 % des objets."
+    },
+    {
+     "service": "Réplication standard",
+     "diff": "Asynchrone, sans délai garanti."
+    }
+   ],
+   "mots_cles": [
+    "99,9 %",
+    "15 minutes",
+    "alertée"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-02",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Lambda",
+   "Amazon SQS"
+  ],
+  "scenario": "Une fonction AWS Lambda est invoquée de façon asynchrone par des événements de dépôt de fichiers. Après deux nouvelles tentatives, les événements en échec sont perdus. L'équipe veut conserver chaque événement en échec avec le contexte de l'erreur pour le rejouer, avec le MOINS d'effort.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Porter le délai d'expiration (timeout) de la fonction à 15 minutes.",
+   "Configurer une destination en cas d'échec de type file Amazon SQS pour la fonction.",
+   "Ramener à zéro le nombre de nouvelles tentatives de la fonction.",
+   "Configurer une destination en cas de réussite de type file Amazon SQS pour la fonction."
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Un délai plus long ne conserve aucun événement en échec : les événements en erreur restent perdus.",
+   "Après les tentatives, Lambda envoie l'enregistrement de l'invocation en échec vers la file, pour analyse ou rejeu.",
+   "Les événements en échec seraient abandonnés plus vite, sans être conservés nulle part.",
+   "Cette destination ne reçoit que les invocations réussies, jamais les échecs."
+  ],
+  "motsCles": [
+   "invocation asynchrone",
+   "événements en échec",
+   "contexte de l'erreur"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Après les tentatives, Lambda envoie l'enregistrement de l'invocation en échec vers la file, pour analyse ou rejeu.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un délai plus long ne conserve aucun événement en échec : les événements en erreur restent perdus.",
+     "serait_bonne_si": "Les échecs provenaient de traitements interrompus avant la fin."
+    },
+    "1": {
+     "pourquoi_vraie": "Après les tentatives, Lambda envoie l'enregistrement de l'invocation en échec vers la file, pour analyse ou rejeu."
+    },
+    "2": {
+     "pourquoi_fausse": "Les événements en échec seraient abandonnés plus vite, sans être conservés nulle part.",
+     "serait_bonne_si": "Les traitements n'étaient pas idempotents et ne devaient jamais être rejoués."
+    },
+    "3": {
+     "pourquoi_fausse": "Cette destination ne reçoit que les invocations réussies, jamais les échecs.",
+     "serait_bonne_si": "L'équipe voulait garder une trace des traitements réussis."
+    }
+   },
+   "piege": "Une destination « en cas de réussite » ressemble à une destination « en cas d'échec », mais ne capture jamais les erreurs.",
+   "pour_retenir": "Invocation asynchrone en échec : destination on-failure (SQS, SNS, EventBridge, Lambda) ou DLQ.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Destination en cas d'échec",
+     "diff": "Enregistrement de l'invocation en échec."
+    },
+    {
+     "service": "Destination en cas de réussite",
+     "diff": "Enregistrement des invocations réussies."
+    }
+   ],
+   "mots_cles": [
+    "invocation asynchrone",
+    "événements en échec",
+    "contexte de l'erreur"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-03",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Application Load Balancer",
+   "Équilibrage inter-zones"
+  ],
+  "scenario": "Un Application Load Balancer sert une application à travers deux zones. L'équilibrage inter-zones est désactivé sur le groupe cible. La zone A contient deux instances saturées à 100 % de CPU, tandis que les six instances de la zone B restent à 20 %. L'équipe veut répartir la charge entre toutes les instances.",
+  "question": "Quel réglage du groupe cible corrige le déséquilibre ?",
+  "choix": [
+   "Porter le délai de désenregistrement du groupe cible à 300 secondes.",
+   "Activer la persistance de session sur le groupe cible.",
+   "Passer l'algorithme de routage du groupe cible sur le moins de requêtes en cours.",
+   "Activer l'équilibrage de charge inter-zones sur le groupe cible."
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Ce délai concerne les cibles retirées ; il n'a aucun effet sur la répartition entre zones.",
+   "La persistance de session n'est pas prise en charge sans équilibrage inter-zones et ne répartirait pas mieux la charge.",
+   "Avec l'équilibrage inter-zones désactivé, chaque nœud n'utilise que les cibles de sa propre zone : le déséquilibre reste.",
+   "Chaque nœud du load balancer répartit alors le trafic entre toutes les cibles enregistrées, dans les deux zones."
+  ],
+  "motsCles": [
+   "deux zones",
+   "désactivé",
+   "saturées"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Chaque nœud du load balancer répartit alors le trafic entre toutes les cibles enregistrées, dans les deux zones.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Ce délai concerne les cibles retirées ; il n'a aucun effet sur la répartition entre zones.",
+     "serait_bonne_si": "Le problème était des requêtes interrompues lors des retraits d'instances."
+    },
+    "1": {
+     "pourquoi_fausse": "La persistance de session n'est pas prise en charge sans équilibrage inter-zones et ne répartirait pas mieux la charge.",
+     "serait_bonne_si": "Les clients devaient rester sur la même instance pendant leur session."
+    },
+    "2": {
+     "pourquoi_fausse": "Avec l'équilibrage inter-zones désactivé, chaque nœud n'utilise que les cibles de sa propre zone : le déséquilibre reste.",
+     "serait_bonne_si": "Les instances d'une même zone avaient des capacités très différentes."
+    },
+    "3": {
+     "pourquoi_vraie": "Chaque nœud du load balancer répartit alors le trafic entre toutes les cibles enregistrées, dans les deux zones."
+    }
+   },
+   "piege": "Sans équilibrage inter-zones, le routage ignore les instances des autres zones, quel que soit l'algorithme.",
+   "pour_retenir": "Zones inégales : activer l'équilibrage inter-zones sur le groupe cible.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Inter-zones activé",
+     "diff": "Toutes les cibles de toutes les zones."
+    },
+    {
+     "service": "Inter-zones désactivé",
+     "diff": "Seulement les cibles de la zone du nœud."
+    }
+   ],
+   "mots_cles": [
+    "deux zones",
+    "désactivé",
+    "saturées"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-04",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "EC2 Auto Scaling",
+   "Warm pools"
+  ],
+  "scenario": "Les instances d'un groupe Auto Scaling mettent huit minutes à démarrer, car elles chargent un grand jeu de données sur leur volume EBS racine. Lors des pics de trafic, le groupe met trop longtemps à servir les nouvelles requêtes. L'équipe veut accélérer la montée en charge en payant le MOINS possible les instances en attente.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Ajouter un groupe d'instances préchauffées dont les instances sont à l'état arrêté (Stopped).",
+   "Ajouter un groupe d'instances préchauffées dont les instances sont à l'état en cours d'exécution (Running).",
+   "Relever la capacité minimale du groupe pour garder des instances supplémentaires en service.",
+   "Porter la période de grâce du contrôle d'intégrité du groupe à huit minutes."
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Les instances sont déjà initialisées ; à l'arrêt, on ne paie que leurs volumes, et le démarrage est rapide.",
+   "Les instances en cours d'exécution sont facturées en continu : l'état Running est déconseillé pour limiter les coûts.",
+   "Les instances supplémentaires sont facturées en permanence et reçoivent du trafic, ce qui coûte plus qu'une réserve arrêtée.",
+   "Ce réglage évite qu'une instance soit remplacée pendant son démarrage ; il n'accélère pas la montée en charge."
+  ],
+  "motsCles": [
+   "huit minutes",
+   "montée en charge",
+   "le MOINS possible"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les instances sont déjà initialisées ; à l'arrêt, on ne paie que leurs volumes, et le démarrage est rapide.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Les instances sont déjà initialisées ; à l'arrêt, on ne paie que leurs volumes, et le démarrage est rapide."
+    },
+    "1": {
+     "pourquoi_fausse": "Les instances en cours d'exécution sont facturées en continu : l'état Running est déconseillé pour limiter les coûts.",
+     "serait_bonne_si": "Le démarrage devait être immédiat, quel que soit le coût."
+    },
+    "2": {
+     "pourquoi_fausse": "Les instances supplémentaires sont facturées en permanence et reçoivent du trafic, ce qui coûte plus qu'une réserve arrêtée.",
+     "serait_bonne_si": "Le trafic était élevé et constant toute la journée."
+    },
+    "3": {
+     "pourquoi_fausse": "Ce réglage évite qu'une instance soit remplacée pendant son démarrage ; il n'accélère pas la montée en charge.",
+     "serait_bonne_si": "Le problème était des instances remplacées avant la fin de leur démarrage."
+    }
+   },
+   "piege": "Le groupe préchauffé peut garder les instances arrêtées : le coût se limite au stockage, contrairement à l'état Running.",
+   "pour_retenir": "Démarrage long : warm pool Stopped (ou Hibernated).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Warm pool Stopped",
+     "diff": "Instances initialisées, arrêtées, peu coûteuses."
+    },
+    {
+     "service": "Capacité minimale",
+     "diff": "Instances en service payées en continu."
+    }
+   ],
+   "mots_cles": [
+    "huit minutes",
+    "montée en charge",
+    "le MOINS possible"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-05",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "EC2 Auto Scaling",
+   "Stratégie de répartition entre zones"
+  ],
+  "scenario": "Un cluster à quorum de trois nœuds s'exécute dans un groupe Auto Scaling réparti sur trois zones de disponibilité, avec une capacité souhaitée de trois. Lorsqu'une zone manque de capacité, le groupe lance l'instance dans une autre zone. Le cluster se retrouve alors avec deux nœuds dans la même zone, et une panne de cette zone ferait perdre le quorum.",
+  "question": "Quelle configuration garantit un nœud par zone ?",
+  "choix": [
+   "Doubler la capacité souhaitée à six instances en gardant la stratégie par défaut.",
+   "Régler la stratégie de répartition du groupe sur « balanced only ».",
+   "Régler la stratégie de répartition du groupe sur « reservations then balanced ».",
+   "Régler la stratégie de répartition du groupe sur « balanced best effort »."
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le déséquilibre reste possible lorsqu'une zone manque de capacité, et le coût double.",
+   "Le groupe continue de retenter dans la zone concernée au lieu de lancer ailleurs : la répartition égale est conservée.",
+   "Cette stratégie sert à utiliser d'abord des réservations de capacité ; elle ne garantit pas un nœud par zone.",
+   "C'est la stratégie par défaut : si une zone échoue, le groupe lance l'instance dans une autre zone, ce qui déséquilibre le cluster."
+  ],
+  "motsCles": [
+   "un nœud par zone",
+   "manque de capacité",
+   "quorum"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le groupe continue de retenter dans la zone concernée au lieu de lancer ailleurs : la répartition égale est conservée.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le déséquilibre reste possible lorsqu'une zone manque de capacité, et le coût double.",
+     "serait_bonne_si": "Le cluster pouvait fonctionner avec six nœuds et aucune contrainte de quorum."
+    },
+    "1": {
+     "pourquoi_vraie": "Le groupe continue de retenter dans la zone concernée au lieu de lancer ailleurs : la répartition égale est conservée."
+    },
+    "2": {
+     "pourquoi_fausse": "Cette stratégie sert à utiliser d'abord des réservations de capacité ; elle ne garantit pas un nœud par zone.",
+     "serait_bonne_si": "Les instances devaient utiliser des réservations de capacité."
+    },
+    "3": {
+     "pourquoi_fausse": "C'est la stratégie par défaut : si une zone échoue, le groupe lance l'instance dans une autre zone, ce qui déséquilibre le cluster.",
+     "serait_bonne_si": "Le cluster tolérait un déséquilibre temporaire entre les zones."
+    }
+   },
+   "piege": "La stratégie par défaut privilégie le lancement, pas l'équilibre : elle peut regrouper deux nœuds dans la même zone.",
+   "pour_retenir": "Quorum + une instance par zone : « balanced only ».",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Balanced only",
+     "diff": "Réessaie dans la même zone."
+    },
+    {
+     "service": "Balanced best effort",
+     "diff": "Lance dans une autre zone en cas d'échec."
+    }
+   ],
+   "mots_cles": [
+    "un nœud par zone",
+    "manque de capacité",
+    "quorum"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-06",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon Aurora"
+  ],
+  "scenario": "Un cluster Amazon Aurora ne contient qu'une instance d'écriture, dans la zone de disponibilité A. Lors d'une panne de cette zone, la reprise prendrait plusieurs minutes. L'équipe veut un basculement automatique en moins d'une minute dans la même Région, avec le plus simple.",
+  "question": "Quelle action réduit le temps de reprise ?",
+  "choix": [
+   "Ajouter un cluster secondaire Aurora Global Database dans une autre Région.",
+   "Planifier des instantanés manuels toutes les cinq minutes avec AWS Backup.",
+   "Passer l'instance d'écriture sur une classe d'instance plus grande dans la même zone.",
+   "Ajouter une instance de lecture Aurora dans une autre zone de disponibilité."
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La promotion d'un cluster secondaire est une opération de reprise entre Régions : plus lourde, plus coûteuse, et hors de la même Région demandée.",
+   "Restaurer un instantané crée un nouveau cluster, ce qui est long et manuel : ce n'est pas un basculement automatique.",
+   "Une instance plus grande ne change rien à la zone : la panne de zone reste le même point de défaillance.",
+   "En cas de panne, Aurora promeut automatiquement le réplica, généralement en moins d'une minute."
+  ],
+  "motsCles": [
+   "une seule instance",
+   "basculement automatique",
+   "même Région"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "En cas de panne, Aurora promeut automatiquement le réplica, généralement en moins d'une minute.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La promotion d'un cluster secondaire est une opération de reprise entre Régions : plus lourde, plus coûteuse, et hors de la même Région demandée.",
+     "serait_bonne_si": "L'exigence était une reprise après sinistre entre Régions."
+    },
+    "1": {
+     "pourquoi_fausse": "Restaurer un instantané crée un nouveau cluster, ce qui est long et manuel : ce n'est pas un basculement automatique.",
+     "serait_bonne_si": "L'équipe acceptait une restauration manuelle avec un RPO de cinq minutes."
+    },
+    "2": {
+     "pourquoi_fausse": "Une instance plus grande ne change rien à la zone : la panne de zone reste le même point de défaillance.",
+     "serait_bonne_si": "Le problème était un manque de puissance sur l'instance d'écriture."
+    },
+    "3": {
+     "pourquoi_vraie": "En cas de panne, Aurora promeut automatiquement le réplica, généralement en moins d'une minute."
+    }
+   },
+   "piege": "Les données d'Aurora sont déjà sur trois zones ; ce qui manque est une instance prête à prendre le relais.",
+   "pour_retenir": "Aurora HA : au moins un réplica dans une autre zone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Aurora Replica",
+     "diff": "Cible de promotion dans le cluster."
+    },
+    {
+     "service": "Global Database",
+     "diff": "Reprise entre Régions."
+    }
+   ],
+   "mots_cles": [
+    "une seule instance",
+    "basculement automatique",
+    "même Région"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-07",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EC2",
+   "Placement groups"
+  ],
+  "scenario": "Un cluster de coordination exécute six instances EC2 critiques dans une seule zone de disponibilité. Si deux instances partagent le même matériel, une seule panne peut les faire tomber ensemble. L'équipe veut que chaque instance repose sur du matériel distinct de celui des cinq autres.",
+  "question": "Quel type de groupe de placement choisir ?",
+  "choix": [
+   "Un groupe de placement par dispersion (spread) de niveau rack.",
+   "Un hôte dédié (Dedicated Host) unique qui héberge les six instances.",
+   "Un groupe de placement en grappe (cluster).",
+   "Un groupe de placement par partitions avec deux partitions."
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Chaque instance est placée sur un rack distinct, avec sa propre alimentation et son propre réseau.",
+   "Les six instances partageraient le même serveur physique, donc le même point de défaillance.",
+   "Les instances sont regroupées sur un matériel proche pour la latence : une panne peut en affecter plusieurs.",
+   "Plusieurs instances d'une même partition partagent des racks : elles ne sont pas toutes sur du matériel distinct."
+  ],
+  "motsCles": [
+   "six instances critiques",
+   "matériel distinct",
+   "une seule zone"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Chaque instance est placée sur un rack distinct, avec sa propre alimentation et son propre réseau.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Chaque instance est placée sur un rack distinct, avec sa propre alimentation et son propre réseau."
+    },
+    "1": {
+     "pourquoi_fausse": "Les six instances partageraient le même serveur physique, donc le même point de défaillance.",
+     "serait_bonne_si": "L'objectif était de respecter une licence liée au matériel."
+    },
+    "2": {
+     "pourquoi_fausse": "Les instances sont regroupées sur un matériel proche pour la latence : une panne peut en affecter plusieurs.",
+     "serait_bonne_si": "L'objectif était la plus faible latence réseau entre les instances."
+    },
+    "3": {
+     "pourquoi_fausse": "Plusieurs instances d'une même partition partagent des racks : elles ne sont pas toutes sur du matériel distinct.",
+     "serait_bonne_si": "L'application répliquait des données entre partitions, par exemple Cassandra ou HDFS."
+    }
+   },
+   "piege": "Le groupe par partitions isole des ensembles d'instances, pas chaque instance : les instances d'une partition partagent des racks.",
+   "pour_retenir": "Peu d'instances critiques séparées : spread (7 instances maximum par zone).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Spread",
+     "diff": "Un rack par instance."
+    },
+    {
+     "service": "Partition",
+     "diff": "Racks par partition, pour grands systèmes répliqués."
+    }
+   ],
+   "mots_cles": [
+    "six instances critiques",
+    "matériel distinct",
+    "une seule zone"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-08",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Step Functions"
+  ],
+  "scenario": "Un flux AWS Step Functions appelle une API de paiement qui échoue parfois de façon transitoire. L'équipe veut trois nouvelles tentatives, avec des attentes de 2, 4 puis 8 secondes. Si l'erreur persiste après la troisième tentative, le flux doit passer à un état de compensation au lieu de s'arrêter en échec.",
+  "question": "Quelle définition de l'état Task convient ?",
+  "choix": [
+   "Retry avec IntervalSeconds 2, BackoffRate 2.0 et MaxAttempts 0, puis Catch sur States.ALL vers l'état de compensation.",
+   "Retry avec IntervalSeconds 2, BackoffRate 2.0 et MaxAttempts 3, sans bloc Catch.",
+   "Retry avec IntervalSeconds 2, BackoffRate 2.0 et MaxAttempts 3, puis Catch sur States.ALL vers l'état de compensation.",
+   "Retry avec IntervalSeconds 2, BackoffRate 1.0 et MaxAttempts 3, puis Catch sur States.ALL vers l'état de compensation."
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "MaxAttempts à 0 désactive les nouvelles tentatives : l'erreur va directement au Catch.",
+   "Sans Catch, l'échec persistant fait échouer toute l'exécution : il n'y a pas de passage à la compensation.",
+   "Les attentes doublent à chaque tentative et, après l'épuisement des tentatives, le Catch redirige vers la compensation.",
+   "Avec un BackoffRate de 1.0, les attentes restent constantes à 2 secondes au lieu de croître."
+  ],
+  "motsCles": [
+   "trois nouvelles tentatives",
+   "2, 4 puis 8 secondes",
+   "compensation"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les attentes doublent à chaque tentative et, après l'épuisement des tentatives, le Catch redirige vers la compensation.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "MaxAttempts à 0 désactive les nouvelles tentatives : l'erreur va directement au Catch.",
+     "serait_bonne_si": "Le flux ne devait jamais relancer l'appel de paiement."
+    },
+    "1": {
+     "pourquoi_fausse": "Sans Catch, l'échec persistant fait échouer toute l'exécution : il n'y a pas de passage à la compensation.",
+     "serait_bonne_si": "L'exécution devait s'arrêter en échec après les nouvelles tentatives."
+    },
+    "2": {
+     "pourquoi_vraie": "Les attentes doublent à chaque tentative et, après l'épuisement des tentatives, le Catch redirige vers la compensation."
+    },
+    "3": {
+     "pourquoi_fausse": "Avec un BackoffRate de 1.0, les attentes restent constantes à 2 secondes au lieu de croître.",
+     "serait_bonne_si": "Les attentes constantes de 2 secondes étaient suffisantes."
+    }
+   },
+   "piege": "Retry gère les nouvelles tentatives, Catch gère la suite : l'un sans l'autre ne suffit pas ici.",
+   "pour_retenir": "Retry d'abord (avec backoff), Catch ensuite.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Retry",
+     "diff": "Nouvelles tentatives de l'état."
+    },
+    {
+     "service": "Catch",
+     "diff": "Transition vers un état de repli."
+    }
+   ],
+   "mots_cles": [
+    "trois nouvelles tentatives",
+    "2, 4 puis 8 secondes",
+    "compensation"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-09",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Global Accelerator",
+   "Application Load Balancer"
+  ],
+  "scenario": "Une API de jeu en ligne tourne derrière un Application Load Balancer dans deux Régions. Certains clients mémorisent des adresses IP ou utilisent des résolveurs DNS qui ignorent le TTL. En cas de panne d'une Région, le trafic doit être redirigé en quelques secondes, sans que les clients changent d'adresse.",
+  "question": "Quelle solution convient ?",
+  "choix": [
+   "Un enregistrement Route 53 avec basculement et un TTL de 10 secondes vers les deux ALB.",
+   "Une distribution Amazon CloudFront avec un groupe d'origines contenant les deux ALB.",
+   "Un accélérateur AWS Global Accelerator standard avec les deux ALB en points de terminaison.",
+   "Un Network Load Balancer par Région avec des adresses IP élastiques, que les clients essaient tour à tour."
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Les clients et résolveurs qui ignorent le TTL continuent d'utiliser l'ancienne adresse après la panne.",
+   "CloudFront est adressé par nom de domaine et ne fournit pas d'adresses IP statiques fixes pour les clients.",
+   "Il fournit des adresses IP anycast statiques et dirige le trafic vers les points de terminaison sains, sans dépendre du cache DNS.",
+   "Les clients devraient eux-mêmes détecter la panne et changer d'adresse, ce qui est exclu."
+  ],
+  "motsCles": [
+   "adresses IP",
+   "ignorent le TTL",
+   "quelques secondes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Il fournit des adresses IP anycast statiques et dirige le trafic vers les points de terminaison sains, sans dépendre du cache DNS.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les clients et résolveurs qui ignorent le TTL continuent d'utiliser l'ancienne adresse après la panne.",
+     "serait_bonne_si": "Tous les clients respectaient strictement le TTL du DNS."
+    },
+    "1": {
+     "pourquoi_fausse": "CloudFront est adressé par nom de domaine et ne fournit pas d'adresses IP statiques fixes pour les clients.",
+     "serait_bonne_si": "Les clients pouvaient utiliser un nom de domaine au lieu d'adresses IP."
+    },
+    "2": {
+     "pourquoi_vraie": "Il fournit des adresses IP anycast statiques et dirige le trafic vers les points de terminaison sains, sans dépendre du cache DNS."
+    },
+    "3": {
+     "pourquoi_fausse": "Les clients devraient eux-mêmes détecter la panne et changer d'adresse, ce qui est exclu.",
+     "serait_bonne_si": "Les clients pouvaient être modifiés pour essayer plusieurs adresses."
+    }
+   },
+   "piege": "Un TTL court n'aide pas quand un résolveur le dépasse : une adresse IP anycast fixe le contourne.",
+   "pour_retenir": "IP statiques + basculement multi-Régions rapide : Global Accelerator.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Global Accelerator",
+     "diff": "IP anycast statiques, basculement par santé."
+    },
+    {
+     "service": "Route 53 failover",
+     "diff": "Basculement par DNS, dépend du cache."
+    }
+   ],
+   "mots_cles": [
+    "adresses IP",
+    "ignorent le TTL",
+    "quelques secondes"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ },
+ {
+  "id": "M2.2-S2-10",
+  "lesson_id": "2.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Lambda",
+   "Amazon VPC"
+  ],
+  "scenario": "Une fonction AWS Lambda lit une base Amazon RDS placée dans des sous-réseaux privés répartis sur trois zones. La fonction est reliée au VPC par un seul sous-réseau privé. Lors d'une panne de cette zone, la fonction ne peut plus joindre la base. La base ne doit pas être exposée à Internet.",
+  "question": "Quelle modification améliore la disponibilité ?",
+  "choix": [
+   "Associer la fonction à deux sous-réseaux privés situés dans la même zone de disponibilité.",
+   "Retirer la configuration VPC de la fonction et ouvrir la base RDS à Internet.",
+   "Activer la simultanéité provisionnée de deux exécutions sur la fonction.",
+   "Associer la fonction à des sous-réseaux privés situés dans au moins deux zones de disponibilité."
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Les deux sous-réseaux dépendent de la même zone : une panne de zone coupe toujours l'accès.",
+   "La base serait exposée à Internet, ce que l'énoncé interdit.",
+   "La simultanéité provisionnée réduit les démarrages à froid ; elle ne change pas les zones utilisées pour joindre le VPC.",
+   "Lambda crée des interfaces réseau dans chaque sous-réseau choisi : la fonction reste joignable si une zone tombe."
+  ],
+  "motsCles": [
+   "un seul sous-réseau privé",
+   "panne de cette zone",
+   "pas exposée à Internet"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Lambda crée des interfaces réseau dans chaque sous-réseau choisi : la fonction reste joignable si une zone tombe.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les deux sous-réseaux dépendent de la même zone : une panne de zone coupe toujours l'accès.",
+     "serait_bonne_si": "Le seul objectif était de disposer de plus d'adresses IP libres."
+    },
+    "1": {
+     "pourquoi_fausse": "La base serait exposée à Internet, ce que l'énoncé interdit.",
+     "serait_bonne_si": "La base pouvait être publique et protégée par un groupe de sécurité."
+    },
+    "2": {
+     "pourquoi_fausse": "La simultanéité provisionnée réduit les démarrages à froid ; elle ne change pas les zones utilisées pour joindre le VPC.",
+     "serait_bonne_si": "Le problème était la latence des démarrages à froid."
+    },
+    "3": {
+     "pourquoi_vraie": "Lambda crée des interfaces réseau dans chaque sous-réseau choisi : la fonction reste joignable si une zone tombe."
+    }
+   },
+   "piege": "Des sous-réseaux nombreux ne suffisent pas : ils doivent être dans des zones différentes.",
+   "pour_retenir": "Lambda dans un VPC : sous-réseaux privés dans plusieurs zones.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Sous-réseaux multi-zones",
+     "diff": "Résilience à la perte d'une zone."
+    },
+    {
+     "service": "Simultanéité provisionnée",
+     "diff": "Réduit les démarrages à froid."
+    }
+   ],
+   "mots_cles": [
+    "un seul sous-réseau privé",
+    "panne de cette zone",
+    "pas exposée à Internet"
+   ],
+   "lesson_id": "2.2",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+  },
+  "serie": 2,
+  "module": "2.2"
+ }
+]

@@ -1,0 +1,1582 @@
+[
+ {
+  "id": "M4.1-S1-01",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon FSx for Windows File Server",
+   "Data Deduplication"
+  ],
+  "scenario": "Une entreprise migre 40 To de partages de fichiers de services vers Amazon FSx for Windows File Server. Les utilisateurs accèdent peu aux fichiers, le contenu contient beaucoup de copies identiques et l'entreprise exige que le service survive à la perte d'une zone de disponibilité.",
+  "question": "Quelle configuration est la PLUS économique ?",
+  "choix": [
+   "Stockage HDD, déploiement Single-AZ et déduplication des données activée",
+   "Stockage SSD, déploiement Multi-AZ et déduplication des données activée",
+   "Stockage HDD, déploiement Multi-AZ et déduplication des données désactivée",
+   "Stockage HDD, déploiement Multi-AZ et déduplication des données activée"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cette configuration est la moins chère, mais elle ne survit pas à la perte de la zone de disponibilité.",
+   "Le SSD vise des charges sensibles à la latence ; il coûte plus que le HDD pour des partages peu sollicités.",
+   "Sans déduplication, les nombreuses copies identiques sont stockées plusieurs fois, ce qui augmente inutilement la capacité facturée.",
+   "Le HDD coûte moins cher que le SSD pour des partages peu sollicités, Multi-AZ répond à l'exigence de zone et la déduplication réduit le volume stocké."
+  ],
+  "motsCles": [
+   "peu",
+   "copies identiques",
+   "perte d'une zone"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le HDD coûte moins cher que le SSD pour des partages peu sollicités, Multi-AZ répond à l'exigence de zone et la déduplication réduit le volume stocké.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cette configuration est la moins chère, mais elle ne survit pas à la perte de la zone de disponibilité.",
+     "serait_bonne_si": "L'entreprise acceptait un arrêt si la zone de disponibilité tombait."
+    },
+    "1": {
+     "pourquoi_fausse": "Le SSD vise des charges sensibles à la latence ; il coûte plus que le HDD pour des partages peu sollicités.",
+     "serait_bonne_si": "Les partages hébergeaient des bases ou des charges très sensibles à la latence."
+    },
+    "2": {
+     "pourquoi_fausse": "Sans déduplication, les nombreuses copies identiques sont stockées plusieurs fois, ce qui augmente inutilement la capacité facturée.",
+     "serait_bonne_si": "Les fichiers ne contenaient aucune donnée dupliquée."
+    },
+    "3": {
+     "pourquoi_vraie": "Le HDD coûte moins cher que le SSD pour des partages peu sollicités, Multi-AZ répond à l'exigence de zone et la déduplication réduit le volume stocké."
+    }
+   },
+   "piege": "Chaque option diffère d'un seul réglage : type de disque, déploiement ou déduplication.",
+   "pour_retenir": "Partages peu sollicités avec doublons et haute disponibilité : HDD, Multi-AZ, déduplication.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "HDD",
+     "diff": "Moins cher, latence plus élevée."
+    },
+    {
+     "service": "SSD",
+     "diff": "Latence faible, plus cher."
+    }
+   ],
+   "mots_cles": [
+    "peu",
+    "copies identiques",
+    "perte d'une zone"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/optimize-fsx-costs.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-02",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EBS",
+   "gp3"
+  ],
+  "scenario": "Une base de données tourne sur un volume Amazon EBS de 400 Gio. Elle a besoin en continu d'environ 9 000 E/S par seconde, avec une latence de quelques millisecondes acceptable. L'équipe ne veut pas surdimensionner le volume ni payer pour des fonctions inutiles comme Multi-Attach.",
+  "question": "Quelle configuration est la PLUS économique ?",
+  "choix": [
+   "Un volume gp3 de 400 Gio avec 9 000 E/S par seconde provisionnées",
+   "Un volume gp2 de 3 000 Gio, dimensionné pour obtenir 9 000 E/S",
+   "Un volume st1 de 400 Gio, avec un débit maximal",
+   "Un volume io2 de 400 Gio avec 9 000 E/S par seconde provisionnées"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Avec gp3, les E/S et le débit se règlent indépendamment de la taille : 9 000 E/S s'obtiennent sur 400 Gio pour un coût modéré.",
+   "Avec gp2, les E/S dépendent de la taille (3 par Gio) : il faudrait payer 3 000 Gio de stockage pour atteindre ce niveau.",
+   "st1 est un volume HDD conçu pour le débit : il n'est pas adapté à des E/S aléatoires transactionnelles et ne se règle pas en E/S par seconde.",
+   "io2 fonctionne, mais son tarif est plus élevé que gp3 pour une latence inférieure à la milliseconde dont l'application n'a pas besoin."
+  ],
+  "motsCles": [
+   "9 000 E/S",
+   "400 Gio",
+   "MOINS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Avec gp3, les E/S et le débit se règlent indépendamment de la taille : 9 000 E/S s'obtiennent sur 400 Gio pour un coût modéré.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Avec gp3, les E/S et le débit se règlent indépendamment de la taille : 9 000 E/S s'obtiennent sur 400 Gio pour un coût modéré."
+    },
+    "1": {
+     "pourquoi_fausse": "Avec gp2, les E/S dépendent de la taille (3 par Gio) : il faudrait payer 3 000 Gio de stockage pour atteindre ce niveau.",
+     "serait_bonne_si": "Les 3 000 Gio de capacité étaient réellement nécessaires."
+    },
+    "2": {
+     "pourquoi_fausse": "st1 est un volume HDD conçu pour le débit : il n'est pas adapté à des E/S aléatoires transactionnelles et ne se règle pas en E/S par seconde.",
+     "serait_bonne_si": "La charge était un traitement séquentiel de gros fichiers."
+    },
+    "3": {
+     "pourquoi_fausse": "io2 fonctionne, mais son tarif est plus élevé que gp3 pour une latence inférieure à la milliseconde dont l'application n'a pas besoin.",
+     "serait_bonne_si": "La base exigeait une latence inférieure à la milliseconde ou une durabilité supérieure."
+    }
+   },
+   "piege": "Avec gp2, atteindre 9 000 E/S oblige à sur-dimensionner la capacité ; gp3 découple capacité et performance.",
+   "pour_retenir": "Besoin d'E/S modéré sans rapport avec la taille : gp3 avec E/S provisionnées.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "gp3",
+     "diff": "E/S et débit réglables séparément."
+    },
+    {
+     "service": "gp2",
+     "diff": "E/S proportionnelles à la taille (3 par Gio)."
+    }
+   ],
+   "mots_cles": [
+    "9 000 E/S",
+    "400 Gio",
+    "MOINS"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-03",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon S3",
+   "S3 One Zone-IA"
+  ],
+  "scenario": "Une application génère des miniatures de 300 Ko à partir d'images originales conservées ailleurs. Les miniatures sont lues quelques fois par mois, doivent s'afficher en quelques millisecondes et sont régénérées puis remplacées tous les 45 jours. Perdre une miniature n'est pas grave, car l'application sait la recréer.",
+  "question": "Quelle classe de stockage est la PLUS économique ?",
+  "choix": [
+   "S3 Glacier Flexible Retrieval, avec restauration avant chaque lecture",
+   "S3 One Zone-IA, pour des objets recréables lus rarement",
+   "S3 Standard-IA, avec réplication dans trois zones de disponibilité",
+   "S3 Glacier Instant Retrieval, avec lecture directe des miniatures"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les objets ne sont pas lisibles en temps réel : une restauration est nécessaire, ce qui viole l'affichage en quelques millisecondes.",
+   "Elle offre un accès à la milliseconde, une durée minimale de 30 jours respectée ici, et coûte moins cher que Standard-IA car les données restent dans une seule zone.",
+   "Elle fonctionne, mais le stockage multi-zones coûte plus cher alors que les miniatures peuvent être recréées en cas de perte de zone.",
+   "L'accès est immédiat, mais la durée minimale de 90 jours est facturée à chaque remplacement tous les 45 jours, ce qui annule l'économie."
+  ],
+  "motsCles": [
+   "recréables",
+   "millisecondes",
+   "45 jours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle offre un accès à la milliseconde, une durée minimale de 30 jours respectée ici, et coûte moins cher que Standard-IA car les données restent dans une seule zone.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les objets ne sont pas lisibles en temps réel : une restauration est nécessaire, ce qui viole l'affichage en quelques millisecondes.",
+     "serait_bonne_si": "Les miniatures étaient lues une fois par an avec un délai de plusieurs heures."
+    },
+    "1": {
+     "pourquoi_vraie": "Elle offre un accès à la milliseconde, une durée minimale de 30 jours respectée ici, et coûte moins cher que Standard-IA car les données restent dans une seule zone."
+    },
+    "2": {
+     "pourquoi_fausse": "Elle fonctionne, mais le stockage multi-zones coûte plus cher alors que les miniatures peuvent être recréées en cas de perte de zone.",
+     "serait_bonne_si": "Les miniatures étaient uniques et impossibles à régénérer."
+    },
+    "3": {
+     "pourquoi_fausse": "L'accès est immédiat, mais la durée minimale de 90 jours est facturée à chaque remplacement tous les 45 jours, ce qui annule l'économie.",
+     "serait_bonne_si": "Les miniatures restaient en place plus de 90 jours avant d'être remplacées."
+    }
+   },
+   "piege": "La durée minimale de 90 jours de Glacier Instant Retrieval est facturée même si l'objet est remplacé plus tôt.",
+   "pour_retenir": "Données recréables, rarement lues, accès immédiat : One Zone-IA (minimum 30 jours, 128 Ko).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "One Zone-IA",
+     "diff": "Une seule zone, moins cher."
+    },
+    {
+     "service": "Standard-IA",
+     "diff": "Multi-zones, plus résilient et plus cher."
+    }
+   ],
+   "mots_cles": [
+    "recréables",
+    "millisecondes",
+    "45 jours"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-04",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EFS",
+   "EFS One Zone"
+  ],
+  "scenario": "Une équipe de développement héberge dans une seule zone de disponibilité des instances EC2 qui partagent un système de fichiers Amazon EFS de 5 To. Le contenu est régénéré chaque nuit depuis un dépôt de code et les fichiers sont lus tous les jours. Une perte de la zone serait sans conséquence.",
+  "question": "Quelle configuration est la PLUS économique ?",
+  "choix": [
+   "Un système de fichiers EFS Standard, avec transition vers IA après 1 jour",
+   "Un système de fichiers EFS One Zone, dans la même zone que les instances",
+   "Un système de fichiers EFS One Zone, avec un débit provisionné à 500 Mio/s",
+   "Un système de fichiers EFS Standard, avec un montage dans cette zone"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les fichiers sont lus tous les jours : les frais de récupération par Go de la classe IA s'ajoutent, et le tarif multi-zones reste appliqué.",
+   "One Zone stocke les données dans une seule zone à un tarif inférieur à Standard, ce qui convient à des données recréables.",
+   "Le débit provisionné se paie en continu même quand il n'est pas utilisé ; l'équipe n'a aucun pic de cette taille.",
+   "Standard réplique les données dans plusieurs zones et coûte plus cher, une résilience dont l'équipe n'a pas besoin."
+  ],
+  "motsCles": [
+   "une seule zone",
+   "régénéré",
+   "tous les jours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "One Zone stocke les données dans une seule zone à un tarif inférieur à Standard, ce qui convient à des données recréables.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les fichiers sont lus tous les jours : les frais de récupération par Go de la classe IA s'ajoutent, et le tarif multi-zones reste appliqué.",
+     "serait_bonne_si": "Les fichiers n'étaient plus lus après leur première journée."
+    },
+    "1": {
+     "pourquoi_vraie": "One Zone stocke les données dans une seule zone à un tarif inférieur à Standard, ce qui convient à des données recréables."
+    },
+    "2": {
+     "pourquoi_fausse": "Le débit provisionné se paie en continu même quand il n'est pas utilisé ; l'équipe n'a aucun pic de cette taille.",
+     "serait_bonne_si": "Le partage devait soutenir en permanence 500 Mio/s de débit."
+    },
+    "3": {
+     "pourquoi_fausse": "Standard réplique les données dans plusieurs zones et coûte plus cher, une résilience dont l'équipe n'a pas besoin.",
+     "serait_bonne_si": "La perte d'une zone de disponibilité devait rester sans interruption."
+    }
+   },
+   "piege": "La classe IA rend la lecture quotidienne plus chère : elle suppose des fichiers lus rarement.",
+   "pour_retenir": "Données recréables dans une seule zone : EFS One Zone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "One Zone",
+     "diff": "Une zone, moins cher."
+    },
+    {
+     "service": "Standard",
+     "diff": "Plusieurs zones, résilient."
+    }
+   ],
+   "mots_cles": [
+    "une seule zone",
+    "régénéré",
+    "tous les jours"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/efs/latest/ug/storage-classes.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-05",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "S3 Standard"
+  ],
+  "scenario": "Un compartiment Amazon S3 contient 300 millions d'objets de 40 Ko, lus de façon imprévisible : certains préfixes sont très sollicités une semaine, puis ignorés pendant des mois, puis relus. Les lectures exigent une réponse en quelques millisecondes à tout moment. L'équipe cherche à baisser le coût de stockage.",
+  "question": "Quelle option est la PLUS économique ?",
+  "choix": [
+   "Garder les objets en S3 Standard, sans règle de transition",
+   "Les passer en S3 Standard-IA avec une règle de cycle de vie",
+   "Les archiver en S3 Glacier Flexible Retrieval avec une règle de cycle de vie",
+   "Les passer en S3 One Zone-IA avec une règle de cycle de vie"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Pour de petits objets lus de façon imprévisible, Standard n'a ni frais de récupération, ni taille ou durée minimale facturée.",
+   "Chaque objet serait facturé comme 128 Ko, et les relectures imprévues ajouteraient des frais de récupération par Go.",
+   "Les objets ne sont pas lisibles en temps réel et 40 Ko de métadonnées s'ajoutent à chaque objet de 40 Ko, soit presque le double.",
+   "La facturation à 128 Ko minimum, les frais de récupération et le risque de perte de zone dégradent le coût et la résilience."
+  ],
+  "motsCles": [
+   "40 Ko",
+   "imprévisible",
+   "millisecondes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Pour de petits objets lus de façon imprévisible, Standard n'a ni frais de récupération, ni taille ou durée minimale facturée.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Pour de petits objets lus de façon imprévisible, Standard n'a ni frais de récupération, ni taille ou durée minimale facturée."
+    },
+    "1": {
+     "pourquoi_fausse": "Chaque objet serait facturé comme 128 Ko, et les relectures imprévues ajouteraient des frais de récupération par Go.",
+     "serait_bonne_si": "Les objets dépassaient 128 Ko et restaient rarement lus pendant des mois."
+    },
+    "2": {
+     "pourquoi_fausse": "Les objets ne sont pas lisibles en temps réel et 40 Ko de métadonnées s'ajoutent à chaque objet de 40 Ko, soit presque le double.",
+     "serait_bonne_si": "Les objets étaient de gros fichiers lus une fois par an, sans exigence de latence."
+    },
+    "3": {
+     "pourquoi_fausse": "La facturation à 128 Ko minimum, les frais de récupération et le risque de perte de zone dégradent le coût et la résilience.",
+     "serait_bonne_si": "Les objets dépassaient 128 Ko, étaient recréables et rarement lus."
+    }
+   },
+   "piege": "Les petits objets sont pénalisés par les minimums de facturation des classes IA et par les 40 Ko d'en-tête de Glacier.",
+   "pour_retenir": "Petits objets, accès imprévisibles, accès immédiat : rester en S3 Standard.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Standard",
+     "diff": "Pas de minimum, pas de récupération facturée."
+    },
+    {
+     "service": "Standard-IA",
+     "diff": "128 Ko minimum, récupération facturée."
+    }
+   ],
+   "mots_cles": [
+    "40 Ko",
+    "imprévisible",
+    "millisecondes"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-06",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EBS",
+   "Cold HDD (sc1)"
+  ],
+  "scenario": "Une équipe attache à une instance EC2 un volume de données de 12 To qui contient des archives de simulation. Ces fichiers volumineux sont lus de façon séquentielle, rarement, et le volume n'est pas un volume de démarrage. Aucune exigence de latence faible ne s'applique.",
+  "question": "Quel type de volume Amazon EBS est le MOINS cher ?",
+  "choix": [
+   "Throughput Optimized HDD (st1), conçu pour des flux fréquents de gros fichiers",
+   "Provisioned IOPS SSD (io2), avec le nombre d'E/S par seconde minimal",
+   "Cold HDD (sc1), conçu pour des données rarement lues et un coût minimal",
+   "General Purpose SSD (gp3), avec un débit provisionné au minimum"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "st1 coûte plus cher que sc1 et vise des traitements de débit fréquents, pas des archives rarement lues.",
+   "io2 est le type le plus cher : il vise une latence inférieure à la milliseconde et des E/S soutenues, hors de propos pour des archives.",
+   "sc1 est le type EBS au plus bas coût de stockage, adapté aux grands fichiers rarement lus, et peut servir de volume de données.",
+   "gp3 est un volume SSD : son coût par Go dépasse celui des volumes HDD alors que la latence faible n'est pas demandée."
+  ],
+  "motsCles": [
+   "rarement",
+   "séquentielle",
+   "MOINS cher"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "sc1 est le type EBS au plus bas coût de stockage, adapté aux grands fichiers rarement lus, et peut servir de volume de données.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "st1 coûte plus cher que sc1 et vise des traitements de débit fréquents, pas des archives rarement lues.",
+     "serait_bonne_si": "Les fichiers étaient lus en continu par un traitement de journaux ou de big data."
+    },
+    "1": {
+     "pourquoi_fausse": "io2 est le type le plus cher : il vise une latence inférieure à la milliseconde et des E/S soutenues, hors de propos pour des archives.",
+     "serait_bonne_si": "Une base critique exigeait des E/S soutenues à très faible latence."
+    },
+    "2": {
+     "pourquoi_vraie": "sc1 est le type EBS au plus bas coût de stockage, adapté aux grands fichiers rarement lus, et peut servir de volume de données."
+    },
+    "3": {
+     "pourquoi_fausse": "gp3 est un volume SSD : son coût par Go dépasse celui des volumes HDD alors que la latence faible n'est pas demandée.",
+     "serait_bonne_si": "L'application était transactionnelle avec des accès aléatoires fréquents."
+    }
+   },
+   "piege": "Un volume HDD ne peut pas être un volume de démarrage : ici c'est un volume de données, donc sc1 est permis.",
+   "pour_retenir": "Gros fichiers séquentiels rarement lus, coût minimal : sc1 ; flux fréquents de gros fichiers : st1.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "sc1",
+     "diff": "HDD froid, le moins cher."
+    },
+    {
+     "service": "st1",
+     "diff": "HDD à débit optimisé, accès fréquents."
+    }
+   ],
+   "mots_cles": [
+    "rarement",
+    "séquentielle",
+    "MOINS cher"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-07",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Storage Class Analysis"
+  ],
+  "scenario": "Une société stocke 2 Po dans un compartiment Amazon S3 en classe Standard. Elle veut décider à partir de ses vrais accès à quel âge transférer les objets vers S3 Standard-IA. Elle ne veut déplacer aucun objet avant d'avoir les résultats et cherche le MOINS d'effort opérationnel.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Basculer tous les objets en S3 Intelligent-Tiering dès maintenant",
+   "Activer les événements de données CloudTrail et interroger les journaux avec Athena",
+   "Exporter chaque semaine l'inventaire S3 et calculer l'âge des objets",
+   "Activer S3 Storage Class Analysis sur le compartiment, filtré par préfixe"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cela déplace immédiatement les objets et ne fournit pas la recommandation demandée avant toute transition.",
+   "Cela demande beaucoup d'effort (tables, requêtes) et coûte cher sur des milliards d'événements, alors qu'une fonction S3 donne la recommandation.",
+   "L'inventaire liste les objets et leurs attributs mais ne mesure pas les accès, donc il ne dit pas quand les objets sont réellement relus.",
+   "Cette fonction observe les accès pendant 30 jours ou plus et recommande l'âge de transition de Standard vers Standard-IA, sans déplacer d'objet."
+  ],
+  "motsCles": [
+   "leurs vrais accès",
+   "aucun objet",
+   "MOINS d'effort"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Cette fonction observe les accès pendant 30 jours ou plus et recommande l'âge de transition de Standard vers Standard-IA, sans déplacer d'objet.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela déplace immédiatement les objets et ne fournit pas la recommandation demandée avant toute transition.",
+     "serait_bonne_si": "L'équipe voulait automatiser les transitions sans analyse préalable."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela demande beaucoup d'effort (tables, requêtes) et coûte cher sur des milliards d'événements, alors qu'une fonction S3 donne la recommandation.",
+     "serait_bonne_si": "Aucun service d'analyse S3 n'existait et un audit d'accès détaillé était exigé."
+    },
+    "2": {
+     "pourquoi_fausse": "L'inventaire liste les objets et leurs attributs mais ne mesure pas les accès, donc il ne dit pas quand les objets sont réellement relus.",
+     "serait_bonne_si": "Seul l'âge des objets, et non leur lecture, décidait de la transition."
+    },
+    "3": {
+     "pourquoi_vraie": "Cette fonction observe les accès pendant 30 jours ou plus et recommande l'âge de transition de Standard vers Standard-IA, sans déplacer d'objet."
+    }
+   },
+   "piege": "L'inventaire S3 liste les objets mais ne montre pas les accès : il ne remplace pas l'analyse de classe de stockage.",
+   "pour_retenir": "Décider de la transition Standard vers Standard-IA à partir des accès : S3 Storage Class Analysis.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Storage Class Analysis",
+     "diff": "Recommande Standard vers Standard-IA."
+    },
+    {
+     "service": "Inventory",
+     "diff": "Liste les objets, sans les accès."
+    }
+   ],
+   "mots_cles": [
+    "leurs vrais accès",
+    "aucun objet",
+    "MOINS d'effort"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/analytics-storage-class.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-08",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Glacier Flexible Retrieval"
+  ],
+  "scenario": "Un cabinet d'audit archive 200 To de dossiers clients dans Amazon S3. Les données sont relues en totalité une fois par an, lors d'un contrôle, et une attente de 12 heures avant la lecture est acceptable. L'équipe veut le coût total (stockage et restauration) le plus bas parmi ces options.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "S3 Glacier Flexible Retrieval, avec des restaurations de niveau Bulk",
+   "S3 Glacier Instant Retrieval, avec lecture directe pendant le contrôle",
+   "S3 Standard-IA, avec lecture directe pendant le contrôle",
+   "S3 Glacier Flexible Retrieval, avec des restaurations de niveau Expedited"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le niveau Bulk se termine en 5 à 12 heures et ses restaurations sont gratuites pour cette classe : le coût de lecture annuelle est minimal.",
+   "Cette classe coûte plus cher au stockage et facture la lecture par Go ; elle vise des accès trimestriels à la milliseconde, dont l'équipe n'a pas besoin.",
+   "Le stockage de cette classe reste bien plus cher que celui d'une classe d'archive, ce qui domine le coût sur 200 To conservés toute l'année.",
+   "Le niveau Expedited est une option premium facturée au tarif fort, alors que l'attente de 12 heures permet d'utiliser le niveau gratuit."
+  ],
+  "motsCles": [
+   "une fois par an",
+   "12 heures",
+   "coût total"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le niveau Bulk se termine en 5 à 12 heures et ses restaurations sont gratuites pour cette classe : le coût de lecture annuelle est minimal.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le niveau Bulk se termine en 5 à 12 heures et ses restaurations sont gratuites pour cette classe : le coût de lecture annuelle est minimal."
+    },
+    "1": {
+     "pourquoi_fausse": "Cette classe coûte plus cher au stockage et facture la lecture par Go ; elle vise des accès trimestriels à la milliseconde, dont l'équipe n'a pas besoin.",
+     "serait_bonne_si": "Les dossiers étaient consultés chaque trimestre avec un accès immédiat."
+    },
+    "2": {
+     "pourquoi_fausse": "Le stockage de cette classe reste bien plus cher que celui d'une classe d'archive, ce qui domine le coût sur 200 To conservés toute l'année.",
+     "serait_bonne_si": "Les dossiers étaient lus chaque mois avec un accès à la milliseconde."
+    },
+    "3": {
+     "pourquoi_fausse": "Le niveau Expedited est une option premium facturée au tarif fort, alors que l'attente de 12 heures permet d'utiliser le niveau gratuit.",
+     "serait_bonne_si": "Les dossiers devaient être lus en quelques minutes lors d'urgences ponctuelles."
+    }
+   },
+   "piege": "Le niveau Expedited paraît pratique, mais le délai accepté de 12 heures permet le niveau Bulk, gratuit pour Glacier Flexible Retrieval.",
+   "pour_retenir": "Archive relue rarement, délai de plusieurs heures acceptable : Glacier Flexible Retrieval en restauration Bulk.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Bulk",
+     "diff": "5 à 12 h, gratuit pour Flexible Retrieval."
+    },
+    {
+     "service": "Expedited",
+     "diff": "1 à 5 minutes, tarif premium."
+    }
+   ],
+   "mots_cles": [
+    "une fois par an",
+    "12 heures",
+    "coût total"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-09",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon S3",
+   "S3 Glacier Instant Retrieval"
+  ],
+  "scenario": "Un hôpital conserve pendant 7 ans des images médicales dans Amazon S3. Chaque image n'est consultée qu'environ une fois par trimestre, mais lorsqu'un médecin la demande, elle doit s'afficher immédiatement, en quelques millisecondes.",
+  "question": "Quelle classe de stockage est la PLUS économique ?",
+  "choix": [
+   "S3 Standard-IA, pour des données lues environ une fois par mois",
+   "S3 Glacier Deep Archive, avec une restauration à chaque demande",
+   "S3 Glacier Instant Retrieval, pour des archives lues par trimestre",
+   "S3 Glacier Flexible Retrieval, avec une restauration à chaque demande"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Elle donne l'accès immédiat, mais son stockage coûte plus cher que celui de Glacier Instant Retrieval pour une lecture trimestrielle.",
+   "La restauration prend jusqu'à 12 heures : impossible d'afficher l'image en quelques millisecondes.",
+   "Elle combine un stockage d'archive peu coûteux et un accès en millisecondes ; elle est conçue pour des accès environ trimestriels.",
+   "Les objets doivent être restaurés avant lecture, avec un délai de minutes à heures qui ne répond pas à l'affichage immédiat."
+  ],
+  "motsCles": [
+   "trimestre",
+   "millisecondes",
+   "7 ans"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle combine un stockage d'archive peu coûteux et un accès en millisecondes ; elle est conçue pour des accès environ trimestriels.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle donne l'accès immédiat, mais son stockage coûte plus cher que celui de Glacier Instant Retrieval pour une lecture trimestrielle.",
+     "serait_bonne_si": "Les images étaient lues environ une fois par mois."
+    },
+    "1": {
+     "pourquoi_fausse": "La restauration prend jusqu'à 12 heures : impossible d'afficher l'image en quelques millisecondes.",
+     "serait_bonne_si": "Les images étaient archivées pour une lecture exceptionnelle sous 12 heures."
+    },
+    "2": {
+     "pourquoi_vraie": "Elle combine un stockage d'archive peu coûteux et un accès en millisecondes ; elle est conçue pour des accès environ trimestriels."
+    },
+    "3": {
+     "pourquoi_fausse": "Les objets doivent être restaurés avant lecture, avec un délai de minutes à heures qui ne répond pas à l'affichage immédiat.",
+     "serait_bonne_si": "Un délai de plusieurs heures était acceptable pour les médecins."
+    }
+   },
+   "piege": "Glacier Instant Retrieval est une classe d'archive à accès immédiat, à ne pas confondre avec Flexible Retrieval.",
+   "pour_retenir": "Archive lue par trimestre avec accès immédiat : Glacier Instant Retrieval.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instant Retrieval",
+     "diff": "Archive, accès en millisecondes."
+    },
+    {
+     "service": "Flexible Retrieval",
+     "diff": "Archive, restauration en minutes ou heures."
+    }
+   ],
+   "mots_cles": [
+    "trimestre",
+    "millisecondes",
+    "7 ans"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S1-10",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Standard"
+  ],
+  "scenario": "Une plateforme d'ingestion écrit chaque jour 40 millions de petits fichiers de 16 Ko dans Amazon S3. Chaque fichier est lu plusieurs fois par jour pendant 10 jours, puis supprimé par une règle d'expiration. Une équipe propose de passer ces fichiers dans une classe moins chère pour réduire la facture.",
+  "question": "Quelle option est la PLUS économique ?",
+  "choix": [
+   "Les archiver dans S3 Glacier Flexible Retrieval dès leur écriture",
+   "Les écrire directement dans S3 Standard-IA, puis les expirer après 10 jours",
+   "Les écrire directement dans S3 One Zone-IA, puis les expirer après 10 jours",
+   "Les laisser dans S3 Standard et les expirer après 10 jours"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Les objets ne sont pas lisibles en temps réel, 40 Ko de métadonnées s'ajoutent à chaque fichier et la durée minimale est de 90 jours.",
+   "Chaque objet serait facturé comme 128 Ko et pour 30 jours minimum, ce qui coûte plus cher que Standard pour 16 Ko conservés 10 jours.",
+   "La facturation à 128 Ko minimum et à 30 jours minimum s'applique aussi, et les lectures fréquentes ajoutent des frais de récupération.",
+   "Standard n'a ni durée minimale ni taille minimale facturée, ce qui convient à des objets minuscules de courte durée et très lus."
+  ],
+  "motsCles": [
+   "16 Ko",
+   "plusieurs fois par jour",
+   "10 jours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Standard n'a ni durée minimale ni taille minimale facturée, ce qui convient à des objets minuscules de courte durée et très lus.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les objets ne sont pas lisibles en temps réel, 40 Ko de métadonnées s'ajoutent à chaque fichier et la durée minimale est de 90 jours.",
+     "serait_bonne_si": "Les fichiers étaient volumineux, jamais lus et conservés plusieurs mois."
+    },
+    "1": {
+     "pourquoi_fausse": "Chaque objet serait facturé comme 128 Ko et pour 30 jours minimum, ce qui coûte plus cher que Standard pour 16 Ko conservés 10 jours.",
+     "serait_bonne_si": "Les fichiers faisaient plus de 128 Ko et restaient plus de 30 jours."
+    },
+    "2": {
+     "pourquoi_fausse": "La facturation à 128 Ko minimum et à 30 jours minimum s'applique aussi, et les lectures fréquentes ajoutent des frais de récupération.",
+     "serait_bonne_si": "Les fichiers faisaient plus de 128 Ko, restaient 30 jours et étaient rarement lus."
+    },
+    "3": {
+     "pourquoi_vraie": "Standard n'a ni durée minimale ni taille minimale facturée, ce qui convient à des objets minuscules de courte durée et très lus."
+    }
+   },
+   "piege": "Les classes IA facturent au minimum 128 Ko et 30 jours : pour des petits objets éphémères, elles coûtent plus cher que Standard.",
+   "pour_retenir": "Petits objets, courte durée, lectures fréquentes : rester en S3 Standard.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Taille minimale",
+     "diff": "128 Ko facturés en classes IA."
+    },
+    {
+     "service": "Durée minimale",
+     "diff": "30 jours en IA, 90 jours en Glacier Flexible."
+    }
+   ],
+   "mots_cles": [
+    "16 Ko",
+    "plusieurs fois par jour",
+    "10 jours"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+  },
+  "serie": 1,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-01",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "S3 Intelligent-Tiering"
+  ],
+  "scenario": "Une société stocke 1 Po de gros objets dans Amazon S3, avec des accès imprévisibles : certains objets ne sont plus lus pendant plus d'un an, d'autres sont relus sans prévenir. Les objets inactifs depuis six mois peuvent être restaurés en quelques heures, mais l'équipe refuse les frais de récupération par Go.",
+  "question": "Quelle configuration est la PLUS économique ?",
+  "choix": [
+   "Une règle de cycle de vie vers S3 Standard-IA après 30 jours",
+   "S3 Intelligent-Tiering avec les niveaux optionnels Archive Access et Deep Archive Access activés",
+   "Une règle de cycle de vie vers S3 Glacier Deep Archive après 180 jours",
+   "S3 Intelligent-Tiering avec seulement les niveaux automatiques, sans niveaux optionnels"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les objets relus sans prévenir subissent des frais de récupération par Go, que l'équipe refuse, et le tarif est supérieur à l'archive.",
+   "Les niveaux d'archive optionnels ajoutent des économies pour les objets inactifs ; S3 Intelligent-Tiering n'a pas de frais de récupération et les restaurations de ces niveaux prennent quelques heures.",
+   "Les objets relus sans prévenir subissent les frais de restauration par Go et un délai de 12 heures, alors que les frais sont refusés.",
+   "Les objets restent en Archive Instant Access après 90 jours, plus cher que les niveaux d'archive optionnels acceptables ici."
+  ],
+  "motsCles": [
+   "imprévisibles",
+   "six mois",
+   "frais de récupération"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les niveaux d'archive optionnels ajoutent des économies pour les objets inactifs ; S3 Intelligent-Tiering n'a pas de frais de récupération et les restaurations de ces niveaux prennent quelques heures.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les objets relus sans prévenir subissent des frais de récupération par Go, que l'équipe refuse, et le tarif est supérieur à l'archive.",
+     "serait_bonne_si": "Les objets étaient lus de façon régulière, environ une fois par mois."
+    },
+    "1": {
+     "pourquoi_vraie": "Les niveaux d'archive optionnels ajoutent des économies pour les objets inactifs ; S3 Intelligent-Tiering n'a pas de frais de récupération et les restaurations de ces niveaux prennent quelques heures."
+    },
+    "2": {
+     "pourquoi_fausse": "Les objets relus sans prévenir subissent les frais de restauration par Go et un délai de 12 heures, alors que les frais sont refusés.",
+     "serait_bonne_si": "Les objets inactifs depuis 180 jours ne devaient plus jamais être relus."
+    },
+    "3": {
+     "pourquoi_fausse": "Les objets restent en Archive Instant Access après 90 jours, plus cher que les niveaux d'archive optionnels acceptables ici.",
+     "serait_bonne_si": "L'application exigeait un accès immédiat à tous les objets."
+    }
+   },
+   "piege": "Les niveaux d'archive d'Intelligent-Tiering sont facultatifs : sans les activer, les objets restent en accès immédiat.",
+   "pour_retenir": "Accès imprévisibles, sans frais de récupération, restauration en heures acceptable : Intelligent-Tiering avec niveaux d'archive.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Intelligent-Tiering",
+     "diff": "Pas de frais de récupération."
+    },
+    {
+     "service": "Cycle de vie vers Glacier",
+     "diff": "Frais de restauration, accès rigide."
+    }
+   ],
+   "mots_cles": [
+    "imprévisibles",
+    "six mois",
+    "frais de récupération"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-02",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon EBS",
+   "EBS Snapshots Archive"
+  ],
+  "scenario": "Une équipe conserve deux jeux d'instantanés Amazon EBS : des instantanés quotidiens gardés 14 jours et des instantanés de fin de trimestre gardés 3 ans pour des raisons de conformité. Les instantanés trimestriels ne sont presque jamais restaurés. L'équipe veut réduire la facture de stockage des instantanés.",
+  "question": "Quelle action est la PLUS économique ?",
+  "choix": [
+   "Archiver les instantanés de fin de trimestre dans le niveau Archive",
+   "Archiver aussi les instantanés quotidiens, dès leur création",
+   "Copier les instantanés trimestriels dans une autre Région",
+   "Laisser les instantanés trimestriels dans le niveau Standard avec Data Lifecycle Manager"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le niveau Archive réduit jusqu'à 75 % le coût des instantanés conservés 90 jours ou plus et rarement restaurés.",
+   "Un instantané archivé est converti en instantané complet et est facturé 90 jours minimum : cela coûterait plus cher pour 14 jours de conservation.",
+   "Une copie ajoute un second jeu à stocker et des frais de transfert ; elle ne diminue pas le coût de stockage des instantanés d'origine.",
+   "Le gestionnaire du cycle de vie automatise la création et la suppression, mais ne déplace pas les instantanés vers un niveau moins cher."
+  ],
+  "motsCles": [
+   "3 ans",
+   "presque jamais",
+   "MOINS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le niveau Archive réduit jusqu'à 75 % le coût des instantanés conservés 90 jours ou plus et rarement restaurés.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le niveau Archive réduit jusqu'à 75 % le coût des instantanés conservés 90 jours ou plus et rarement restaurés."
+    },
+    "1": {
+     "pourquoi_fausse": "Un instantané archivé est converti en instantané complet et est facturé 90 jours minimum : cela coûterait plus cher pour 14 jours de conservation.",
+     "serait_bonne_si": "Les instantanés quotidiens étaient conservés plus de 90 jours et rarement restaurés."
+    },
+    "2": {
+     "pourquoi_fausse": "Une copie ajoute un second jeu à stocker et des frais de transfert ; elle ne diminue pas le coût de stockage des instantanés d'origine.",
+     "serait_bonne_si": "Une exigence de reprise après sinistre inter-Régions s'ajoutait à la conformité."
+    },
+    "3": {
+     "pourquoi_fausse": "Le gestionnaire du cycle de vie automatise la création et la suppression, mais ne déplace pas les instantanés vers un niveau moins cher.",
+     "serait_bonne_si": "Seule la suppression automatique des anciens instantanés était recherchée."
+    }
+   },
+   "piege": "Archiver des instantanés quotidiens de 14 jours coûte plus cher : minimum 90 jours et conversion en instantané complet.",
+   "pour_retenir": "Instantanés conservés 90 jours ou plus et rarement restaurés : niveau EBS Snapshots Archive.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Niveau Archive",
+     "diff": "Jusqu'à 75 % moins cher, minimum 90 jours."
+    },
+    {
+     "service": "Data Lifecycle Manager",
+     "diff": "Automatise création et suppression."
+    }
+   ],
+   "mots_cles": [
+    "3 ans",
+    "presque jamais",
+    "MOINS"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-03",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "S3 Glacier Deep Archive"
+  ],
+  "scenario": "Une société archive 50 millions de fichiers journaux de 10 Ko dans S3, à conserver 7 ans. Ils sont presque jamais lus et une restauration en 12 heures convient. Archiver chaque fichier séparément fait exploser la facture. Une équipe cherche à la réduire le plus possible.",
+  "question": "Quelle approche est la PLUS économique ?",
+  "choix": [
+   "Placer chaque fichier de 10 Ko individuellement en Glacier Flexible Retrieval par une règle de cycle de vie",
+   "Placer chaque fichier de 10 Ko individuellement en Deep Archive par une règle de cycle de vie",
+   "Laisser chaque fichier de 10 Ko en S3 Standard-IA pendant 7 ans",
+   "Regrouper les fichiers en grosses archives d'environ 1 Go avant de les placer en Deep Archive"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le surcoût de 40 Ko par objet et les demandes de transition s'appliquent aussi, avec un stockage plus cher que Deep Archive.",
+   "Chaque objet ajoute 40 Ko de métadonnées, dont 8 Ko au tarif Standard, plus une demande de transition : le surcoût dépasse la taille des fichiers.",
+   "Chaque fichier serait facturé comme 128 Ko, ce qui multiplie la capacité facturée par plus de 12 pour des fichiers jamais lus.",
+   "Le regroupement évite les 40 Ko de métadonnées par objet et les demandes de transition par fichier, tandis que Deep Archive donne le tarif minimal."
+  ],
+  "motsCles": [
+   "10 Ko",
+   "50 millions",
+   "7 ans"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le regroupement évite les 40 Ko de métadonnées par objet et les demandes de transition par fichier, tandis que Deep Archive donne le tarif minimal.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le surcoût de 40 Ko par objet et les demandes de transition s'appliquent aussi, avec un stockage plus cher que Deep Archive.",
+     "serait_bonne_si": "Les fichiers étaient volumineux et devaient se restaurer en quelques minutes."
+    },
+    "1": {
+     "pourquoi_fausse": "Chaque objet ajoute 40 Ko de métadonnées, dont 8 Ko au tarif Standard, plus une demande de transition : le surcoût dépasse la taille des fichiers.",
+     "serait_bonne_si": "Les fichiers faisaient plusieurs gigaoctets chacun."
+    },
+    "2": {
+     "pourquoi_fausse": "Chaque fichier serait facturé comme 128 Ko, ce qui multiplie la capacité facturée par plus de 12 pour des fichiers jamais lus.",
+     "serait_bonne_si": "Les fichiers dépassaient 128 Ko et étaient lus chaque mois."
+    },
+    "3": {
+     "pourquoi_vraie": "Le regroupement évite les 40 Ko de métadonnées par objet et les demandes de transition par fichier, tandis que Deep Archive donne le tarif minimal."
+    }
+   },
+   "piege": "Glacier ajoute 40 Ko par objet : pour de petits fichiers, il faut les agréger avant l'archivage.",
+   "pour_retenir": "Archiver de petits fichiers : les regrouper en gros objets, puis utiliser Glacier Deep Archive.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Agrégation",
+     "diff": "Évite la surcharge par objet."
+    },
+    {
+     "service": "Archivage unitaire",
+     "diff": "40 Ko de métadonnées par fichier."
+    }
+   ],
+   "mots_cles": [
+    "10 Ko",
+    "50 millions",
+    "7 ans"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-04",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon FSx for Lustre",
+   "Scratch"
+  ],
+  "scenario": "Une équipe lance chaque semaine un calcul haute performance de trois jours sur 50 To lus depuis Amazon S3. Les résultats sont réexportés vers S3 à la fin du calcul. Si le système de fichiers tombe en panne, l'équipe relance simplement le calcul. Elle veut le stockage de travail le plus adapté à un coût optimisé.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Un système de fichiers FSx for Lustre persistant SSD, sans lien avec S3",
+   "Un système de fichiers Amazon EFS Standard avec débit élastique",
+   "Un système de fichiers FSx for Lustre de type scratch, lié au compartiment S3",
+   "Un système de fichiers FSx for Lustre persistant SSD, lié au compartiment S3"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Il ajoute le coût de la durabilité et oblige à copier les données à la main, ce qui augmente l'effort et le coût.",
+   "EFS ne vise pas le débit parallèle de Lustre pour du calcul haute performance, et son tarif multi-zones est plus élevé pour des données temporaires.",
+   "Scratch est conçu pour du stockage temporaire à coût optimisé, sans réplication des données, et se lie à S3 pour l'import et l'export.",
+   "Il réplique les données pour une durée longue ; l'équipe paie une durabilité inutile pour un calcul relançable de trois jours."
+  ],
+  "motsCles": [
+   "trois jours",
+   "relance",
+   "coût optimisé"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Scratch est conçu pour du stockage temporaire à coût optimisé, sans réplication des données, et se lie à S3 pour l'import et l'export.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Il ajoute le coût de la durabilité et oblige à copier les données à la main, ce qui augmente l'effort et le coût.",
+     "serait_bonne_si": "Les données ne provenaient d'aucun compartiment S3."
+    },
+    "1": {
+     "pourquoi_fausse": "EFS ne vise pas le débit parallèle de Lustre pour du calcul haute performance, et son tarif multi-zones est plus élevé pour des données temporaires.",
+     "serait_bonne_si": "La charge était un partage de fichiers généraliste sans exigence de débit élevé."
+    },
+    "2": {
+     "pourquoi_vraie": "Scratch est conçu pour du stockage temporaire à coût optimisé, sans réplication des données, et se lie à S3 pour l'import et l'export."
+    },
+    "3": {
+     "pourquoi_fausse": "Il réplique les données pour une durée longue ; l'équipe paie une durabilité inutile pour un calcul relançable de trois jours.",
+     "serait_bonne_si": "Le système de fichiers devait conserver des données pendant des mois sans interruption."
+    }
+   },
+   "piege": "Un système de fichiers persistant se justifie pour des données durables, pas pour un calcul relançable de courte durée.",
+   "pour_retenir": "Traitement temporaire relançable depuis S3 : FSx for Lustre scratch.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Scratch",
+     "diff": "Temporaire, sans réplication, coût optimisé."
+    },
+    {
+     "service": "Persistant",
+     "diff": "Réplication, longue durée."
+    }
+   ],
+   "mots_cles": [
+    "trois jours",
+    "relance",
+    "coût optimisé"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/using-fsx-lustre.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-05",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "S3 Replication"
+  ],
+  "scenario": "Une société réplique en continu 500 To d'un compartiment Amazon S3 Standard vers un compartiment d'une autre Région pour la reprise après sinistre. Les réplicas ne sont lus qu'en cas de sinistre, et alors ils doivent être lisibles en quelques millisecondes. Le coût de stockage des réplicas est trop élevé.",
+  "question": "Quelle modification est la PLUS économique ?",
+  "choix": [
+   "Indiquer S3 Glacier Instant Retrieval comme classe de stockage de destination dans la règle de réplication",
+   "Définir S3 Glacier Instant Retrieval comme classe par défaut du compartiment de destination",
+   "Indiquer S3 Glacier Flexible Retrieval comme classe de stockage de destination dans la règle de réplication",
+   "Indiquer S3 Standard-IA comme classe de stockage de destination dans la règle de réplication"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "La règle peut imposer une classe aux réplicas, et Glacier Instant Retrieval est peu coûteux tout en restant lisible en millisecondes.",
+   "Les réplicas n'utilisent pas la classe par défaut de la destination : ils gardent la classe de la source sans élément StorageClass dans la règle.",
+   "Les réplicas ne seraient plus lisibles en temps réel : une restauration de plusieurs heures est requise, contraire aux millisecondes exigées.",
+   "Cette classe respecte les millisecondes mais coûte plus cher au stockage que Glacier Instant Retrieval pour des réplicas presque jamais lus."
+  ],
+  "motsCles": [
+   "autre Région",
+   "millisecondes",
+   "500 To"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La règle peut imposer une classe aux réplicas, et Glacier Instant Retrieval est peu coûteux tout en restant lisible en millisecondes.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "La règle peut imposer une classe aux réplicas, et Glacier Instant Retrieval est peu coûteux tout en restant lisible en millisecondes."
+    },
+    "1": {
+     "pourquoi_fausse": "Les réplicas n'utilisent pas la classe par défaut de la destination : ils gardent la classe de la source sans élément StorageClass dans la règle.",
+     "serait_bonne_si": "Les objets étaient écrits directement dans la destination, sans réplication."
+    },
+    "2": {
+     "pourquoi_fausse": "Les réplicas ne seraient plus lisibles en temps réel : une restauration de plusieurs heures est requise, contraire aux millisecondes exigées.",
+     "serait_bonne_si": "Un délai de restauration de plusieurs heures était accepté en cas de sinistre."
+    },
+    "3": {
+     "pourquoi_fausse": "Cette classe respecte les millisecondes mais coûte plus cher au stockage que Glacier Instant Retrieval pour des réplicas presque jamais lus.",
+     "serait_bonne_si": "Les réplicas étaient lus environ une fois par mois."
+    }
+   },
+   "piege": "La classe par défaut du compartiment de destination est ignorée par la réplication : il faut la préciser dans la règle.",
+   "pour_retenir": "Réduire le coût des réplicas : préciser la classe de destination dans la règle de réplication.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Classe de destination dans la règle",
+     "diff": "Appliquée aux réplicas."
+    },
+    {
+     "service": "Classe par défaut du compartiment",
+     "diff": "Ignorée pour les réplicas."
+    }
+   ],
+   "mots_cles": [
+    "autre Région",
+    "millisecondes",
+    "500 To"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-add-config.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-06",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Glacier Deep Archive"
+  ],
+  "scenario": "Une entreprise doit restaurer 80 To de données archivées en S3 Glacier Deep Archive à cause d'un litige juridique. Les juristes ont besoin des fichiers dans un délai de 72 heures. L'entreprise veut payer le moins possible pour la restauration.",
+  "question": "Quel niveau de restauration faut-il demander ?",
+  "choix": [
+   "Le niveau Expedited, qui se termine généralement en quelques minutes",
+   "Le niveau Bulk, qui se termine généralement en 48 heures",
+   "Le niveau Standard lancé avec S3 Batch Operations, en début de traitement",
+   "Le niveau Standard, qui se termine généralement en 12 heures"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Ce niveau n'existe pas pour Glacier Deep Archive : il concerne Flexible Retrieval et l'ajout de niveaux d'accès.",
+   "Bulk est le niveau de restauration le moins cher des classes Glacier et son délai de 48 heures tient dans les 72 heures disponibles.",
+   "Batch Operations accélère le démarrage de masse, mais le niveau Standard reste plus cher que Bulk pour un délai de 72 heures.",
+   "Il respecte le délai mais coûte plus cher que Bulk, alors que 48 heures suffisent largement."
+  ],
+  "motsCles": [
+   "72 heures",
+   "Deep Archive",
+   "le moins possible"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Bulk est le niveau de restauration le moins cher des classes Glacier et son délai de 48 heures tient dans les 72 heures disponibles.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Ce niveau n'existe pas pour Glacier Deep Archive : il concerne Flexible Retrieval et l'ajout de niveaux d'accès.",
+     "serait_bonne_si": "Les données étaient archivées en S3 Glacier Flexible Retrieval."
+    },
+    "1": {
+     "pourquoi_vraie": "Bulk est le niveau de restauration le moins cher des classes Glacier et son délai de 48 heures tient dans les 72 heures disponibles."
+    },
+    "2": {
+     "pourquoi_fausse": "Batch Operations accélère le démarrage de masse, mais le niveau Standard reste plus cher que Bulk pour un délai de 72 heures.",
+     "serait_bonne_si": "Des millions d'objets devaient se restaurer le plus vite possible."
+    },
+    "3": {
+     "pourquoi_fausse": "Il respecte le délai mais coûte plus cher que Bulk, alors que 48 heures suffisent largement.",
+     "serait_bonne_si": "Les fichiers devaient être disponibles le jour même."
+    }
+   },
+   "piege": "Expedited n'existe pas pour Deep Archive : ne pas le choisir par réflexe pour obtenir de la vitesse.",
+   "pour_retenir": "Deep Archive : Standard sous 12 h, Bulk sous 48 h, pas d'Expedited.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Bulk",
+     "diff": "Le moins cher, 48 h pour Deep Archive."
+    },
+    {
+     "service": "Standard",
+     "diff": "Plus cher, 12 h pour Deep Archive."
+    }
+   ],
+   "mots_cles": [
+    "72 heures",
+    "Deep Archive",
+    "le moins possible"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-07",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon EC2",
+   "Instance store"
+  ],
+  "scenario": "Un traitement de tri et de mélange de données crée sur chaque instance EC2 environ 2 To de fichiers temporaires, relus intensivement pendant l'exécution puis jetés. Si une instance disparaît, le traitement est relancé sans perte. L'équipe veut le stockage temporaire le MOINS cher.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Un système de fichiers Amazon EFS One Zone monté par chaque instance",
+   "Des volumes Amazon EBS io2 avec des E/S provisionnées élevées",
+   "Des volumes Amazon EBS gp3 supprimés à la fin de l'instance",
+   "Les volumes d'instance store fournis avec un type d'instance qui en propose"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le système est partagé et durable, ce que le traitement n'exige pas, et se paie au Go stocké en plus de l'instance.",
+   "Ils offrent des performances élevées, mais sont le type EBS le plus cher, pour des fichiers temporaires jetables.",
+   "Ils fonctionnent, mais le Go provisionné et les performances sont facturés en plus du prix de l'instance.",
+   "Le stockage d'instance est inclus dans le prix de l'instance, sans frais supplémentaires, et convient aux données temporaires."
+  ],
+  "motsCles": [
+   "temporaires",
+   "jetés",
+   "MOINS cher"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le stockage d'instance est inclus dans le prix de l'instance, sans frais supplémentaires, et convient aux données temporaires.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le système est partagé et durable, ce que le traitement n'exige pas, et se paie au Go stocké en plus de l'instance.",
+     "serait_bonne_si": "Les instances devaient partager les mêmes fichiers entre elles."
+    },
+    "1": {
+     "pourquoi_fausse": "Ils offrent des performances élevées, mais sont le type EBS le plus cher, pour des fichiers temporaires jetables.",
+     "serait_bonne_si": "Une base critique devait garder ses données de façon durable."
+    },
+    "2": {
+     "pourquoi_fausse": "Ils fonctionnent, mais le Go provisionné et les performances sont facturés en plus du prix de l'instance.",
+     "serait_bonne_si": "Les données devaient survivre à l'arrêt ou à la perte de l'instance."
+    },
+    "3": {
+     "pourquoi_vraie": "Le stockage d'instance est inclus dans le prix de l'instance, sans frais supplémentaires, et convient aux données temporaires."
+    }
+   },
+   "piege": "L'instance store disparaît à l'arrêt ou à la perte de l'instance : à réserver aux données temporaires.",
+   "pour_retenir": "Données temporaires et jetables : instance store, inclus dans le prix de l'instance.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instance store",
+     "diff": "Inclus, temporaire."
+    },
+    {
+     "service": "EBS",
+     "diff": "Persistant, facturé séparément."
+    }
+   ],
+   "mots_cles": [
+    "temporaires",
+    "jetés",
+    "MOINS cher"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-08",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB",
+   "DynamoDB Standard-IA"
+  ],
+  "scenario": "Une table Amazon DynamoDB de 20 To contient l'historique de commandes d'un site. Les données ne sont plus modifiées après six mois et sont lues rarement, mais elles doivent rester interrogeables directement par l'application. Le coût de stockage domine largement la facture.",
+  "question": "Quelle modification est la PLUS économique ?",
+  "choix": [
+   "Passer la table à la classe de table DynamoDB Standard-IA",
+   "Garder la classe Standard et acheter de la capacité réservée",
+   "Ajouter un cluster DynamoDB Accelerator devant la table",
+   "Exporter la table vers S3 et la supprimer de DynamoDB"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Cette classe baisse le prix du stockage et augmente celui des requêtes ; elle convient aux tables dont le stockage domine le coût.",
+   "La capacité réservée diminue le coût des lectures et écritures provisionnées, pas celui du stockage qui domine la facture.",
+   "Le cache réduit la latence de lecture, mais ajoute des nœuds à payer sans diminuer le stockage de 20 To.",
+   "Les données ne seraient plus interrogeables directement par l'application, ce qui viole l'exigence de lecture directe."
+  ],
+  "motsCles": [
+   "stockage domine",
+   "rarement",
+   "interrogeables directement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Cette classe baisse le prix du stockage et augmente celui des requêtes ; elle convient aux tables dont le stockage domine le coût.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Cette classe baisse le prix du stockage et augmente celui des requêtes ; elle convient aux tables dont le stockage domine le coût."
+    },
+    "1": {
+     "pourquoi_fausse": "La capacité réservée diminue le coût des lectures et écritures provisionnées, pas celui du stockage qui domine la facture.",
+     "serait_bonne_si": "Le trafic de lecture et d'écriture dominait le coût de la table."
+    },
+    "2": {
+     "pourquoi_fausse": "Le cache réduit la latence de lecture, mais ajoute des nœuds à payer sans diminuer le stockage de 20 To.",
+     "serait_bonne_si": "L'application avait besoin de lectures en microsecondes."
+    },
+    "3": {
+     "pourquoi_fausse": "Les données ne seraient plus interrogeables directement par l'application, ce qui viole l'exigence de lecture directe.",
+     "serait_bonne_si": "Les anciennes commandes pouvaient être lues par des requêtes différées via Athena."
+    }
+   },
+   "piege": "La capacité réservée agit sur le débit, pas sur le stockage ; seule la classe Standard-IA baisse le prix du Go.",
+   "pour_retenir": "Table dont le stockage domine le coût : classe de table Standard-IA.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Standard-IA",
+     "diff": "Stockage moins cher, requêtes plus chères."
+    },
+    {
+     "service": "Standard",
+     "diff": "Classe par défaut."
+    }
+   ],
+   "mots_cles": [
+    "stockage domine",
+    "rarement",
+    "interrogeables directement"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-09",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Backup",
+   "Cold storage"
+  ],
+  "scenario": "Une entreprise sauvegarde un système de fichiers Amazon EFS avec AWS Backup. Les points de récupération doivent être conservés 365 jours et sont rarement restaurés. L'équipe veut utiliser le stockage à froid pour réduire le coût, sans enfreindre la durée minimale de conservation à froid de 90 jours.",
+  "question": "Quelle règle de cycle de vie est valide et la PLUS économique ?",
+  "choix": [
+   "Passage à froid après 30 jours, suppression après 100 jours",
+   "Passage à froid après 30 jours, suppression après 365 jours",
+   "Aucun passage à froid, suppression après 365 jours",
+   "Passage à froid après 200 jours, suppression après 365 jours"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Cette règle est refusée : la suppression doit intervenir au moins 90 jours après le passage à froid, et elle ne respecte pas la conservation de 365 jours.",
+   "Les points restent 335 jours à froid, au-delà du minimum de 90 jours, et passent tôt à un tarif moins élevé.",
+   "Tous les points restent au tarif chaud pendant un an, sans bénéficier du stockage à froid moins coûteux.",
+   "Elle est valide, mais les points restent 200 jours au tarif chaud, donc plus coûteux que le passage à froid précoce."
+  ],
+  "motsCles": [
+   "365 jours",
+   "90 jours",
+   "rarement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les points restent 335 jours à froid, au-delà du minimum de 90 jours, et passent tôt à un tarif moins élevé.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cette règle est refusée : la suppression doit intervenir au moins 90 jours après le passage à froid, et elle ne respecte pas la conservation de 365 jours.",
+     "serait_bonne_si": "La conservation demandée était de 120 jours ou plus."
+    },
+    "1": {
+     "pourquoi_vraie": "Les points restent 335 jours à froid, au-delà du minimum de 90 jours, et passent tôt à un tarif moins élevé."
+    },
+    "2": {
+     "pourquoi_fausse": "Tous les points restent au tarif chaud pendant un an, sans bénéficier du stockage à froid moins coûteux.",
+     "serait_bonne_si": "Des restaurations fréquentes et rapides étaient attendues toute l'année."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle est valide, mais les points restent 200 jours au tarif chaud, donc plus coûteux que le passage à froid précoce.",
+     "serait_bonne_si": "L'équipe avait besoin de restaurations rapides pendant 200 jours."
+    }
+   },
+   "piege": "La suppression doit survenir au moins 90 jours après le passage à froid, et un passage tardif réduit l'économie.",
+   "pour_retenir": "AWS Backup : stockage à froid, minimum 90 jours, puis suppression ; passer tôt maximise l'économie.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Stockage chaud",
+     "diff": "Restauration rapide, tarif plus élevé."
+    },
+    {
+     "service": "Stockage à froid",
+     "diff": "Moins cher, 90 jours minimum."
+    }
+   ],
+   "mots_cles": [
+    "365 jours",
+    "90 jours",
+    "rarement"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/aws-backup/latest/devguide/lifecycle.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ },
+ {
+  "id": "M4.1-S2-10",
+  "lesson_id": "4.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Storage Gateway",
+   "S3 File Gateway"
+  ],
+  "scenario": "Une entreprise utilise un NAS de 100 To accessible en SMB. Environ 5 To de fichiers sont utilisés tous les jours, le reste est rarement ouvert. Elle veut cesser d'acheter des disques, garder le même accès SMB et un accès rapide aux fichiers récents, au coût le plus bas.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Une passerelle Volume Gateway en mode volumes en cache, via iSCSI",
+   "Une passerelle Tape Gateway avec une bibliothèque de bandes virtuelles",
+   "Une passerelle S3 File Gateway avec un cache local, qui stocke les fichiers dans S3",
+   "Un système de fichiers FSx for Windows File Server de 100 To en SSD"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Elle présente des volumes de blocs en iSCSI, non un partage de fichiers SMB, et stocke des instantanés plutôt que des fichiers lisibles dans S3.",
+   "Elle sert aux logiciels de sauvegarde sur bandes, pas à un partage SMB ouvert chaque jour par les utilisateurs.",
+   "Elle expose un partage SMB, conserve en cache local les fichiers récents et stocke l'ensemble dans S3, moins cher que du stockage sur site.",
+   "Il fournit le SMB, mais le stockage SSD de 100 To en continu coûte bien plus qu'un stockage S3 avec cache pour des données rarement ouvertes."
+  ],
+  "motsCles": [
+   "SMB",
+   "5 To",
+   "cesser d'acheter des disques"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle expose un partage SMB, conserve en cache local les fichiers récents et stocke l'ensemble dans S3, moins cher que du stockage sur site.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle présente des volumes de blocs en iSCSI, non un partage de fichiers SMB, et stocke des instantanés plutôt que des fichiers lisibles dans S3.",
+     "serait_bonne_si": "Les applications accédaient à des volumes de disque en mode bloc."
+    },
+    "1": {
+     "pourquoi_fausse": "Elle sert aux logiciels de sauvegarde sur bandes, pas à un partage SMB ouvert chaque jour par les utilisateurs.",
+     "serait_bonne_si": "L'entreprise remplaçait une bibliothèque de bandes de sauvegarde."
+    },
+    "2": {
+     "pourquoi_vraie": "Elle expose un partage SMB, conserve en cache local les fichiers récents et stocke l'ensemble dans S3, moins cher que du stockage sur site."
+    },
+    "3": {
+     "pourquoi_fausse": "Il fournit le SMB, mais le stockage SSD de 100 To en continu coûte bien plus qu'un stockage S3 avec cache pour des données rarement ouvertes.",
+     "serait_bonne_si": "La totalité des 100 To était utilisée en continu avec une latence très faible."
+    }
+   },
+   "piege": "Volume Gateway parle iSCSI et Tape Gateway parle bandes : seule File Gateway fournit un partage de fichiers SMB ou NFS vers S3.",
+   "pour_retenir": "Partage de fichiers sur site, données froides majoritaires, coût minimal : S3 File Gateway.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "File Gateway",
+     "diff": "SMB ou NFS vers S3."
+    },
+    {
+     "service": "Volume Gateway",
+     "diff": "iSCSI, volumes de blocs."
+    }
+   ],
+   "mots_cles": [
+    "SMB",
+    "5 To",
+    "cesser d'acheter des disques"
+   ],
+   "lesson_id": "4.1",
+   "doc": "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+  },
+  "serie": 2,
+  "module": "4.1"
+ }
+]

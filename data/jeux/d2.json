@@ -1,0 +1,1526 @@
+{
+ "domaine": 2,
+ "principes": [
+  {
+   "id": "spof",
+   "nom": "Supprimer les points uniques de défaillance"
+  },
+  {
+   "id": "decouple",
+   "nom": "Découpler"
+  },
+  {
+   "id": "panne",
+   "nom": "Concevoir pour la panne"
+  },
+  {
+   "id": "rpo",
+   "nom": "Choisir RPO et RTO avant la stratégie"
+  }
+ ],
+ "A": [
+  {
+   "id": "J2-A01",
+   "service": "SQS",
+   "groupe": "SQS : mettre en attente",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Un pic d'inscriptions sature la base. Les demandes doivent attendre sans être perdues et être traitées au rythme que la base supporte.",
+   "pourquoi": "La file garde les messages jusqu'à ce qu'un consommateur les lise, ce qui absorbe le pic.",
+   "choix": [
+    {
+     "nom": "SNS topic",
+     "neFaitPas": "conserver les messages pour qu'un consommateur les tire à son rythme : il pousse aux abonnés sans rétention de tirage."
+    },
+    {
+     "nom": "SQS Standard queue"
+    },
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "mettre des requêtes en attente : il répartit en temps réel et renvoie une erreur si les cibles sont saturées."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A02",
+   "service": "SQS",
+   "groupe": "SQS : mettre en attente",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Un worker plante en plein traitement. Le message ne doit pas être perdu : un autre worker doit pouvoir le reprendre.",
+   "pourquoi": "Tant que le message n'est pas supprimé, il redevient visible après le délai et un autre worker le reprend.",
+   "choix": [
+    {
+     "nom": "SNS topic",
+     "neFaitPas": "redonner le message après un échec de traitement : la livraison est poussée, sans état de traitement par message."
+    },
+    {
+     "nom": "Route 53 health check",
+     "neFaitPas": "toucher aux messages : il ne surveille que la santé d'un point de terminaison DNS."
+    },
+    {
+     "nom": "SQS avec visibility timeout"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A03",
+   "service": "SQS",
+   "groupe": "SQS : mettre en attente",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Un message défectueux revient en boucle et bloque la file. Après 5 échecs, il doit être isolé pour analyse.",
+   "pourquoi": "La redrive policy déplace le message vers la DLQ après le nombre de réceptions fixé.",
+   "choix": [
+    {
+     "nom": "Dead-letter queue SQS"
+    },
+    {
+     "nom": "Visibility timeout plus long",
+     "neFaitPas": "isoler un message défaillant : il retarde seulement sa prochaine livraison."
+    },
+    {
+     "nom": "Delay queue (délai de livraison)",
+     "neFaitPas": "détecter des échecs : il retarde la première apparition du message, rien de plus."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A04",
+   "service": "SNS",
+   "groupe": "SNS : diffuser",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Une commande validée doit déclencher en parallèle facturation, stock et notification, chacun indépendant des deux autres.",
+   "pourquoi": "Le topic copie chaque message vers tous les abonnés.",
+   "choix": [
+    {
+     "nom": "SQS Standard (une seule file)",
+     "neFaitPas": "livrer le même message à trois consommateurs : un message n'est consommé que par un seul."
+    },
+    {
+     "nom": "SNS topic avec trois abonnements"
+    },
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "diffuser un événement : il envoie chaque connexion vers une seule cible."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A05",
+   "service": "SNS",
+   "groupe": "SNS : diffuser",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Chaque équipe régionale ne doit recevoir que les événements de sa région, sans que l'éditeur connaisse les abonnés.",
+   "pourquoi": "Le filtre est porté par l'abonnement : SNS n'envoie que les messages correspondants.",
+   "choix": [
+    {
+     "nom": "SQS Standard avec attribut de message",
+     "neFaitPas": "filtrer à la source : le consommateur lit puis jette ce qui ne le concerne pas."
+    },
+    {
+     "nom": "Dead-letter queue",
+     "neFaitPas": "filtrer : elle ne récupère que les messages dont la livraison a échoué."
+    },
+    {
+     "nom": "Politique de filtrage d'abonnement SNS"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A06",
+   "service": "SNS",
+   "groupe": "SNS : diffuser",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Trois systèmes abonnés peuvent être indisponibles plusieurs heures. Aucun message ne doit être perdu pour aucun d'eux.",
+   "pourquoi": "Chaque file mémorise les messages jusqu'à la reprise de son consommateur.",
+   "choix": [
+    {
+     "nom": "SNS vers une file SQS par abonné"
+    },
+    {
+     "nom": "SNS vers endpoint HTTP direct",
+     "neFaitPas": "conserver les messages pendant une longue indisponibilité : les nouvelles tentatives s'arrêtent après la politique de retry."
+    },
+    {
+     "nom": "Notification SNS par e-mail",
+     "neFaitPas": "alimenter un traitement automatique : elle ne met rien en attente pour une application."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A07",
+   "service": "Auto Scaling",
+   "groupe": "Auto Scaling : quelle politique ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Une vente flash démarre demain à 9 h pile. Les serveurs doivent déjà être là à 9 h, car l'événement est unique et sans historique.",
+   "pourquoi": "Une action planifiée fixe la capacité à l'heure voulue, sans attendre la charge.",
+   "choix": [
+    {
+     "nom": "Target tracking sur la CPU",
+     "neFaitPas": "anticiper : il réagit après la montée de la métrique, et le démarrage d'une instance prend du temps."
+    },
+    {
+     "nom": "Scheduled scaling"
+    },
+    {
+     "nom": "Health check ELB",
+     "neFaitPas": "ajouter de la capacité : il remplace seulement des instances jugées défaillantes."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A08",
+   "service": "Auto Scaling",
+   "groupe": "Auto Scaling : quelle politique ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "La CPU moyenne du parc doit rester autour de 50 %, sans écrire de seuils d'alarme à la main.",
+   "pourquoi": "Target tracking crée seul les alarmes et ajuste la capacité vers la valeur cible.",
+   "choix": [
+    {
+     "nom": "Scheduled scaling",
+     "neFaitPas": "suivre la charge réelle : il applique une capacité décidée à l'avance."
+    },
+    {
+     "nom": "Instance refresh",
+     "neFaitPas": "changer le nombre d'instances : il remplace les instances par une nouvelle configuration."
+    },
+    {
+     "nom": "Target tracking policy"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A09",
+   "service": "Auto Scaling",
+   "groupe": "Auto Scaling : quelle politique ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Une application plantée sur une instance « running » doit entraîner son remplacement. Les contrôles par défaut ne voient pas le problème.",
+   "pourquoi": "Avec le type ELB, un échec du contrôle applicatif marque l'instance défaillante et la fait remplacer.",
+   "choix": [
+    {
+     "nom": "Contrôle de santé de type ELB sur le groupe"
+    },
+    {
+     "nom": "Contrôle de santé EC2 par défaut",
+     "neFaitPas": "détecter une application qui ne répond plus : il vérifie seulement l'état de l'instance."
+    },
+    {
+     "nom": "Scale-in protection",
+     "neFaitPas": "remplacer une instance : il empêche seulement sa terminaison lors d'une réduction."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A10",
+   "service": "Route 53",
+   "groupe": "Route 53 : quelle politique ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Un site de secours reste en veille. Il doit recevoir le trafic uniquement quand le site principal est déclaré en panne.",
+   "pourquoi": "Le failover sert le primaire tant qu'il est sain et bascule vers le secondaire sinon.",
+   "choix": [
+    {
+     "nom": "Geolocation routing",
+     "neFaitPas": "réagir à une panne : il choisit selon la localisation de l'utilisateur."
+    },
+    {
+     "nom": "Failover routing avec health check"
+    },
+    {
+     "nom": "Weighted routing",
+     "neFaitPas": "désigner un secours passif : il répartit selon des poids, sans notion de primaire."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A11",
+   "service": "Route 53",
+   "groupe": "Route 53 : quelle politique ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Les clients européens doivent atteindre Francfort et les clients américains la Virginie, au plus rapide pour chacun.",
+   "pourquoi": "Route 53 renvoie la région offrant la latence mesurée la plus faible.",
+   "choix": [
+    {
+     "nom": "Failover routing",
+     "neFaitPas": "choisir la région la plus rapide : il distingue un primaire et un secours."
+    },
+    {
+     "nom": "Multivalue answer",
+     "neFaitPas": "tenir compte de la latence : il renvoie plusieurs valeurs saines au hasard."
+    },
+    {
+     "nom": "Latency-based routing"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A12",
+   "service": "Route 53",
+   "groupe": "Route 53 : quelle politique ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Une nouvelle version doit recevoir 10 % du trafic, le reste restant sur l'ancienne.",
+   "pourquoi": "Les poids fixent la part de réponses données à chaque version.",
+   "choix": [
+    {
+     "nom": "Weighted routing 90/10"
+    },
+    {
+     "nom": "Latency-based routing",
+     "neFaitPas": "contrôler une proportion : il envoie vers la région la plus rapide."
+    },
+    {
+     "nom": "Multivalue answer",
+     "neFaitPas": "fixer une proportion : il renvoie des enregistrements sains au hasard."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A13",
+   "service": "ELB",
+   "groupe": "ELB : quel type ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Le trafic HTTP vers /api et /images doit aller vers deux groupes de serveurs différents derrière un seul nom.",
+   "pourquoi": "L'ALB lit la requête HTTP et applique des règles de listener par chemin.",
+   "choix": [
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "lire le chemin d'URL : il travaille au niveau TCP/UDP sans voir HTTP."
+    },
+    {
+     "nom": "Application Load Balancer (règles de chemin)"
+    },
+    {
+     "nom": "Gateway Load Balancer",
+     "neFaitPas": "router par URL : il insère des appliances de sécurité dans le flux."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A14",
+   "service": "ELB",
+   "groupe": "ELB : quel type ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Un service TCP doit exposer des adresses IP fixes à des partenaires qui les autorisent dans leur pare-feu.",
+   "pourquoi": "Le NLB accepte une Elastic IP par zone, donc des adresses stables.",
+   "choix": [
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "offrir des IP fixes : ses adresses changent, on passe par son nom DNS."
+    },
+    {
+     "nom": "Gateway Load Balancer",
+     "neFaitPas": "exposer un service aux clients : il sert à acheminer le trafic vers des appliances."
+    },
+    {
+     "nom": "Network Load Balancer"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A15",
+   "service": "ELB",
+   "groupe": "ELB : quel type ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Tout le trafic doit traverser un pare-feu virtuel tiers avant l'application, de façon transparente pour les clients.",
+   "pourquoi": "Le GWLB répartit le trafic vers les appliances en l'encapsulant (GENEVE).",
+   "choix": [
+    {
+     "nom": "Gateway Load Balancer"
+    },
+    {
+     "nom": "Application Load Balancer",
+     "neFaitPas": "insérer des appliances dans le flux : il termine HTTP et présente sa propre connexion."
+    },
+    {
+     "nom": "Network Load Balancer",
+     "neFaitPas": "encapsuler le trafic vers des appliances : il répartit des connexions vers des cibles applicatives."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A16",
+   "service": "Aurora / RDS",
+   "groupe": "RDS : disponibilité",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Si la zone de la base tombe, l'application doit se reconnecter au même nom DNS sans intervention humaine.",
+   "pourquoi": "Le standby synchrone prend la relève et le CNAME de l'endpoint pointe vers lui.",
+   "choix": [
+    {
+     "nom": "Read replica dans une autre région",
+     "neFaitPas": "garder le même endpoint : elle a le sien et sa promotion est manuelle."
+    },
+    {
+     "nom": "RDS Multi-AZ"
+    },
+    {
+     "nom": "Sauvegardes automatiques avec PITR",
+     "neFaitPas": "basculer : une restauration crée une nouvelle instance, avec un nouvel endpoint."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A17",
+   "service": "Aurora / RDS",
+   "groupe": "RDS : disponibilité",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Des centaines de fonctions Lambda épuisent les connexions de la base lors des pics.",
+   "pourquoi": "Le proxy garde un pool de connexions réutilisées entre les invocations.",
+   "choix": [
+    {
+     "nom": "Read replica",
+     "neFaitPas": "mutualiser les connexions : chaque fonction ouvre toujours les siennes, vers une autre instance."
+    },
+    {
+     "nom": "Multi-AZ",
+     "neFaitPas": "limiter les connexions : il protège contre la panne d'une zone, pas contre leur nombre."
+    },
+    {
+     "nom": "RDS Proxy"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A18",
+   "service": "Aurora / RDS",
+   "groupe": "RDS : disponibilité",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Une table a été supprimée par erreur à 10 h 42. Il faut revenir à 10 h 41 min 30 s.",
+   "pourquoi": "Sauvegardes et journaux permettent de restaurer à la seconde choisie, dans une nouvelle instance.",
+   "choix": [
+    {
+     "nom": "Point-in-time recovery"
+    },
+    {
+     "nom": "Multi-AZ",
+     "neFaitPas": "annuler une erreur : la copie synchrone a reçu aussi la suppression."
+    },
+    {
+     "nom": "Read replica",
+     "neFaitPas": "remonter dans le temps : elle réplique l'erreur peu après."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A19",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora : quelle option ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Il faut jusqu'à 15 réplicas de lecture qui partagent le même volume de stockage et soient promus très vite.",
+   "pourquoi": "Les réplicas Aurora lisent le même stockage distribué sur trois zones.",
+   "choix": [
+    {
+     "nom": "Read replica RDS pour MySQL",
+     "neFaitPas": "partager le volume : chaque réplica garde sa propre copie des données."
+    },
+    {
+     "nom": "Aurora Replicas"
+    },
+    {
+     "nom": "RDS Multi-AZ classique",
+     "neFaitPas": "servir des lectures : le standby de l'instance Multi-AZ n'accepte pas de requêtes."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A20",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora : quelle option ?",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Une base doit être lisible dans une seconde région et pouvoir y basculer en moins d'une minute, avec un RPO d'environ une seconde.",
+   "pourquoi": "La réplication au niveau du stockage envoie les changements vers les régions secondaires.",
+   "choix": [
+    {
+     "nom": "Aurora Replicas dans la région",
+     "neFaitPas": "sortir de la région : tous les réplicas restent dans la région du cluster."
+    },
+    {
+     "nom": "Snapshot copié vers une autre région",
+     "neFaitPas": "répliquer en continu : c'est une copie ponctuelle, avec un RPO de plusieurs heures."
+    },
+    {
+     "nom": "Aurora Global Database"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A21",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora : quelle option ?",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "La charge varie de 1 à 50 d'une heure à l'autre. La capacité doit suivre par petits paliers, sans changer d'instance à la main.",
+   "pourquoi": "La capacité s'exprime en ACU et s'ajuste en continu selon la charge.",
+   "choix": [
+    {
+     "nom": "Aurora Serverless v2"
+    },
+    {
+     "nom": "RDS Multi-AZ",
+     "neFaitPas": "ajuster la capacité : la classe d'instance reste fixe jusqu'à modification."
+    },
+    {
+     "nom": "Read replica",
+     "neFaitPas": "absorber les écritures : elle ne sert que les lectures."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J2-A22",
+   "service": "DynamoDB",
+   "groupe": "DynamoDB : quelle fonction ?",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Une table doit accepter des écritures dans deux régions et rester cohérente entre elles.",
+   "pourquoi": "Chaque région est un réplica qui accepte les écritures, répliquées vers les autres.",
+   "choix": [
+    {
+     "nom": "PITR",
+     "neFaitPas": "servir des écritures dans une autre région : il permet seulement de restaurer."
+    },
+    {
+     "nom": "DynamoDB global tables"
+    },
+    {
+     "nom": "DynamoDB Streams seul",
+     "neFaitPas": "appliquer les écritures ailleurs : il expose le journal des changements, sans les rejouer."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J2-A23",
+   "service": "DynamoDB",
+   "groupe": "DynamoDB : quelle fonction ?",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "besoin": "Les lectures répétées doivent revenir en microsecondes, sans gérer l'invalidation du cache dans le code.",
+   "pourquoi": "DAX est un cache compatible API DynamoDB, géré en écriture traversante.",
+   "choix": [
+    {
+     "nom": "Global tables",
+     "neFaitPas": "servir depuis une mémoire : elles répliquent entre régions."
+    },
+    {
+     "nom": "DynamoDB auto scaling",
+     "neFaitPas": "réduire la latence : il ajuste le débit provisionné, pas le temps de lecture."
+    },
+    {
+     "nom": "DynamoDB Accelerator (DAX)"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J2-A24",
+   "service": "DynamoDB",
+   "groupe": "DynamoDB : quelle fonction ?",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "besoin": "Après une suppression de données, il faut restaurer la table à n'importe quelle seconde des 35 derniers jours.",
+   "pourquoi": "PITR conserve un historique continu pour restaurer à l'instant voulu.",
+   "choix": [
+    {
+     "nom": "Point-in-time recovery DynamoDB"
+    },
+    {
+     "nom": "Sauvegarde à la demande",
+     "neFaitPas": "choisir la seconde : elle correspond à l'instant où on l'a lancée."
+    },
+    {
+     "nom": "Global tables",
+     "neFaitPas": "annuler une suppression : la suppression est répliquée aussi."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  }
+ ],
+ "B": [
+  {
+   "id": "J2-B01",
+   "service": "SQS",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "resume": "Un traitement d'images à très haut débit, où un doublon occasionnel est toléré et l'ordre n'importe pas.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "traitement d'images à très haut débit"
+    },
+    " reçoit des milliers de tâches par seconde ; ",
+    {
+     "k": 1,
+     "t": "doublon occasionnel"
+    },
+    " est acceptable et ",
+    {
+     "k": 2,
+     "t": "l'ordre n'a aucune importance"
+    },
+    "."
+   ],
+   "long": [
+    "Une application de retouche photo envoie chaque image à une file avant traitement. Le ",
+    {
+     "k": 0,
+     "t": "traitement d'images à très haut débit"
+    },
+    " atteint des milliers de tâches par seconde. Un ",
+    {
+     "k": 1,
+     "t": "doublon occasionnel"
+    },
+    " ne pose pas de problème et ",
+    {
+     "k": 2,
+     "t": "l'ordre n'a aucune importance"
+    },
+    ". Les images sources sont stockées dans S3 depuis deux ans."
+   ],
+   "fragments": [
+    {
+     "texte": "traitement d'images à très haut débit",
+     "bon": false
+    },
+    {
+     "texte": "doublon occasionnel",
+     "bon": true
+    },
+    {
+     "texte": "l'ordre n'a aucune importance",
+     "bon": true
+    }
+   ],
+   "options": [
+    "SQS FIFO",
+    "SQS Standard",
+    "SNS FIFO",
+    "Kinesis Data Streams"
+   ],
+   "bonne": 1,
+   "regle": "Sans exigence d'ordre ni d'unicité, la file Standard offre le débit le plus élevé.",
+   "pourquoi": "FIFO plafonne le débit et n'apporte rien sans besoin d'ordre."
+  },
+  {
+   "id": "J2-B02",
+   "service": "Route 53",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "resume": "Un site de secours reste éteint tant que le principal est sain.",
+   "court": [
+    "Le second site ",
+    {
+     "k": 0,
+     "t": "reste en veille"
+    },
+    " tant que le premier est sain et ",
+    {
+     "k": 1,
+     "t": "bascule"
+    },
+    " automatiquement en cas de panne."
+   ],
+   "long": [
+    "Une régie publique héberge son portail dans deux régions. Le site de la seconde région ",
+    {
+     "k": 0,
+     "t": "reste en veille"
+    },
+    " tant que le premier est sain. En cas de panne, le trafic doit ",
+    {
+     "k": 1,
+     "t": "bascule"
+    },
+    " automatiquement. Le TTL actuel est de ",
+    {
+     "k": 2,
+     "t": "60 secondes"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "reste en veille",
+     "bon": true
+    },
+    {
+     "texte": "bascule",
+     "bon": true
+    },
+    {
+     "texte": "60 secondes",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Failover routing",
+    "Weighted routing",
+    "Latency-based routing",
+    "Geolocation routing"
+   ],
+   "bonne": 0,
+   "regle": "Un secours passif se règle avec des enregistrements primaire et secondaire reliés à un health check.",
+   "pourquoi": "Les autres politiques répartissent le trafic au lieu de tenir un site en réserve."
+  },
+  {
+   "id": "J2-B03",
+   "service": "Aurora / RDS",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "resume": "Une base de production doit résister à la perte d'une zone, sans perte de données.",
+   "court": [
+    "La base doit basculer ",
+    {
+     "k": 0,
+     "t": "automatiquement"
+    },
+    " dans la même région, avec ",
+    {
+     "k": 1,
+     "t": "aucune perte de données"
+    },
+    " et sans changer d'endpoint."
+   ],
+   "long": [
+    "Une mutuelle exploite sa base de gestion dans une seule région. La base doit basculer ",
+    {
+     "k": 0,
+     "t": "automatiquement"
+    },
+    " si la zone tombe, avec ",
+    {
+     "k": 1,
+     "t": "aucune perte de données"
+    },
+    " et sans changer d'endpoint. Les rapports de fin de mois consomment ",
+    {
+     "k": 2,
+     "t": "beaucoup de lectures"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "automatiquement",
+     "bon": true
+    },
+    {
+     "texte": "aucune perte de données",
+     "bon": true
+    },
+    {
+     "texte": "beaucoup de lectures",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Read replica dans la même région",
+    "Read replica dans une autre région",
+    "Snapshot quotidien copié",
+    "RDS Multi-AZ"
+   ],
+   "bonne": 3,
+   "regle": "Bascule automatique et sans perte : réplication synchrone Multi-AZ.",
+   "pourquoi": "Un read replica est asynchrone, sa promotion est manuelle et son endpoint diffère."
+  },
+  {
+   "id": "J2-B04",
+   "service": "Auto Scaling",
+   "principes": [
+    "panne"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "resume": "Un événement unique, daté, pour lequel la capacité doit être prête à l'heure exacte.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "événement unique"
+    },
+    " aura lieu à une ",
+    {
+     "k": 1,
+     "t": "heure précise"
+    },
+    ", sans historique de trafic, et les serveurs doivent être prêts avant."
+   ],
+   "long": [
+    "Une billetterie ouvre les ventes d'un concert. Cet ",
+    {
+     "k": 0,
+     "t": "événement unique"
+    },
+    " aura lieu à une ",
+    {
+     "k": 1,
+     "t": "heure précise"
+    },
+    ", sans historique de trafic comparable. Les serveurs doivent être prêts avant l'ouverture. L'instance actuelle est de type ",
+    {
+     "k": 2,
+     "t": "m5.large"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "événement unique",
+     "bon": true
+    },
+    {
+     "texte": "heure précise",
+     "bon": true
+    },
+    {
+     "texte": "m5.large",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Target tracking",
+    "Predictive scaling",
+    "Scheduled scaling",
+    "Instance refresh"
+   ],
+   "bonne": 2,
+   "regle": "Un événement daté, sans historique : action planifiée.",
+   "pourquoi": "Le suivi de cible réagit trop tard et le prédictif a besoin d'historique."
+  },
+  {
+   "id": "J2-B05",
+   "service": "ELB",
+   "principes": [
+    "spof"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "resume": "Un service exposé à des partenaires qui exigent des adresses IP fixes.",
+   "court": [
+    "Des partenaires autorisent ",
+    {
+     "k": 0,
+     "t": "des adresses IP fixes"
+    },
+    " dans leur pare-feu pour un trafic ",
+    {
+     "k": 1,
+     "t": "TCP"
+    },
+    ", avec des millions de connexions."
+   ],
+   "long": [
+    "Un fournisseur de paiement expose une API aux banques. Chaque banque autorise ",
+    {
+     "k": 0,
+     "t": "des adresses IP fixes"
+    },
+    " dans son pare-feu. Le trafic est du ",
+    {
+     "k": 1,
+     "t": "TCP"
+    },
+    ", avec des millions de connexions. L'équipe a déjà prévu une alarme sur ",
+    {
+     "k": 2,
+     "t": "la latence"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "des adresses IP fixes",
+     "bon": true
+    },
+    {
+     "texte": "TCP",
+     "bon": true
+    },
+    {
+     "texte": "la latence",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Application Load Balancer",
+    "Network Load Balancer",
+    "Gateway Load Balancer",
+    "CloudFront"
+   ],
+   "bonne": 1,
+   "regle": "IP statiques et TCP à grande échelle : Network Load Balancer.",
+   "pourquoi": "L'ALB n'a pas d'IP fixes et CloudFront est un CDN HTTP."
+  },
+  {
+   "id": "J2-B06",
+   "service": "DynamoDB",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "resume": "Accélérer des lectures répétées sur DynamoDB sans gérer l'invalidation de cache.",
+   "court": [
+    "Les ",
+    {
+     "k": 0,
+     "t": "lectures"
+    },
+    " se répètent sur les mêmes clés et doivent revenir en ",
+    {
+     "k": 1,
+     "t": "microsecondes"
+    },
+    ", sans que le code ",
+    {
+     "k": 2,
+     "t": "gère l'invalidation du cache"
+    },
+    "."
+   ],
+   "long": [
+    "Une application de catalogue interroge DynamoDB. Les ",
+    {
+     "k": 0,
+     "t": "lectures"
+    },
+    " se répètent sur les mêmes clés et doivent revenir en ",
+    {
+     "k": 1,
+     "t": "microsecondes"
+    },
+    ". L'équipe refuse que le code ",
+    {
+     "k": 2,
+     "t": "gère l'invalidation du cache"
+    },
+    ". Le catalogue compte 3 millions d'articles."
+   ],
+   "fragments": [
+    {
+     "texte": "lectures",
+     "bon": false
+    },
+    {
+     "texte": "microsecondes",
+     "bon": true
+    },
+    {
+     "texte": "gère l'invalidation du cache",
+     "bon": true
+    }
+   ],
+   "options": [
+    "DAX",
+    "ElastiCache for Redis",
+    "DynamoDB global tables",
+    "DynamoDB auto scaling"
+   ],
+   "bonne": 0,
+   "regle": "Cache géré compatible API DynamoDB, écriture traversante : DAX.",
+   "pourquoi": "Avec ElastiCache, le code doit remplir et invalider le cache."
+  },
+  {
+   "id": "J2-B07",
+   "service": "S3",
+   "principes": [
+    "rpo"
+   ],
+   "lesson_id": "2.2",
+   "section_id": null,
+   "resume": "Les objets doivent exister dans une autre région pour se protéger d'un sinistre régional.",
+   "court": [
+    "Les objets doivent aussi exister ",
+    {
+     "k": 0,
+     "t": "dans une autre région"
+    },
+    ", pour résister à la perte de ",
+    {
+     "k": 1,
+     "t": "toute une région"
+    },
+    "."
+   ],
+   "long": [
+    "Un cabinet d'archivage garde ses contrats dans un bucket. Les objets doivent aussi exister ",
+    {
+     "k": 0,
+     "t": "dans une autre région"
+    },
+    ", pour résister à la perte de ",
+    {
+     "k": 1,
+     "t": "toute une région"
+    },
+    ". Les contrats ont ",
+    {
+     "k": 2,
+     "t": "dix ans de rétention"
+    },
+    " et ne sont lus que deux fois par an."
+   ],
+   "fragments": [
+    {
+     "texte": "dans une autre région",
+     "bon": true
+    },
+    {
+     "texte": "toute une région",
+     "bon": true
+    },
+    {
+     "texte": "dix ans de rétention",
+     "bon": false
+    }
+   ],
+   "options": [
+    "S3 Same-Region Replication",
+    "S3 Versioning seul",
+    "S3 Lifecycle vers Glacier",
+    "S3 Cross-Region Replication"
+   ],
+   "bonne": 3,
+   "regle": "Résister à une perte de région : copie dans une autre région, donc CRR.",
+   "pourquoi": "SRR reste dans la région et Lifecycle ne copie pas ailleurs."
+  },
+  {
+   "id": "J2-B08",
+   "service": "Step Functions",
+   "principes": [
+    "decouple"
+   ],
+   "lesson_id": "2.1",
+   "section_id": null,
+   "resume": "Un workflow attend l'accord d'un humain pendant plusieurs jours.",
+   "court": [
+    "Un workflow doit attendre ",
+    {
+     "k": 0,
+     "t": "une validation humaine"
+    },
+    " pendant ",
+    {
+     "k": 1,
+     "t": "plusieurs jours"
+    },
+    ", puis reprendre, avec un historique ",
+    {
+     "k": 2,
+     "t": "consultable par exécution"
+    },
+    "."
+   ],
+   "long": [
+    "Une banque traite des demandes de crédit. Le workflow doit attendre ",
+    {
+     "k": 0,
+     "t": "une validation humaine"
+    },
+    " pendant ",
+    {
+     "k": 1,
+     "t": "plusieurs jours"
+    },
+    ", puis reprendre. L'audit exige un historique ",
+    {
+     "k": 2,
+     "t": "consultable par exécution"
+    },
+    ". Le volume est de 200 demandes par jour."
+   ],
+   "fragments": [
+    {
+     "texte": "une validation humaine",
+     "bon": true
+    },
+    {
+     "texte": "plusieurs jours",
+     "bon": true
+    },
+    {
+     "texte": "consultable par exécution",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Step Functions Express",
+    "SQS Standard",
+    "Step Functions Standard",
+    "Lambda en boucle"
+   ],
+   "bonne": 2,
+   "regle": "Attente de plusieurs jours : workflow Standard (jusqu'à un an).",
+   "pourquoi": "Express est limité à 5 minutes et Lambda à 15."
+  }
+ ],
+ "C": [
+  {
+   "id": "J2-C01",
+   "service": "Auto Scaling",
+   "lesson_id": "2.2",
+   "principes": [
+    "spof"
+   ],
+   "titre": "Un groupe qui reste dans une zone",
+   "besoin": "Le site doit continuer à répondre si une zone de disponibilité tombe.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Internet"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB (deux zones)"
+    },
+    {
+     "id": "n3",
+     "nom": "Groupe Auto Scaling min 1, max 1, une seule zone"
+    },
+    {
+     "id": "n4",
+     "nom": "RDS Multi-AZ"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "Tout le calcul tient dans une zone, avec une seule instance : la perte de cette zone coupe le service.",
+   "corrections": [
+    {
+     "texte": "Choisir un type d'instance plus gros pour le groupe",
+     "bonne": false,
+     "pourquoi": "Une grosse instance reste un point unique, dans la même zone."
+    },
+    {
+     "texte": "Étendre le groupe sur des sous-réseaux de deux zones avec un minimum de 2 instances",
+     "bonne": true,
+     "pourquoi": "Les instances sont réparties et remplacées si une zone disparaît."
+    },
+    {
+     "texte": "Associer une Elastic IP à l'instance unique",
+     "bonne": false,
+     "pourquoi": "Une IP fixe ne protège pas contre la perte de la zone."
+    },
+    {
+     "texte": "Activer la termination protection sur l'instance",
+     "bonne": false,
+     "pourquoi": "Elle empêche la terminaison volontaire, pas la panne de la zone."
+    }
+   ]
+  },
+  {
+   "id": "J2-C02",
+   "service": "SQS",
+   "lesson_id": "2.1",
+   "principes": [
+    "decouple"
+   ],
+   "titre": "Des workers appelés en direct",
+   "besoin": "Les pics d'envoi de vidéos ne doivent ni faire échouer les envois ni perdre des demandes.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Clients"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB"
+    },
+    {
+     "id": "n3",
+     "nom": "Serveurs web"
+    },
+    {
+     "id": "n4",
+     "nom": "Appel HTTP synchrone vers les workers"
+    },
+    {
+     "id": "n5",
+     "nom": "Workers de transcodage"
+    },
+    {
+     "id": "n6",
+     "nom": "S3"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Le serveur web attend le worker : quand les workers saturent, les demandes échouent ou sont perdues.",
+   "corrections": [
+    {
+     "texte": "Allonger fortement le délai d'inactivité de l'ALB",
+     "bonne": false,
+     "pourquoi": "Les serveurs web attendent plus longtemps, mais restent liés aux workers saturés."
+    },
+    {
+     "texte": "Ajouter un second ALB devant les workers",
+     "bonne": false,
+     "pourquoi": "Le lien reste synchrone : un pic dépassant la capacité est toujours rejeté."
+    },
+    {
+     "texte": "Placer une file SQS entre les serveurs web et les workers, que ceux-ci vident à leur rythme",
+     "bonne": true,
+     "pourquoi": "La file garde les demandes pendant le pic et les workers les tirent."
+    },
+    {
+     "texte": "Remplacer l'appel par une publication SNS vers les workers",
+     "bonne": false,
+     "pourquoi": "SNS pousse sans rétention de tirage : un worker occupé peut perdre des messages."
+    }
+   ]
+  },
+  {
+   "id": "J2-C03",
+   "service": "Route 53",
+   "lesson_id": "2.2",
+   "principes": [
+    "panne"
+   ],
+   "titre": "Un nom DNS vers une seule région",
+   "besoin": "Si la région principale tombe, le trafic doit basculer seul vers une région de secours.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Clients"
+    },
+    {
+     "id": "n2",
+     "nom": "Route 53 : un enregistrement simple vers la région A"
+    },
+    {
+     "id": "n3",
+     "nom": "ALB région A"
+    },
+    {
+     "id": "n4",
+     "nom": "Instances EC2 région A"
+    },
+    {
+     "id": "n5",
+     "nom": "Aurora région A"
+    }
+   ],
+   "defaut": "n2",
+   "defaut_pourquoi": "L'enregistrement n'a ni health check ni cible de secours : le DNS continue d'envoyer vers la région A.",
+   "corrections": [
+    {
+     "texte": "Baisser le TTL à 1 seconde",
+     "bonne": false,
+     "pourquoi": "Un TTL court ne crée ni secours ni détection de panne."
+    },
+    {
+     "texte": "Ajouter des instances EC2 dans la région A",
+     "bonne": false,
+     "pourquoi": "Cela ne protège pas contre la perte de la région."
+    },
+    {
+     "texte": "Passer à un routage pondéré 100/0 modifié à la main",
+     "bonne": false,
+     "pourquoi": "La bascule reste manuelle, donc dépend d'une intervention humaine."
+    },
+    {
+     "texte": "Créer des enregistrements failover primaire et secondaire, avec un health check sur l'ALB de la région A",
+     "bonne": true,
+     "pourquoi": "Route 53 sert la région B quand le contrôle sur A échoue."
+    }
+   ]
+  },
+  {
+   "id": "J2-C04",
+   "service": "Aurora / RDS",
+   "lesson_id": "2.2",
+   "principes": [
+    "spof"
+   ],
+   "titre": "Une base unique derrière deux zones",
+   "besoin": "L'application web est répartie sur deux zones et la base ne doit plus être un point unique.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Internet"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB (deux zones)"
+    },
+    {
+     "id": "n3",
+     "nom": "Groupe Auto Scaling sur deux zones"
+    },
+    {
+     "id": "n4",
+     "nom": "RDS instance unique, Single-AZ"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Les serveurs survivent à la perte d'une zone, mais pas la base : si sa zone tombe, tout s'arrête.",
+   "corrections": [
+    {
+     "texte": "Activer Multi-AZ pour disposer d'un standby synchrone dans l'autre zone",
+     "bonne": true,
+     "pourquoi": "Le standby prend la relève sans changer d'endpoint."
+    },
+    {
+     "texte": "Ajouter un read replica dans la même zone",
+     "bonne": false,
+     "pourquoi": "Il est asynchrone et sa promotion est manuelle, dans la même zone."
+    },
+    {
+     "texte": "Choisir une classe d'instance plus puissante",
+     "bonne": false,
+     "pourquoi": "La puissance n'évite pas la perte de la zone."
+    },
+    {
+     "texte": "Prendre un snapshot toutes les heures",
+     "bonne": false,
+     "pourquoi": "Restaurer prend du temps et perd jusqu'à une heure de données."
+    }
+   ]
+  },
+  {
+   "id": "J2-C05",
+   "service": "EFS / FSx",
+   "lesson_id": "2.2",
+   "principes": [
+    "spof"
+   ],
+   "titre": "Des fichiers sur un seul volume",
+   "besoin": "Les fichiers déposés par les utilisateurs doivent être visibles de toutes les instances de trois zones, même remplacées.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Utilisateurs"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB"
+    },
+    {
+     "id": "n3",
+     "nom": "Instances EC2 (Auto Scaling, 3 zones)"
+    },
+    {
+     "id": "n4",
+     "nom": "Volume EBS attaché à une seule instance"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Un volume EBS n'est lié qu'à une instance et une zone : les autres ne voient pas les fichiers, qui disparaissent avec elle.",
+   "corrections": [
+    {
+     "texte": "Activer Multi-Attach sur un volume io2 pour toutes les instances",
+     "bonne": false,
+     "pourquoi": "Multi-Attach reste limité à une zone et exige un système de fichiers de cluster."
+    },
+    {
+     "texte": "Monter un système EFS avec une cible de montage dans chaque zone",
+     "bonne": true,
+     "pourquoi": "EFS est un système de fichiers partagé, répliqué sur plusieurs zones."
+    },
+    {
+     "texte": "Planifier des snapshots EBS réguliers",
+     "bonne": false,
+     "pourquoi": "Les snapshots protègent des données mais ne les partagent pas."
+    },
+    {
+     "texte": "Synchroniser les instances entre elles par rsync planifié",
+     "bonne": false,
+     "pourquoi": "Les copies divergent entre deux passages et une instance remplacée repart de zéro."
+    }
+   ]
+  },
+  {
+   "id": "J2-C06",
+   "service": "Step Functions",
+   "lesson_id": "2.1",
+   "principes": [
+    "decouple"
+   ],
+   "titre": "Une Lambda qui attend un humain",
+   "besoin": "Un workflow de commande doit attendre une validation humaine pouvant durer deux jours, puis reprendre.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Clients"
+    },
+    {
+     "id": "n2",
+     "nom": "API Gateway"
+    },
+    {
+     "id": "n3",
+     "nom": "Lambda orchestratrice qui attend en veille"
+    },
+    {
+     "id": "n4",
+     "nom": "DynamoDB"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "Une fonction Lambda s'arrête au bout de 15 minutes : elle ne peut pas attendre deux jours.",
+   "corrections": [
+    {
+     "texte": "Porter le timeout de la Lambda à sa valeur maximale",
+     "bonne": false,
+     "pourquoi": "Le maximum est de 15 minutes, très en dessous de deux jours."
+    },
+    {
+     "texte": "Utiliser un workflow Step Functions Express",
+     "bonne": false,
+     "pourquoi": "Express dure au plus 5 minutes."
+    },
+    {
+     "texte": "Orchestrer avec un workflow Step Functions Standard et un état d'attente avec jeton de tâche",
+     "bonne": true,
+     "pourquoi": "Le workflow garde son état jusqu'à un an, sans calcul pendant l'attente."
+    },
+    {
+     "texte": "Relancer la Lambda chaque minute par un planning pour revérifier",
+     "bonne": false,
+     "pourquoi": "L'état d'attente repose sur du code maison fragile et des exécutions inutiles."
+    }
+   ]
+  }
+ ]
+}

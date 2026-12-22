@@ -1,0 +1,1806 @@
+{
+ "domaine": 4,
+ "principes": [
+  {
+   "id": "prix",
+   "nom": "Payer le bon prix"
+  },
+  {
+   "id": "taille",
+   "nom": "Dimensionner juste"
+  },
+  {
+   "id": "classe",
+   "nom": "Choisir la bonne classe de stockage"
+  },
+  {
+   "id": "transfert",
+   "nom": "Éviter les frais de transfert"
+  }
+ ],
+ "A": [
+  {
+   "id": "J4-A01",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Des fichiers clients de plus de 128 Ko sont lus de façon imprévisible : parfois tous les jours, parfois jamais pendant des mois. On veut éviter de gérer les règles et les frais de récupération.",
+   "pourquoi": "Intelligent-Tiering déplace seul les objets selon leur accès, sans frais de récupération.",
+   "choix": [
+    {
+     "nom": "S3 Standard-IA",
+     "neFaitPas": "supprimer les frais de récupération : chaque Go lu est facturé."
+    },
+    {
+     "nom": "S3 Glacier Deep Archive",
+     "neFaitPas": "répondre vite : la récupération prend plusieurs heures."
+    },
+    {
+     "nom": "S3 Intelligent-Tiering",
+     "neFaitPas": "assurer le plus bas tarif : il ajoute des frais de surveillance par objet."
+    },
+    {
+     "nom": "S3 One Zone-IA",
+     "neFaitPas": "survivre à la perte d'une zone : les données restent dans une seule AZ."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A02",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Des archives légales conservées dix ans sont presque jamais lues ; un délai de douze heures est acceptable. Il faut le Go le moins cher.",
+   "pourquoi": "Deep Archive est la classe S3 au tarif de stockage le plus bas, adaptée à une lecture très rare.",
+   "choix": [
+    {
+     "nom": "S3 Glacier Deep Archive",
+     "neFaitPas": "servir une lecture immédiate : la restauration prend des heures."
+    },
+    {
+     "nom": "S3 Standard-IA",
+     "neFaitPas": "atteindre le plus bas prix de stockage : le Go reste bien plus cher qu'en Deep Archive."
+    },
+    {
+     "nom": "S3 Glacier Instant Retrieval",
+     "neFaitPas": "atteindre le plus bas prix de stockage : il paie un accès en millisecondes dont on n'a pas besoin."
+    },
+    {
+     "nom": "S3 Intelligent-Tiering",
+     "neFaitPas": "coûter peu pour des données jamais lues : il ajoute des frais de surveillance par objet."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A03",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Des rapports consultés une fois par trimestre doivent s'ouvrir en quelques millisecondes quand on les demande.",
+   "pourquoi": "Glacier Instant Retrieval combine stockage d'archive et accès immédiat pour des lectures rares.",
+   "choix": [
+    {
+     "nom": "S3 Glacier Flexible Retrieval",
+     "neFaitPas": "répondre en millisecondes : la récupération prend de quelques minutes à quelques heures."
+    },
+    {
+     "nom": "S3 Glacier Deep Archive",
+     "neFaitPas": "répondre en millisecondes : la restauration se compte en heures."
+    },
+    {
+     "nom": "S3 Standard",
+     "neFaitPas": "baisser le prix du stockage : c'est le tarif le plus élevé au Go."
+    },
+    {
+     "nom": "S3 Glacier Instant Retrieval",
+     "neFaitPas": "atteindre le tarif le plus bas : Deep Archive reste moins cher au Go."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A04",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Des miniatures faciles à régénérer sont lues rarement. Perdre une zone de disponibilité est acceptable, mais il faut un accès immédiat.",
+   "pourquoi": "One Zone-IA coûte moins qu'une classe multi-AZ et convient à des données recréables.",
+   "choix": [
+    {
+     "nom": "S3 Standard-IA",
+     "neFaitPas": "coûter moins : il copie les données dans plusieurs AZ, ce qui se paie."
+    },
+    {
+     "nom": "S3 One Zone-IA",
+     "neFaitPas": "survivre à la perte d'une zone : les données restent dans une seule AZ."
+    },
+    {
+     "nom": "S3 Glacier Flexible Retrieval",
+     "neFaitPas": "servir sans attente : la récupération n'est pas immédiate."
+    },
+    {
+     "nom": "S3 Standard",
+     "neFaitPas": "convenir à des accès rares : il est tarifé pour des accès fréquents."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A05",
+   "service": "EBS",
+   "groupe": "Quel volume EBS ?",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Un entrepôt de logs séquentiels très volumineux est relu en continu en gros blocs. On veut le débit pour le moins d'argent possible, sans besoin de démarrage.",
+   "pourquoi": "st1 est un disque HDD optimisé débit à prix par Go inférieur aux SSD.",
+   "choix": [
+    {
+     "nom": "EBS gp3",
+     "neFaitPas": "être le moins cher au Go : un SSD coûte plus qu'un HDD."
+    },
+    {
+     "nom": "EBS sc1",
+     "neFaitPas": "servir des lectures fréquentes : il vise les données froides, avec un débit plus faible."
+    },
+    {
+     "nom": "EBS io2 Block Express",
+     "neFaitPas": "rester économique : il est facturé cher au Go et à l'IOPS."
+    },
+    {
+     "nom": "EBS st1 (HDD débit)",
+     "neFaitPas": "démarrer une instance : un volume HDD ne peut pas servir de disque racine."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A06",
+   "service": "EBS",
+   "groupe": "Quel volume EBS ?",
+   "principes": [
+    "taille",
+    "prix"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Un serveur d'application a besoin de 6 000 IOPS sur un petit volume SSD ; on veut régler les IOPS sans grossir le disque, à un prix par Go réduit.",
+   "pourquoi": "gp3 découple IOPS et débit de la taille et coûte moins par Go que gp2.",
+   "choix": [
+    {
+     "nom": "EBS gp3",
+     "neFaitPas": "égaler io2 en durabilité et en latence pour les charges critiques."
+    },
+    {
+     "nom": "EBS gp2",
+     "neFaitPas": "régler les IOPS seules : elles sont liées à la taille du volume."
+    },
+    {
+     "nom": "EBS io2 Block Express",
+     "neFaitPas": "être économique : il vise les charges critiques à latence très faible."
+    },
+    {
+     "nom": "EBS st1",
+     "neFaitPas": "servir de disque de démarrage : un volume HDD ne peut pas démarrer l'instance."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A07",
+   "service": "EC2",
+   "groupe": "Comment acheter du calcul ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un environnement de test n'est utilisé que de 8 h à 19 h les jours ouvrés. On veut cesser de payer la nuit et le week-end.",
+   "pourquoi": "Arrêter les instances hors horaires supprime la facture de calcul pendant l'arrêt.",
+   "choix": [
+    {
+     "nom": "Reserved Instances 3 ans",
+     "neFaitPas": "suivre l'arrêt : la facturation continue même instance éteinte."
+    },
+    {
+     "nom": "Arrêt planifié hors heures",
+     "neFaitPas": "servir en continu : l'environnement n'est pas disponible la nuit."
+    },
+    {
+     "nom": "Savings Plans 3 ans",
+     "neFaitPas": "baisser la facture en éteignant : l'engagement horaire est dû en continu."
+    },
+    {
+     "nom": "Dedicated Hosts",
+     "neFaitPas": "coûter moins : il se facture à l'hôte entier, plus cher."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A08",
+   "service": "EC2",
+   "groupe": "Comment acheter du calcul ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Une entreprise possède des licences logicielles par socket et par cœur qu'elle veut réutiliser sur EC2 pour éviter d'en racheter.",
+   "pourquoi": "Dedicated Hosts expose les sockets et cœurs physiques pour rattacher des licences existantes.",
+   "choix": [
+    {
+     "nom": "Dedicated Instances",
+     "neFaitPas": "exposer sockets et cœurs : on ne peut pas y rattacher ses licences par socket."
+    },
+    {
+     "nom": "On-Demand",
+     "neFaitPas": "garantir un serveur physique propre : l'hôte est partagé avec d'autres clients."
+    },
+    {
+     "nom": "Dedicated Hosts",
+     "neFaitPas": "être économique sans licence : il se facture à l'hôte entier."
+    },
+    {
+     "nom": "Instances Spot",
+     "neFaitPas": "assurer la licence : AWS peut reprendre l'instance à tout moment."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A09",
+   "service": "EC2",
+   "groupe": "Comment acheter du calcul ?",
+   "principes": [
+    "prix",
+    "taille"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Une charge de base stable doit rester pendant un an, mais l'équipe a besoin de pouvoir changer de famille d'instances ou de Région.",
+   "pourquoi": "Les Compute Savings Plans suivent la famille, la taille, la Région et le système.",
+   "choix": [
+    {
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "donner la remise maximale : elle est plus faible que celle d'un plan lié à une famille."
+    },
+    {
+     "nom": "Standard Reserved Instances",
+     "neFaitPas": "changer de famille : elles portent sur des attributs fixes."
+    },
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "changer de Région : il est lié à une famille et à une Région."
+    },
+    {
+     "nom": "Capacity Reservations seules",
+     "neFaitPas": "donner une remise : on paie le tarif On-Demand même sans usage."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A10",
+   "service": "EC2",
+   "groupe": "Quel Savings Plan ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un parc mélange des instances EC2, des tâches Fargate et des fonctions Lambda ; on veut une seule remise par engagement horaire sur ce calcul.",
+   "pourquoi": "Seuls les Compute Savings Plans couvrent EC2, Fargate et Lambda.",
+   "choix": [
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "couvrir Fargate ou Lambda : ils ne concernent que EC2."
+    },
+    {
+     "nom": "Standard Reserved Instances",
+     "neFaitPas": "couvrir Fargate ou Lambda : elles ne concernent que EC2."
+    },
+    {
+     "nom": "Instances Spot",
+     "neFaitPas": "être un engagement : c'est un mode d'achat à la capacité libre, reprenable."
+    },
+    {
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "donner la remise maximale : elle est plus faible que celle d'un plan lié à une famille."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A11",
+   "service": "EC2",
+   "groupe": "Quel Savings Plan ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un moteur tourne sur une famille d'instances connue dans une seule Région, pour trois ans, avec la remise la plus forte ; la famille ne changera pas.",
+   "pourquoi": "Un EC2 Instance Savings Plan donne une remise plus forte quand famille et Région sont figées.",
+   "choix": [
+    {
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "donner la remise maximale : elle est plus faible, en échange de sa souplesse."
+    },
+    {
+     "nom": "On-Demand",
+     "neFaitPas": "donner une remise : on paie le plein tarif."
+    },
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "changer de famille ou de Région : il y est lié."
+    },
+    {
+     "nom": "Capacity Reservations seules",
+     "neFaitPas": "donner une remise : elles ne réduisent pas le prix."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A12",
+   "service": "EC2",
+   "groupe": "Quel Savings Plan ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Une base de données RDS tourne en continu depuis des mois sur la même classe d'instance. On veut une remise d'engagement pour trois ans.",
+   "pourquoi": "Les Reserved DB Instances réduisent le tarif d'une instance de base stable.",
+   "choix": [
+    {
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "couvrir RDS : ils portent sur EC2, Fargate et Lambda."
+    },
+    {
+     "nom": "RDS Reserved Instances",
+     "neFaitPas": "suivre une charge variable : elles engagent une classe d'instance précise."
+    },
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "couvrir RDS : ils ne concernent que les instances EC2."
+    },
+    {
+     "nom": "Instances Spot",
+     "neFaitPas": "exister pour RDS : ce mode d'achat n'est pas proposé pour les bases RDS."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A13",
+   "service": "EC2",
+   "groupe": "Spot : bien l'utiliser",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un traitement par lots tolérant doit réduire les interruptions Spot sans changer son code.",
+   "pourquoi": "Diversifier types et AZ donne plus de bassins de capacité et réduit les reprises.",
+   "choix": [
+    {
+     "nom": "Spot sur un seul type",
+     "neFaitPas": "répartir le risque : tous les nœuds dépendent du même bassin de capacité."
+    },
+    {
+     "nom": "On-Demand",
+     "neFaitPas": "coûter moins : aucune remise n'est appliquée."
+    },
+    {
+     "nom": "Reserved Instances 3 ans",
+     "neFaitPas": "suivre un travail ponctuel : l'engagement dure trois ans."
+    },
+    {
+     "nom": "Spot diversifié multi-types",
+     "neFaitPas": "garantir qu'aucune instance ne sera reprise : le risque diminue seulement."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A14",
+   "service": "Lambda",
+   "groupe": "Réduire la facture Lambda",
+   "principes": [
+    "taille"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Une fonction Lambda gourmande en calcul est facturée longtemps. On veut trouver la mémoire qui minimise le coût, sans changer le code.",
+   "pourquoi": "Plus de mémoire donne aussi plus de CPU ; un test trouve le meilleur compromis coût/durée.",
+   "choix": [
+    {
+     "nom": "Provisioned Concurrency",
+     "neFaitPas": "réduire la facture : la capacité maintenue est facturée même sans appel."
+    },
+    {
+     "nom": "Réglage de la mémoire",
+     "neFaitPas": "dispenser de tester : le meilleur réglage dépend de chaque fonction."
+    },
+    {
+     "nom": "Timeout plus long",
+     "neFaitPas": "réduire la durée facturée : il autorise seulement des exécutions plus longues."
+    },
+    {
+     "nom": "Migration vers EC2 On-Demand",
+     "neFaitPas": "supprimer le paiement hors usage : une instance est facturée tant qu'elle tourne."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A15",
+   "service": "Lambda",
+   "groupe": "Réduire la facture Lambda",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Le code d'une fonction Lambda est compatible Arm. On veut baisser le prix par milliseconde, sans toucher au reste.",
+   "pourquoi": "L'architecture arm64 (Graviton2) est facturée moins cher par Go-seconde.",
+   "choix": [
+    {
+     "nom": "Architecture arm64",
+     "neFaitPas": "convenir à du code x86 compilé : il doit être compatible Arm."
+    },
+    {
+     "nom": "Architecture x86_64",
+     "neFaitPas": "baisser le prix par ms : son tarif est supérieur à celui d'arm64."
+    },
+    {
+     "nom": "Provisioned Concurrency",
+     "neFaitPas": "réduire le coût : il ajoute une facturation de capacité maintenue."
+    },
+    {
+     "nom": "Timeout plus long",
+     "neFaitPas": "réduire le coût : il ne change pas le prix par milliseconde."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A16",
+   "service": "DynamoDB",
+   "groupe": "Capacité DynamoDB",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Un jeu en ligne a un trafic très irrégulier, sans historique pour prévoir la capacité. On veut payer à la requête.",
+   "pourquoi": "Le mode on-demand facture à la requête et absorbe les pics sans planification.",
+   "choix": [
+    {
+     "nom": "DynamoDB provisionné fixe",
+     "neFaitPas": "suivre un pic imprévu : au-delà de la capacité, les requêtes sont limitées."
+    },
+    {
+     "nom": "Capacité réservée DynamoDB",
+     "neFaitPas": "payer à l'usage : elle engage une capacité provisionnée à l'avance."
+    },
+    {
+     "nom": "DynamoDB on-demand",
+     "neFaitPas": "rester le moins cher pour un trafic parfaitement stable."
+    },
+    {
+     "nom": "DAX",
+     "neFaitPas": "réduire le coût des écritures : c'est un cache de lecture."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A17",
+   "service": "DynamoDB",
+   "groupe": "Capacité DynamoDB",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Une table d'historique de commandes pèse plusieurs téraoctets, est rarement lue, et son stockage domine la facture.",
+   "pourquoi": "La classe Standard-IA réduit le coût de stockage pour des tables rarement accédées.",
+   "choix": [
+    {
+     "nom": "DynamoDB Standard",
+     "neFaitPas": "baisser le stockage : son tarif au Go est supérieur."
+    },
+    {
+     "nom": "DynamoDB Standard-IA",
+     "neFaitPas": "convenir à une table très sollicitée : son débit coûte plus cher."
+    },
+    {
+     "nom": "DAX",
+     "neFaitPas": "baisser le stockage : il ajoute un cluster de cache facturé."
+    },
+    {
+     "nom": "Capacité réservée DynamoDB",
+     "neFaitPas": "baisser le stockage : elle porte sur le débit, pas sur les Go."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A18",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora et RDS : quel mode ?",
+   "principes": [
+    "prix",
+    "taille"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Une base de développement est inactive la nuit et très sollicitée par moments. On ne veut payer que la capacité réellement utilisée.",
+   "pourquoi": "Aurora Serverless v2 ajuste les ACU à la charge et réduit le coût à l'inactivité.",
+   "choix": [
+    {
+     "nom": "Aurora provisionné",
+     "neFaitPas": "coûter peu à l'inactivité : l'instance est facturée tant qu'elle tourne."
+    },
+    {
+     "nom": "RDS Reserved Instances",
+     "neFaitPas": "suivre la charge : l'engagement porte sur une classe fixe."
+    },
+    {
+     "nom": "Réplicas de lecture",
+     "neFaitPas": "réduire le coût : chaque réplica ajoute une instance facturée."
+    },
+    {
+     "nom": "Aurora Serverless v2",
+     "neFaitPas": "être le moins cher pour une charge constante en continu."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A19",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora et RDS : quel mode ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Un cluster Aurora très chargé en lectures et écritures voit ses I/O dépasser le quart de la facture. On veut un coût plus prévisible.",
+   "pourquoi": "Aurora I/O-Optimized supprime la facturation des I/O au million de requêtes.",
+   "choix": [
+    {
+     "nom": "Aurora I/O-Optimized",
+     "neFaitPas": "rester avantageux pour une base qui fait peu d'I/O : le stockage coûte plus cher."
+    },
+    {
+     "nom": "Aurora Standard",
+     "neFaitPas": "éviter les I/O facturées : elles se paient au million de requêtes."
+    },
+    {
+     "nom": "Réplicas de lecture",
+     "neFaitPas": "baisser les I/O : chaque réplica ajoute une instance facturée."
+    },
+    {
+     "nom": "RDS Reserved Instances",
+     "neFaitPas": "supprimer les frais d'I/O : la remise ne porte que sur l'instance."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A20",
+   "service": "VPC",
+   "groupe": "Sortir d'un VPC sans NAT",
+   "principes": [
+    "transfert",
+    "prix"
+   ],
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Des instances privées échangent plusieurs téraoctets par mois avec DynamoDB. On veut supprimer les frais de traitement par Go d'une NAT Gateway.",
+   "pourquoi": "Un Gateway endpoint pour DynamoDB est gratuit et garde le trafic dans le réseau AWS.",
+   "choix": [
+    {
+     "nom": "Interface VPC endpoint",
+     "neFaitPas": "être gratuit : il est facturé à l'heure et au Go traité."
+    },
+    {
+     "nom": "NAT Gateway",
+     "neFaitPas": "supprimer les frais au Go : chaque Go traité est facturé."
+    },
+    {
+     "nom": "Gateway VPC endpoint",
+     "neFaitPas": "servir d'autres services que S3 et DynamoDB."
+    },
+    {
+     "nom": "NAT instance",
+     "neFaitPas": "s'exploiter seule : on administre et dimensionne soi-même l'instance."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A21",
+   "service": "VPC",
+   "groupe": "Sortir d'un VPC sans NAT",
+   "principes": [
+    "transfert"
+   ],
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Des instances privées doivent appeler l'API SQS sans passer par Internet ni par une NAT Gateway.",
+   "pourquoi": "Un Interface endpoint (PrivateLink) ouvre une IP privée vers l'API du service AWS.",
+   "choix": [
+    {
+     "nom": "Gateway VPC endpoint",
+     "neFaitPas": "viser SQS : il ne gère que S3 et DynamoDB."
+    },
+    {
+     "nom": "Internet Gateway",
+     "neFaitPas": "servir des instances privées : il exige des adresses publiques."
+    },
+    {
+     "nom": "VPN Site-to-Site",
+     "neFaitPas": "joindre un service AWS : il relie un réseau extérieur au VPC."
+    },
+    {
+     "nom": "Interface VPC endpoint",
+     "neFaitPas": "être gratuit : il est facturé à l'heure et au Go traité."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A22",
+   "service": "CloudFront",
+   "groupe": "Frais de transfert de données",
+   "principes": [
+    "transfert",
+    "prix"
+   ],
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Un site diffuse des fichiers statiques depuis S3 à des visiteurs du monde entier. On veut réduire la facture de sortie.",
+   "pourquoi": "CloudFront met en cache près des visiteurs ; l'origine S3 vers CloudFront n'est pas facturée.",
+   "choix": [
+    {
+     "nom": "Global Accelerator",
+     "neFaitPas": "mettre en cache : il route le trafic sans le conserver."
+    },
+    {
+     "nom": "CloudFront",
+     "neFaitPas": "accélérer des contenus jamais mis en cache : chaque lecture rappelle l'origine."
+    },
+    {
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "baisser la facture : il ajoute un surcoût par Go, orienté envois."
+    },
+    {
+     "nom": "Réplication inter-Régions",
+     "neFaitPas": "réduire le coût : stockage et réplication se paient en plus."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A23",
+   "service": "Direct Connect",
+   "groupe": "Frais de transfert de données",
+   "principes": [
+    "transfert",
+    "prix"
+   ],
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Un site sur place envoie en continu des dizaines de téraoctets par mois vers AWS. On veut un tarif de transfert plus bas et stable.",
+   "pourquoi": "Direct Connect facture le transfert sortant à un tarif inférieur à celui d'Internet.",
+   "choix": [
+    {
+     "nom": "VPN Site-to-Site",
+     "neFaitPas": "baisser le tarif de sortie : le trafic reste au tarif Internet standard."
+    },
+    {
+     "nom": "NAT Gateway",
+     "neFaitPas": "relier un site : elle sert les sorties d'un VPC privé."
+    },
+    {
+     "nom": "Direct Connect",
+     "neFaitPas": "être rentable pour un faible volume : le port se facture à l'heure."
+    },
+    {
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "être un lien dédié : il utilise les points de présence publics."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A24",
+   "service": "Direct Connect",
+   "groupe": "Frais de transfert de données",
+   "principes": [
+    "transfert"
+   ],
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Une application et sa base échangent un très gros trafic de petits messages ; une partie est facturée comme du trafic inter-AZ. On veut réduire ces frais.",
+   "pourquoi": "Garder les composants très bavards dans la même AZ supprime la facturation inter-AZ.",
+   "choix": [
+    {
+     "nom": "Même AZ pour le trafic bavard",
+     "neFaitPas": "survivre à la perte d'une AZ : tout dépend de la même zone."
+    },
+    {
+     "nom": "Adresses IP publiques",
+     "neFaitPas": "annuler les frais : le trafic par IP publique est facturé même dans la Région."
+    },
+    {
+     "nom": "Autre Région",
+     "neFaitPas": "réduire le coût : le trafic inter-Régions coûte plus cher."
+    },
+    {
+     "nom": "Global Accelerator",
+     "neFaitPas": "réduire le coût : il ajoute sa propre facturation."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  }
+ ],
+ "B": [
+  {
+   "id": "J4-B01",
+   "service": "S3",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "resume": "Des données recréables lues rarement, avec accès immédiat, dans une seule zone.",
+   "court": [
+    "Des ",
+    {
+     "k": 0,
+     "t": "données"
+    },
+    " ",
+    {
+     "k": 1,
+     "t": "faciles à recréer"
+    },
+    " lues ",
+    {
+     "k": 2,
+     "t": "rarement"
+    },
+    " mais ",
+    {
+     "k": 3,
+     "t": "tout de suite"
+    },
+    "."
+   ],
+   "long": [
+    "Un studio stocke des ",
+    {
+     "k": 0,
+     "t": "vignettes"
+    },
+    " ",
+    {
+     "k": 1,
+     "t": "faciles à recréer"
+    },
+    " à partir des originaux. Elles sont lues ",
+    {
+     "k": 2,
+     "t": "rarement"
+    },
+    ", mais la page doit les afficher ",
+    {
+     "k": 3,
+     "t": "tout de suite"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "données",
+     "bon": false
+    },
+    {
+     "texte": "faciles à recréer",
+     "bon": true
+    },
+    {
+     "texte": "rarement",
+     "bon": true
+    },
+    {
+     "texte": "tout de suite",
+     "bon": false
+    }
+   ],
+   "options": [
+    "S3 Standard-IA",
+    "S3 One Zone-IA",
+    "S3 Glacier Deep Archive",
+    "S3 Standard"
+   ],
+   "bonne": 1,
+   "regle": "Rare + recréable + immédiat : One Zone-IA.",
+   "pourquoi": "Standard-IA copie dans plusieurs AZ, ce qui coûte plus pour des données recréables."
+  },
+  {
+   "id": "J4-B02",
+   "service": "S3",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "resume": "Des données dont l'accès n'est pas prévisible, sans frais de récupération.",
+   "court": [
+    "Des données à l'",
+    {
+     "k": 0,
+     "t": "accès imprévisible"
+    },
+    ", sans ",
+    {
+     "k": 1,
+     "t": "frais de récupération"
+    },
+    " ni ",
+    {
+     "k": 2,
+     "t": "règles à écrire"
+    },
+    ", en ",
+    {
+     "k": 3,
+     "t": "objets de 1 Mo"
+    },
+    "."
+   ],
+   "long": [
+    "Un éditeur stocke des ",
+    {
+     "k": 3,
+     "t": "objets de 1 Mo"
+    },
+    " dont l'",
+    {
+     "k": 0,
+     "t": "accès imprévisible"
+    },
+    " varie d'un mois à l'autre. Il refuse les ",
+    {
+     "k": 1,
+     "t": "frais de récupération"
+    },
+    " et les ",
+    {
+     "k": 2,
+     "t": "règles à écrire"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "accès imprévisible",
+     "bon": true
+    },
+    {
+     "texte": "frais de récupération",
+     "bon": true
+    },
+    {
+     "texte": "règles à écrire",
+     "bon": false
+    },
+    {
+     "texte": "objets de 1 Mo",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Règle de cycle de vie vers Standard-IA",
+    "S3 Glacier Flexible Retrieval",
+    "S3 One Zone-IA",
+    "S3 Intelligent-Tiering"
+   ],
+   "bonne": 3,
+   "regle": "Accès imprévisible : Intelligent-Tiering, pas de règle ni de récupération facturée.",
+   "pourquoi": "Une règle fixe vers Standard-IA facture chaque lecture et ignore un changement d'habitude."
+  },
+  {
+   "id": "J4-B03",
+   "service": "EC2",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "resume": "Une base stable un an, avec liberté de famille et de Région.",
+   "court": [
+    "Une charge ",
+    {
+     "k": 0,
+     "t": "stable"
+    },
+    " pendant ",
+    {
+     "k": 1,
+     "t": "un an"
+    },
+    ", avec la ",
+    {
+     "k": 2,
+     "t": "liberté de changer de famille"
+    },
+    " et de ",
+    {
+     "k": 3,
+     "t": "Région"
+    },
+    "."
+   ],
+   "long": [
+    "Une équipe garde une charge ",
+    {
+     "k": 0,
+     "t": "stable"
+    },
+    " pendant ",
+    {
+     "k": 1,
+     "t": "un an"
+    },
+    ". Elle veut garder la ",
+    {
+     "k": 2,
+     "t": "liberté de changer de famille"
+    },
+    " d'instance et de ",
+    {
+     "k": 3,
+     "t": "Région"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "stable",
+     "bon": false
+    },
+    {
+     "texte": "un an",
+     "bon": false
+    },
+    {
+     "texte": "liberté de changer de famille",
+     "bon": true
+    },
+    {
+     "texte": "Région",
+     "bon": true
+    }
+   ],
+   "options": [
+    "EC2 Instance Savings Plans",
+    "Standard Reserved Instances",
+    "Compute Savings Plans",
+    "Instances Spot"
+   ],
+   "bonne": 2,
+   "regle": "Souplesse de famille et Région : Compute Savings Plans.",
+   "pourquoi": "Un EC2 Instance Savings Plan fige famille et Région."
+  },
+  {
+   "id": "J4-B04",
+   "service": "EC2",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "resume": "Une analyse de nuit interruptible sur Linux au moindre coût.",
+   "court": [
+    "Une ",
+    {
+     "k": 0,
+     "t": "analyse de nuit"
+    },
+    " qui ",
+    {
+     "k": 1,
+     "t": "reprend après coupure"
+    },
+    " au ",
+    {
+     "k": 2,
+     "t": "moindre coût"
+    },
+    " sur ",
+    {
+     "k": 3,
+     "t": "Linux"
+    },
+    "."
+   ],
+   "long": [
+    "Une ",
+    {
+     "k": 0,
+     "t": "analyse de nuit"
+    },
+    " sauvegarde son état et ",
+    {
+     "k": 1,
+     "t": "reprend après coupure"
+    },
+    ". La direction veut le ",
+    {
+     "k": 2,
+     "t": "moindre coût"
+    },
+    " sur des serveurs ",
+    {
+     "k": 3,
+     "t": "Linux"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "analyse de nuit",
+     "bon": false
+    },
+    {
+     "texte": "reprend après coupure",
+     "bon": true
+    },
+    {
+     "texte": "moindre coût",
+     "bon": true
+    },
+    {
+     "texte": "Linux",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Instances Spot",
+    "On-Demand",
+    "Reserved Instances 3 ans",
+    "Dedicated Hosts"
+   ],
+   "bonne": 0,
+   "regle": "Interruptible + moindre coût : Spot.",
+   "pourquoi": "Trois ans de réservation pour quelques heures par nuit paient du temps inutilisé."
+  },
+  {
+   "id": "J4-B05",
+   "service": "VPC",
+   "principes": [
+    "transfert"
+   ],
+   "lesson_id": "4.4",
+   "section_id": null,
+   "resume": "Un accès privé vers DynamoDB, gratuit.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "accès privé"
+    },
+    " vers ",
+    {
+     "k": 1,
+     "t": "DynamoDB"
+    },
+    " qui soit ",
+    {
+     "k": 2,
+     "t": "gratuit"
+    },
+    " et sans ",
+    {
+     "k": 3,
+     "t": "passerelle Internet"
+    },
+    "."
+   ],
+   "long": [
+    "Des serveurs d'un sous-réseau ",
+    {
+     "k": 0,
+     "t": "privé"
+    },
+    " lisent ",
+    {
+     "k": 1,
+     "t": "DynamoDB"
+    },
+    ". Le service doit être ",
+    {
+     "k": 2,
+     "t": "gratuit"
+    },
+    " et fonctionner sans ",
+    {
+     "k": 3,
+     "t": "passerelle Internet"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "privé",
+     "bon": false
+    },
+    {
+     "texte": "DynamoDB",
+     "bon": true
+    },
+    {
+     "texte": "gratuit",
+     "bon": true
+    },
+    {
+     "texte": "passerelle Internet",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Interface VPC endpoint",
+    "NAT Gateway",
+    "Gateway VPC endpoint",
+    "NAT instance"
+   ],
+   "bonne": 2,
+   "regle": "DynamoDB gratuit : Gateway endpoint.",
+   "pourquoi": "L'Interface endpoint est facturé à l'heure et au Go."
+  },
+  {
+   "id": "J4-B06",
+   "service": "Aurora / RDS",
+   "principes": [
+    "prix",
+    "taille"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "resume": "Base à charge très variable qui ne doit pas être payée à l'arrêt.",
+   "court": [
+    "Une base à ",
+    {
+     "k": 0,
+     "t": "charge très variable"
+    },
+    " qu'on ne veut pas ",
+    {
+     "k": 1,
+     "t": "payer à l'inactivité"
+    },
+    " et sans ",
+    {
+     "k": 2,
+     "t": "réglage manuel"
+    },
+    ", sur ",
+    {
+     "k": 3,
+     "t": "Aurora"
+    },
+    "."
+   ],
+   "long": [
+    "Une application a une ",
+    {
+     "k": 0,
+     "t": "charge très variable"
+    },
+    ". L'équipe ne veut pas ",
+    {
+     "k": 1,
+     "t": "payer à l'inactivité"
+    },
+    ", ni faire de ",
+    {
+     "k": 2,
+     "t": "réglage manuel"
+    },
+    " : la base est sur ",
+    {
+     "k": 3,
+     "t": "Aurora"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "charge très variable",
+     "bon": true
+    },
+    {
+     "texte": "payer à l'inactivité",
+     "bon": true
+    },
+    {
+     "texte": "réglage manuel",
+     "bon": false
+    },
+    {
+     "texte": "Aurora",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Aurora provisionné",
+    "RDS Reserved Instances",
+    "Aurora I/O-Optimized",
+    "Aurora Serverless v2"
+   ],
+   "bonne": 3,
+   "regle": "Charge variable : Serverless v2.",
+   "pourquoi": "Une instance provisionnée est facturée tant qu'elle tourne, même inactive."
+  },
+  {
+   "id": "J4-B07",
+   "service": "S3",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "resume": "Archive lue deux fois par an, récupération en quelques minutes possible, au tarif bas.",
+   "court": [
+    "Une ",
+    {
+     "k": 0,
+     "t": "archive"
+    },
+    " lue ",
+    {
+     "k": 1,
+     "t": "deux fois par an"
+    },
+    ", où quelques ",
+    {
+     "k": 2,
+     "t": "minutes"
+    },
+    " d'attente sont ",
+    {
+     "k": 3,
+     "t": "acceptables"
+    },
+    "."
+   ],
+   "long": [
+    "Un laboratoire garde une ",
+    {
+     "k": 0,
+     "t": "archive"
+    },
+    " relue ",
+    {
+     "k": 1,
+     "t": "deux fois par an"
+    },
+    ". Attendre quelques ",
+    {
+     "k": 2,
+     "t": "minutes"
+    },
+    " est ",
+    {
+     "k": 3,
+     "t": "acceptable"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "archive",
+     "bon": false
+    },
+    {
+     "texte": "deux fois par an",
+     "bon": true
+    },
+    {
+     "texte": "minutes",
+     "bon": true
+    },
+    {
+     "texte": "acceptable",
+     "bon": false
+    }
+   ],
+   "options": [
+    "S3 Glacier Flexible Retrieval",
+    "S3 Standard",
+    "S3 Glacier Deep Archive",
+    "S3 One Zone-IA"
+   ],
+   "bonne": 0,
+   "regle": "Quelques minutes d'attente : Glacier Flexible Retrieval.",
+   "pourquoi": "Deep Archive demande des heures de restauration, ce qui dépasse l'attente acceptée."
+  },
+  {
+   "id": "J4-B08",
+   "service": "DynamoDB",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "resume": "Table au trafic stable et prévisible pendant un an.",
+   "court": [
+    "Une table au ",
+    {
+     "k": 0,
+     "t": "trafic stable"
+    },
+    " et ",
+    {
+     "k": 1,
+     "t": "prévisible"
+    },
+    " pendant ",
+    {
+     "k": 2,
+     "t": "un an"
+    },
+    " pour ",
+    {
+     "k": 3,
+     "t": "payer moins"
+    },
+    "."
+   ],
+   "long": [
+    "Une table reçoit un ",
+    {
+     "k": 0,
+     "t": "trafic stable"
+    },
+    " et ",
+    {
+     "k": 1,
+     "t": "prévisible"
+    },
+    " pendant ",
+    {
+     "k": 2,
+     "t": "un an"
+    },
+    ". L'équipe veut ",
+    {
+     "k": 3,
+     "t": "payer moins"
+    },
+    " qu'à la requête."
+   ],
+   "fragments": [
+    {
+     "texte": "trafic stable",
+     "bon": true
+    },
+    {
+     "texte": "prévisible",
+     "bon": true
+    },
+    {
+     "texte": "un an",
+     "bon": false
+    },
+    {
+     "texte": "payer moins",
+     "bon": false
+    }
+   ],
+   "options": [
+    "On-demand",
+    "Capacité provisionnée",
+    "DAX",
+    "Standard-IA"
+   ],
+   "bonne": 1,
+   "regle": "Trafic stable : capacité provisionnée.",
+   "pourquoi": "On-demand coûte plus par requête quand le trafic est régulier."
+  }
+ ],
+ "C": [
+  {
+   "id": "J4-C01",
+   "service": "VPC",
+   "lesson_id": "4.4",
+   "principes": [
+    "prix",
+    "transfert"
+   ],
+   "titre": "Trois NAT Gateway pour un environnement de dev",
+   "besoin": "Un environnement de développement n'envoie qu'un peu de trafic sortant pour installer des paquets. Il n'a pas besoin de haute disponibilité.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Instances de dev (AZ a)"
+    },
+    {
+     "id": "n2",
+     "nom": "Instances de dev (AZ b)"
+    },
+    {
+     "id": "n3",
+     "nom": "Instances de dev (AZ c)"
+    },
+    {
+     "id": "n4",
+     "nom": "Une NAT Gateway par AZ"
+    },
+    {
+     "id": "n5",
+     "nom": "Internet Gateway"
+    },
+    {
+     "id": "n6",
+     "nom": "Dépôt de paquets"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Chaque NAT Gateway se facture à l'heure, jour et nuit ; trois passerelles pour un trafic minime multiplient une charge fixe inutile.",
+   "corrections": [
+    {
+     "texte": "Garder une seule NAT Gateway dans une AZ pour tout l'environnement de dev",
+     "bonne": true,
+     "pourquoi": "La charge fixe est divisée par trois, et la perte d'une AZ est tolérable en dev."
+    },
+    {
+     "texte": "Remplacer les NAT Gateway par des adresses publiques sur toutes les instances",
+     "bonne": false,
+     "pourquoi": "Cela expose les instances à Internet et contourne le besoin de sous-réseaux privés."
+    },
+    {
+     "texte": "Ajouter un Compute Savings Plan pour couvrir les trois NAT Gateway",
+     "bonne": false,
+     "pourquoi": "Les Savings Plans ne couvrent pas les NAT Gateway."
+    },
+    {
+     "texte": "Créer un Interface endpoint par AZ pour le dépôt",
+     "bonne": false,
+     "pourquoi": "Un dépôt de paquets public n'est pas un service AWS joignable par endpoint, et chaque endpoint serait facturé."
+    }
+   ]
+  },
+  {
+   "id": "J4-C02",
+   "service": "S3",
+   "lesson_id": "4.1",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "titre": "Des rapports vite archivés mais consultés deux fois par an",
+   "besoin": "Des rapports mensuels sont consultés deux fois par an, avec une réponse immédiate exigée, pendant sept ans. On veut le coût de stockage le plus bas compatible.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Application de reporting"
+    },
+    {
+     "id": "n2",
+     "nom": "Bucket S3 Standard 30 jours"
+    },
+    {
+     "id": "n3",
+     "nom": "Règle de cycle de vie"
+    },
+    {
+     "id": "n4",
+     "nom": "Glacier Deep Archive (bulk)"
+    },
+    {
+     "id": "n5",
+     "nom": "Équipe d'audit"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Deep Archive impose une restauration de plusieurs heures, incompatible avec une réponse immédiate pour l'équipe d'audit.",
+   "corrections": [
+    {
+     "texte": "Faire passer les rapports en S3 Glacier Instant Retrieval après 30 jours",
+     "bonne": true,
+     "pourquoi": "Stockage d'archive à bas prix avec accès en millisecondes pour des lectures rares."
+    },
+    {
+     "texte": "Utiliser Glacier Flexible Retrieval avec récupération Expedited",
+     "bonne": false,
+     "pourquoi": "La réponse prend quelques minutes, pas immédiatement, et les requêtes accélérées se facturent."
+    },
+    {
+     "texte": "Laisser les rapports sept ans en S3 Standard",
+     "bonne": false,
+     "pourquoi": "L'accès est immédiat, mais le Go coûte bien plus pour une lecture deux fois par an."
+    },
+    {
+     "texte": "Déplacer les rapports en S3 One Zone-IA",
+     "bonne": false,
+     "pourquoi": "Les rapports d'audit risquent d'être perdus avec la zone, et l'archive reste plus chère."
+    }
+   ]
+  },
+  {
+   "id": "J4-C03",
+   "service": "EBS",
+   "lesson_id": "4.1",
+   "principes": [
+    "taille",
+    "prix"
+   ],
+   "titre": "Un volume io2 surdimensionné sur des serveurs web",
+   "besoin": "Une flotte web a besoin d'environ 3 000 IOPS par volume racine. Il faut conserver du SSD et réduire la facture.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Clients"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB"
+    },
+    {
+     "id": "n3",
+     "nom": "Auto Scaling group web"
+    },
+    {
+     "id": "n4",
+     "nom": "Volume racine io2 à 16 000 IOPS"
+    },
+    {
+     "id": "n5",
+     "nom": "Snapshots EBS"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Les IOPS provisionnées de l'io2 sont payées en continu, alors que 3 000 IOPS suffisent.",
+   "corrections": [
+    {
+     "texte": "Passer les volumes en gp3 avec 3 000 IOPS de base",
+     "bonne": true,
+     "pourquoi": "gp3 inclut 3 000 IOPS et 125 MiB/s, à un prix par Go réduit."
+    },
+    {
+     "texte": "Passer les volumes en st1",
+     "bonne": false,
+     "pourquoi": "Un volume HDD ne peut pas servir de disque de démarrage."
+    },
+    {
+     "texte": "Réduire la taille des volumes io2 existants",
+     "bonne": false,
+     "pourquoi": "On ne peut pas diminuer un volume EBS, et les IOPS provisionnées restent facturées."
+    },
+    {
+     "texte": "Passer à io2 Block Express pour plus de débit",
+     "bonne": false,
+     "pourquoi": "C'est un volume plus cher, prévu pour des charges critiques."
+    }
+   ]
+  },
+  {
+   "id": "J4-C04",
+   "service": "EC2",
+   "lesson_id": "4.2",
+   "principes": [
+    "prix"
+   ],
+   "titre": "Un traitement de deux heures sur une instance toujours allumée",
+   "besoin": "Un traitement tourne deux heures chaque nuit et reprend à son dernier point de sauvegarde. Le reste du temps, le serveur ne sert à rien.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "File SQS"
+    },
+    {
+     "id": "n2",
+     "nom": "Instance On-Demand 24 h/24"
+    },
+    {
+     "id": "n3",
+     "nom": "Traitement nocturne"
+    },
+    {
+     "id": "n4",
+     "nom": "Résultats dans S3"
+    }
+   ],
+   "defaut": "n2",
+   "defaut_pourquoi": "Une instance On-Demand allumée en continu est payée 22 heures par jour pour rien.",
+   "corrections": [
+    {
+     "texte": "Lancer des instances Spot via AWS Batch uniquement pendant le traitement",
+     "bonne": true,
+     "pourquoi": "On ne paie que le temps de calcul, avec la remise Spot, et la reprise absorbe les coupures."
+    },
+    {
+     "texte": "Acheter une Reserved Instance de trois ans",
+     "bonne": false,
+     "pourquoi": "Elle se facture en continu, même quand l'instance n'a rien à traiter."
+    },
+    {
+     "texte": "Acheter un Compute Savings Plan de trois ans",
+     "bonne": false,
+     "pourquoi": "L'engagement horaire est dû sans arrêt alors que l'usage dure deux heures."
+    },
+    {
+     "texte": "Exécuter le traitement dans AWS Lambda",
+     "bonne": false,
+     "pourquoi": "Une exécution Lambda est limitée à 15 minutes."
+    }
+   ]
+  },
+  {
+   "id": "J4-C05",
+   "service": "DynamoDB",
+   "lesson_id": "4.3",
+   "principes": [
+    "prix",
+    "taille"
+   ],
+   "titre": "Une capacité d'écriture provisionnée pour un seul pic",
+   "besoin": "Une table de réservations reçoit un pic d'écritures imprévisible quelques minutes par jour, et presque rien le reste du temps.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Application"
+    },
+    {
+     "id": "n2",
+     "nom": "API Gateway"
+    },
+    {
+     "id": "n3",
+     "nom": "Lambda"
+    },
+    {
+     "id": "n4",
+     "nom": "Table DynamoDB à 5 000 WCU provisionnées"
+    },
+    {
+     "id": "n5",
+     "nom": "DynamoDB Streams"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "5 000 WCU sont payées jour et nuit pour un pic de quelques minutes.",
+   "corrections": [
+    {
+     "texte": "Passer la table en mode on-demand",
+     "bonne": true,
+     "pourquoi": "On paie à la requête, sans capacité à prévoir ni à laisser inactive."
+    },
+    {
+     "texte": "Acheter de la capacité réservée DynamoDB",
+     "bonne": false,
+     "pourquoi": "On s'engage sur de la capacité provisionnée, donc sur le même gaspillage."
+    },
+    {
+     "texte": "Ajouter DAX devant la table",
+     "bonne": false,
+     "pourquoi": "DAX est un cache de lecture, il ne réduit pas les écritures."
+    },
+    {
+     "texte": "Passer la table en classe Standard-IA",
+     "bonne": false,
+     "pourquoi": "Elle réduit le prix du stockage, pas la capacité d'écriture, et son débit coûte plus cher."
+    }
+   ]
+  },
+  {
+   "id": "J4-C06",
+   "service": "CloudFront",
+   "lesson_id": "4.4",
+   "principes": [
+    "transfert",
+    "prix"
+   ],
+   "titre": "Des vidéos populaires servies en direct depuis S3",
+   "besoin": "Un site diffuse des vidéos très populaires à des visiteurs du monde entier. Les fichiers changent rarement et la sortie de données pèse sur la facture.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Visiteurs du monde"
+    },
+    {
+     "id": "n2",
+     "nom": "Route 53"
+    },
+    {
+     "id": "n3",
+     "nom": "Bucket S3 d'une seule Région"
+    },
+    {
+     "id": "n4",
+     "nom": "Facturation de sortie S3 par Go"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "Chaque lecture quitte S3 en transfert sortant, même pour le même fichier demandé des milliers de fois.",
+   "corrections": [
+    {
+     "texte": "Placer une distribution CloudFront devant le bucket",
+     "bonne": true,
+     "pourquoi": "Le cache sert les fichiers populaires sans rappeler S3, et la sortie CloudFront est moins chère."
+    },
+    {
+     "texte": "Activer S3 Transfer Acceleration",
+     "bonne": false,
+     "pourquoi": "Il accélère surtout les envois et ajoute un surcoût par Go."
+    },
+    {
+     "texte": "Répliquer le bucket dans trois Régions",
+     "bonne": false,
+     "pourquoi": "On paie trois stockages et la réplication, sans cache."
+    },
+    {
+     "texte": "Activer Requester Pays sur le bucket",
+     "bonne": false,
+     "pourquoi": "Cela reporte le coût sur les visiteurs et casse l'accès public au site."
+    }
+   ]
+  }
+ ]
+}

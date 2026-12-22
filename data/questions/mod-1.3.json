@@ -1,0 +1,1589 @@
+[
+ {
+  "id": "M1.3-S1-01",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "AWS KMS",
+   "Réplication inter-Régions"
+  ],
+  "scenario": "Un compartiment Amazon S3 en eu-west-1 stocke des objets chiffrés avec SSE-KMS. Une règle de réplication inter-Régions vers un compartiment en eu-central-1 a été créée pour la reprise après sinistre, mais les objets chiffrés ne sont pas répliqués. Le rôle de réplication possède les autorisations S3 habituelles.",
+  "question": "Quel changement corrige le problème ?",
+  "choix": [
+   "Laisser la règle inchangée et activer le chiffrement par défaut SSE-S3 sur le compartiment de destination en eu-central-1",
+   "Activer la réplication des objets SSE-KMS dans la règle, désigner une clé KMS d'eu-central-1 pour les réplicas, et donner au rôle kms:Decrypt sur la clé source et kms:Encrypt sur la clé de destination",
+   "Activer la réplication des objets SSE-KMS dans la règle, désigner une clé KMS d'eu-central-1, et donner au rôle uniquement kms:Decrypt sur la clé source",
+   "Activer la réplication des objets SSE-KMS dans la règle, désigner la clé KMS d'eu-west-1 pour les réplicas, et donner au rôle kms:Decrypt et kms:Encrypt sur cette clé"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le chiffrement de destination ne remplace pas l'option qui autorise la réplication des objets SSE-KMS ; ils restent ignorés.",
+   "Les objets SSE-KMS ne sont répliqués que sur option explicite ; les réplicas utilisent une clé de la Région de destination et le rôle doit pouvoir déchiffrer la source et chiffrer la destination.",
+   "Sans kms:Encrypt sur la clé de destination, S3 ne peut pas chiffrer les réplicas : la réplication échoue.",
+   "Les clés KMS ne sont pas partagées entre Régions : la clé des réplicas doit être créée dans la Région du compartiment de destination."
+  ],
+  "motsCles": [
+   "SSE-KMS",
+   "eu-central-1",
+   "non répliqués"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les objets SSE-KMS ne sont répliqués que sur option explicite ; les réplicas utilisent une clé de la Région de destination et le rôle doit pouvoir déchiffrer la source et chiffrer la destination.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le chiffrement de destination ne remplace pas l'option qui autorise la réplication des objets SSE-KMS ; ils restent ignorés.",
+     "serait_bonne_si": "Les objets sources étaient chiffrés avec SSE-S3."
+    },
+    "1": {
+     "pourquoi_vraie": "Les objets SSE-KMS ne sont répliqués que sur option explicite ; les réplicas utilisent une clé de la Région de destination et le rôle doit pouvoir déchiffrer la source et chiffrer la destination."
+    },
+    "2": {
+     "pourquoi_fausse": "Sans kms:Encrypt sur la clé de destination, S3 ne peut pas chiffrer les réplicas : la réplication échoue.",
+     "serait_bonne_si": "Les réplicas étaient stockés avec un chiffrement géré entièrement par S3."
+    },
+    "3": {
+     "pourquoi_fausse": "Les clés KMS ne sont pas partagées entre Régions : la clé des réplicas doit être créée dans la Région du compartiment de destination.",
+     "serait_bonne_si": "Le compartiment de destination se trouvait dans la même Région que la source."
+    }
+   },
+   "piege": "Les objets SSE-KMS ne se répliquent pas par défaut, et la clé de destination doit être dans la Région de destination.",
+   "pour_retenir": "Réplication SSE-KMS : option explicite + clé de la Région de destination + kms:Decrypt source / kms:Encrypt destination.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clé de destination",
+     "diff": "Créée dans la Région du compartiment cible."
+    },
+    {
+     "service": "Clé multi-Régions",
+     "diff": "Permet de laisser S3 choisir la clé liée à destination."
+    }
+   ],
+   "mots_cles": [
+    "SSE-KMS",
+    "eu-central-1",
+    "non répliqués"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-config-for-kms-objects.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-02",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon CloudFront",
+   "AWS Certificate Manager"
+  ],
+  "scenario": "Une entreprise sert un site depuis Amazon CloudFront avec le nom de domaine personnalisé www.exemple.fr. L'origine est une application dans la Région eu-west-3. Elle veut utiliser un certificat public géré par AWS Certificate Manager pour le HTTPS entre les visiteurs et CloudFront.",
+  "question": "Où faut-il demander le certificat ?",
+  "choix": [
+   "Dans eu-west-3, puis l'exporter vers us-east-1 avec la fonction d'export des certificats publics ACM",
+   "Dans la Région eu-west-3, celle de l'application d'origine, puis l'associer à la distribution CloudFront",
+   "Dans n'importe quelle Région, car CloudFront retrouve automatiquement le certificat dans la Région où il se trouve",
+   "Dans la Région us-east-1, puis l'associer à la distribution CloudFront"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Les certificats publics ACM ne s'exportent pas : il faut les demander directement dans la bonne Région.",
+   "CloudFront ne lit que les certificats ACM de us-east-1 ; la Région de l'origine n'a pas d'incidence.",
+   "CloudFront n'effectue aucune recherche inter-Régions : la Région est imposée.",
+   "Pour sécuriser le trafic entre visiteurs et CloudFront, le certificat ACM doit être demandé ou importé dans us-east-1."
+  ],
+  "motsCles": [
+   "CloudFront",
+   "visiteurs",
+   "certificat géré par ACM"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Pour sécuriser le trafic entre visiteurs et CloudFront, le certificat ACM doit être demandé ou importé dans us-east-1.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les certificats publics ACM ne s'exportent pas : il faut les demander directement dans la bonne Région.",
+     "serait_bonne_si": "Le certificat avait été acheté auprès d'une autorité externe puis importé."
+    },
+    "1": {
+     "pourquoi_fausse": "CloudFront ne lit que les certificats ACM de us-east-1 ; la Région de l'origine n'a pas d'incidence.",
+     "serait_bonne_si": "Le certificat servait à sécuriser la connexion entre CloudFront et un Application Load Balancer d'origine."
+    },
+    "2": {
+     "pourquoi_fausse": "CloudFront n'effectue aucune recherche inter-Régions : la Région est imposée.",
+     "serait_bonne_si": "La distribution utilisait seulement le nom de domaine cloudfront.net."
+    },
+    "3": {
+     "pourquoi_vraie": "Pour sécuriser le trafic entre visiteurs et CloudFront, le certificat ACM doit être demandé ou importé dans us-east-1."
+    }
+   },
+   "piege": "La Région de l'application n'est pas celle du certificat CloudFront.",
+   "pour_retenir": "Certificat ACM pour CloudFront : toujours us-east-1.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Certificat CloudFront",
+     "diff": "Demandé dans us-east-1."
+    },
+    {
+     "service": "Certificat d'ALB",
+     "diff": "Demandé dans la Région de l'ALB."
+    }
+   ],
+   "mots_cles": [
+    "CloudFront",
+    "visiteurs",
+    "certificat géré par ACM"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-03",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS CloudTrail",
+   "Amazon S3"
+  ],
+  "scenario": "Un auditeur demande de prouver que les fichiers journaux AWS CloudTrail livrés dans un compartiment Amazon S3 n'ont été ni modifiés, ni supprimés après leur livraison. La preuve doit être cryptographique et vérifiable avec des outils fournis par AWS.",
+  "question": "Quelle fonctionnalité répond à ce besoin ?",
+  "choix": [
+   "La validation de l'intégrité des fichiers journaux de la piste, vérifiée ensuite avec les fichiers de synthèse signés",
+   "Le chiffrement SSE-KMS de tous les fichiers journaux livrés dans le compartiment, avec une clé gérée par le client",
+   "L'envoi des événements vers CloudWatch Logs avec une période de rétention de dix ans pour l'auditeur",
+   "Le versioning du compartiment de journaux, qui conserve les versions précédentes de chaque fichier livré"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "CloudTrail calcule un hachage SHA-256 de chaque journal et livre des fichiers de synthèse signés ; la vérification détecte toute modification ou suppression.",
+   "Le chiffrement protège la confidentialité des journaux, pas la preuve qu'ils n'ont pas été altérés.",
+   "CloudWatch Logs conserve et permet de rechercher les événements ; il ne signe pas les fichiers livrés par CloudTrail.",
+   "Le versioning garde les anciennes versions mais ne fournit aucune preuve cryptographique d'intégrité."
+  ],
+  "motsCles": [
+   "cryptographique",
+   "ni modifiés, ni supprimés",
+   "fichiers de synthèse"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "CloudTrail calcule un hachage SHA-256 de chaque journal et livre des fichiers de synthèse signés ; la vérification détecte toute modification ou suppression.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "CloudTrail calcule un hachage SHA-256 de chaque journal et livre des fichiers de synthèse signés ; la vérification détecte toute modification ou suppression."
+    },
+    "1": {
+     "pourquoi_fausse": "Le chiffrement protège la confidentialité des journaux, pas la preuve qu'ils n'ont pas été altérés.",
+     "serait_bonne_si": "L'auditeur demandait de protéger la lecture des journaux."
+    },
+    "2": {
+     "pourquoi_fausse": "CloudWatch Logs conserve et permet de rechercher les événements ; il ne signe pas les fichiers livrés par CloudTrail.",
+     "serait_bonne_si": "L'objectif était de conserver les journaux dix ans."
+    },
+    "3": {
+     "pourquoi_fausse": "Le versioning garde les anciennes versions mais ne fournit aucune preuve cryptographique d'intégrité.",
+     "serait_bonne_si": "L'objectif était seulement de récupérer une version supprimée."
+    }
+   },
+   "piege": "Chiffrer ou versionner ne prouve pas l'intégrité : il faut la validation signée de CloudTrail.",
+   "pour_retenir": "Prouver l'intégrité des journaux CloudTrail : validation de l'intégrité des fichiers journaux.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Intégrité",
+     "diff": "Détection de modification ou suppression."
+    },
+    {
+     "service": "Confidentialité",
+     "diff": "Chiffrement et contrôle d'accès."
+    }
+   ],
+   "mots_cles": [
+    "cryptographique",
+    "ni modifiés, ni supprimés",
+    "fichiers de synthèse"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-04",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS KMS",
+   "Amazon RDS"
+  ],
+  "scenario": "Une politique interne impose de renouveler le matériel cryptographique de la clé KMS gérée par le client qui chiffre une base Amazon RDS, tous les 180 jours. La clé est symétrique et son matériel a été généré par KMS. L'application ne doit pas être modifiée et les données ne doivent pas être rechiffrées.",
+  "question": "Quelle solution demande le MOINS d'effort opérationnel ?",
+  "choix": [
+   "Activer la rotation automatique de la clé en conservant la période de rotation par défaut appliquée par KMS",
+   "Créer une nouvelle clé KMS tous les 180 jours puis modifier l'alias existant pour qu'il pointe vers cette nouvelle clé",
+   "Remplacer la clé par la clé gérée par AWS aws/rds, dont la rotation est assurée par le service KMS",
+   "Activer la rotation automatique de la clé en définissant une période de rotation personnalisée de 180 jours"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La période par défaut est de 365 jours : elle ne respecte pas l'exigence de 180 jours.",
+   "La rotation manuelle fonctionne mais impose de planifier la tâche et de gérer les données chiffrées sous l'ancienne clé : plus d'effort.",
+   "La clé gérée par AWS est renouvelée chaque année, sans période réglable, et changer de clé oblige à rechiffrer la base.",
+   "La rotation automatique accepte une période personnalisée de 90 à 2560 jours ; l'ARN de la clé reste identique et l'ancien matériel reste disponible pour déchiffrer."
+  ],
+  "motsCles": [
+   "180 jours",
+   "sans modifier l'application",
+   "MOINS d'effort"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La rotation automatique accepte une période personnalisée de 90 à 2560 jours ; l'ARN de la clé reste identique et l'ancien matériel reste disponible pour déchiffrer.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La période par défaut est de 365 jours : elle ne respecte pas l'exigence de 180 jours.",
+     "serait_bonne_si": "La politique interne imposait une rotation annuelle."
+    },
+    "1": {
+     "pourquoi_fausse": "La rotation manuelle fonctionne mais impose de planifier la tâche et de gérer les données chiffrées sous l'ancienne clé : plus d'effort.",
+     "serait_bonne_si": "La clé était asymétrique et la rotation automatique n'était donc pas disponible."
+    },
+    "2": {
+     "pourquoi_fausse": "La clé gérée par AWS est renouvelée chaque année, sans période réglable, et changer de clé oblige à rechiffrer la base.",
+     "serait_bonne_si": "La politique de rotation acceptait un renouvellement annuel non configurable."
+    },
+    "3": {
+     "pourquoi_vraie": "La rotation automatique accepte une période personnalisée de 90 à 2560 jours ; l'ARN de la clé reste identique et l'ancien matériel reste disponible pour déchiffrer."
+    }
+   },
+   "piege": "La période par défaut est de 365 jours : sans réglage explicite, 180 jours n'est pas respecté.",
+   "pour_retenir": "Rotation automatique KMS : périodes de 90 à 2560 jours, ARN inchangé, clés symétriques de matériel KMS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Rotation automatique",
+     "diff": "Même clé, nouveau matériel, pas de changement d'application."
+    },
+    {
+     "service": "Rotation manuelle",
+     "diff": "Nouvelle clé et alias à mettre à jour."
+    }
+   ],
+   "mots_cles": [
+    "180 jours",
+    "sans modifier l'application",
+    "MOINS d'effort"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-enable.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-05",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "PostgreSQL",
+   "Groupe de paramètres"
+  ],
+  "scenario": "Une instance Amazon RDS for PostgreSQL 14 accepte aujourd'hui des connexions avec ou sans SSL/TLS. Une règle de sécurité impose que toute connexion cliente non chiffrée soit refusée par la base elle-même, quel que soit le client utilisé. Une courte interruption pour redémarrer l'instance est acceptable.",
+  "question": "Quelle solution applique cette règle ?",
+  "choix": [
+   "Limiter dans le groupe de sécurité de l'instance le trafic entrant au seul port 5432 pour imposer TLS",
+   "Définir sslmode=require dans la chaîne de connexion de toutes les applications connues et publier cette consigne aux équipes",
+   "Créer un groupe de paramètres personnalisé avec rds.force_ssl à 1, l'associer à l'instance, puis redémarrer l'instance",
+   "Mettre rds.force_ssl à 1 directement dans le groupe de paramètres par défaut qui est déjà associé à l'instance"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Un groupe de sécurité filtre adresses et ports ; il ne distingue pas une connexion chiffrée d'une connexion en clair.",
+   "C'est une option du client : rien n'empêche un autre client de se connecter sans SSL.",
+   "Le paramètre rds.force_ssl fait rejeter les connexions sans SSL côté serveur ; il se règle dans un groupe de paramètres personnalisé.",
+   "Les groupes de paramètres par défaut ne sont pas modifiables : il faut en créer un personnalisé."
+  ],
+  "motsCles": [
+   "refusée par la base elle-même",
+   "quel que soit le client",
+   "redémarrer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le paramètre rds.force_ssl fait rejeter les connexions sans SSL côté serveur ; il se règle dans un groupe de paramètres personnalisé.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un groupe de sécurité filtre adresses et ports ; il ne distingue pas une connexion chiffrée d'une connexion en clair.",
+     "serait_bonne_si": "L'exigence portait sur la restriction des ports ouverts."
+    },
+    "1": {
+     "pourquoi_fausse": "C'est une option du client : rien n'empêche un autre client de se connecter sans SSL.",
+     "serait_bonne_si": "Les seuls clients étaient des applications maîtrisées par l'équipe."
+    },
+    "2": {
+     "pourquoi_vraie": "Le paramètre rds.force_ssl fait rejeter les connexions sans SSL côté serveur ; il se règle dans un groupe de paramètres personnalisé."
+    },
+    "3": {
+     "pourquoi_fausse": "Les groupes de paramètres par défaut ne sont pas modifiables : il faut en créer un personnalisé.",
+     "serait_bonne_si": "Un groupe de paramètres personnalisé était déjà associé à l'instance."
+    }
+   },
+   "piege": "Un réglage côté client ou réseau n'oblige pas la base à refuser le clair.",
+   "pour_retenir": "Forcer SSL sur RDS PostgreSQL : rds.force_ssl = 1 dans un groupe de paramètres personnalisé.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "rds.force_ssl",
+     "diff": "Côté serveur : refuse le non chiffré."
+    },
+    {
+     "service": "sslmode",
+     "diff": "Côté client : comportement du client."
+    }
+   ],
+   "mots_cles": [
+    "refusée par la base elle-même",
+    "quel que soit le client",
+    "redémarrer"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-06",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS KMS",
+   "Matériel de clé importé"
+  ],
+  "scenario": "Une entreprise de santé doit prouver que le matériel de ses clés provient de sa propre source d'entropie. En cas d'incident, elle veut aussi pouvoir retirer immédiatement ce matériel d'AWS, puis le remettre en service plus tard à partir de sa copie conservée sur site. Les clés protègent des données chiffrées par plusieurs services AWS.",
+  "question": "Quelle solution répond à toutes ces exigences ?",
+  "choix": [
+   "Une clé KMS symétrique dont le matériel est généré par KMS, que l'entreprise désactive en cas d'incident",
+   "Une clé KMS symétrique sans matériel généré par KMS, dans laquelle l'entreprise importe son matériel et qu'elle peut supprimer puis réimporter",
+   "Une clé KMS dans un magasin de clés personnalisé adossé à CloudHSM, dans laquelle l'entreprise importe son matériel",
+   "Une clé KMS symétrique dont le matériel est généré par KMS, dont l'entreprise planifie la suppression en cas d'incident"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La désactivation rend la clé inutilisable mais le matériel reste dans AWS, et son origine n'est pas celle de l'entreprise.",
+   "Une clé à matériel importé permet de prouver l'origine du matériel, de le supprimer à la demande et de le réimporter depuis la copie d'origine.",
+   "L'import de matériel n'est pas pris en charge pour les clés d'un magasin de clés personnalisé.",
+   "La suppression de clé impose un délai d'attente de 7 à 30 jours puis est irréversible : pas de remise en service ni d'entropie propre."
+  ],
+  "motsCles": [
+   "propre source d'entropie",
+   "retirer immédiatement",
+   "remettre en service"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une clé à matériel importé permet de prouver l'origine du matériel, de le supprimer à la demande et de le réimporter depuis la copie d'origine.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La désactivation rend la clé inutilisable mais le matériel reste dans AWS, et son origine n'est pas celle de l'entreprise.",
+     "serait_bonne_si": "Seule une suspension temporaire d'usage était demandée."
+    },
+    "1": {
+     "pourquoi_vraie": "Une clé à matériel importé permet de prouver l'origine du matériel, de le supprimer à la demande et de le réimporter depuis la copie d'origine."
+    },
+    "2": {
+     "pourquoi_fausse": "L'import de matériel n'est pas pris en charge pour les clés d'un magasin de clés personnalisé.",
+     "serait_bonne_si": "L'entreprise voulait que le matériel soit généré par un module matériel qu'elle contrôle."
+    },
+    "3": {
+     "pourquoi_fausse": "La suppression de clé impose un délai d'attente de 7 à 30 jours puis est irréversible : pas de remise en service ni d'entropie propre.",
+     "serait_bonne_si": "L'entreprise voulait détruire définitivement la clé après l'incident."
+    }
+   },
+   "piege": "Désactiver ou planifier la suppression ne répondent pas à l'origine du matériel ni à la réimportation.",
+   "pour_retenir": "Matériel de clé importé : supprimable à la demande et réimportable ; rotation automatique non disponible.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Matériel importé",
+     "diff": "Origine EXTERNAL, géré par le client."
+    },
+    {
+     "service": "Suppression de clé",
+     "diff": "Délai de 7 à 30 jours, irréversible."
+    }
+   ],
+   "mots_cles": [
+    "propre source d'entropie",
+    "retirer immédiatement",
+    "remettre en service"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/importing-keys.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-07",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EFS",
+   "Chiffrement au repos"
+  ],
+  "scenario": "Une entreprise utilise un système de fichiers Amazon EFS créé sans chiffrement au repos, monté par plusieurs instances de production. Un nouvel audit impose que toutes les données stockées soient chiffrées au repos. L'équipe accepte une courte opération de bascule.",
+  "question": "Quelle démarche respecte l'exigence ?",
+  "choix": [
+   "Créer un système de fichiers EFS chiffré, y copier les données avec AWS DataSync, puis basculer les points de montage",
+   "Activer le chiffrement EBS par défaut dans la Région afin qu'il s'applique aussi au système de fichiers existant",
+   "Modifier le système de fichiers existant pour activer directement le chiffrement au repos avec une clé KMS gérée par le client",
+   "Remonter le système de fichiers sur chaque instance en activant l'option TLS de l'assistant de montage EFS"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le paramètre de chiffrement d'un système EFS est fixé à sa création ; la seule voie est de copier les données vers un nouveau système chiffré.",
+   "Le chiffrement EBS par défaut concerne les volumes EBS ; il n'agit pas sur Amazon EFS.",
+   "Le chiffrement au repos d'un EFS ne peut pas être modifié après sa création.",
+   "L'option TLS chiffre les données en transit, pas les données stockées sur le système de fichiers."
+  ],
+  "motsCles": [
+   "déjà créé",
+   "au repos",
+   "bascule"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le paramètre de chiffrement d'un système EFS est fixé à sa création ; la seule voie est de copier les données vers un nouveau système chiffré.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le paramètre de chiffrement d'un système EFS est fixé à sa création ; la seule voie est de copier les données vers un nouveau système chiffré."
+    },
+    "1": {
+     "pourquoi_fausse": "Le chiffrement EBS par défaut concerne les volumes EBS ; il n'agit pas sur Amazon EFS.",
+     "serait_bonne_si": "Les données se trouvaient sur des volumes EBS attachés aux instances."
+    },
+    "2": {
+     "pourquoi_fausse": "Le chiffrement au repos d'un EFS ne peut pas être modifié après sa création.",
+     "serait_bonne_si": "Le système de fichiers venait d'être créé et n'était pas encore utilisé."
+    },
+    "3": {
+     "pourquoi_fausse": "L'option TLS chiffre les données en transit, pas les données stockées sur le système de fichiers.",
+     "serait_bonne_si": "L'audit portait sur le chiffrement entre les instances et le système de fichiers."
+    }
+   },
+   "piege": "Le chiffrement TLS d'EFS protège le transit, pas le stockage.",
+   "pour_retenir": "EFS non chiffré : créer un nouveau système chiffré et migrer (DataSync ou réplication).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Au repos EFS",
+     "diff": "Défini à la création, non modifiable."
+    },
+    {
+     "service": "En transit EFS",
+     "diff": "Option TLS au montage."
+    }
+   ],
+   "mots_cles": [
+    "déjà créé",
+    "au repos",
+    "bascule"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/efs/latest/ug/encryption-at-rest.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-08",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS KMS",
+   "IAM"
+  ],
+  "scenario": "Le compte A possède une clé KMS symétrique gérée par le client, qui chiffre un compartiment Amazon S3 de données de référence. Un rôle IAM du compte B, appartenant à la même entreprise, doit pouvoir déchiffrer ces objets. L'équipe veut accorder uniquement les droits nécessaires, sans copier la clé.",
+  "question": "Quelle configuration permet cet accès ?",
+  "choix": [
+   "Autoriser le compte B dans la key policy de la clé, puis attacher au rôle du compte B une policy IAM qui autorise kms:Decrypt sur l'ARN de cette clé",
+   "Attacher au rôle du compte B une policy IAM qui autorise kms:Decrypt sur l'ARN de la clé, sans modifier la key policy de la clé",
+   "Ajouter une policy IAM dans le compte A qui autorise le rôle du compte B à utiliser kms:Decrypt, sans modifier la key policy de la clé",
+   "Exporter le matériel de la clé du compte A puis l'importer dans une nouvelle clé du compte B pour déchiffrer sur place"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "L'accès inter-comptes à une clé KMS exige les deux : la key policy du compte propriétaire ouvre l'accès au compte B, et une policy IAM du compte B le délègue au rôle.",
+   "Sans autorisation dans la key policy du compte propriétaire, la policy IAM du compte B n'a aucun effet : l'accès est refusé.",
+   "Une policy IAM du compte A ne suffit pas : la key policy est le point de décision principal et elle n'autorise pas le compte B.",
+   "Le matériel de clé généré par KMS ne peut pas être exporté ; ce chemin n'existe pas pour une clé gérée par le client."
+  ],
+  "motsCles": [
+   "même entreprise",
+   "comptes différents",
+   "déchiffrer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'accès inter-comptes à une clé KMS exige les deux : la key policy du compte propriétaire ouvre l'accès au compte B, et une policy IAM du compte B le délègue au rôle.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "L'accès inter-comptes à une clé KMS exige les deux : la key policy du compte propriétaire ouvre l'accès au compte B, et une policy IAM du compte B le délègue au rôle."
+    },
+    "1": {
+     "pourquoi_fausse": "Sans autorisation dans la key policy du compte propriétaire, la policy IAM du compte B n'a aucun effet : l'accès est refusé.",
+     "serait_bonne_si": "La key policy de la clé autorisait déjà tout le compte B."
+    },
+    "2": {
+     "pourquoi_fausse": "Une policy IAM du compte A ne suffit pas : la key policy est le point de décision principal et elle n'autorise pas le compte B.",
+     "serait_bonne_si": "Le rôle se trouvait dans le compte A, avec une key policy qui délègue déjà aux policies IAM."
+    },
+    "3": {
+     "pourquoi_fausse": "Le matériel de clé généré par KMS ne peut pas être exporté ; ce chemin n'existe pas pour une clé gérée par le client.",
+     "serait_bonne_si": "La clé du compte A avait été créée avec du matériel importé conservé par l'équipe."
+    }
+   },
+   "piege": "Une policy IAM seule ne suffit jamais pour une clé d'un autre compte : il faut aussi la key policy.",
+   "pour_retenir": "Clé KMS d'un autre compte : key policy du propriétaire + policy IAM du compte appelant.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Key policy",
+     "diff": "Policy attachée à la clé, dans le compte propriétaire."
+    },
+    {
+     "service": "Policy IAM",
+     "diff": "Délègue l'accès aux identités de son propre compte."
+    }
+   ],
+   "mots_cles": [
+    "même entreprise",
+    "comptes différents",
+    "déchiffrer"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-09",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon S3",
+   "aws:SecureTransport"
+  ],
+  "scenario": "Un compartiment Amazon S3 reçoit des fichiers d'applications internes, dont certaines utilisent encore d'anciens outils configurés en HTTP. Une exigence de conformité interdit tout accès sans chiffrement en transit. Le chiffrement au repos est déjà configuré sur le compartiment.",
+  "question": "Quelle solution applique cette exigence ?",
+  "choix": [
+   "Un point de terminaison de passerelle S3 ajouté aux tables de routage des sous-réseaux des applications internes",
+   "Un chiffrement par défaut SSE-KMS appliqué au compartiment pour tous les nouveaux objets envoyés par les applications",
+   "Une policy de compartiment qui refuse toutes les actions S3 lorsque la condition aws:SecureTransport vaut false",
+   "Une policy de compartiment qui refuse les envois dont l'en-tête de chiffrement côté serveur est absent de la requête"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le point de terminaison garde le trafic dans le réseau AWS mais n'impose pas HTTPS : une requête HTTP y passe aussi.",
+   "Le chiffrement par défaut protège les objets au repos ; une requête HTTP reste acceptée.",
+   "La condition aws:SecureTransport détecte les requêtes envoyées sans TLS ; un Deny explicite les rejette quel que soit l'outil.",
+   "Cette condition contrôle le chiffrement au repos des objets envoyés, pas le chiffrement de la connexion."
+  ],
+  "motsCles": [
+   "chiffrement en transit",
+   "HTTP",
+   "interdit tout accès"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La condition aws:SecureTransport détecte les requêtes envoyées sans TLS ; un Deny explicite les rejette quel que soit l'outil.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le point de terminaison garde le trafic dans le réseau AWS mais n'impose pas HTTPS : une requête HTTP y passe aussi.",
+     "serait_bonne_si": "L'exigence portait sur l'absence de trafic via Internet."
+    },
+    "1": {
+     "pourquoi_fausse": "Le chiffrement par défaut protège les objets au repos ; une requête HTTP reste acceptée.",
+     "serait_bonne_si": "L'exigence portait sur les clés gérées via KMS."
+    },
+    "2": {
+     "pourquoi_vraie": "La condition aws:SecureTransport détecte les requêtes envoyées sans TLS ; un Deny explicite les rejette quel que soit l'outil."
+    },
+    "3": {
+     "pourquoi_fausse": "Cette condition contrôle le chiffrement au repos des objets envoyés, pas le chiffrement de la connexion.",
+     "serait_bonne_si": "L'exigence portait sur le chiffrement des objets stockés."
+    }
+   },
+   "piege": "Un point de terminaison privé n'est pas du chiffrement en transit : il faut refuser le HTTP.",
+   "pour_retenir": "Forcer HTTPS sur S3 : Deny avec aws:SecureTransport = false.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "En transit",
+     "diff": "Protège la connexion (TLS)."
+    },
+    {
+     "service": "Au repos",
+     "diff": "Protège l'objet stocké."
+    }
+   ],
+   "mots_cles": [
+    "chiffrement en transit",
+    "HTTP",
+    "interdit tout accès"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S1-10",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "AWS KMS",
+   "S3 Batch Operations"
+  ],
+  "scenario": "Une équipe vient de changer le chiffrement par défaut d'un compartiment Amazon S3 de SSE-S3 vers SSE-KMS. Le compartiment contient déjà deux millions d'objets. Un audit exige que tous les objets existants soient aussi chiffrés avec SSE-KMS, sans écrire de code applicatif.",
+  "question": "Quelle solution demande le MOINS d'effort ?",
+  "choix": [
+   "Rien : S3 rechiffre automatiquement en arrière-plan les objets existants après la modification du chiffrement par défaut",
+   "L'activation des clés de compartiment S3 sur le compartiment pour appliquer SSE-KMS aux objets déjà stockés",
+   "Une règle de cycle de vie qui fait passer les objets existants en S3 Standard-IA pour déclencher leur rechiffrement KMS",
+   "Une tâche S3 Batch Operations de copie qui réécrit chaque objet existant dans le même compartiment avec SSE-KMS"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "S3 ne modifie pas le chiffrement des objets existants lors d'un changement de configuration par défaut.",
+   "Les clés de compartiment réduisent les appels KMS pour les nouveaux chiffrements ; elles ne rechiffrent rien.",
+   "Une transition de classe de stockage ne change pas le type de chiffrement de l'objet.",
+   "Le changement du chiffrement par défaut ne touche que les nouveaux objets ; une copie en lot réécrit les objets existants avec la nouvelle configuration."
+  ],
+  "motsCles": [
+   "objets existants",
+   "deux millions",
+   "sans écrire de code"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le changement du chiffrement par défaut ne touche que les nouveaux objets ; une copie en lot réécrit les objets existants avec la nouvelle configuration.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "S3 ne modifie pas le chiffrement des objets existants lors d'un changement de configuration par défaut.",
+     "serait_bonne_si": "Le compartiment était vide au moment de la modification."
+    },
+    "1": {
+     "pourquoi_fausse": "Les clés de compartiment réduisent les appels KMS pour les nouveaux chiffrements ; elles ne rechiffrent rien.",
+     "serait_bonne_si": "L'objectif était de réduire le coût des requêtes KMS."
+    },
+    "2": {
+     "pourquoi_fausse": "Une transition de classe de stockage ne change pas le type de chiffrement de l'objet.",
+     "serait_bonne_si": "L'objectif était de réduire le coût de stockage des objets."
+    },
+    "3": {
+     "pourquoi_vraie": "Le changement du chiffrement par défaut ne touche que les nouveaux objets ; une copie en lot réécrit les objets existants avec la nouvelle configuration."
+    }
+   },
+   "piege": "Changer le chiffrement par défaut n'a aucun effet sur les objets déjà stockés.",
+   "pour_retenir": "Rechiffrer des objets existants : S3 Batch Operations (copie) sur la liste d'objets.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Chiffrement par défaut",
+     "diff": "S'applique aux nouveaux objets."
+    },
+    {
+     "service": "Batch Operations",
+     "diff": "Traite en lot des objets existants."
+    }
+   ],
+   "mots_cles": [
+    "objets existants",
+    "deux millions",
+    "sans écrire de code"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html"
+  },
+  "serie": 1,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-01",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS KMS",
+   "Chiffrement d'enveloppe"
+  ],
+  "scenario": "Une application chiffre plusieurs centaines d'archives de 200 Mo par heure avant de les envoyer vers Amazon S3. Un appel direct à l'opération Encrypt d'AWS KMS avec le contenu de l'archive est rejeté. L'équipe veut garder la clé KMS sous contrôle et limiter les appels à KMS.",
+  "question": "Quelle approche utiliser ?",
+  "choix": [
+   "Appeler Encrypt sur des blocs de 4 Kio de chaque archive puis assembler tous les blocs chiffrés",
+   "Appeler GenerateRandom, chiffrer l'archive avec les octets obtenus, puis stocker ces octets en clair avec l'archive",
+   "Appeler Encrypt sur chaque archive après avoir demandé une augmentation de la taille maximale via Service Quotas",
+   "Appeler GenerateDataKey, chiffrer l'archive localement avec la clé de données en clair, puis stocker la clé chiffrée avec l'archive"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cela représente des dizaines de milliers d'appels KMS par archive : coût, latence et limitation de débit incompatibles avec les volumes demandés.",
+   "GenerateRandom ne protège pas la clé par KMS ; la stocker en clair avec les données supprime toute protection.",
+   "La taille maximale d'un appel Encrypt est fixée à 4096 octets et n'est pas ajustable.",
+   "Le chiffrement d'enveloppe chiffre les gros volumes avec une clé de données ; seule cette petite clé passe par KMS, qui la protège sous la clé KMS."
+  ],
+  "motsCles": [
+   "200 Mo",
+   "Encrypt rejeté",
+   "limiter les appels à KMS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le chiffrement d'enveloppe chiffre les gros volumes avec une clé de données ; seule cette petite clé passe par KMS, qui la protège sous la clé KMS.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela représente des dizaines de milliers d'appels KMS par archive : coût, latence et limitation de débit incompatibles avec les volumes demandés.",
+     "serait_bonne_si": "Le volume traité était de quelques fichiers de 100 Kio par jour."
+    },
+    "1": {
+     "pourquoi_fausse": "GenerateRandom ne protège pas la clé par KMS ; la stocker en clair avec les données supprime toute protection.",
+     "serait_bonne_si": "L'équipe n'avait besoin que de données aléatoires, sans chiffrement."
+    },
+    "2": {
+     "pourquoi_fausse": "La taille maximale d'un appel Encrypt est fixée à 4096 octets et n'est pas ajustable.",
+     "serait_bonne_si": "Les données chiffrées faisaient moins de 4 Kio."
+    },
+    "3": {
+     "pourquoi_vraie": "Le chiffrement d'enveloppe chiffre les gros volumes avec une clé de données ; seule cette petite clé passe par KMS, qui la protège sous la clé KMS."
+    }
+   },
+   "piege": "Encrypt est limité à 4096 octets : au-delà, il faut une clé de données.",
+   "pour_retenir": "Gros volumes + KMS : GenerateDataKey (chiffrement d'enveloppe).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Encrypt",
+     "diff": "Jusqu'à 4096 octets, directement par KMS."
+    },
+    {
+     "service": "GenerateDataKey",
+     "diff": "Clé de données pour chiffrer localement."
+    }
+   ],
+   "mots_cles": [
+    "200 Mo",
+    "Encrypt rejeté",
+    "limiter les appels à KMS"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-02",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB",
+   "AWS KMS"
+  ],
+  "scenario": "Une équipe stocke des données de paiement dans une table Amazon DynamoDB. La conformité exige de maîtriser la key policy de la clé de chiffrement, de pouvoir la désactiver en urgence et d'auditer chaque utilisation de la clé dans AWS CloudTrail. Toutes les tables sont déjà chiffrées au repos par défaut.",
+  "question": "Quelle option de clé choisir pour le chiffrement de la table ?",
+  "choix": [
+   "La clé détenue par AWS utilisée par défaut, avec les événements de données DynamoDB activés dans CloudTrail",
+   "La clé gérée par AWS aws/dynamodb, avec une policy IAM restrictive attachée aux développeurs de la table",
+   "La clé gérée par AWS aws/dynamodb, dont l'usage est visible dans CloudTrail",
+   "Une clé KMS gérée par le client, définie comme clé de chiffrement de la table"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Une clé détenue par AWS ne se voit pas, ne se gère pas et son usage ne peut pas être audité ; les événements de données ne le remplacent pas.",
+   "Une policy IAM ne donne pas la maîtrise de la key policy ni la possibilité de désactiver la clé.",
+   "Son usage est auditable, mais on ne peut ni modifier sa key policy ni la gérer ou la désactiver.",
+   "Seule une clé gérée par le client permet de contrôler la key policy, de la désactiver et d'auditer son usage dans CloudTrail."
+  ],
+  "motsCles": [
+   "key policy",
+   "désactiver en urgence",
+   "auditer dans CloudTrail"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Seule une clé gérée par le client permet de contrôler la key policy, de la désactiver et d'auditer son usage dans CloudTrail.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une clé détenue par AWS ne se voit pas, ne se gère pas et son usage ne peut pas être audité ; les événements de données ne le remplacent pas.",
+     "serait_bonne_si": "Aucune exigence de contrôle de clé n'existait et le coût devait être nul."
+    },
+    "1": {
+     "pourquoi_fausse": "Une policy IAM ne donne pas la maîtrise de la key policy ni la possibilité de désactiver la clé.",
+     "serait_bonne_si": "L'exigence se limitait à restreindre qui utilise la table."
+    },
+    "2": {
+     "pourquoi_fausse": "Son usage est auditable, mais on ne peut ni modifier sa key policy ni la gérer ou la désactiver.",
+     "serait_bonne_si": "L'exigence se limitait à auditer l'usage de la clé."
+    },
+    "3": {
+     "pourquoi_vraie": "Seule une clé gérée par le client permet de contrôler la key policy, de la désactiver et d'auditer son usage dans CloudTrail."
+    }
+   },
+   "piege": "Gérée par AWS ne veut pas dire gérée par vous : seule la clé gérée par le client donne le contrôle complet.",
+   "pour_retenir": "Contrôle total de la clé de chiffrement : clé gérée par le client.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clé détenue par AWS",
+     "diff": "Invisible et non auditable."
+    },
+    {
+     "service": "Clé gérée par le client",
+     "diff": "Contrôle total, audit, désactivation."
+    }
+   ],
+   "mots_cles": [
+    "key policy",
+    "désactiver en urgence",
+    "auditer dans CloudTrail"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/encryption.howitworks.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-03",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "DSSE-KMS",
+   "AWS KMS"
+  ],
+  "scenario": "Une entreprise soumise à une réglementation impose deux couches de chiffrement indépendantes sur les objets stockés dans Amazon S3, appliquées par S3 lui-même, avec des clés AWS KMS dont elle garde le contrôle. Les applications n'ont pas à gérer le chiffrement.",
+  "question": "Quelle configuration respecte cette exigence ?",
+  "choix": [
+   "Un chiffrement SSE-KMS avec des clés de compartiment S3 activées comme chiffrement par défaut du compartiment",
+   "Un chiffrement côté serveur à double couche avec des clés KMS (DSSE-KMS) défini comme chiffrement par défaut du compartiment",
+   "Le chiffrement SSE-S3 par défaut du compartiment, complété par l'obligation d'utiliser HTTPS pour tous les accès",
+   "Un chiffrement côté client par les applications, puis SSE-KMS appliqué par S3 sur le compartiment"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "SSE-KMS n'applique qu'une couche de chiffrement ; les clés de compartiment réduisent seulement les appels KMS.",
+   "DSSE-KMS applique deux couches de chiffrement AES-256 indépendantes côté serveur, avec une clé KMS contrôlée par le client.",
+   "TLS chiffre le transit, SSE-S3 ajoute une couche au repos : ce n'est pas un chiffrement à deux couches au repos avec contrôle des clés.",
+   "Les applications devraient gérer le chiffrement côté client, ce que l'énoncé exclut : les deux couches ne sont pas appliquées par S3."
+  ],
+  "motsCles": [
+   "deux couches indépendantes",
+   "appliquées par S3",
+   "contrôle des clés KMS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "DSSE-KMS applique deux couches de chiffrement AES-256 indépendantes côté serveur, avec une clé KMS contrôlée par le client.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "SSE-KMS n'applique qu'une couche de chiffrement ; les clés de compartiment réduisent seulement les appels KMS.",
+     "serait_bonne_si": "L'exigence portait sur la réduction du coût des appels KMS."
+    },
+    "1": {
+     "pourquoi_vraie": "DSSE-KMS applique deux couches de chiffrement AES-256 indépendantes côté serveur, avec une clé KMS contrôlée par le client."
+    },
+    "2": {
+     "pourquoi_fausse": "TLS chiffre le transit, SSE-S3 ajoute une couche au repos : ce n'est pas un chiffrement à deux couches au repos avec contrôle des clés.",
+     "serait_bonne_si": "L'exigence portait sur le chiffrement en transit et au repos sans contrôle des clés."
+    },
+    "3": {
+     "pourquoi_fausse": "Les applications devraient gérer le chiffrement côté client, ce que l'énoncé exclut : les deux couches ne sont pas appliquées par S3.",
+     "serait_bonne_si": "Les applications géraient déjà un chiffrement côté client avant l'envoi."
+    }
+   },
+   "piege": "SSE-KMS seul, même avec des clés de compartiment, reste une seule couche.",
+   "pour_retenir": "Deux couches de chiffrement côté serveur avec KMS : DSSE-KMS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "DSSE-KMS",
+     "diff": "Deux couches côté serveur."
+    },
+    {
+     "service": "SSE-KMS",
+     "diff": "Une seule couche."
+    }
+   ],
+   "mots_cles": [
+    "deux couches indépendantes",
+    "appliquées par S3",
+    "contrôle des clés KMS"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-04",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Secrets Manager",
+   "Réplication de secrets"
+  ],
+  "scenario": "Une application en us-east-1 lit des identifiants de base de données dans AWS Secrets Manager, avec une rotation automatique tous les 30 jours. Une région de reprise après sinistre, eu-west-1, doit pouvoir lire la même valeur de secret après un basculement. L'équipe veut éviter de gérer la rotation séparément dans chaque Région.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Répliquer le secret vers eu-west-1 : la rotation du secret principal se propage aux répliques",
+   "Créer un secret distinct dans eu-west-1 et y configurer sa propre rotation avec une fonction Lambda",
+   "Stocker les identifiants dans un paramètre Systems Manager répliqué automatiquement entre les deux Régions",
+   "Copier chaque nuit le secret vers eu-west-1 avec une fonction Lambda planifiée dans cette Région"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "La réplication de secret copie le secret chiffré dans les Régions choisies et propage la nouvelle valeur après chaque rotation du secret principal.",
+   "Les deux secrets feraient tourner leurs valeurs indépendamment : la rotation devrait être gérée dans chaque Région.",
+   "Parameter Store ne réplique pas automatiquement les paramètres entre Régions.",
+   "Cette copie manuelle ajoute du code à maintenir et laisse un décalage après chaque rotation."
+  ],
+  "motsCles": [
+   "eu-west-1",
+   "rotation",
+   "éviter de gérer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La réplication de secret copie le secret chiffré dans les Régions choisies et propage la nouvelle valeur après chaque rotation du secret principal.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "La réplication de secret copie le secret chiffré dans les Régions choisies et propage la nouvelle valeur après chaque rotation du secret principal."
+    },
+    "1": {
+     "pourquoi_fausse": "Les deux secrets feraient tourner leurs valeurs indépendamment : la rotation devrait être gérée dans chaque Région.",
+     "serait_bonne_si": "La base de données de reprise avait ses propres identifiants, distincts de la base principale."
+    },
+    "2": {
+     "pourquoi_fausse": "Parameter Store ne réplique pas automatiquement les paramètres entre Régions.",
+     "serait_bonne_si": "Les identifiants étaient lus depuis une seule Région."
+    },
+    "3": {
+     "pourquoi_fausse": "Cette copie manuelle ajoute du code à maintenir et laisse un décalage après chaque rotation.",
+     "serait_bonne_si": "La rotation n'avait lieu qu'une fois par an."
+    }
+   },
+   "piege": "Deux secrets indépendants se désynchronisent dès la première rotation.",
+   "pour_retenir": "Secret multi-Régions : réplication Secrets Manager, rotation sur le secret principal.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Réplique de secret",
+     "diff": "Copie liée au secret principal."
+    },
+    {
+     "service": "Secret distinct",
+     "diff": "Rotation à gérer séparément."
+    }
+   ],
+   "mots_cles": [
+    "eu-west-1",
+    "rotation",
+    "éviter de gérer"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/replicate-secrets.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-05",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Redshift",
+   "AWS KMS"
+  ],
+  "scenario": "Une entreprise exploite un cluster Amazon Redshift créé sans chiffrement. Une nouvelle exigence impose le chiffrement au repos des données avec AWS KMS. La copie de snapshots inter-Régions n'est pas activée et un accès en lecture seule pendant la migration est acceptable.",
+  "question": "Quelle solution demande le MOINS d'effort opérationnel ?",
+  "choix": [
+   "Créer un nouveau cluster chiffré avec KMS puis y recharger toutes les données avec les commandes UNLOAD et COPY",
+   "Activer le chiffrement par défaut dans la Région pour que Redshift chiffre le cluster existant au prochain redémarrage",
+   "Modifier le cluster pour activer le chiffrement AWS KMS : Redshift migre automatiquement les données vers un cluster chiffré",
+   "Modifier le cluster pour activer le chiffrement avec un module de sécurité matériel au lieu d'une clé KMS"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Cela fonctionne mais demande un nouveau cluster, des exports et des chargements : bien plus d'effort que la modification directe.",
+   "Il n'existe pas de paramètre régional qui chiffre un cluster Redshift existant lors d'un redémarrage.",
+   "Redshift permet d'activer le chiffrement KMS sur un cluster existant ; le cluster passe en lecture seule pendant la migration automatique.",
+   "Le chiffrement par HSM ne s'active pas en modifiant un cluster existant ; il faut créer un nouveau cluster et migrer les données."
+  ],
+  "motsCles": [
+   "cluster existant",
+   "lecture seule acceptable",
+   "MOINS d'effort"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Redshift permet d'activer le chiffrement KMS sur un cluster existant ; le cluster passe en lecture seule pendant la migration automatique.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela fonctionne mais demande un nouveau cluster, des exports et des chargements : bien plus d'effort que la modification directe.",
+     "serait_bonne_si": "Le cluster devait changer de type de nœuds en même temps."
+    },
+    "1": {
+     "pourquoi_fausse": "Il n'existe pas de paramètre régional qui chiffre un cluster Redshift existant lors d'un redémarrage.",
+     "serait_bonne_si": "Le cluster était créé après l'activation d'un chiffrement obligatoire."
+    },
+    "2": {
+     "pourquoi_vraie": "Redshift permet d'activer le chiffrement KMS sur un cluster existant ; le cluster passe en lecture seule pendant la migration automatique."
+    },
+    "3": {
+     "pourquoi_fausse": "Le chiffrement par HSM ne s'active pas en modifiant un cluster existant ; il faut créer un nouveau cluster et migrer les données.",
+     "serait_bonne_si": "L'exigence imposait un module de sécurité matériel."
+    }
+   },
+   "piege": "Le HSM ne s'applique pas par modification : seul le chiffrement KMS peut être activé sur un cluster existant.",
+   "pour_retenir": "Redshift non chiffré : modifier le cluster pour activer KMS, migration automatique.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Chiffrement KMS",
+     "diff": "Activable par modification du cluster."
+    },
+    {
+     "service": "Chiffrement HSM",
+     "diff": "Nécessite un nouveau cluster."
+    }
+   ],
+   "mots_cles": [
+    "cluster existant",
+    "lecture seule acceptable",
+    "MOINS d'effort"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/redshift/latest/mgmt/changing-cluster-encryption.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-06",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Systems Manager",
+   "Parameter Store",
+   "AWS KMS"
+  ],
+  "scenario": "Une fonction AWS Lambda lit un mot de passe d'API tierce, ainsi qu'une cinquantaine d'autres paramètres de configuration. Le mot de passe doit être chiffré avec une clé AWS KMS. Aucune rotation automatique n'est nécessaire et la valeur fait moins de 4 Ko. L'équipe veut le coût le plus bas.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Un paramètre SecureString de niveau standard dans AWS Systems Manager Parameter Store",
+   "Un paramètre de type String de niveau standard dans AWS Systems Manager Parameter Store",
+   "Un paramètre SecureString de niveau avancé dans AWS Systems Manager Parameter Store",
+   "Un secret AWS Secrets Manager contenant le mot de passe de l'API tierce"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Les paramètres standard n'entraînent aucuns frais supplémentaires et le type SecureString chiffre la valeur avec KMS.",
+   "Le type String stocke la valeur sans chiffrement KMS : il ne respecte pas l'exigence de chiffrement.",
+   "Le niveau avancé est facturé ; la valeur de moins de 4 Ko n'en a pas besoin.",
+   "Secrets Manager facture chaque secret par mois ; sans besoin de rotation automatique, il coûte plus cher."
+  ],
+  "motsCles": [
+   "chiffré avec KMS",
+   "moins de 4 Ko",
+   "coût le plus bas"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les paramètres standard n'entraînent aucuns frais supplémentaires et le type SecureString chiffre la valeur avec KMS.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Les paramètres standard n'entraînent aucuns frais supplémentaires et le type SecureString chiffre la valeur avec KMS."
+    },
+    "1": {
+     "pourquoi_fausse": "Le type String stocke la valeur sans chiffrement KMS : il ne respecte pas l'exigence de chiffrement.",
+     "serait_bonne_si": "Le mot de passe n'était pas sensible."
+    },
+    "2": {
+     "pourquoi_fausse": "Le niveau avancé est facturé ; la valeur de moins de 4 Ko n'en a pas besoin.",
+     "serait_bonne_si": "La valeur dépassait 4 Ko ou nécessitait des politiques de paramètre."
+    },
+    "3": {
+     "pourquoi_fausse": "Secrets Manager facture chaque secret par mois ; sans besoin de rotation automatique, il coûte plus cher.",
+     "serait_bonne_si": "Une rotation automatique du mot de passe était nécessaire."
+    }
+   },
+   "piege": "Avancé ou Secrets Manager coûtent plus cher quand le niveau standard suffit.",
+   "pour_retenir": "Secret chiffré sans rotation, au plus bas coût : SecureString standard.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Niveau standard",
+     "diff": "Gratuit, jusqu'à 4 Ko."
+    },
+    {
+     "service": "Secrets Manager",
+     "diff": "Rotation automatique, facturé par secret."
+    }
+   ],
+   "mots_cles": [
+    "chiffré avec KMS",
+    "moins de 4 Ko",
+    "coût le plus bas"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-07",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon EBS",
+   "AWS KMS",
+   "Partage de snapshot"
+  ],
+  "scenario": "Le compte A veut partager avec le compte B, qui appartient au même partenaire, un snapshot Amazon EBS créé à partir d'un volume chiffré avec la clé gérée par AWS aws/ebs. Le compte B doit pouvoir restaurer des volumes à partir de ce snapshot. Le snapshot ne doit pas devenir public.",
+  "question": "Quelle démarche permet ce partage ?",
+  "choix": [
+   "Partager le snapshot avec le compte B puis demander à ce compte de le copier en le rechiffrant avec sa propre clé aws/ebs",
+   "Copier le snapshot en le rechiffrant avec une clé gérée par le client, partager la copie avec le compte B et autoriser ce compte dans la key policy",
+   "Rendre le snapshot public pendant le transfert, son chiffrement le protégeant contre un usage par d'autres comptes",
+   "Partager directement le snapshot avec le compte B et ajouter ce compte à la key policy de la clé aws/ebs"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le compte B ne peut pas lire un snapshot chiffré par la clé aws/ebs du compte A : la copie échoue faute d'accès à la clé.",
+   "Un snapshot chiffré ne se partage qu'avec une clé gérée par le client que le compte destinataire peut utiliser ; la copie rechiffre le snapshot.",
+   "Un snapshot chiffré ne peut pas être rendu public et un snapshot public contredit l'exigence.",
+   "La key policy d'une clé gérée par AWS n'est pas modifiable : le compte B ne pourrait jamais utiliser la clé."
+  ],
+  "motsCles": [
+   "clé gérée par AWS aws/ebs",
+   "ne doit pas devenir public",
+   "restaurer des volumes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un snapshot chiffré ne se partage qu'avec une clé gérée par le client que le compte destinataire peut utiliser ; la copie rechiffre le snapshot.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le compte B ne peut pas lire un snapshot chiffré par la clé aws/ebs du compte A : la copie échoue faute d'accès à la clé.",
+     "serait_bonne_si": "Le snapshot était chiffré avec une clé gérée par le client partagée avec le compte B."
+    },
+    "1": {
+     "pourquoi_vraie": "Un snapshot chiffré ne se partage qu'avec une clé gérée par le client que le compte destinataire peut utiliser ; la copie rechiffre le snapshot."
+    },
+    "2": {
+     "pourquoi_fausse": "Un snapshot chiffré ne peut pas être rendu public et un snapshot public contredit l'exigence.",
+     "serait_bonne_si": "Le snapshot ne contenait pas de données sensibles et n'était pas chiffré."
+    },
+    "3": {
+     "pourquoi_fausse": "La key policy d'une clé gérée par AWS n'est pas modifiable : le compte B ne pourrait jamais utiliser la clé.",
+     "serait_bonne_si": "Le snapshot n'était pas chiffré."
+    }
+   },
+   "piege": "La clé aws/ebs ne peut pas être partagée : il faut d'abord rechiffrer avec une clé gérée par le client.",
+   "pour_retenir": "Partage de snapshot EBS chiffré : clé gérée par le client, partagée avec le compte destinataire.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clé gérée par AWS",
+     "diff": "Non partageable entre comptes."
+    },
+    {
+     "service": "Clé gérée par le client",
+     "diff": "Key policy modifiable pour autoriser un autre compte."
+    }
+   ],
+   "mots_cles": [
+    "clé gérée par AWS aws/ebs",
+    "ne doit pas devenir public",
+    "restaurer des volumes"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/ebs/latest/userguide/share-kms-encrypted-snapshot.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-08",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon SNS",
+   "AWS KMS",
+   "Amazon CloudWatch"
+  ],
+  "scenario": "Une équipe active le chiffrement côté serveur d'une rubrique Amazon SNS qui reçoit les notifications d'alarmes Amazon CloudWatch. Elle choisit la clé gérée par AWS aws/sns. Après l'activation, les alarmes ne produisent plus de notification, alors que les abonnés n'ont pas changé.",
+  "question": "Quelle correction rétablit les notifications tout en gardant le chiffrement ?",
+  "choix": [
+   "Utiliser une clé gérée par le client dont la key policy autorise cloudwatch.amazonaws.com à utiliser kms:GenerateDataKey* et kms:Decrypt",
+   "Conserver la clé gérée par AWS aws/sns et ajouter cloudwatch.amazonaws.com à sa key policy avec les mêmes autorisations",
+   "Utiliser une clé gérée par le client dont la key policy autorise le rôle IAM de l'administrateur des alarmes CloudWatch à utiliser kms:Encrypt",
+   "Utiliser une clé gérée par le client dont la key policy autorise sns.amazonaws.com à utiliser kms:GenerateDataKey* et kms:Decrypt"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Un service AWS qui publie dans une rubrique chiffrée doit être autorisé dans la key policy d'une clé gérée par le client.",
+   "La key policy d'une clé gérée par AWS ne peut pas être modifiée : il faut une clé gérée par le client.",
+   "Les alarmes publient en tant que service CloudWatch, pas avec le rôle de l'administrateur ; kms:Encrypt n'est pas l'action requise.",
+   "Le service qui publie est CloudWatch : c'est son principal de service qui doit figurer dans la key policy, pas celui de SNS."
+  ],
+  "motsCles": [
+   "aws/sns",
+   "alarmes CloudWatch",
+   "plus de notification"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un service AWS qui publie dans une rubrique chiffrée doit être autorisé dans la key policy d'une clé gérée par le client.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Un service AWS qui publie dans une rubrique chiffrée doit être autorisé dans la key policy d'une clé gérée par le client."
+    },
+    "1": {
+     "pourquoi_fausse": "La key policy d'une clé gérée par AWS ne peut pas être modifiée : il faut une clé gérée par le client.",
+     "serait_bonne_si": "L'événement source était un autre service qui n'a pas besoin d'accéder à la clé."
+    },
+    "2": {
+     "pourquoi_fausse": "Les alarmes publient en tant que service CloudWatch, pas avec le rôle de l'administrateur ; kms:Encrypt n'est pas l'action requise.",
+     "serait_bonne_si": "Les messages étaient publiés manuellement par l'administrateur."
+    },
+    "3": {
+     "pourquoi_fausse": "Le service qui publie est CloudWatch : c'est son principal de service qui doit figurer dans la key policy, pas celui de SNS.",
+     "serait_bonne_si": "Les messages étaient publiés par SNS lui-même vers une autre rubrique."
+    }
+   },
+   "piege": "Une clé gérée par AWS ne peut pas recevoir de principal de service ; le bon service doit être nommé.",
+   "pour_retenir": "Rubrique SNS chiffrée avec une source AWS : clé gérée par le client + principal du service source dans la key policy.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clé gérée par AWS",
+     "diff": "Policy non modifiable."
+    },
+    {
+     "service": "Clé gérée par le client",
+     "diff": "Policy modifiable, ouvre l'accès aux services."
+    }
+   ],
+   "mots_cles": [
+    "aws/sns",
+    "alarmes CloudWatch",
+    "plus de notification"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-09",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "Chiffrement côté client"
+  ],
+  "scenario": "Un laboratoire d'analyses stocke des fichiers sensibles dans Amazon S3. Sa politique impose que les données soient chiffrées avant de quitter ses serveurs, avec des clés que seule l'entreprise détient, de sorte qu'AWS ne voie jamais le contenu en clair. Les fichiers sont ensuite lus uniquement par des applications du laboratoire.",
+  "question": "Quelle approche respecte cette politique ?",
+  "choix": [
+   "Activer DSSE-KMS comme chiffrement par défaut du compartiment avec une clé gérée par le client",
+   "Activer SSE-KMS avec une clé gérée par le client comme chiffrement par défaut du compartiment S3",
+   "Chiffrer les fichiers côté client avec une bibliothèque de chiffrement et des clés conservées sur site avant l'envoi vers S3",
+   "Activer SSE-S3 sur le compartiment et exiger HTTPS pour tous les envois depuis les serveurs du laboratoire"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Les deux couches sont appliquées par S3 après réception du contenu en clair : AWS le voit avant le chiffrement.",
+   "Avec le chiffrement côté serveur, S3 reçoit le contenu en clair puis le chiffre ; les données ne sont pas chiffrées avant de quitter le laboratoire.",
+   "Avec le chiffrement côté client, S3 ne reçoit que des données déjà chiffrées et n'accède jamais aux clés ni au contenu en clair.",
+   "TLS ne protège que le transit ; S3 chiffre ensuite avec ses propres clés et reçoit le contenu en clair."
+  ],
+  "motsCles": [
+   "avant de quitter",
+   "AWS ne voie jamais",
+   "clés que seule l'entreprise détient"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Avec le chiffrement côté client, S3 ne reçoit que des données déjà chiffrées et n'accède jamais aux clés ni au contenu en clair.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les deux couches sont appliquées par S3 après réception du contenu en clair : AWS le voit avant le chiffrement.",
+     "serait_bonne_si": "La politique exigeait deux couches de chiffrement côté serveur."
+    },
+    "1": {
+     "pourquoi_fausse": "Avec le chiffrement côté serveur, S3 reçoit le contenu en clair puis le chiffre ; les données ne sont pas chiffrées avant de quitter le laboratoire.",
+     "serait_bonne_si": "La politique autorisait le chiffrement par S3 avec des clés gérées dans KMS."
+    },
+    "2": {
+     "pourquoi_vraie": "Avec le chiffrement côté client, S3 ne reçoit que des données déjà chiffrées et n'accède jamais aux clés ni au contenu en clair."
+    },
+    "3": {
+     "pourquoi_fausse": "TLS ne protège que le transit ; S3 chiffre ensuite avec ses propres clés et reçoit le contenu en clair.",
+     "serait_bonne_si": "La politique ne portait que sur le transit et le chiffrement au repos géré par AWS."
+    }
+   },
+   "piege": "Tout chiffrement côté serveur suppose que S3 reçoive d'abord le contenu en clair.",
+   "pour_retenir": "AWS ne doit jamais voir les données en clair : chiffrement côté client.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Côté client",
+     "diff": "Chiffré avant l'envoi."
+    },
+    {
+     "service": "Côté serveur",
+     "diff": "Chiffré par S3 après réception."
+    }
+   ],
+   "mots_cles": [
+    "avant de quitter",
+    "AWS ne voie jamais",
+    "clés que seule l'entreprise détient"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ },
+ {
+  "id": "M1.3-S2-10",
+  "lesson_id": "1.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "MFA Delete"
+  ],
+  "scenario": "Une entreprise active le versioning sur un compartiment Amazon S3 qui contient des contrats. Elle veut que la suppression définitive d'une version d'objet exige en plus un code d'authentification multifacteur fourni dans la requête de suppression elle-même, même si des identifiants d'administrateur sont volés.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Activer S3 Object Lock en mode gouvernance avec une période de rétention sur le compartiment des contrats",
+   "Activer MFA Delete sur le compartiment avec les identifiants de l'utilisateur racine du compte, via la CLI ou l'API",
+   "Activer MFA Delete sur le compartiment avec un utilisateur IAM administrateur, depuis la console de gestion AWS du compte",
+   "Activer MFA Delete sur le compartiment avec un utilisateur IAM administrateur, via la CLI"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le mode gouvernance protège contre la suppression mais n'exige pas de code MFA dans la requête de suppression.",
+   "MFA Delete exige un code MFA pour supprimer définitivement une version ; seul le propriétaire racine peut l'activer, et pas depuis la console.",
+   "Seul l'utilisateur racine du compte peut activer MFA Delete, et la console ne le permet pas.",
+   "Même avec la CLI, un utilisateur IAM ne peut pas activer MFA Delete : il faut l'utilisateur racine."
+  ],
+  "motsCles": [
+   "code MFA dans la requête",
+   "identifiants d'administrateur volés",
+   "suppression définitive"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "MFA Delete exige un code MFA pour supprimer définitivement une version ; seul le propriétaire racine peut l'activer, et pas depuis la console.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le mode gouvernance protège contre la suppression mais n'exige pas de code MFA dans la requête de suppression.",
+     "serait_bonne_si": "L'exigence portait sur la conservation des versions pendant une durée donnée."
+    },
+    "1": {
+     "pourquoi_vraie": "MFA Delete exige un code MFA pour supprimer définitivement une version ; seul le propriétaire racine peut l'activer, et pas depuis la console."
+    },
+    "2": {
+     "pourquoi_fausse": "Seul l'utilisateur racine du compte peut activer MFA Delete, et la console ne le permet pas.",
+     "serait_bonne_si": "L'organisation voulait seulement exiger le MFA pour se connecter à la console."
+    },
+    "3": {
+     "pourquoi_fausse": "Même avec la CLI, un utilisateur IAM ne peut pas activer MFA Delete : il faut l'utilisateur racine.",
+     "serait_bonne_si": "Le compartiment appartenait à un compte d'organisation dont l'administrateur est propriétaire racine."
+    }
+   },
+   "piege": "MFA Delete ne s'active ni depuis la console ni avec un utilisateur IAM.",
+   "pour_retenir": "MFA Delete : propriétaire racine, CLI ou API, versioning requis.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "MFA Delete",
+     "diff": "Code MFA pour supprimer une version."
+    },
+    {
+     "service": "Object Lock",
+     "diff": "Rétention WORM sur les versions."
+    }
+   ],
+   "mots_cles": [
+    "code MFA dans la requête",
+    "identifiants d'administrateur volés",
+    "suppression définitive"
+   ],
+   "lesson_id": "1.3",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html"
+  },
+  "serie": 2,
+  "module": "1.3"
+ }
+]

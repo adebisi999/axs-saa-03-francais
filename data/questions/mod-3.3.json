@@ -1,0 +1,1576 @@
+[
+ {
+  "id": "M3.3-S1-01",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon MemoryDB"
+  ],
+  "scenario": "Un service de panier d'achat utilise des structures Redis (listes, hachages) et doit servir les lectures en microsecondes et les écritures en quelques millisecondes. Contrairement à un simple cache, ce magasin devient la base de référence : aucune donnée validée ne doit être perdue lors d'un basculement de nœud. L'équipe veut conserver l'API Redis.",
+  "question": "Quel service choisir ?",
+  "choix": [
+   "Amazon MemoryDB, compatible Redis et doté d'un journal transactionnel multi-AZ durable",
+   "Amazon ElastiCache for Redis avec un réplica et la réplication asynchrone entre nœuds",
+   "Amazon DynamoDB avec Amazon DAX devant la table pour obtenir des lectures rapides",
+   "Amazon RDS for MySQL avec un type de stockage Provisioned IOPS"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "MemoryDB enregistre chaque écriture dans un journal durable multi-AZ avant de l'acquitter : il sert de base primaire Redis.",
+   "La réplication asynchrone peut perdre des écritures récentes lors d'un basculement : adapté à un cache, pas à une base de référence.",
+   "Cela n'offre pas l'API Redis ni les structures de données voulues, et DAX est un cache d'API DynamoDB.",
+   "Des lectures en millisecondes ne sont pas des microsecondes, et le modèle relationnel n'offre pas l'API Redis."
+  ],
+  "motsCles": [
+   "API Redis",
+   "microsecondes",
+   "aucune donnée validée perdue"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "MemoryDB enregistre chaque écriture dans un journal durable multi-AZ avant de l'acquitter : il sert de base primaire Redis.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "MemoryDB enregistre chaque écriture dans un journal durable multi-AZ avant de l'acquitter : il sert de base primaire Redis."
+    },
+    "1": {
+     "pourquoi_fausse": "La réplication asynchrone peut perdre des écritures récentes lors d'un basculement : adapté à un cache, pas à une base de référence.",
+     "serait_bonne_si": "Les données se reconstruisaient depuis une autre base en cas de perte."
+    },
+    "2": {
+     "pourquoi_fausse": "Cela n'offre pas l'API Redis ni les structures de données voulues, et DAX est un cache d'API DynamoDB.",
+     "serait_bonne_si": "L'application était écrite pour DynamoDB et n'utilisait pas Redis."
+    },
+    "3": {
+     "pourquoi_fausse": "Des lectures en millisecondes ne sont pas des microsecondes, et le modèle relationnel n'offre pas l'API Redis.",
+     "serait_bonne_si": "Les données étaient fortement relationnelles avec des jointures."
+    }
+   },
+   "piege": "ElastiCache et MemoryDB parlent tous deux Redis ; seul MemoryDB est une base durable.",
+   "pour_retenir": "Redis comme base primaire durable : MemoryDB.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "MemoryDB",
+     "diff": "Redis durable, base primaire."
+    },
+    {
+     "service": "ElastiCache",
+     "diff": "Cache, réplication asynchrone."
+    }
+   ],
+   "mots_cles": [
+    "API Redis",
+    "microsecondes",
+    "aucune donnée validée perdue"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-02",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "RDS Proxy",
+   "AWS Lambda"
+  ],
+  "scenario": "Une API sans serveur déclenche des milliers de fonctions AWS Lambda simultanées pendant les promotions. Chaque fonction ouvre sa propre connexion vers une base Amazon RDS for MySQL, qui affiche alors l'erreur « Too many connections » alors que le CPU reste bas.",
+  "question": "Quelle solution corrige le problème avec le MOINS de changements dans le code ?",
+  "choix": [
+   "Créer un réplica de lecture et répartir toutes les connexions des fonctions entre les deux instances",
+   "Placer un RDS Proxy devant la base et pointer les fonctions vers le point de terminaison du proxy",
+   "Activer le déploiement Multi-AZ pour que la base de secours accepte une partie des connexions",
+   "Limiter la simultanéité réservée des fonctions Lambda à 50 exécutions"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les écritures doivent toujours aller à l'instance principale, et chaque fonction ouvre toujours sa propre connexion.",
+   "Le proxy regroupe et réutilise les connexions (multiplexage) : des milliers de fonctions partagent un petit nombre de connexions réelles.",
+   "Dans un déploiement Multi-AZ classique, l'instance de secours n'accepte aucune connexion : le plafond de connexions ne change pas.",
+   "Cela réduit les connexions mais bride l'application : les requêtes en excès sont rejetées au lieu d'être servies."
+  ],
+  "motsCles": [
+   "Too many connections",
+   "milliers de fonctions",
+   "MOINS de changements"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le proxy regroupe et réutilise les connexions (multiplexage) : des milliers de fonctions partagent un petit nombre de connexions réelles.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les écritures doivent toujours aller à l'instance principale, et chaque fonction ouvre toujours sa propre connexion.",
+     "serait_bonne_si": "Les fonctions n'effectuaient que des lectures et le code pouvait choisir le point de terminaison."
+    },
+    "1": {
+     "pourquoi_vraie": "Le proxy regroupe et réutilise les connexions (multiplexage) : des milliers de fonctions partagent un petit nombre de connexions réelles."
+    },
+    "2": {
+     "pourquoi_fausse": "Dans un déploiement Multi-AZ classique, l'instance de secours n'accepte aucune connexion : le plafond de connexions ne change pas.",
+     "serait_bonne_si": "Le besoin était la haute disponibilité et non le nombre de connexions."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela réduit les connexions mais bride l'application : les requêtes en excès sont rejetées au lieu d'être servies.",
+     "serait_bonne_si": "Le trafic maximal réel ne dépassait pas 50 exécutions simultanées."
+    }
+   },
+   "piege": "Un réplica ou un standby n'augmente pas la capacité à gérer des connexions : seul le pooling le fait.",
+   "pour_retenir": "Lambda + base relationnelle + trop de connexions : RDS Proxy.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "RDS Proxy",
+     "diff": "Regroupe les connexions."
+    },
+    {
+     "service": "Multi-AZ",
+     "diff": "Haute disponibilité, pas de capacité en plus."
+    }
+   ],
+   "mots_cles": [
+    "Too many connections",
+    "milliers de fonctions",
+    "MOINS de changements"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-03",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Redshift",
+   "Redshift Spectrum",
+   "Amazon S3"
+  ],
+  "scenario": "Un entrepôt Amazon Redshift contient cinq ans de journaux de ventes, mais 90 % des requêtes ne portent que sur les trois derniers mois. Les anciennes données sont stockées en Parquet dans Amazon S3 et sont interrogées de temps en temps. L'équipe veut continuer à les interroger avec le même SQL, sans les recharger dans le cluster.",
+  "question": "Quelle solution convient ?",
+  "choix": [
+   "Amazon ElastiCache, pour mettre en cache toutes les données historiques",
+   "Redshift Spectrum, avec des tables externes qui pointent vers les fichiers Parquet dans S3",
+   "Une table Amazon DynamoDB importée depuis S3, interrogée avec PartiQL",
+   "La commande COPY pour recharger les cinq ans de données dans des tables Redshift"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "ElastiCache est un cache en mémoire coûteux : il ne remplace pas un moteur de requêtes SQL sur des années de données.",
+   "Spectrum exécute des requêtes SQL Redshift directement sur des données S3 via des tables externes, sans chargement.",
+   "DynamoDB ne se prête pas aux requêtes analytiques SQL sur de gros volumes historiques et ne joint pas aux tables Redshift.",
+   "Cela charge les données dans le cluster, ce que l'équipe veut éviter, et augmente le stockage nécessaire."
+  ],
+  "motsCles": [
+   "trois derniers mois",
+   "Parquet dans S3",
+   "sans recharger"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Spectrum exécute des requêtes SQL Redshift directement sur des données S3 via des tables externes, sans chargement.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "ElastiCache est un cache en mémoire coûteux : il ne remplace pas un moteur de requêtes SQL sur des années de données.",
+     "serait_bonne_si": "Seule une poignée de résultats précalculés était relue sans cesse."
+    },
+    "1": {
+     "pourquoi_vraie": "Spectrum exécute des requêtes SQL Redshift directement sur des données S3 via des tables externes, sans chargement."
+    },
+    "2": {
+     "pourquoi_fausse": "DynamoDB ne se prête pas aux requêtes analytiques SQL sur de gros volumes historiques et ne joint pas aux tables Redshift.",
+     "serait_bonne_si": "Les données étaient des accès clé-valeur de petite taille."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela charge les données dans le cluster, ce que l'équipe veut éviter, et augmente le stockage nécessaire.",
+     "serait_bonne_si": "Toutes les données devaient être interrogées très souvent avec la latence la plus faible."
+    }
+   },
+   "piege": "COPY déplace les données dans Redshift ; Spectrum les laisse dans S3.",
+   "pour_retenir": "Données froides dans S3 + SQL Redshift : Spectrum.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Spectrum",
+     "diff": "Interroge S3 sans chargement."
+    },
+    {
+     "service": "COPY",
+     "diff": "Charge les données dans le cluster."
+    }
+   ],
+   "mots_cles": [
+    "trois derniers mois",
+    "Parquet dans S3",
+    "sans recharger"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-04",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB",
+   "Index secondaires"
+  ],
+  "scenario": "Une table Amazon DynamoDB de comptes utilisateurs a pour clé de partition « idUtilisateur ». Une nouvelle fonction doit retrouver rapidement un compte à partir de son attribut « courriel », sans lire toute la table. La table existe déjà et contient des millions d'éléments en production.",
+  "question": "Quelle solution répond au besoin ?",
+  "choix": [
+   "Créer un index secondaire local (LSI) dont la clé de partition est l'attribut « courriel »",
+   "Activer DynamoDB Streams et copier chaque compte dans une seconde table clé sur le courriel",
+   "Créer un index secondaire global (GSI) dont la clé de partition est l'attribut « courriel »",
+   "Exécuter une opération Scan avec une expression de filtre sur l'attribut « courriel »"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Un LSI garde la même clé de partition que la table et ne peut être créé qu'à la création de la table : impossible ici.",
+   "Cela fonctionne mais impose de construire et d'exploiter la copie : bien plus d'effort qu'un index géré par le service.",
+   "Un GSI peut être ajouté à une table existante et permet d'interroger (Query) sur une autre clé de partition.",
+   "Le Scan lit tous les éléments avant de filtrer : lent et coûteux sur des millions d'éléments."
+  ],
+  "motsCles": [
+   "table existe déjà",
+   "autre attribut",
+   "sans lire toute la table"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un GSI peut être ajouté à une table existante et permet d'interroger (Query) sur une autre clé de partition.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un LSI garde la même clé de partition que la table et ne peut être créé qu'à la création de la table : impossible ici.",
+     "serait_bonne_si": "La table était encore à créer et la requête portait sur idUtilisateur avec un autre tri."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela fonctionne mais impose de construire et d'exploiter la copie : bien plus d'effort qu'un index géré par le service.",
+     "serait_bonne_si": "L'équipe voulait maîtriser elle-même la logique de réplication."
+    },
+    "2": {
+     "pourquoi_vraie": "Un GSI peut être ajouté à une table existante et permet d'interroger (Query) sur une autre clé de partition."
+    },
+    "3": {
+     "pourquoi_fausse": "Le Scan lit tous les éléments avant de filtrer : lent et coûteux sur des millions d'éléments.",
+     "serait_bonne_si": "La table ne contenait que quelques dizaines d'éléments."
+    }
+   },
+   "piege": "Un LSI doit être défini à la création de la table et partage sa clé de partition.",
+   "pour_retenir": "Nouvelle clé de requête sur table existante : GSI.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "GSI",
+     "diff": "Autre clé de partition, ajout possible à tout moment."
+    },
+    {
+     "service": "LSI",
+     "diff": "Même clé de partition, création de table seulement."
+    }
+   ],
+   "mots_cles": [
+    "table existe déjà",
+    "autre attribut",
+    "sans lire toute la table"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-05",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Redshift",
+   "Concurrency Scaling"
+  ],
+  "scenario": "Une entreprise utilise un cluster Amazon Redshift pour son entrepôt de données. Chaque lundi matin, des centaines d'analystes ouvrent des tableaux de bord au même moment et les requêtes restent en file d'attente. Le reste de la semaine, la charge est faible. L'équipe veut réduire l'attente sans agrandir le cluster en permanence.",
+  "question": "Quelle fonctionnalité activer ?",
+  "choix": [
+   "Concurrency Scaling, qui ajoute temporairement de la capacité de traitement pour les requêtes en attente",
+   "Un index secondaire sur les colonnes des tableaux de bord",
+   "Une modification classique pour doubler définitivement le nombre de nœuds du cluster",
+   "Redshift Spectrum, pour lire les données des tableaux de bord directement dans Amazon S3"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Concurrency Scaling ajoute des clusters de capacité supplémentaires à la demande pendant les pics de concurrence.",
+   "Redshift n'utilise pas d'index secondaires classiques : il s'appuie sur les clés de distribution et de tri.",
+   "Cela supprime l'attente mais maintient et facture une capacité doublée toute la semaine, ce qu'on veut éviter.",
+   "Spectrum interroge des données dans S3 mais ne résout pas la file d'attente causée par la concurrence sur le cluster."
+  ],
+  "motsCles": [
+   "lundi matin",
+   "file d'attente",
+   "sans agrandir en permanence"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Concurrency Scaling ajoute des clusters de capacité supplémentaires à la demande pendant les pics de concurrence.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Concurrency Scaling ajoute des clusters de capacité supplémentaires à la demande pendant les pics de concurrence."
+    },
+    "1": {
+     "pourquoi_fausse": "Redshift n'utilise pas d'index secondaires classiques : il s'appuie sur les clés de distribution et de tri.",
+     "serait_bonne_si": "Le moteur était une base relationnelle transactionnelle."
+    },
+    "2": {
+     "pourquoi_fausse": "Cela supprime l'attente mais maintient et facture une capacité doublée toute la semaine, ce qu'on veut éviter.",
+     "serait_bonne_si": "La charge élevée était constante, jour et nuit."
+    },
+    "3": {
+     "pourquoi_fausse": "Spectrum interroge des données dans S3 mais ne résout pas la file d'attente causée par la concurrence sur le cluster.",
+     "serait_bonne_si": "Le goulot d'étranglement était le volume de données chargées dans le cluster."
+    }
+   },
+   "piege": "Beaucoup de requêtes simultanées en pic court : ajouter de la capacité temporaire, pas permanente.",
+   "pour_retenir": "Pic de concurrence sur Redshift : Concurrency Scaling.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Concurrency Scaling",
+     "diff": "Capacité temporaire pour la concurrence."
+    },
+    {
+     "service": "Spectrum",
+     "diff": "Requêtes sur des données dans S3."
+    }
+   ],
+   "mots_cles": [
+    "lundi matin",
+    "file d'attente",
+    "sans agrandir en permanence"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/redshift/latest/dg/concurrency-scaling.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-06",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Aurora Serverless v2"
+  ],
+  "scenario": "Une société de logiciels héberge un outil de facturation sur Amazon Aurora MySQL. La charge est quasi nulle la nuit, puis monte brutalement et de façon imprévisible lors des clôtures mensuelles. L'équipe veut que la capacité de calcul s'ajuste automatiquement, sans interruption des connexions ni intervention manuelle.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Une instance Aurora Serverless v2 dont les ACU minimum et maximum encadrent la charge attendue",
+   "Une instance Aurora provisionnée de grande taille, redimensionnée à la main avant chaque clôture",
+   "Un cluster Aurora avec un seul réplica Aurora de grande taille, pour absorber les écritures",
+   "Une instance Amazon RDS for MySQL avec l'autoscaling du stockage activé"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Serverless v2 ajuste la capacité par paliers fins et en continu, sans couper les connexions, dans les bornes d'ACU choisies.",
+   "Les clôtures sont imprévisibles et le redimensionnement manuel provoque une interruption : cela contredit l'automatisme demandé.",
+   "Un réplica ne sert qu'aux lectures : les écritures du pic restent sur l'instance principale, dont la taille ne change pas.",
+   "L'autoscaling du stockage agrandit le volume, pas la puissance de calcul : le CPU et la mémoire restent identiques pendant le pic."
+  ],
+  "motsCles": [
+   "imprévisible",
+   "sans interruption",
+   "automatiquement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Serverless v2 ajuste la capacité par paliers fins et en continu, sans couper les connexions, dans les bornes d'ACU choisies.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Serverless v2 ajuste la capacité par paliers fins et en continu, sans couper les connexions, dans les bornes d'ACU choisies."
+    },
+    "1": {
+     "pourquoi_fausse": "Les clôtures sont imprévisibles et le redimensionnement manuel provoque une interruption : cela contredit l'automatisme demandé.",
+     "serait_bonne_si": "Les clôtures tombaient à des dates fixes connues d'avance."
+    },
+    "2": {
+     "pourquoi_fausse": "Un réplica ne sert qu'aux lectures : les écritures du pic restent sur l'instance principale, dont la taille ne change pas.",
+     "serait_bonne_si": "Le pic ne concernait que des lectures de rapports."
+    },
+    "3": {
+     "pourquoi_fausse": "L'autoscaling du stockage agrandit le volume, pas la puissance de calcul : le CPU et la mémoire restent identiques pendant le pic.",
+     "serait_bonne_si": "Le problème était un manque d'espace disque et non de calcul."
+    }
+   },
+   "piege": "Autoscaling du stockage et ajout de réplicas ne changent pas la capacité de calcul de l'instance en écriture.",
+   "pour_retenir": "Charge variable et imprévisible sur Aurora : Serverless v2 (ACU).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Serverless v2",
+     "diff": "Calcul qui s'ajuste en continu."
+    },
+    {
+     "service": "Autoscaling du stockage",
+     "diff": "Agrandit seulement le disque."
+    }
+   ],
+   "mots_cles": [
+    "imprévisible",
+    "sans interruption",
+    "automatiquement"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-07",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Keyspaces"
+  ],
+  "scenario": "Une société de télécommunications possède une application qui utilise le langage CQL et les pilotes Apache Cassandra pour enregistrer des événements d'appels. L'équipe veut abandonner l'administration des nœuds, des correctifs et de la réplication, sans réécrire les requêtes CQL.",
+  "question": "Quel service choisir ?",
+  "choix": [
+   "Apache Cassandra installé sur des instances Amazon EC2 réparties dans trois zones",
+   "Amazon Keyspaces (pour Apache Cassandra), service sans serveur compatible CQL",
+   "Amazon DynamoDB, avec une table par type d'événement",
+   "Amazon DocumentDB, avec les événements stockés comme documents JSON"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Cela conserve CQL mais l'équipe devrait toujours administrer les nœuds, les correctifs et la réplication.",
+   "Keyspaces exécute des charges Cassandra sans serveur à gérer et accepte les pilotes et requêtes CQL.",
+   "DynamoDB a sa propre API : les requêtes CQL et les pilotes Cassandra devraient être réécrits.",
+   "DocumentDB est compatible MongoDB, pas CQL : les requêtes devraient être réécrites."
+  ],
+  "motsCles": [
+   "CQL",
+   "Cassandra",
+   "sans réécrire"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Keyspaces exécute des charges Cassandra sans serveur à gérer et accepte les pilotes et requêtes CQL.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela conserve CQL mais l'équipe devrait toujours administrer les nœuds, les correctifs et la réplication.",
+     "serait_bonne_si": "L'équipe voulait garder un contrôle complet sur le système d'exploitation des nœuds."
+    },
+    "1": {
+     "pourquoi_vraie": "Keyspaces exécute des charges Cassandra sans serveur à gérer et accepte les pilotes et requêtes CQL."
+    },
+    "2": {
+     "pourquoi_fausse": "DynamoDB a sa propre API : les requêtes CQL et les pilotes Cassandra devraient être réécrits.",
+     "serait_bonne_si": "L'équipe acceptait de réécrire l'accès aux données avec le SDK DynamoDB."
+    },
+    "3": {
+     "pourquoi_fausse": "DocumentDB est compatible MongoDB, pas CQL : les requêtes devraient être réécrites.",
+     "serait_bonne_si": "L'application d'origine utilisait les API MongoDB."
+    }
+   },
+   "piege": "Un service géré compatible n'est pas forcément sans serveur : Cassandra sur EC2 reste à administrer.",
+   "pour_retenir": "Cassandra + sans administration : Keyspaces.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Keyspaces",
+     "diff": "CQL sans serveur à gérer."
+    },
+    {
+     "service": "Cassandra sur EC2",
+     "diff": "CQL, mais administration à votre charge."
+    }
+   ],
+   "mots_cles": [
+    "CQL",
+    "Cassandra",
+    "sans réécrire"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-08",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB"
+  ],
+  "scenario": "Une start-up lance une application de jeu qui stocke les profils de joueurs dans une nouvelle table Amazon DynamoDB. Le trafic est inconnu : il peut être faible plusieurs jours puis être multiplié par dix en quelques minutes après une campagne publicitaire. L'équipe ne veut ni estimer la capacité à l'avance, ni voir de requêtes refusées lors des pics.",
+  "question": "Quel mode de capacité choisir ?",
+  "choix": [
+   "Le mode provisionné avec une capacité fixe dimensionnée sur la campagne la plus forte attendue",
+   "Le mode à la demande, avec un compte Amazon DAX devant la table pour les écritures",
+   "Le mode provisionné avec l'Application Auto Scaling, réglé sur 70 % d'utilisation cible",
+   "Le mode à la demande (on-demand), qui s'adapte aux requêtes sans capacité à provisionner"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Il faut estimer la capacité à l'avance, que l'équipe refuse, et on la paie même quand le trafic est faible.",
+   "DAX accélère les lectures mises en cache : il n'absorbe pas les pics d'écriture et ajoute un service à gérer.",
+   "L'Auto Scaling réagit après coup : un pic de dix fois en quelques minutes peut dépasser la capacité et provoquer des refus.",
+   "Le mode à la demande absorbe les pics sans estimation préalable et facture à la requête."
+  ],
+  "motsCles": [
+   "trafic inconnu",
+   "dix en quelques minutes",
+   "ne veut pas estimer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le mode à la demande absorbe les pics sans estimation préalable et facture à la requête.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Il faut estimer la capacité à l'avance, que l'équipe refuse, et on la paie même quand le trafic est faible.",
+     "serait_bonne_si": "Le trafic était stable et connu, avec une capacité réservée pour économiser."
+    },
+    "1": {
+     "pourquoi_fausse": "DAX accélère les lectures mises en cache : il n'absorbe pas les pics d'écriture et ajoute un service à gérer.",
+     "serait_bonne_si": "Le pic ne concernait que des lectures répétées des mêmes profils."
+    },
+    "2": {
+     "pourquoi_fausse": "L'Auto Scaling réagit après coup : un pic de dix fois en quelques minutes peut dépasser la capacité et provoquer des refus.",
+     "serait_bonne_si": "Le trafic augmentait de façon progressive et prévisible."
+    },
+    "3": {
+     "pourquoi_vraie": "Le mode à la demande absorbe les pics sans estimation préalable et facture à la requête."
+    }
+   },
+   "piege": "L'Auto Scaling du mode provisionné suit la charge avec retard, pas instantanément.",
+   "pour_retenir": "Charge inconnue ou en pics brutaux : DynamoDB on-demand.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "On-demand",
+     "diff": "Aucune capacité à provisionner."
+    },
+    {
+     "service": "Provisionné + Auto Scaling",
+     "diff": "Ajustement progressif, pas instantané."
+    }
+   ],
+   "mots_cles": [
+    "trafic inconnu",
+    "dix en quelques minutes",
+    "ne veut pas estimer"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-09",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DocumentDB"
+  ],
+  "scenario": "Une entreprise exploite sur site une base MongoDB qui contient des documents JSON de profils clients. Elle veut migrer vers un service géré AWS en conservant les pilotes et les outils MongoDB existants, avec le moins de modifications possible du code applicatif.",
+  "question": "Quel service choisir ?",
+  "choix": [
+   "Amazon Neptune, avec le modèle de graphe pour les profils",
+   "Amazon Redshift, avec les documents chargés dans des colonnes",
+   "Amazon Keyspaces (pour Apache Cassandra)",
+   "Amazon DocumentDB (compatible MongoDB)"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Neptune est une base de graphe interrogée en Gremlin, SPARQL ou openCypher : le code MongoDB ne fonctionnerait plus.",
+   "Redshift est un entrepôt analytique en colonnes : il ne remplace pas une base de documents transactionnelle.",
+   "Keyspaces est compatible avec Cassandra et son langage CQL, pas avec les pilotes MongoDB.",
+   "DocumentDB est une base de documents gérée compatible avec les API MongoDB, ce qui limite les changements de code."
+  ],
+  "motsCles": [
+   "MongoDB",
+   "documents JSON",
+   "pilotes existants"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "DocumentDB est une base de documents gérée compatible avec les API MongoDB, ce qui limite les changements de code.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Neptune est une base de graphe interrogée en Gremlin, SPARQL ou openCypher : le code MongoDB ne fonctionnerait plus.",
+     "serait_bonne_si": "Les profils servaient surtout à parcourir des relations entre clients."
+    },
+    "1": {
+     "pourquoi_fausse": "Redshift est un entrepôt analytique en colonnes : il ne remplace pas une base de documents transactionnelle.",
+     "serait_bonne_si": "L'objectif était d'analyser l'historique des profils avec du SQL."
+    },
+    "2": {
+     "pourquoi_fausse": "Keyspaces est compatible avec Cassandra et son langage CQL, pas avec les pilotes MongoDB.",
+     "serait_bonne_si": "La base d'origine était un cluster Apache Cassandra."
+    },
+    "3": {
+     "pourquoi_vraie": "DocumentDB est une base de documents gérée compatible avec les API MongoDB, ce qui limite les changements de code."
+    }
+   },
+   "piege": "Le nom de la base d'origine (MongoDB, Cassandra) désigne le service compatible.",
+   "pour_retenir": "MongoDB : DocumentDB. Cassandra : Keyspaces.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "DocumentDB",
+     "diff": "Compatible MongoDB."
+    },
+    {
+     "service": "Keyspaces",
+     "diff": "Compatible Cassandra."
+    }
+   ],
+   "mots_cles": [
+    "MongoDB",
+    "documents JSON",
+    "pilotes existants"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S1-10",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon Aurora",
+   "Aurora Global Database"
+  ],
+  "scenario": "Une application de réservation tourne sur Amazon Aurora PostgreSQL dans la Région eu-west-1. De nouveaux clients en Asie doivent lire les données avec une faible latence locale. L'entreprise exige aussi qu'en cas de panne de la Région principale, une autre Région puisse être promue en moins d'une minute, avec une perte de données d'environ une seconde.",
+  "question": "Quelle architecture répond à ces exigences ?",
+  "choix": [
+   "Un instantané Aurora copié toutes les heures vers la Région d'Asie, puis restauré à la demande",
+   "Une instance Amazon RDS for PostgreSQL distincte en Asie, alimentée par des exports quotidiens",
+   "Une base globale Aurora (Aurora Global Database) avec un cluster secondaire dans une Région d'Asie",
+   "Un réplica Aurora supplémentaire dans une autre zone de disponibilité d'eu-west-1"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "La perte de données peut atteindre une heure et la restauration prend bien plus d'une minute.",
+   "Les exports quotidiens créent une perte de données d'une journée et aucune promotion rapide n'est possible.",
+   "La réplication au niveau du stockage offre un décalage typique inférieur à une seconde et une promotion rapide de la Région secondaire.",
+   "Il protège d'une panne de zone, pas de Région, et ne rapproche pas les données des clients d'Asie."
+  ],
+  "motsCles": [
+   "autre Région",
+   "moins d'une minute",
+   "environ une seconde"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La réplication au niveau du stockage offre un décalage typique inférieur à une seconde et une promotion rapide de la Région secondaire.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La perte de données peut atteindre une heure et la restauration prend bien plus d'une minute.",
+     "serait_bonne_si": "Une perte d'une heure de données était acceptable."
+    },
+    "1": {
+     "pourquoi_fausse": "Les exports quotidiens créent une perte de données d'une journée et aucune promotion rapide n'est possible.",
+     "serait_bonne_si": "Les clients d'Asie n'avaient besoin que de données de la veille."
+    },
+    "2": {
+     "pourquoi_vraie": "La réplication au niveau du stockage offre un décalage typique inférieur à une seconde et une promotion rapide de la Région secondaire."
+    },
+    "3": {
+     "pourquoi_fausse": "Il protège d'une panne de zone, pas de Région, et ne rapproche pas les données des clients d'Asie.",
+     "serait_bonne_si": "Seule la tolérance à la panne d'une zone était demandée."
+    }
+   },
+   "piege": "Un réplica ou un instantané dans la même Région ne protège pas contre la perte de la Région.",
+   "pour_retenir": "Lecture locale + reprise inter-Régions rapide sur Aurora : Global Database.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Global Database",
+     "diff": "Réplication de stockage inter-Régions."
+    },
+    {
+     "service": "Réplica Aurora",
+     "diff": "Dans la même Région."
+    }
+   ],
+   "mots_cles": [
+    "autre Région",
+    "moins d'une minute",
+    "environ une seconde"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+  },
+  "serie": 1,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-01",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB",
+   "Global Tables"
+  ],
+  "scenario": "Une application de messagerie a des utilisateurs en Amérique du Nord et en Europe. Chaque utilisateur doit pouvoir écrire dans sa Région locale avec une faible latence, et ces écritures doivent apparaître dans l'autre Région en quelques secondes. L'équipe veut éviter de développer sa propre logique de réplication.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Des tables globales Amazon DynamoDB avec une réplique dans chaque Région",
+   "Une table DynamoDB dans une seule Région, lue à distance par les utilisateurs de l'autre Région",
+   "Deux tables DynamoDB indépendantes, synchronisées par DynamoDB Streams et des fonctions Lambda",
+   "Un cluster Amazon Aurora Global Database avec un cluster secondaire en Europe"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Les tables globales offrent une réplication multi-Région gérée où chaque réplique accepte les écritures locales.",
+   "Les écritures lointaines subissent la latence inter-Régions, ce que l'équipe veut éviter.",
+   "Cela réimplémente la réplication à la main, avec la gestion des conflits, ce que l'équipe veut éviter.",
+   "Aurora Global Database n'a qu'un seul cluster en écriture : les écritures européennes passent par l'autre Région."
+  ],
+  "motsCles": [
+   "écrire dans sa Région locale",
+   "en quelques secondes",
+   "éviter de développer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les tables globales offrent une réplication multi-Région gérée où chaque réplique accepte les écritures locales.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Les tables globales offrent une réplication multi-Région gérée où chaque réplique accepte les écritures locales."
+    },
+    "1": {
+     "pourquoi_fausse": "Les écritures lointaines subissent la latence inter-Régions, ce que l'équipe veut éviter.",
+     "serait_bonne_si": "Tous les utilisateurs se trouvaient dans la Région de la table."
+    },
+    "2": {
+     "pourquoi_fausse": "Cela réimplémente la réplication à la main, avec la gestion des conflits, ce que l'équipe veut éviter.",
+     "serait_bonne_si": "L'équipe disposait déjà d'une logique de réplication personnalisée à réutiliser."
+    },
+    "3": {
+     "pourquoi_fausse": "Aurora Global Database n'a qu'un seul cluster en écriture : les écritures européennes passent par l'autre Région.",
+     "serait_bonne_si": "Les écritures venaient d'une seule Région et seules les lectures étaient locales."
+    }
+   },
+   "piege": "Une base globale Aurora réplique vers des lecteurs ; les tables globales DynamoDB acceptent les écritures partout.",
+   "pour_retenir": "Écriture locale multi-Région : tables globales DynamoDB.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Tables globales",
+     "diff": "Écritures dans chaque Région."
+    },
+    {
+     "service": "Aurora Global Database",
+     "diff": "Un seul cluster en écriture."
+    }
+   ],
+   "mots_cles": [
+    "écrire dans sa Région locale",
+    "en quelques secondes",
+    "éviter de développer"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-02",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon RDS",
+   "Storage Auto Scaling"
+  ],
+  "scenario": "Une base Amazon RDS for MySQL de production grossit de façon irrégulière et a déjà atteint plusieurs fois 95 % de son stockage, ce qui a obligé l'équipe à intervenir en urgence. L'équipe veut que l'espace augmente automatiquement, avec une limite maximale pour maîtriser les coûts.",
+  "question": "Quelle option activer ?",
+  "choix": [
+   "Un réplica de lecture dans la même Région, avec plus de stockage que la base principale",
+   "Un instantané manuel quotidien, supprimé automatiquement après sept jours",
+   "Une alarme CloudWatch sur l'espace libre qui avertit l'équipe par un message SNS",
+   "L'autoscaling du stockage RDS, avec un seuil de stockage maximal défini"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le stockage du réplica est indépendant : la base principale reste pleine et continue de bloquer les écritures.",
+   "Les instantanés sauvegardent les données, mais n'augmentent pas l'espace de stockage de l'instance.",
+   "L'alarme prévient seulement : l'espace n'augmente pas sans qu'un administrateur ne modifie l'instance.",
+   "L'autoscaling augmente automatiquement le stockage quand l'espace libre est faible, jusqu'au seuil maximal choisi."
+  ],
+  "motsCles": [
+   "95 % du stockage",
+   "automatiquement",
+   "limite maximale"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'autoscaling augmente automatiquement le stockage quand l'espace libre est faible, jusqu'au seuil maximal choisi.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le stockage du réplica est indépendant : la base principale reste pleine et continue de bloquer les écritures.",
+     "serait_bonne_si": "Les lectures de rapports devaient être déplacées hors de la base principale."
+    },
+    "1": {
+     "pourquoi_fausse": "Les instantanés sauvegardent les données, mais n'augmentent pas l'espace de stockage de l'instance.",
+     "serait_bonne_si": "Le besoin était de pouvoir restaurer la base à une date précise."
+    },
+    "2": {
+     "pourquoi_fausse": "L'alarme prévient seulement : l'espace n'augmente pas sans qu'un administrateur ne modifie l'instance.",
+     "serait_bonne_si": "L'équipe souhaitait seulement être prévenue et agir elle-même."
+    },
+    "3": {
+     "pourquoi_vraie": "L'autoscaling augmente automatiquement le stockage quand l'espace libre est faible, jusqu'au seuil maximal choisi."
+    }
+   },
+   "piege": "Alerter ou sauvegarder n'ajoute pas d'espace : seul l'autoscaling du stockage le fait.",
+   "pour_retenir": "Disque RDS qui se remplit : Storage Auto Scaling avec seuil maximal.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Autoscaling du stockage",
+     "diff": "Agrandit le volume."
+    },
+    {
+     "service": "Alarme",
+     "diff": "Prévient seulement."
+    }
+   ],
+   "mots_cles": [
+    "95 % du stockage",
+    "automatiquement",
+    "limite maximale"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-03",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon RDS",
+   "Multi-AZ DB cluster"
+  ],
+  "scenario": "Une application OLTP utilise Amazon RDS for MySQL, mais pas Aurora. Elle doit survivre à la perte d'une zone de disponibilité, servir des lectures sur des instances en lecture seule sans créer de réplicas séparés, et réduire la latence d'écriture par rapport à un Multi-AZ classique avec une seule instance de secours.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Une instance unique dans une zone, protégée par des instantanés automatiques",
+   "Une instance unique avec un réplica de lecture situé dans une autre Région",
+   "Un déploiement RDS Multi-AZ en cluster de bases de données, avec deux instances de lecture dans deux autres zones",
+   "Un déploiement RDS Multi-AZ en instance de base de données, avec une instance de secours synchrone"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Les instantanés permettent de restaurer, mais pas de survivre automatiquement à la perte de la zone.",
+   "La promotion du réplica est manuelle et la réplication asynchrone peut perdre des écritures : pas de bascule automatique.",
+   "Le cluster Multi-AZ comporte un écrivain et deux lecteurs qui servent les lectures et la bascule, avec une latence d'écriture souvent plus faible.",
+   "L'instance de secours de ce modèle n'accepte aucune lecture : le besoin de lectures sur les instances en lecture seule n'est pas satisfait."
+  ],
+  "motsCles": [
+   "lectures sans réplicas séparés",
+   "latence d'écriture",
+   "pas Aurora"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le cluster Multi-AZ comporte un écrivain et deux lecteurs qui servent les lectures et la bascule, avec une latence d'écriture souvent plus faible.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les instantanés permettent de restaurer, mais pas de survivre automatiquement à la perte de la zone.",
+     "serait_bonne_si": "Une indisponibilité de plusieurs heures était acceptable."
+    },
+    "1": {
+     "pourquoi_fausse": "La promotion du réplica est manuelle et la réplication asynchrone peut perdre des écritures : pas de bascule automatique.",
+     "serait_bonne_si": "Le besoin était une reprise après sinistre inter-Régions avec une perte tolérée."
+    },
+    "2": {
+     "pourquoi_vraie": "Le cluster Multi-AZ comporte un écrivain et deux lecteurs qui servent les lectures et la bascule, avec une latence d'écriture souvent plus faible."
+    },
+    "3": {
+     "pourquoi_fausse": "L'instance de secours de ce modèle n'accepte aucune lecture : le besoin de lectures sur les instances en lecture seule n'est pas satisfait.",
+     "serait_bonne_si": "Seule la haute disponibilité était demandée, sans lectures supplémentaires."
+    }
+   },
+   "piege": "Le Multi-AZ en instance garde un standby inaccessible ; le Multi-AZ en cluster a deux lecteurs actifs.",
+   "pour_retenir": "RDS (hors Aurora) : HA + lectures sur standbys : Multi-AZ DB cluster.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Multi-AZ cluster",
+     "diff": "Deux lecteurs actifs."
+    },
+    {
+     "service": "Multi-AZ instance",
+     "diff": "Standby inaccessible."
+    }
+   ],
+   "mots_cles": [
+    "lectures sans réplicas séparés",
+    "latence d'écriture",
+    "pas Aurora"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-04",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon RDS",
+   "Amazon EBS"
+  ],
+  "scenario": "Une base Amazon RDS for PostgreSQL de production supporte une charge transactionnelle qui exige 100 000 IOPS soutenues et une latence inférieure à la milliseconde, de façon constante. L'instance de base de données est d'une classe assez grande pour ces débits et le volume fait 2 To.",
+  "question": "Quel type de stockage choisir ?",
+  "choix": [
+   "Le stockage General Purpose SSD gp2, avec un volume agrandi pour augmenter les IOPS",
+   "Le stockage Provisioned IOPS SSD io2 Block Express, avec 100 000 IOPS provisionnées",
+   "Le stockage General Purpose SSD gp3, avec 100 000 IOPS provisionnées",
+   "Le stockage gp3 de 2 To, associé à une classe d'instance encore plus grande"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les IOPS de gp2 dépendent de la taille et plafonnent à 64 000 sur RDS, avec une latence moins constante.",
+   "io2 Block Express offre jusqu'à 256 000 IOPS avec une latence inférieure à la milliseconde, de façon constante.",
+   "Sur RDS PostgreSQL, gp3 plafonne à 64 000 IOPS : la cible de 100 000 ne peut pas être atteinte.",
+   "Une instance plus grande ne lève pas le plafond d'IOPS du type de volume gp3."
+  ],
+  "motsCles": [
+   "100 000 IOPS",
+   "sous la milliseconde",
+   "constante"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "io2 Block Express offre jusqu'à 256 000 IOPS avec une latence inférieure à la milliseconde, de façon constante.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les IOPS de gp2 dépendent de la taille et plafonnent à 64 000 sur RDS, avec une latence moins constante.",
+     "serait_bonne_si": "La charge était légère et tolérante à la latence."
+    },
+    "1": {
+     "pourquoi_vraie": "io2 Block Express offre jusqu'à 256 000 IOPS avec une latence inférieure à la milliseconde, de façon constante."
+    },
+    "2": {
+     "pourquoi_fausse": "Sur RDS PostgreSQL, gp3 plafonne à 64 000 IOPS : la cible de 100 000 ne peut pas être atteinte.",
+     "serait_bonne_si": "L'exigence était de 40 000 IOPS, atteignable avec gp3."
+    },
+    "3": {
+     "pourquoi_fausse": "Une instance plus grande ne lève pas le plafond d'IOPS du type de volume gp3.",
+     "serait_bonne_si": "Le plafond de l'instance était le seul facteur limitant et non le volume."
+    }
+   },
+   "piege": "Les plafonds d'IOPS diffèrent : gp3 64 000, io2 Block Express 256 000 sur RDS.",
+   "pour_retenir": "IOPS très élevées et latence constante sur RDS : io2 Block Express.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "io2 Block Express",
+     "diff": "Jusqu'à 256 000 IOPS."
+    },
+    {
+     "service": "gp3",
+     "diff": "Jusqu'à 64 000 IOPS."
+    }
+   ],
+   "mots_cles": [
+    "100 000 IOPS",
+    "sous la milliseconde",
+    "constante"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-05",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Aurora",
+   "Aurora Auto Scaling"
+  ],
+  "scenario": "Un site d'actualités utilise un cluster Amazon Aurora PostgreSQL. Le nombre de lecteurs simultanés varie fortement dans la journée : le CPU des réplicas dépasse 80 % lors des grandes actualités, puis retombe. L'équipe veut que le nombre de réplicas Aurora s'ajuste automatiquement, sans tâche manuelle.",
+  "question": "Quelle solution mettre en place ?",
+  "choix": [
+   "Un déploiement Multi-AZ avec une instance de secours supplémentaire dans une autre zone",
+   "Une instance principale plus grosse, redimensionnée une fois pour absorber tous les pics",
+   "Aurora Auto Scaling avec une politique de suivi de cible sur le CPU moyen des réplicas",
+   "Une alerte Amazon CloudWatch qui envoie un e-mail pour ajouter un réplica à la main"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "La réplication Multi-AZ vise la disponibilité : la configuration ne propose pas de lecteurs ajoutés selon le CPU.",
+   "La puissance de l'instance principale ne répartit pas les lectures et reste payée en dehors des pics.",
+   "Aurora Auto Scaling ajoute et retire des réplicas Aurora selon une métrique, comme le CPU moyen des lecteurs.",
+   "L'alerte prévient seulement une personne : l'ajustement n'est pas automatique, ce que l'équipe exige."
+  ],
+  "motsCles": [
+   "varie fortement",
+   "automatiquement",
+   "réplicas Aurora"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Aurora Auto Scaling ajoute et retire des réplicas Aurora selon une métrique, comme le CPU moyen des lecteurs.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La réplication Multi-AZ vise la disponibilité : la configuration ne propose pas de lecteurs ajoutés selon le CPU.",
+     "serait_bonne_si": "L'objectif était de survivre à la panne d'une zone de disponibilité."
+    },
+    "1": {
+     "pourquoi_fausse": "La puissance de l'instance principale ne répartit pas les lectures et reste payée en dehors des pics.",
+     "serait_bonne_si": "Les lectures étaient faibles et les écritures posaient problème."
+    },
+    "2": {
+     "pourquoi_vraie": "Aurora Auto Scaling ajoute et retire des réplicas Aurora selon une métrique, comme le CPU moyen des lecteurs."
+    },
+    "3": {
+     "pourquoi_fausse": "L'alerte prévient seulement une personne : l'ajustement n'est pas automatique, ce que l'équipe exige.",
+     "serait_bonne_si": "Les pics étaient rares et une intervention humaine était acceptable."
+    }
+   },
+   "piege": "Surveiller sans agir n'est pas du scaling : il faut une politique qui modifie le nombre de réplicas.",
+   "pour_retenir": "Lectures variables sur Aurora : Aurora Auto Scaling (réplicas).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Aurora Auto Scaling",
+     "diff": "Nombre de réplicas automatique."
+    },
+    {
+     "service": "Serverless v2",
+     "diff": "Taille de l'instance qui varie."
+    }
+   ],
+   "mots_cles": [
+    "varie fortement",
+    "automatiquement",
+    "réplicas Aurora"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-06",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB",
+   "TTL"
+  ],
+  "scenario": "Une application web stocke les sessions des utilisateurs dans une table Amazon DynamoDB. Chaque session doit disparaître automatiquement 24 heures après sa création. L'équipe veut que la suppression ne consomme pas de capacité d'écriture de la table et ne demande aucun code à exécuter.",
+  "question": "Quelle solution utiliser ?",
+  "choix": [
+   "Activer DynamoDB Streams et supprimer les éléments depuis le flux 24 heures plus tard",
+   "Activer la durée de vie (TTL) sur la table et stocker un horodatage d'expiration dans un attribut",
+   "Planifier une fonction Lambda toutes les heures qui analyse la table et supprime les sessions périmées",
+   "Créer une règle de cycle de vie sur la table, comme pour un compartiment Amazon S3"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les flux enregistrent les modifications, mais ne suppriment rien seuls : il faudrait du code et des écritures de suppression.",
+   "Le TTL supprime les éléments expirés sans consommer de capacité d'écriture, généralement sous quelques jours.",
+   "La fonction nécessite du code, et le Scan et les suppressions consomment de la capacité de lecture et d'écriture.",
+   "Les règles de cycle de vie existent pour S3, pas pour les tables DynamoDB."
+  ],
+  "motsCles": [
+   "24 heures",
+   "sans consommer de capacité d'écriture",
+   "aucun code"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le TTL supprime les éléments expirés sans consommer de capacité d'écriture, généralement sous quelques jours.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les flux enregistrent les modifications, mais ne suppriment rien seuls : il faudrait du code et des écritures de suppression.",
+     "serait_bonne_si": "L'équipe avait besoin d'auditer les modifications de sessions."
+    },
+    "1": {
+     "pourquoi_vraie": "Le TTL supprime les éléments expirés sans consommer de capacité d'écriture, généralement sous quelques jours."
+    },
+    "2": {
+     "pourquoi_fausse": "La fonction nécessite du code, et le Scan et les suppressions consomment de la capacité de lecture et d'écriture.",
+     "serait_bonne_si": "Le besoin imposait une suppression à la seconde près."
+    },
+    "3": {
+     "pourquoi_fausse": "Les règles de cycle de vie existent pour S3, pas pour les tables DynamoDB.",
+     "serait_bonne_si": "Les sessions étaient stockées sous forme d'objets dans Amazon S3."
+    }
+   },
+   "piege": "Le TTL supprime « dans les jours qui suivent » l'expiration, pas à la seconde près.",
+   "pour_retenir": "Expiration automatique d'éléments DynamoDB : TTL.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "TTL",
+     "diff": "Suppression gratuite en écriture."
+    },
+    {
+     "service": "Scan + Lambda",
+     "diff": "Coûteux et à coder."
+    }
+   ],
+   "mots_cles": [
+    "24 heures",
+    "sans consommer de capacité d'écriture",
+    "aucun code"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-07",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS DMS",
+   "AWS Schema Conversion Tool"
+  ],
+  "scenario": "Une entreprise migre une base Oracle sur site vers Amazon Aurora PostgreSQL. Le schéma contient des procédures stockées et des types spécifiques à Oracle. L'équipe doit convertir le schéma et le code, puis déplacer les données avec une interruption minimale.",
+  "question": "Quelle combinaison d'outils utiliser ?",
+  "choix": [
+   "Un instantané du volume de la base Oracle restauré comme cluster Aurora PostgreSQL",
+   "AWS DMS seul, qui convertit automatiquement toutes les procédures stockées d'Oracle",
+   "Un export Oracle Data Pump importé directement dans Aurora PostgreSQL",
+   "AWS Schema Conversion Tool pour le schéma et le code, puis AWS DMS pour la migration des données"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Un instantané ne change pas de moteur : on ne peut pas restaurer une base Oracle dans un cluster PostgreSQL.",
+   "DMS migre les données, mais ne convertit pas l'ensemble du schéma ni le code : une conversion dédiée est nécessaire.",
+   "Le format Data Pump est propre à Oracle : PostgreSQL ne peut pas l'importer et l'interruption serait longue.",
+   "Dans une migration hétérogène, l'outil de conversion traduit le schéma et le code, et DMS déplace les données, avec réplication continue possible."
+  ],
+  "motsCles": [
+   "Oracle vers Aurora PostgreSQL",
+   "procédures stockées",
+   "interruption minimale"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Dans une migration hétérogène, l'outil de conversion traduit le schéma et le code, et DMS déplace les données, avec réplication continue possible.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un instantané ne change pas de moteur : on ne peut pas restaurer une base Oracle dans un cluster PostgreSQL.",
+     "serait_bonne_si": "La source était déjà une base Aurora PostgreSQL."
+    },
+    "1": {
+     "pourquoi_fausse": "DMS migre les données, mais ne convertit pas l'ensemble du schéma ni le code : une conversion dédiée est nécessaire.",
+     "serait_bonne_si": "La migration était homogène, d'Oracle vers Oracle sur Amazon RDS."
+    },
+    "2": {
+     "pourquoi_fausse": "Le format Data Pump est propre à Oracle : PostgreSQL ne peut pas l'importer et l'interruption serait longue.",
+     "serait_bonne_si": "La cible était une instance Amazon RDS for Oracle."
+    },
+    "3": {
+     "pourquoi_vraie": "Dans une migration hétérogène, l'outil de conversion traduit le schéma et le code, et DMS déplace les données, avec réplication continue possible."
+    }
+   },
+   "piege": "Migration hétérogène : conversion du schéma (SCT) avant ou avec la migration des données (DMS).",
+   "pour_retenir": "Changement de moteur : SCT + DMS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SCT",
+     "diff": "Convertit schéma et code."
+    },
+    {
+     "service": "DMS",
+     "diff": "Déplace les données."
+    }
+   ],
+   "mots_cles": [
+    "Oracle vers Aurora PostgreSQL",
+    "procédures stockées",
+    "interruption minimale"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-08",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon Redshift"
+  ],
+  "scenario": "Dans un entrepôt Amazon Redshift, une grande table de faits de ventes est jointe en permanence à une grande table de commandes, sur la colonne « idCommande ». Les plans d'exécution montrent une forte redistribution de données entre les nœuds lors de chaque jointure. Les deux tables font plusieurs centaines de millions de lignes.",
+  "question": "Quel réglage améliore le plus ces jointures ?",
+  "choix": [
+   "Un style de distribution KEY sur la colonne « idCommande » pour les deux tables",
+   "Un style de distribution EVEN pour les deux tables",
+   "Un style de distribution ALL pour la grande table de faits",
+   "Un style de distribution AUTO pour la table de commandes uniquement"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Avec la même clé de distribution, les lignes jointes se trouvent sur le même nœud : la redistribution des données disparaît.",
+   "EVEN répartit les lignes en tournant : les lignes jointes sont sur des nœuds différents, donc la redistribution reste nécessaire.",
+   "ALL copie toute la table sur chaque nœud : pour des centaines de millions de lignes, c'est trop volumineux et lent à charger.",
+   "AUTO choisit selon la taille de la table, sans tenir compte de la clé de jointure avec une autre grande table."
+  ],
+  "motsCles": [
+   "redistribution",
+   "même colonne de jointure",
+   "centaines de millions de lignes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Avec la même clé de distribution, les lignes jointes se trouvent sur le même nœud : la redistribution des données disparaît.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Avec la même clé de distribution, les lignes jointes se trouvent sur le même nœud : la redistribution des données disparaît."
+    },
+    "1": {
+     "pourquoi_fausse": "EVEN répartit les lignes en tournant : les lignes jointes sont sur des nœuds différents, donc la redistribution reste nécessaire.",
+     "serait_bonne_si": "Les tables n'étaient jamais jointes entre elles."
+    },
+    "2": {
+     "pourquoi_fausse": "ALL copie toute la table sur chaque nœud : pour des centaines de millions de lignes, c'est trop volumineux et lent à charger.",
+     "serait_bonne_si": "La table de dimension était petite et lue par de nombreuses jointures."
+    },
+    "3": {
+     "pourquoi_fausse": "AUTO choisit selon la taille de la table, sans tenir compte de la clé de jointure avec une autre grande table.",
+     "serait_bonne_si": "Redshift pouvait décider seul pour une petite table sans jointures critiques."
+    }
+   },
+   "piege": "ALL convient aux petites tables de dimension, pas à deux grosses tables jointes.",
+   "pour_retenir": "Deux grosses tables jointes : même clé de distribution KEY.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "KEY",
+     "diff": "Colocalise les lignes de même clé."
+    },
+    {
+     "service": "ALL",
+     "diff": "Copie complète sur chaque nœud."
+    }
+   ],
+   "mots_cles": [
+    "redistribution",
+    "même colonne de jointure",
+    "centaines de millions de lignes"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/redshift/latest/dg/c_choosing_dist_sort.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-09",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon OpenSearch Service"
+  ],
+  "scenario": "Un site de vente en ligne stocke son catalogue dans une base relationnelle. Les clients veulent une recherche en texte libre tolérante aux fautes de frappe, avec un classement par pertinence et des filtres à facettes. Les requêtes SQL avec LIKE sont trop lentes et ne classent pas les résultats.",
+  "question": "Quel service ajouter pour la recherche ?",
+  "choix": [
+   "Amazon ElastiCache for Redis, qui met en cache les résultats des requêtes LIKE",
+   "Amazon Neptune, avec des relations entre produits et termes de recherche",
+   "Amazon OpenSearch Service, qui indexe le catalogue pour la recherche plein texte",
+   "Amazon Athena, qui interroge un export du catalogue stocké dans Amazon S3"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le cache accélère les requêtes répétées identiques, mais ne gère ni pertinence ni tolérance aux fautes.",
+   "Neptune parcourt des graphes de relations : il n'est pas conçu pour la recherche plein texte classée.",
+   "OpenSearch propose la recherche plein texte, la pertinence, la tolérance aux fautes et les agrégations à facettes.",
+   "Athena exécute du SQL analytique à la demande avec une latence de plusieurs secondes : inadapté à la recherche interactive classée."
+  ],
+  "motsCles": [
+   "texte libre",
+   "fautes de frappe",
+   "pertinence"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "OpenSearch propose la recherche plein texte, la pertinence, la tolérance aux fautes et les agrégations à facettes.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le cache accélère les requêtes répétées identiques, mais ne gère ni pertinence ni tolérance aux fautes.",
+     "serait_bonne_si": "Les mêmes requêtes exactes revenaient des milliers de fois."
+    },
+    "1": {
+     "pourquoi_fausse": "Neptune parcourt des graphes de relations : il n'est pas conçu pour la recherche plein texte classée.",
+     "serait_bonne_si": "La fonction voulue était des recommandations basées sur des relations entre achats."
+    },
+    "2": {
+     "pourquoi_vraie": "OpenSearch propose la recherche plein texte, la pertinence, la tolérance aux fautes et les agrégations à facettes."
+    },
+    "3": {
+     "pourquoi_fausse": "Athena exécute du SQL analytique à la demande avec une latence de plusieurs secondes : inadapté à la recherche interactive classée.",
+     "serait_bonne_si": "Il s'agissait de rapports ponctuels sur de gros volumes de fichiers."
+    }
+   },
+   "piege": "Le cache accélère le même résultat ; il ne change pas la qualité de la recherche.",
+   "pour_retenir": "Recherche plein texte et pertinence : OpenSearch Service.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "OpenSearch",
+     "diff": "Recherche plein texte."
+    },
+    {
+     "service": "Athena",
+     "diff": "SQL analytique sur S3."
+    }
+   ],
+   "mots_cles": [
+    "texte libre",
+    "fautes de frappe",
+    "pertinence"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ },
+ {
+  "id": "M3.3-S2-10",
+  "lesson_id": "3.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon DynamoDB",
+   "Cohérence"
+  ],
+  "scenario": "Une application bancaire écrit un solde dans une table Amazon DynamoDB, puis relit immédiatement le même élément dans la même Région pour l'afficher. De temps en temps, l'affichage montre encore l'ancienne valeur. L'équipe veut obtenir systématiquement la valeur la plus récente avec le moins de modifications.",
+  "question": "Quelle modification résout le problème ?",
+  "choix": [
+   "Placer DAX devant la table et lire par son point de terminaison",
+   "Demander une lecture fortement cohérente (ConsistentRead) sur la table de base",
+   "Lire l'élément dans une réplique de table globale d'une autre Région",
+   "Lire l'élément par un index secondaire global avec ConsistentRead activé"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "DAX est un cache dont les lectures sont à terme cohérentes : il peut renvoyer une valeur périmée.",
+   "Une lecture fortement cohérente renvoie la dernière écriture acquittée, au prix d'une consommation de lecture doublée.",
+   "La réplication entre Régions est asynchrone : la lecture peut être en retard et n'est pas fortement cohérente.",
+   "Les index secondaires globaux ne prennent pas en charge les lectures fortement cohérentes."
+  ],
+  "motsCles": [
+   "relit immédiatement",
+   "valeur la plus récente",
+   "table de base"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une lecture fortement cohérente renvoie la dernière écriture acquittée, au prix d'une consommation de lecture doublée.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "DAX est un cache dont les lectures sont à terme cohérentes : il peut renvoyer une valeur périmée.",
+     "serait_bonne_si": "L'application pouvait tolérer une valeur de quelques secondes de retard."
+    },
+    "1": {
+     "pourquoi_vraie": "Une lecture fortement cohérente renvoie la dernière écriture acquittée, au prix d'une consommation de lecture doublée."
+    },
+    "2": {
+     "pourquoi_fausse": "La réplication entre Régions est asynchrone : la lecture peut être en retard et n'est pas fortement cohérente.",
+     "serait_bonne_si": "Les utilisateurs lisaient dans une autre Région, avec un retard acceptable."
+    },
+    "3": {
+     "pourquoi_fausse": "Les index secondaires globaux ne prennent pas en charge les lectures fortement cohérentes.",
+     "serait_bonne_si": "La lecture passait par une clé de la table de base."
+    }
+   },
+   "piege": "DAX et les index globaux ne donnent que des lectures à terme cohérentes.",
+   "pour_retenir": "Lire la dernière écriture : ConsistentRead sur la table de base.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Lecture cohérente",
+     "diff": "Dernière écriture, table de base."
+    },
+    {
+     "service": "DAX / GSI",
+     "diff": "Cohérence à terme."
+    }
+   ],
+   "mots_cles": [
+    "relit immédiatement",
+    "valeur la plus récente",
+    "table de base"
+   ],
+   "lesson_id": "3.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+  },
+  "serie": 2,
+  "module": "3.3"
+ }
+]

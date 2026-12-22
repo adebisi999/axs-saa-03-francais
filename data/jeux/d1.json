@@ -1,0 +1,1651 @@
+{
+ "domaine": 1,
+ "principes": [
+  {
+   "id": "privilege",
+   "nom": "Accorder le moindre privilège"
+  },
+  {
+   "id": "profondeur",
+   "nom": "Défendre en profondeur"
+  },
+  {
+   "id": "chiffrer",
+   "nom": "Chiffrer partout"
+  },
+  {
+   "id": "tracer",
+   "nom": "Tout tracer"
+  }
+ ],
+ "A": [
+  {
+   "id": "J1-A01",
+   "service": "IAM",
+   "groupe": "Identités et accès",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Une application sur une instance EC2 doit lire un bucket S3 sans aucune clé stockée sur le disque.",
+   "pourquoi": "Le rôle IAM fournit des identifiants temporaires renouvelés automatiquement à l'instance.",
+   "choix": [
+    {
+     "nom": "Un rôle IAM attaché à l'instance (instance profile)"
+    },
+    {
+     "nom": "Une clé d'accès d'un utilisateur IAM dans un fichier de configuration",
+     "neFaitPas": "fournir des identifiants temporaires : la clé est permanente et reste lisible sur le disque."
+    },
+    {
+     "nom": "Le compte racine avec sa clé d'accès",
+     "neFaitPas": "respecter le moindre privilège : il possède tous les droits sans limite."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A02",
+   "service": "IAM",
+   "groupe": "Identités et accès",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Un compte externe, dans une autre organisation, doit pouvoir intervenir dans votre compte avec des droits limités et temporaires.",
+   "pourquoi": "AssumeRole donne des identifiants à durée limitée, gouvernés par la trust policy.",
+   "choix": [
+    {
+     "nom": "Un utilisateur IAM dont on communique le mot de passe",
+     "neFaitPas": "limiter dans le temps : les identifiants durent jusqu'à leur rotation manuelle."
+    },
+    {
+     "nom": "Un groupe IAM contenant le compte externe",
+     "neFaitPas": "accueillir un principal d'un autre compte : un groupe ne contient que des utilisateurs du même compte."
+    },
+    {
+     "nom": "Un rôle IAM assumable avec une trust policy vers ce compte"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A03",
+   "service": "IAM",
+   "groupe": "Identités et accès",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Les développeurs créent leurs propres rôles mais aucun ne doit dépasser un plafond de permissions fixé par la sécurité.",
+   "pourquoi": "La permissions boundary borne le maximum que peut obtenir un rôle créé.",
+   "choix": [
+    {
+     "nom": "Une policy IAM inline sur chaque rôle",
+     "neFaitPas": "imposer un plafond : le développeur peut la modifier ou la retirer."
+    },
+    {
+     "nom": "Une permissions boundary"
+    },
+    {
+     "nom": "Un groupe IAM nommé « limite »",
+     "neFaitPas": "borner les rôles : un groupe ne s'applique qu'aux utilisateurs qui en sont membres."
+    }
+   ],
+   "bonne": 1,
+   "piege": 2
+  },
+  {
+   "id": "J1-A04",
+   "service": "Organizations",
+   "groupe": "Gouvernance multi-comptes",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Aucun compte membre, même administrateur, ne doit pouvoir sortir de deux régions autorisées.",
+   "pourquoi": "La SCP plafonne tous les principaux des comptes visés, administrateurs inclus.",
+   "choix": [
+    {
+     "nom": "Une Service Control Policy (SCP) sur l'OU"
+    },
+    {
+     "nom": "Une policy IAM d'administrateur dans chaque compte",
+     "neFaitPas": "empêcher un administrateur local : il peut la détacher ou la modifier."
+    },
+    {
+     "nom": "Une règle AWS Config",
+     "neFaitPas": "bloquer l'action : elle évalue la conformité après coup, sans refuser l'appel."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A05",
+   "service": "IAM",
+   "groupe": "Identités et accès",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Le personnel doit accéder à plusieurs comptes AWS avec ses identifiants d'entreprise, sans créer d'utilisateur IAM par compte.",
+   "pourquoi": "Identity Center centralise l'accès SSO et les permission sets pour tous les comptes.",
+   "choix": [
+    {
+     "nom": "Un utilisateur IAM dans chaque compte",
+     "neFaitPas": "éviter la multiplication des identités : on crée justement un utilisateur par compte."
+    },
+    {
+     "nom": "Amazon Cognito user pool",
+     "neFaitPas": "donner accès à la console AWS des employés : il authentifie les utilisateurs d'une application."
+    },
+    {
+     "nom": "IAM Identity Center"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A06",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Identités et accès",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Les clients d'une application mobile doivent s'inscrire, se connecter et recevoir des jetons pour appeler une API.",
+   "pourquoi": "Un user pool gère inscription, connexion et émission de jetons JWT.",
+   "choix": [
+    {
+     "nom": "IAM Identity Center",
+     "neFaitPas": "gérer des clients d'application : il vise les employés qui accèdent aux comptes AWS."
+    },
+    {
+     "nom": "Amazon Cognito user pool"
+    },
+    {
+     "nom": "Un utilisateur IAM par client",
+     "neFaitPas": "passer à l'échelle : IAM n'est pas fait pour des millions d'utilisateurs finaux."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J1-A07",
+   "service": "Secrets Manager",
+   "groupe": "Secrets et clés",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Un mot de passe de base de données doit être stocké chiffré et renouvelé automatiquement sans redéploiement.",
+   "pourquoi": "Secrets Manager chiffre via KMS et supporte la rotation native pour RDS.",
+   "choix": [
+    {
+     "nom": "AWS Secrets Manager"
+    },
+    {
+     "nom": "Une variable d'environnement dans la définition de tâche",
+     "neFaitPas": "assurer la rotation : changer le secret exige de redéployer la tâche."
+    },
+    {
+     "nom": "Un fichier de configuration dans un bucket S3",
+     "neFaitPas": "orchestrer une rotation : S3 stocke un objet sans gérer le cycle de vie du secret."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A08",
+   "service": "KMS",
+   "groupe": "Secrets et clés",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "L'équipe doit contrôler qui peut utiliser la clé qui chiffre les volumes, avec journal de chaque usage.",
+   "pourquoi": "Une clé gérée par le client dans KMS offre key policy et traces CloudTrail.",
+   "choix": [
+    {
+     "nom": "Une clé gérée par AWS (aws/ebs)",
+     "neFaitPas": "laisser la main sur la key policy : on ne peut ni la modifier ni la désactiver."
+    },
+    {
+     "nom": "Une clé de chiffrement conservée dans l'application",
+     "neFaitPas": "tracer chaque usage : aucune journalisation native n'existe."
+    },
+    {
+     "nom": "Une clé KMS gérée par le client"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A09",
+   "service": "KMS",
+   "groupe": "Secrets et clés",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Les clés doivent résider dans un module matériel dédié à un seul client, validé FIPS 140-2 niveau 3.",
+   "pourquoi": "CloudHSM fournit un HSM mono-locataire sous contrôle exclusif du client.",
+   "choix": [
+    {
+     "nom": "Une clé KMS standard",
+     "neFaitPas": "garantir un matériel dédié : KMS standard utilise des HSM partagés gérés par AWS."
+    },
+    {
+     "nom": "AWS CloudHSM"
+    },
+    {
+     "nom": "AWS Secrets Manager",
+     "neFaitPas": "héberger des clés cryptographiques : il stocke des secrets applicatifs."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J1-A10",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Chiffrement en transit",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Un ALB doit servir du HTTPS avec un certificat renouvelé automatiquement.",
+   "pourquoi": "ACM provisionne et renouvelle les certificats publics associés aux services intégrés.",
+   "choix": [
+    {
+     "nom": "AWS Certificate Manager (ACM)"
+    },
+    {
+     "nom": "Un certificat importé dans IAM, renouvelé à la main",
+     "neFaitPas": "automatiser le renouvellement : l'équipe doit le remplacer elle-même."
+    },
+    {
+     "nom": "Un certificat auto-signé sur chaque cible",
+     "neFaitPas": "être approuvé par les navigateurs : aucune autorité reconnue ne le signe."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A11",
+   "service": "S3",
+   "groupe": "Protection des données",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Les objets d'un bucket doivent être chiffrés côté serveur avec une clé dont l'usage est tracé et contrôlé.",
+   "pourquoi": "SSE-KMS chiffre à l'écriture et trace chaque usage de clé.",
+   "choix": [
+    {
+     "nom": "SSE-S3",
+     "neFaitPas": "donner un contrôle sur la key policy : la clé est gérée entièrement par S3."
+    },
+    {
+     "nom": "Aucun chiffrement car le bucket est privé",
+     "neFaitPas": "protéger les données au repos : le blocage d'accès public ne chiffre rien."
+    },
+    {
+     "nom": "SSE-KMS"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A12",
+   "service": "S3",
+   "groupe": "Protection des données",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Aucun bucket du compte ne doit jamais devenir public, même par erreur d'un administrateur de bucket.",
+   "pourquoi": "S3 Block Public Access au niveau compte surclasse les ACL et policies de bucket.",
+   "choix": [
+    {
+     "nom": "Une bucket policy sur chaque bucket",
+     "neFaitPas": "couvrir les futurs buckets : chacun doit être configuré un par un."
+    },
+    {
+     "nom": "S3 Block Public Access au niveau du compte"
+    },
+    {
+     "nom": "Une ACL privée par objet",
+     "neFaitPas": "empêcher une policy permissive : l'ACL ne neutralise pas une bucket policy publique."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J1-A13",
+   "service": "S3",
+   "groupe": "Protection des données",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Des journaux d'audit doivent être conservés 7 ans sans qu'aucun utilisateur, administrateur compris, puisse les modifier.",
+   "pourquoi": "S3 Object Lock en mode Compliance interdit toute suppression avant la fin de rétention.",
+   "choix": [
+    {
+     "nom": "S3 Object Lock en mode Compliance"
+    },
+    {
+     "nom": "Le versioning S3 seul",
+     "neFaitPas": "empêcher la suppression définitive : un administrateur peut supprimer les versions."
+    },
+    {
+     "nom": "Une règle de cycle de vie vers Glacier",
+     "neFaitPas": "interdire la modification : elle gère le coût, pas l'immutabilité."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A14",
+   "service": "VPC",
+   "groupe": "Réseau",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Une base de données doit accepter le trafic uniquement des serveurs d'application, quelle que soit leur adresse IP.",
+   "pourquoi": "Un groupe de sécurité peut référencer un autre groupe de sécurité comme source.",
+   "choix": [
+    {
+     "nom": "Une ACL réseau listant les IP des serveurs",
+     "neFaitPas": "suivre des instances qui changent d'IP : elle raisonne sur des plages CIDR."
+    },
+    {
+     "nom": "Une route vers l'Internet gateway",
+     "neFaitPas": "limiter la source : une route ne filtre pas le trafic entrant."
+    },
+    {
+     "nom": "Un groupe de sécurité avec le groupe des serveurs comme source"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A15",
+   "service": "VPC",
+   "groupe": "Réseau",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Des instances privées doivent télécharger des correctifs sur Internet sans être joignables depuis Internet.",
+   "pourquoi": "La NAT gateway permet les connexions sortantes sans autoriser d'entrées initiées de l'extérieur.",
+   "choix": [
+    {
+     "nom": "Une Internet gateway avec route directe",
+     "neFaitPas": "empêcher les connexions entrantes : l'instance deviendrait joignable avec une IP publique."
+    },
+    {
+     "nom": "Une NAT gateway dans un sous-réseau public"
+    },
+    {
+     "nom": "Un VPC peering vers un autre VPC",
+     "neFaitPas": "donner une sortie Internet : le peering n'est pas transitif vers Internet."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J1-A16",
+   "service": "VPC",
+   "groupe": "Réseau",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Des instances privées doivent lire S3 sans que le trafic traverse Internet ni une NAT gateway.",
+   "pourquoi": "Un endpoint de passerelle S3 route le trafic via le réseau AWS, sans coût de NAT.",
+   "choix": [
+    {
+     "nom": "Un gateway endpoint S3"
+    },
+    {
+     "nom": "Une NAT gateway",
+     "neFaitPas": "éviter de passer par Internet : le trafic sort via l'Internet gateway."
+    },
+    {
+     "nom": "Un VPN site-à-site",
+     "neFaitPas": "atteindre S3 depuis le VPC : il relie un réseau externe au VPC."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A17",
+   "service": "CloudFront",
+   "groupe": "Protection en périphérie",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Un bucket S3 ne doit être accessible qu'au travers de la distribution CloudFront, jamais en direct.",
+   "pourquoi": "Origin Access Control restreint le bucket à CloudFront.",
+   "choix": [
+    {
+     "nom": "Un bucket public avec une URL difficile à deviner",
+     "neFaitPas": "restreindre l'accès : une URL connue reste lisible par tous."
+    },
+    {
+     "nom": "Une ACL sur chaque objet",
+     "neFaitPas": "identifier CloudFront : elle ne distingue pas le service des autres demandeurs."
+    },
+    {
+     "nom": "Origin Access Control (OAC)"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A18",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Protection en périphérie",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Une API publique doit bloquer les injections SQL et limiter chaque IP à un nombre de requêtes par minute.",
+   "pourquoi": "AWS WAF filtre au niveau HTTP avec règles gérées et règles basées sur le débit.",
+   "choix": [
+    {
+     "nom": "Un groupe de sécurité",
+     "neFaitPas": "inspecter le contenu des requêtes : il filtre ports et adresses seulement."
+    },
+    {
+     "nom": "AWS WAF"
+    },
+    {
+     "nom": "Une ACL réseau",
+     "neFaitPas": "bloquer par motif d'attaque : elle n'analyse pas la charge HTTP."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J1-A19",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Protection en périphérie",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Une application critique veut une réponse d'experts et une protection des coûts lors d'une attaque DDoS volumétrique.",
+   "pourquoi": "Shield Advanced ajoute équipe de réponse (SRT) et protection contre les pics de facturation.",
+   "choix": [
+    {
+     "nom": "AWS Shield Advanced"
+    },
+    {
+     "nom": "AWS Shield Standard",
+     "neFaitPas": "fournir un support expert : il protège automatiquement sans équipe dédiée."
+    },
+    {
+     "nom": "AWS WAF seul",
+     "neFaitPas": "absorber une attaque volumétrique : il filtre au niveau applicatif."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A20",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Détection",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Il faut détecter des comportements suspects (appels d'API inhabituels, communication vers des domaines malveillants) sans agent.",
+   "pourquoi": "GuardDuty analyse CloudTrail, journaux de flux VPC et DNS pour signaler des menaces.",
+   "choix": [
+    {
+     "nom": "Amazon Inspector",
+     "neFaitPas": "détecter une activité de compte suspecte : il cherche des vulnérabilités logicielles."
+    },
+    {
+     "nom": "Amazon Macie",
+     "neFaitPas": "analyser le comportement des API : il repère des données sensibles dans S3."
+    },
+    {
+     "nom": "Amazon GuardDuty"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A21",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Détection",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "besoin": "Il faut localiser les données personnelles (numéros de sécurité sociale, cartes bancaires) stockées dans des buckets S3.",
+   "pourquoi": "Macie classe automatiquement les données sensibles dans S3.",
+   "choix": [
+    {
+     "nom": "Amazon GuardDuty",
+     "neFaitPas": "découvrir le contenu des objets : il détecte des menaces, pas des données sensibles."
+    },
+    {
+     "nom": "Amazon Macie"
+    },
+    {
+     "nom": "AWS Config",
+     "neFaitPas": "identifier des numéros personnels : il suit la configuration des ressources."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J1-A22",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Détection",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Il faut balayer en continu les instances EC2 et les images de conteneurs à la recherche de vulnérabilités connues (CVE).",
+   "pourquoi": "Inspector évalue en continu les vulnérabilités logicielles.",
+   "choix": [
+    {
+     "nom": "Amazon Inspector"
+    },
+    {
+     "nom": "Amazon GuardDuty",
+     "neFaitPas": "trouver des CVE : il détecte des menaces actives dans les journaux."
+    },
+    {
+     "nom": "AWS Trusted Advisor",
+     "neFaitPas": "scanner les paquets installés : il fait des recommandations générales de bonnes pratiques."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J1-A23",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Audit",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "besoin": "Il faut savoir qui a supprimé un groupe de sécurité hier, depuis quelle IP et avec quel principal.",
+   "pourquoi": "CloudTrail enregistre les appels d'API du compte avec l'identité et l'adresse source.",
+   "choix": [
+    {
+     "nom": "Amazon CloudWatch Logs seul",
+     "neFaitPas": "journaliser les appels d'API : il stocke des journaux applicatifs envoyés par les ressources."
+    },
+    {
+     "nom": "VPC Flow Logs",
+     "neFaitPas": "attribuer l'action à un principal : il décrit du trafic réseau, pas des appels d'API."
+    },
+    {
+     "nom": "AWS CloudTrail"
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J1-A24",
+   "service": "Sécurité (ACM, Config…)",
+   "groupe": "Audit",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "besoin": "Il faut être alerté dès qu'un groupe de sécurité autorise le port 22 depuis 0.0.0.0/0, avec historique des changements.",
+   "pourquoi": "AWS Config évalue la conformité des configurations avec des règles et conserve l'historique.",
+   "choix": [
+    {
+     "nom": "AWS CloudTrail seul",
+     "neFaitPas": "évaluer la conformité : il journalise les appels, sans règle d'état souhaité."
+    },
+    {
+     "nom": "AWS Config"
+    },
+    {
+     "nom": "Amazon Inspector",
+     "neFaitPas": "vérifier les groupes de sécurité : il analyse des vulnérabilités logicielles."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  }
+ ],
+ "B": [
+  {
+   "id": "J1-B01",
+   "service": "Organizations",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "resume": "Les droits de plusieurs comptes doivent être plafonnés par l'organisation, même pour les administrateurs.",
+   "court": [
+    "Dans l'",
+    {
+     "k": 0,
+     "t": "organisation"
+    },
+    ", ",
+    {
+     "k": 1,
+     "t": "aucun compte"
+    },
+    " ne doit pouvoir ",
+    {
+     "k": 2,
+     "t": "sortir des régions autorisées"
+    },
+    ", même un ",
+    {
+     "k": 3,
+     "t": "administrateur local"
+    },
+    "."
+   ],
+   "long": [
+    "Une société a regroupé ses comptes sous une ",
+    {
+     "k": 0,
+     "t": "organisation"
+    },
+    ". La conformité exige qu'",
+    {
+     "k": 1,
+     "t": "aucun compte"
+    },
+    " ne puisse ",
+    {
+     "k": 2,
+     "t": "sortir des régions autorisées"
+    },
+    ". Les ",
+    {
+     "k": 3,
+     "t": "administrateurs locaux"
+    },
+    " gèrent leurs ressources et les budgets sont revus chaque mois."
+   ],
+   "fragments": [
+    {
+     "texte": "organisation",
+     "bon": false
+    },
+    {
+     "texte": "aucun compte",
+     "bon": true
+    },
+    {
+     "texte": "sortir des régions autorisées",
+     "bon": true
+    },
+    {
+     "texte": "administrateur local",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une policy IAM par compte",
+    "Une SCP",
+    "Une règle AWS Config",
+    "Une permissions boundary"
+   ],
+   "bonne": 1,
+   "regle": "Plafond valable pour des comptes entiers : SCP.",
+   "pourquoi": "Un administrateur peut modifier une policy de son compte, pas la SCP du niveau supérieur."
+  },
+  {
+   "id": "J1-B02",
+   "service": "IAM",
+   "principes": [
+    "privilege"
+   ],
+   "lesson_id": "1.1",
+   "section_id": null,
+   "resume": "Des développeurs créent des rôles dans leur compte, qui ne doivent jamais dépasser un plafond.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "développeur"
+    },
+    " peut ",
+    {
+     "k": 1,
+     "t": "créer des rôles"
+    },
+    " mais ceux-ci ne doivent ",
+    {
+     "k": 2,
+     "t": "jamais dépasser un plafond"
+    },
+    " fixé pour ",
+    {
+     "k": 3,
+     "t": "cet utilisateur"
+    },
+    "."
+   ],
+   "long": [
+    "Dans un compte unique, un ",
+    {
+     "k": 0,
+     "t": "développeur"
+    },
+    " doit pouvoir ",
+    {
+     "k": 1,
+     "t": "créer des rôles"
+    },
+    " pour ses fonctions Lambda. La sécurité veut que ces rôles ne puissent ",
+    {
+     "k": 2,
+     "t": "jamais dépasser un plafond"
+    },
+    " précis. La limite concerne ",
+    {
+     "k": 3,
+     "t": "cet utilisateur"
+    },
+    " et ses créations, pas le reste du compte."
+   ],
+   "fragments": [
+    {
+     "texte": "développeur",
+     "bon": false
+    },
+    {
+     "texte": "créer des rôles",
+     "bon": true
+    },
+    {
+     "texte": "jamais dépasser un plafond",
+     "bon": true
+    },
+    {
+     "texte": "cet utilisateur",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une SCP",
+    "Une permissions boundary",
+    "Un groupe IAM",
+    "Une bucket policy"
+   ],
+   "bonne": 1,
+   "regle": "Plafond d'un utilisateur ou rôle dans un compte : permissions boundary.",
+   "pourquoi": "La SCP vise des comptes entiers ; la boundary borne les droits effectifs d'une identité."
+  },
+  {
+   "id": "J1-B03",
+   "service": "S3",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "resume": "Les objets doivent être chiffrés avec une clé que le client contrôle et dont chaque usage est tracé.",
+   "court": [
+    "Les objets doivent être ",
+    {
+     "k": 0,
+     "t": "chiffrés"
+    },
+    " avec une ",
+    {
+     "k": 1,
+     "t": "clé contrôlée par le client"
+    },
+    " dont ",
+    {
+     "k": 2,
+     "t": "chaque usage est tracé"
+    },
+    " dans un ",
+    {
+     "k": 3,
+     "t": "bucket S3"
+    },
+    "."
+   ],
+   "long": [
+    "Une équipe stocke des documents dans un ",
+    {
+     "k": 3,
+     "t": "bucket S3"
+    },
+    ". Elle veut qu'ils soient ",
+    {
+     "k": 0,
+     "t": "chiffrés"
+    },
+    " à l'écriture, avec une ",
+    {
+     "k": 1,
+     "t": "clé contrôlée par le client"
+    },
+    " (key policy). L'audit demande que ",
+    {
+     "k": 2,
+     "t": "chaque usage soit tracé"
+    },
+    ". Le volume est modeste."
+   ],
+   "fragments": [
+    {
+     "texte": "chiffrés",
+     "bon": false
+    },
+    {
+     "texte": "clé contrôlée par le client",
+     "bon": true
+    },
+    {
+     "texte": "chaque usage est tracé",
+     "bon": true
+    },
+    {
+     "texte": "bucket S3",
+     "bon": false
+    }
+   ],
+   "options": [
+    "SSE-S3",
+    "SSE-KMS avec une clé gérée par le client",
+    "Chiffrement uniquement en transit",
+    "SSE-C avec clé dans le code"
+   ],
+   "bonne": 1,
+   "regle": "Contrôle de la clé et traçabilité : SSE-KMS avec clé cliente.",
+   "pourquoi": "SSE-S3 n'offre ni key policy ni trace par usage ; KMS journalise chaque appel dans CloudTrail."
+  },
+  {
+   "id": "J1-B04",
+   "service": "Secrets Manager",
+   "principes": [
+    "chiffrer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "resume": "Un secret doit changer automatiquement tous les 30 jours.",
+   "court": [
+    "Un ",
+    {
+     "k": 0,
+     "t": "mot de passe"
+    },
+    " doit être ",
+    {
+     "k": 1,
+     "t": "renouvelé automatiquement"
+    },
+    " tous les ",
+    {
+     "k": 2,
+     "t": "30 jours"
+    },
+    " pour une ",
+    {
+     "k": 3,
+     "t": "base RDS"
+    },
+    "."
+   ],
+   "long": [
+    "Une application lit un ",
+    {
+     "k": 0,
+     "t": "mot de passe"
+    },
+    " de ",
+    {
+     "k": 3,
+     "t": "base RDS"
+    },
+    ". La politique impose qu'il soit ",
+    {
+     "k": 1,
+     "t": "renouvelé automatiquement"
+    },
+    " tous les ",
+    {
+     "k": 2,
+     "t": "30 jours"
+    },
+    " sans toucher au code. Chaque lecture doit être chiffrée au repos."
+   ],
+   "fragments": [
+    {
+     "texte": "mot de passe",
+     "bon": false
+    },
+    {
+     "texte": "renouvelé automatiquement",
+     "bon": true
+    },
+    {
+     "texte": "30 jours",
+     "bon": false
+    },
+    {
+     "texte": "base RDS",
+     "bon": true
+    }
+   ],
+   "options": [
+    "SSM Parameter Store standard",
+    "AWS Secrets Manager",
+    "Un fichier chiffré dans S3",
+    "Une variable d'environnement"
+   ],
+   "bonne": 1,
+   "regle": "Rotation automatique native : Secrets Manager.",
+   "pourquoi": "Parameter Store stocke des valeurs mais n'assure pas de rotation intégrée."
+  },
+  {
+   "id": "J1-B05",
+   "service": "VPC",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "resume": "Une instance privée doit sortir sur Internet sans y être joignable.",
+   "court": [
+    "Une instance ",
+    {
+     "k": 0,
+     "t": "privée"
+    },
+    " doit ",
+    {
+     "k": 1,
+     "t": "sortir"
+    },
+    " sur Internet, mais ",
+    {
+     "k": 2,
+     "t": "personne ne doit l'atteindre"
+    },
+    " depuis ",
+    {
+     "k": 3,
+     "t": "l'extérieur"
+    },
+    "."
+   ],
+   "long": [
+    "Des serveurs sont dans un sous-réseau ",
+    {
+     "k": 0,
+     "t": "privé"
+    },
+    ". Ils doivent ",
+    {
+     "k": 1,
+     "t": "sortir"
+    },
+    " sur Internet pour récupérer des mises à jour. Les règles précisent que ",
+    {
+     "k": 2,
+     "t": "personne ne doit pouvoir l'atteindre"
+    },
+    " depuis ",
+    {
+     "k": 3,
+     "t": "l'extérieur"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "privée",
+     "bon": false
+    },
+    {
+     "texte": "sortir",
+     "bon": true
+    },
+    {
+     "texte": "personne ne doit l'atteindre",
+     "bon": true
+    },
+    {
+     "texte": "l'extérieur",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une NAT gateway",
+    "Une Internet gateway et une IP publique",
+    "Un VPC peering",
+    "Un gateway endpoint"
+   ],
+   "bonne": 0,
+   "regle": "Sortie seule : NAT gateway.",
+   "pourquoi": "Avec une Internet gateway et IP publique, l'instance deviendrait joignable."
+  },
+  {
+   "id": "J1-B06",
+   "service": "VPC",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "resume": "Une base ne doit accepter que le trafic issu d'un groupe de serveurs d'application.",
+   "court": [
+    "Une base doit accepter ",
+    {
+     "k": 0,
+     "t": "uniquement"
+    },
+    " le trafic du ",
+    {
+     "k": 1,
+     "t": "groupe de serveurs"
+    },
+    ", quelles que soient leurs ",
+    {
+     "k": 2,
+     "t": "adresses IP"
+    },
+    ", sur le ",
+    {
+     "k": 3,
+     "t": "port 3306"
+    },
+    "."
+   ],
+   "long": [
+    "Une base MySQL écoute sur le ",
+    {
+     "k": 3,
+     "t": "port 3306"
+    },
+    ". Seul le ",
+    {
+     "k": 1,
+     "t": "groupe de serveurs"
+    },
+    " d'application doit s'y connecter, et leurs ",
+    {
+     "k": 2,
+     "t": "adresses IP"
+    },
+    " changent à chaque mise à l'échelle. Rien d'autre ",
+    {
+     "k": 0,
+     "t": "ne doit passer"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "uniquement",
+     "bon": false
+    },
+    {
+     "texte": "groupe de serveurs",
+     "bon": true
+    },
+    {
+     "texte": "adresses IP",
+     "bon": true
+    },
+    {
+     "texte": "port 3306",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Une ACL réseau avec les CIDR",
+    "Un groupe de sécurité référençant le groupe source",
+    "Une route vers un NAT",
+    "Une règle WAF"
+   ],
+   "bonne": 1,
+   "regle": "Source dynamique : groupe de sécurité référençant un groupe.",
+   "pourquoi": "Une ACL raisonne en CIDR et n'est pas adaptée à des IP qui changent."
+  },
+  {
+   "id": "J1-B07",
+   "service": "S3",
+   "principes": [
+    "tracer"
+   ],
+   "lesson_id": "1.3",
+   "section_id": null,
+   "resume": "Les journaux d'audit ne doivent pas pouvoir être supprimés pendant la rétention.",
+   "court": [
+    "Des journaux d'",
+    {
+     "k": 0,
+     "t": "audit"
+    },
+    " doivent rester ",
+    {
+     "k": 1,
+     "t": "inaltérables"
+    },
+    " pendant ",
+    {
+     "k": 2,
+     "t": "7 ans"
+    },
+    ", même pour un ",
+    {
+     "k": 3,
+     "t": "administrateur"
+    },
+    "."
+   ],
+   "long": [
+    "Une banque conserve des journaux d'",
+    {
+     "k": 0,
+     "t": "audit"
+    },
+    " dans S3. Ils doivent rester ",
+    {
+     "k": 1,
+     "t": "inaltérables"
+    },
+    " pendant ",
+    {
+     "k": 2,
+     "t": "7 ans"
+    },
+    ". Même un ",
+    {
+     "k": 3,
+     "t": "administrateur"
+    },
+    " ne doit pas pouvoir les effacer, et l'accès en lecture reste ouvert à l'audit."
+   ],
+   "fragments": [
+    {
+     "texte": "audit",
+     "bon": false
+    },
+    {
+     "texte": "inaltérables",
+     "bon": true
+    },
+    {
+     "texte": "7 ans",
+     "bon": false
+    },
+    {
+     "texte": "administrateur",
+     "bon": true
+    }
+   ],
+   "options": [
+    "Le versioning S3",
+    "Une règle de cycle de vie",
+    "S3 Object Lock en mode Compliance",
+    "Une bucket policy refusant DeleteObject"
+   ],
+   "bonne": 2,
+   "regle": "Immutabilité même pour l'administrateur : Object Lock Compliance.",
+   "pourquoi": "Une bucket policy peut être modifiée par qui a les droits ; Compliance ne peut pas être levé."
+  },
+  {
+   "id": "J1-B08",
+   "service": "Sécurité (ACM, Config…)",
+   "principes": [
+    "profondeur"
+   ],
+   "lesson_id": "1.2",
+   "section_id": null,
+   "resume": "Détecter une activité de compte inhabituelle plutôt que des failles logicielles.",
+   "court": [
+    "Il faut ",
+    {
+     "k": 0,
+     "t": "détecter"
+    },
+    " une ",
+    {
+     "k": 1,
+     "t": "activité inhabituelle"
+    },
+    " dans les ",
+    {
+     "k": 2,
+     "t": "appels d'API"
+    },
+    ", pas des ",
+    {
+     "k": 3,
+     "t": "vulnérabilités logicielles"
+    },
+    "."
+   ],
+   "long": [
+    "L'équipe veut ",
+    {
+     "k": 0,
+     "t": "détecter"
+    },
+    " une ",
+    {
+     "k": 1,
+     "t": "activité inhabituelle"
+    },
+    " : appels d'API depuis un pays inconnu, usage de clés volées. Elle analyse les ",
+    {
+     "k": 2,
+     "t": "appels d'API"
+    },
+    ", pas les ",
+    {
+     "k": 3,
+     "t": "vulnérabilités logicielles"
+    },
+    " des paquets."
+   ],
+   "fragments": [
+    {
+     "texte": "détecter",
+     "bon": false
+    },
+    {
+     "texte": "activité inhabituelle",
+     "bon": true
+    },
+    {
+     "texte": "appels d'API",
+     "bon": true
+    },
+    {
+     "texte": "vulnérabilités logicielles",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Amazon Inspector",
+    "Amazon GuardDuty",
+    "AWS Trusted Advisor",
+    "Amazon Macie"
+   ],
+   "bonne": 1,
+   "regle": "Menaces sur compte et réseau : GuardDuty.",
+   "pourquoi": "Inspector cherche des CVE ; GuardDuty analyse CloudTrail, DNS et flux."
+  }
+ ],
+ "C": [
+  {
+   "id": "J1-C01",
+   "service": "VPC",
+   "lesson_id": "1.2",
+   "principes": [
+    "profondeur"
+   ],
+   "titre": "Base exposée à Internet",
+   "besoin": "Une application web sert des clients publics. La base de données ne doit jamais être joignable depuis Internet.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Internet"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB (sous-réseau public)"
+    },
+    {
+     "id": "n3",
+     "nom": "EC2 application (sous-réseau privé)"
+    },
+    {
+     "id": "n4",
+     "nom": "RDS (sous-réseau public, accessible publiquement)"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "RDS est placée dans un sous-réseau public et accessible publiquement : elle est joignable depuis Internet.",
+   "corrections": [
+    {
+     "texte": "Déplacer RDS dans un sous-réseau privé et désactiver l'accès public",
+     "bonne": true,
+     "pourquoi": "Aucune route vers Internet et seul le groupe de l'application peut la joindre."
+    },
+    {
+     "texte": "Garder RDS publique et ajouter un mot de passe plus long",
+     "bonne": false,
+     "pourquoi": "Le port reste exposé ; le mot de passe ne réduit pas la surface d'attaque."
+    },
+    {
+     "texte": "Placer l'ALB dans le sous-réseau privé",
+     "bonne": false,
+     "pourquoi": "Les clients ne pourraient plus joindre l'ALB, et la base resterait publique."
+    },
+    {
+     "texte": "Ajouter une NAT gateway devant RDS",
+     "bonne": false,
+     "pourquoi": "Une NAT ne fait que sortir ; elle ne retire pas l'exposition publique."
+    }
+   ]
+  },
+  {
+   "id": "J1-C02",
+   "service": "S3",
+   "lesson_id": "1.3",
+   "principes": [
+    "chiffrer"
+   ],
+   "titre": "Transfert en clair vers S3",
+   "besoin": "Des fichiers sensibles sont envoyés vers S3 depuis des postes de bureau. Aucune donnée ne doit circuler en clair sur le réseau.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Poste de bureau"
+    },
+    {
+     "id": "n2",
+     "nom": "Application cliente (HTTP)"
+    },
+    {
+     "id": "n3",
+     "nom": "Internet"
+    },
+    {
+     "id": "n4",
+     "nom": "Bucket S3 (chiffré au repos)"
+    }
+   ],
+   "defaut": "n2",
+   "defaut_pourquoi": "La liaison utilise HTTP : les données circulent en clair, le chiffrement au repos n'y change rien.",
+   "corrections": [
+    {
+     "texte": "Utiliser HTTPS et refuser dans la bucket policy les requêtes sans TLS (aws:SecureTransport)",
+     "bonne": true,
+     "pourquoi": "Le chiffrement en transit est imposé côté client et côté bucket."
+    },
+    {
+     "texte": "Activer SSE-KMS une seconde fois",
+     "bonne": false,
+     "pourquoi": "Cela protège au repos, pas pendant le transfert."
+    },
+    {
+     "texte": "Mettre le bucket en privé",
+     "bonne": false,
+     "pourquoi": "Le contrôle d'accès ne chiffre pas le trafic."
+    },
+    {
+     "texte": "Activer le versioning",
+     "bonne": false,
+     "pourquoi": "Il aide à restaurer, il ne chiffre rien."
+    }
+   ]
+  },
+  {
+   "id": "J1-C03",
+   "service": "IAM",
+   "lesson_id": "1.1",
+   "principes": [
+    "privilege"
+   ],
+   "titre": "Rôle trop puissant",
+   "besoin": "Une fonction Lambda doit seulement lire les objets d'un bucket S3 précis, rien d'autre.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Événement S3"
+    },
+    {
+     "id": "n2",
+     "nom": "Fonction Lambda"
+    },
+    {
+     "id": "n3",
+     "nom": "Rôle d'exécution (AdministratorAccess)"
+    },
+    {
+     "id": "n4",
+     "nom": "Bucket S3 de destination"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "Le rôle d'exécution porte AdministratorAccess : bien plus que la lecture d'un bucket.",
+   "corrections": [
+    {
+     "texte": "Remplacer par une policy autorisant s3:GetObject sur l'ARN de ce bucket",
+     "bonne": true,
+     "pourquoi": "Seule l'action nécessaire sur la ressource exacte est accordée."
+    },
+    {
+     "texte": "Supprimer le rôle et mettre une clé d'accès dans le code",
+     "bonne": false,
+     "pourquoi": "Les identifiants permanents dans le code aggravent le risque."
+    },
+    {
+     "texte": "Ajouter une SCP sans changer le rôle",
+     "bonne": false,
+     "pourquoi": "La SCP plafonne le compte mais le rôle reste trop large pour cette fonction."
+    },
+    {
+     "texte": "Remplacer par s3:* sur tous les buckets",
+     "bonne": false,
+     "pourquoi": "Toujours trop large : actions et ressources inutiles."
+    }
+   ]
+  },
+  {
+   "id": "J1-C04",
+   "service": "CloudFront",
+   "lesson_id": "1.2",
+   "principes": [
+    "profondeur"
+   ],
+   "titre": "Origine S3 contournable",
+   "besoin": "Les images d'un site doivent être servies uniquement par CloudFront. L'accès direct au bucket doit échouer.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Navigateur"
+    },
+    {
+     "id": "n2",
+     "nom": "CloudFront"
+    },
+    {
+     "id": "n3",
+     "nom": "Bucket S3 (lecture publique)"
+    },
+    {
+     "id": "n4",
+     "nom": "Objets"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "Le bucket est lisible publiquement : n'importe qui peut contourner CloudFront.",
+   "corrections": [
+    {
+     "texte": "Bloquer l'accès public et autoriser uniquement CloudFront via OAC",
+     "bonne": true,
+     "pourquoi": "Seule la distribution peut lire le bucket."
+    },
+    {
+     "texte": "Garder le bucket public mais changer le nom",
+     "bonne": false,
+     "pourquoi": "Un nom obscur n'est pas un contrôle d'accès."
+    },
+    {
+     "texte": "Activer le chiffrement SSE-S3",
+     "bonne": false,
+     "pourquoi": "Il ne limite pas l'accès aux lecteurs."
+    },
+    {
+     "texte": "Mettre CloudFront en cache plus long",
+     "bonne": false,
+     "pourquoi": "Le cache n'empêche pas l'accès direct."
+    }
+   ]
+  },
+  {
+   "id": "J1-C05",
+   "service": "KMS",
+   "lesson_id": "1.3",
+   "principes": [
+    "chiffrer"
+   ],
+   "titre": "Clé partagée sans contrôle",
+   "besoin": "Les données chiffrées d'une application doivent n'être déchiffrables que par son rôle, avec traçabilité des usages.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Application"
+    },
+    {
+     "id": "n2",
+     "nom": "Rôle IAM de l'application"
+    },
+    {
+     "id": "n3",
+     "nom": "Clé KMS (key policy : Principal *)"
+    },
+    {
+     "id": "n4",
+     "nom": "Bucket S3 chiffré"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "La key policy autorise n'importe quel principal : tout le monde peut utiliser la clé.",
+   "corrections": [
+    {
+     "texte": "Restreindre la key policy au rôle de l'application et aux administrateurs de clé",
+     "bonne": true,
+     "pourquoi": "Seul le rôle visé peut chiffrer/déchiffrer, chaque appel est tracé."
+    },
+    {
+     "texte": "Désactiver CloudTrail pour réduire le bruit",
+     "bonne": false,
+     "pourquoi": "Cela supprime la traçabilité exigée."
+    },
+    {
+     "texte": "Passer à une clé aws/s3",
+     "bonne": false,
+     "pourquoi": "Les clés gérées par AWS ne permettent pas d'éditer la key policy."
+    },
+    {
+     "texte": "Dupliquer la clé dans une autre région",
+     "bonne": false,
+     "pourquoi": "Aucune restriction de principal n'est ajoutée."
+    }
+   ]
+  },
+  {
+   "id": "J1-C06",
+   "service": "Organizations",
+   "lesson_id": "1.1",
+   "principes": [
+    "privilege"
+   ],
+   "titre": "Journalisation désactivable",
+   "besoin": "Aucun compte membre ne doit pouvoir arrêter CloudTrail. Les administrateurs locaux ont tous les droits dans leur compte.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Compte de gestion"
+    },
+    {
+     "id": "n2",
+     "nom": "Organisation"
+    },
+    {
+     "id": "n3",
+     "nom": "OU Projets"
+    },
+    {
+     "id": "n4",
+     "nom": "Compte membre (administrateur local)"
+    }
+   ],
+   "defaut": "n3",
+   "defaut_pourquoi": "Rien ne plafonne le compte membre : son administrateur peut arrêter CloudTrail.",
+   "corrections": [
+    {
+     "texte": "Attacher à l'OU une SCP refusant cloudtrail:StopLogging et DeleteTrail",
+     "bonne": true,
+     "pourquoi": "La SCP s'applique à tous les principaux des comptes, administrateurs inclus."
+    },
+    {
+     "texte": "Ajouter la même interdiction dans une policy IAM du compte",
+     "bonne": false,
+     "pourquoi": "L'administrateur local peut la détacher."
+    },
+    {
+     "texte": "Activer GuardDuty dans le compte",
+     "bonne": false,
+     "pourquoi": "Il alerte, il n'empêche pas l'action."
+    },
+    {
+     "texte": "Créer une règle Config sur CloudTrail",
+     "bonne": false,
+     "pourquoi": "La règle constate après coup sans bloquer."
+    }
+   ]
+  }
+ ]
+}

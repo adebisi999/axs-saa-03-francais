@@ -1,0 +1,1582 @@
+[
+ {
+  "id": "M3.2-S1-01",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon CloudFront",
+   "CloudFront Functions"
+  ],
+  "scenario": "Un site diffusé via Amazon CloudFront reçoit des millions de requêtes par seconde lors d'événements promotionnels. L'équipe doit simplement réécrire l'URL de chaque requête et ajouter un en-tête, sans appeler de service externe. Elle veut une latence de démarrage minimale et le coût le plus bas.",
+  "question": "Quelle option utiliser ?",
+  "choix": [
+   "Une fonction Lambda@Edge associée à l'événement de requête du visiteur",
+   "Une fonction AWS Lambda classique derrière Amazon API Gateway en origine",
+   "Une fonction Lambda@Edge associée à l'événement de requête vers l'origine",
+   "Une fonction CloudFront Functions associée à l'événement de requête du visiteur"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Elle fonctionnerait, mais elle est plus lente à démarrer et plus coûteuse pour une simple réécriture.",
+   "Cela ajoute un saut réseau et un coût par requête, loin de l'edge.",
+   "Elle ne s'exécute qu'en cas d'échec du cache et plus loin du visiteur : la réécriture ne serait pas appliquée à toutes les requêtes.",
+   "CloudFront Functions démarre en moins d'une milliseconde, supporte des millions de requêtes par seconde et suffit pour des manipulations simples d'URL et d'en-têtes."
+  ],
+  "motsCles": [
+   "millions de requêtes",
+   "réécrire l'URL",
+   "coût le plus bas"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "CloudFront Functions démarre en moins d'une milliseconde, supporte des millions de requêtes par seconde et suffit pour des manipulations simples d'URL et d'en-têtes.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle fonctionnerait, mais elle est plus lente à démarrer et plus coûteuse pour une simple réécriture.",
+     "serait_bonne_si": "Le traitement devait appeler un service AWS externe ou lire le corps de la requête."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela ajoute un saut réseau et un coût par requête, loin de l'edge.",
+     "serait_bonne_si": "La logique devait s'exécuter dans une seule Région sans besoin de proximité."
+    },
+    "2": {
+     "pourquoi_fausse": "Elle ne s'exécute qu'en cas d'échec du cache et plus loin du visiteur : la réécriture ne serait pas appliquée à toutes les requêtes.",
+     "serait_bonne_si": "La modification ne devait toucher que les requêtes qui atteignent l'origine."
+    },
+    "3": {
+     "pourquoi_vraie": "CloudFront Functions démarre en moins d'une milliseconde, supporte des millions de requêtes par seconde et suffit pour des manipulations simples d'URL et d'en-têtes."
+    }
+   },
+   "piege": "Lambda@Edge est plus puissant, mais plus lent et plus cher que nécessaire ici.",
+   "pour_retenir": "Manipulation simple à très grande échelle : CloudFront Functions.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "CloudFront Functions",
+     "diff": "Léger, sous la milliseconde."
+    },
+    {
+     "service": "Lambda@Edge",
+     "diff": "Logique complexe, accès réseau."
+    }
+   ],
+   "mots_cles": [
+    "millions de requêtes",
+    "réécrire l'URL",
+    "coût le plus bas"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-02",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Compute Optimizer",
+   "Amazon CloudWatch"
+  ],
+  "scenario": "Une équipe soupçonne que ses instances EC2 applicatives, gourmandes en mémoire, sont surdimensionnées. Elle veut des recommandations de changement de taille qui tiennent compte de l'utilisation de la mémoire, métrique que les instances ne publient pas actuellement. Elle ne veut pas payer de fonctionnalité optionnelle.",
+  "question": "Quelle approche choisir ?",
+  "choix": [
+   "Se fier aux recommandations par défaut de Compute Optimizer sans agent",
+   "Installer l'agent CloudWatch pour publier la mémoire, puis consulter AWS Compute Optimizer",
+   "Créer une alarme CloudWatch sur l'utilisation du processeur à 40 %",
+   "Activer les métriques d'infrastructure améliorées de Compute Optimizer sans agent"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Sans métrique de mémoire, la recommandation repose surtout sur le processeur, le réseau et le disque, et peut sous-estimer le besoin.",
+   "Compute Optimizer exploite la mémoire lorsqu'elle est publiée par l'agent CloudWatch ; l'analyse de base est gratuite.",
+   "Une alarme avertit mais ne recommande aucune taille, et ignore la mémoire.",
+   "Elles étendent la période d'observation (jusqu'à 93 jours) et sont payantes, mais ne créent pas la métrique de mémoire manquante."
+  ],
+  "motsCles": [
+   "mémoire",
+   "ne publient pas",
+   "pas de fonctionnalité optionnelle"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Compute Optimizer exploite la mémoire lorsqu'elle est publiée par l'agent CloudWatch ; l'analyse de base est gratuite.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Sans métrique de mémoire, la recommandation repose surtout sur le processeur, le réseau et le disque, et peut sous-estimer le besoin.",
+     "serait_bonne_si": "Les applications étaient limitées par le processeur et non par la mémoire."
+    },
+    "1": {
+     "pourquoi_vraie": "Compute Optimizer exploite la mémoire lorsqu'elle est publiée par l'agent CloudWatch ; l'analyse de base est gratuite."
+    },
+    "2": {
+     "pourquoi_fausse": "Une alarme avertit mais ne recommande aucune taille, et ignore la mémoire.",
+     "serait_bonne_si": "Il suffisait d'être alerté sans changer la taille des instances."
+    },
+    "3": {
+     "pourquoi_fausse": "Elles étendent la période d'observation (jusqu'à 93 jours) et sont payantes, mais ne créent pas la métrique de mémoire manquante.",
+     "serait_bonne_si": "La mémoire était déjà publiée et la période de 14 jours insuffisante."
+    }
+   },
+   "piege": "Les métriques améliorées allongent l'historique, elles n'ajoutent pas la mémoire.",
+   "pour_retenir": "Rightsizing avec mémoire : agent CloudWatch + Compute Optimizer.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Agent CloudWatch",
+     "diff": "Publie la mémoire."
+    },
+    {
+     "service": "Métriques améliorées",
+     "diff": "Historique de 93 jours, payant."
+    }
+   ],
+   "mots_cles": [
+    "mémoire",
+    "ne publient pas",
+    "pas de fonctionnalité optionnelle"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-03",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Batch",
+   "Spot Instances"
+  ],
+  "scenario": "Une société de rendu vidéo soumet chaque nuit plusieurs milliers de tâches de calcul, dont chacune dure environ deux heures et peut être relancée en cas d'échec. Les tâches doivent être mises en file, planifiées et exécutées sur des ressources de calcul qui apparaissent et disparaissent selon la charge, au meilleur coût et avec peu d'administration.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Une fonction AWS Lambda déclenchée par Amazon EventBridge pour chaque tâche",
+   "Un groupe Auto Scaling avec des scripts maison qui lisent une file Amazon SQS",
+   "AWS Batch avec une file de tâches et un environnement géré sur Spot",
+   "Une seule instance EC2 On-Demand puissante qui exécute les tâches via cron"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Une exécution Lambda est limitée à 15 minutes : elle ne peut pas porter une tâche de deux heures.",
+   "Cela fonctionne, mais l'équipe doit écrire et maintenir la planification et la logique de reprise : plus d'administration.",
+   "Batch met en file, planifie et provisionne automatiquement la capacité, y compris sur Spot : adapté à des tâches longues et rejouables.",
+   "Une seule instance n'absorbe pas des milliers de tâches en parallèle et reste facturée même au repos."
+  ],
+  "motsCles": [
+   "milliers de tâches",
+   "deux heures",
+   "peu d'administration"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Batch met en file, planifie et provisionne automatiquement la capacité, y compris sur Spot : adapté à des tâches longues et rejouables.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une exécution Lambda est limitée à 15 minutes : elle ne peut pas porter une tâche de deux heures.",
+     "serait_bonne_si": "Chaque tâche durait moins de dix minutes."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela fonctionne, mais l'équipe doit écrire et maintenir la planification et la logique de reprise : plus d'administration.",
+     "serait_bonne_si": "L'équipe avait déjà un ordonnanceur sur mesure à réutiliser."
+    },
+    "2": {
+     "pourquoi_vraie": "Batch met en file, planifie et provisionne automatiquement la capacité, y compris sur Spot : adapté à des tâches longues et rejouables."
+    },
+    "3": {
+     "pourquoi_fausse": "Une seule instance n'absorbe pas des milliers de tâches en parallèle et reste facturée même au repos.",
+     "serait_bonne_si": "Le volume nocturne ne dépassait pas quelques tâches."
+    }
+   },
+   "piege": "Lambda est tentant pour le sans serveur, mais sa limite de 15 minutes l'exclut ici.",
+   "pour_retenir": "Jobs batch longs et rejouables : AWS Batch sur Spot.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "AWS Batch",
+     "diff": "Ordonnanceur de jobs managé."
+    },
+    {
+     "service": "Lambda",
+     "diff": "Exécutions courtes, 15 minutes max."
+    }
+   ],
+   "mots_cles": [
+    "milliers de tâches",
+    "deux heures",
+    "peu d'administration"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-04",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "EC2 Auto Scaling",
+   "Spot Instances"
+  ],
+  "scenario": "Un groupe Auto Scaling sert une application web sans état. Quatre instances doivent toujours être des instances On-Demand pour garantir un niveau de service minimal, et tout le reste de la capacité doit être couvert par des instances Spot afin de réduire la facture. Le groupe utilise une politique d'instances mixtes.",
+  "question": "Quel réglage de la distribution des instances choisir ?",
+  "choix": [
+   "Capacité de base On-Demand de 4 et 100 % d'On-Demand au-delà de la base",
+   "Capacité de base On-Demand de 4 et 50 % d'On-Demand au-delà de la base",
+   "Capacité de base On-Demand de 0 et 20 % d'On-Demand au-delà de la base",
+   "Capacité de base On-Demand de 4 et 0 % d'On-Demand au-delà de la base"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Toute la capacité serait On-Demand : plus aucun Spot, donc aucune économie.",
+   "La moitié de la capacité additionnelle resterait On-Demand : économie réduite par rapport à l'exigence.",
+   "Aucune instance On-Demand n'est garantie au départ : le minimum de 4 n'est pas assuré.",
+   "Les 4 premières instances sont On-Demand ; au-delà, 0 % d'On-Demand signifie que toute la capacité additionnelle est Spot."
+  ],
+  "motsCles": [
+   "quatre instances",
+   "tout le reste",
+   "Spot"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les 4 premières instances sont On-Demand ; au-delà, 0 % d'On-Demand signifie que toute la capacité additionnelle est Spot.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Toute la capacité serait On-Demand : plus aucun Spot, donc aucune économie.",
+     "serait_bonne_si": "L'application ne tolérait aucune interruption."
+    },
+    "1": {
+     "pourquoi_fausse": "La moitié de la capacité additionnelle resterait On-Demand : économie réduite par rapport à l'exigence.",
+     "serait_bonne_si": "L'entreprise acceptait de payer la moitié de la capacité additionnelle au tarif plein."
+    },
+    "2": {
+     "pourquoi_fausse": "Aucune instance On-Demand n'est garantie au départ : le minimum de 4 n'est pas assuré.",
+     "serait_bonne_si": "Seul un pourcentage global d'On-Demand était demandé."
+    },
+    "3": {
+     "pourquoi_vraie": "Les 4 premières instances sont On-Demand ; au-delà, 0 % d'On-Demand signifie que toute la capacité additionnelle est Spot."
+    }
+   },
+   "piege": "Base et pourcentage au-delà de la base sont deux réglages distincts.",
+   "pour_retenir": "Base garantie On-Demand + reste Spot : base N, 0 % au-delà.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Capacité de base",
+     "diff": "Nombre minimal d'instances On-Demand."
+    },
+    {
+     "service": "% au-delà de la base",
+     "diff": "Part On-Demand du surplus."
+    }
+   ],
+   "mots_cles": [
+    "quatre instances",
+    "tout le reste",
+    "Spot"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-mixed-instances-groups.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-05",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon ECS",
+   "AWS Fargate"
+  ],
+  "scenario": "Une équipe déploie une API conteneurisée sur Amazon ECS. Elle ne veut ni choisir des types d'instances, ni appliquer des correctifs système, ni gérer la taille d'un cluster de machines virtuelles. Elle précisera seulement le processeur et la mémoire nécessaires à chaque tâche.",
+  "question": "Quelle option demande le MOINS d'effort opérationnel ?",
+  "choix": [
+   "Un cluster Amazon EKS avec des groupes de nœuds gérés sur EC2",
+   "Des conteneurs Docker lancés à la main sur des instances EC2 isolées",
+   "ECS avec le type de lancement EC2 et un groupe Auto Scaling d'instances optimisées pour ECS",
+   "ECS avec le type de lancement Fargate, les tâches décrivant leur CPU et leur mémoire"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "EKS ajoute un plan de contrôle Kubernetes et des nœuds EC2 à maintenir ; l'effort est supérieur.",
+   "Aucune orchestration ni mise à l'échelle automatique, et tout reste à gérer par l'équipe.",
+   "L'équipe devrait choisir les types, patcher les AMI et dimensionner le groupe d'instances.",
+   "Fargate exécute les conteneurs sans serveurs ni cluster à gérer : AWS s'occupe de l'infrastructure sous-jacente."
+  ],
+  "motsCles": [
+   "ni choisir des types d'instances",
+   "MOINS d'effort",
+   "CPU et mémoire par tâche"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Fargate exécute les conteneurs sans serveurs ni cluster à gérer : AWS s'occupe de l'infrastructure sous-jacente.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "EKS ajoute un plan de contrôle Kubernetes et des nœuds EC2 à maintenir ; l'effort est supérieur.",
+     "serait_bonne_si": "L'équipe exigeait Kubernetes pour la portabilité."
+    },
+    "1": {
+     "pourquoi_fausse": "Aucune orchestration ni mise à l'échelle automatique, et tout reste à gérer par l'équipe.",
+     "serait_bonne_si": "Il s'agissait d'un test unique de quelques heures."
+    },
+    "2": {
+     "pourquoi_fausse": "L'équipe devrait choisir les types, patcher les AMI et dimensionner le groupe d'instances.",
+     "serait_bonne_si": "L'équipe avait besoin d'un accès au système hôte ou de GPU."
+    },
+    "3": {
+     "pourquoi_vraie": "Fargate exécute les conteneurs sans serveurs ni cluster à gérer : AWS s'occupe de l'infrastructure sous-jacente."
+    }
+   },
+   "piege": "Un groupe de nœuds « géré » reste un parc d'instances à gérer.",
+   "pour_retenir": "Conteneurs sans serveur à administrer : Fargate.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Fargate",
+     "diff": "Pas d'instances à gérer."
+    },
+    {
+     "service": "ECS sur EC2",
+     "diff": "Cluster d'instances à gérer."
+    }
+   ],
+   "mots_cles": [
+    "ni choisir des types d'instances",
+    "MOINS d'effort",
+    "CPU et mémoire par tâche"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-06",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "EC2 Auto Scaling",
+   "Warm pool"
+  ],
+  "scenario": "Les instances d'un groupe Auto Scaling mettent environ huit minutes à devenir prêtes, car elles installent et chargent d'importants jeux de données au premier démarrage. Pendant les pics de trafic, les utilisateurs subissent des lenteurs le temps que les instances arrivent. L'application est sans état en mémoire et redémarre normalement depuis le disque.",
+  "question": "Quelle configuration réduit le délai de montée en charge au COÛT le plus faible ?",
+  "choix": [
+   "Un warm pool dont les instances restent à l'état Running en permanence",
+   "Un warm pool dont les instances sont à l'état Hibernated avec la RAM sauvegardée",
+   "Un pool d'instances préinitialisées (warm pool) dont les instances sont à l'état Stopped",
+   "Une capacité minimale du groupe relevée pour garder des instances en service toute la journée"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Des instances en cours d'exécution sont facturées à plein tarif : la latence baisse, mais c'est l'état le plus coûteux et déconseillé.",
+   "L'hibernation conserve la mémoire, ce qui n'est pas nécessaire ici ; elle impose des prérequis et du stockage EBS supplémentaire.",
+   "Les instances préparées à l'avance sont arrêtées : on ne paie que les volumes EBS, et la montée en charge puise dans le pool au lieu de repartir de zéro.",
+   "Les instances supplémentaires sont facturées en continu et servent du trafic : c'est du surdimensionnement plutôt qu'un réservoir préparé."
+  ],
+  "motsCles": [
+   "huit minutes",
+   "coût le plus faible",
+   "sans état en mémoire"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les instances préparées à l'avance sont arrêtées : on ne paie que les volumes EBS, et la montée en charge puise dans le pool au lieu de repartir de zéro.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Des instances en cours d'exécution sont facturées à plein tarif : la latence baisse, mais c'est l'état le plus coûteux et déconseillé.",
+     "serait_bonne_si": "Il fallait une disponibilité immédiate à la seconde près, sans aucun redémarrage."
+    },
+    "1": {
+     "pourquoi_fausse": "L'hibernation conserve la mémoire, ce qui n'est pas nécessaire ici ; elle impose des prérequis et du stockage EBS supplémentaire.",
+     "serait_bonne_si": "L'application devait reprendre avec son état en mémoire intact."
+    },
+    "2": {
+     "pourquoi_vraie": "Les instances préparées à l'avance sont arrêtées : on ne paie que les volumes EBS, et la montée en charge puise dans le pool au lieu de repartir de zéro."
+    },
+    "3": {
+     "pourquoi_fausse": "Les instances supplémentaires sont facturées en continu et servent du trafic : c'est du surdimensionnement plutôt qu'un réservoir préparé.",
+     "serait_bonne_si": "Le trafic de base était lui-même en forte hausse permanente."
+    }
+   },
+   "piege": "Hibernated garde la RAM, mais seul Stopped est le moins cher quand l'état mémoire est inutile.",
+   "pour_retenir": "Démarrage long + économie : warm pool à l'état Stopped.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Warm pool",
+     "diff": "Instances préinitialisées à côté du groupe."
+    },
+    {
+     "service": "Capacité minimale",
+     "diff": "Instances actives en permanence."
+    }
+   ],
+   "mots_cles": [
+    "huit minutes",
+    "coût le plus faible",
+    "sans état en mémoire"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-07",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "EC2 Auto Scaling",
+   "Amazon SQS"
+  ],
+  "scenario": "Des instances EC2 d'un groupe Auto Scaling consomment des messages d'une file Amazon SQS pour convertir des vidéos. Le nombre de messages en attente varie fortement, et le groupe doit ajouter des instances proportionnellement au travail restant, quel que soit le nombre d'instances déjà en service. L'équipe veut éviter de sur-provisionner pendant que la file se vide.",
+  "question": "Quelle politique de mise à l'échelle utiliser ?",
+  "choix": [
+   "Un suivi de cible sur une métrique « messages en attente par instance en service »",
+   "Un suivi de cible sur le nombre brut de messages visibles de la file",
+   "Une action planifiée qui fixe la capacité souhaitée chaque heure",
+   "Un suivi de cible sur l'utilisation moyenne du processeur des instances"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Cette métrique divise la file par le nombre d'instances InService : le groupe grandit en proportion du travail et s'ajuste au débit de traitement.",
+   "Cette valeur ignore le nombre d'instances : le groupe peut en ajouter plus que nécessaire pendant que la file se vide.",
+   "Une planification fixe ne suit pas des variations imprévisibles de la file.",
+   "Un processeur à 30 % ne reflète pas le retard de la file : le groupe ne réagit pas à la charge réelle."
+  ],
+  "motsCles": [
+   "proportionnellement",
+   "nombre d'instances déjà en service",
+   "sur-provisionner"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Cette métrique divise la file par le nombre d'instances InService : le groupe grandit en proportion du travail et s'ajuste au débit de traitement.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Cette métrique divise la file par le nombre d'instances InService : le groupe grandit en proportion du travail et s'ajuste au débit de traitement."
+    },
+    "1": {
+     "pourquoi_fausse": "Cette valeur ignore le nombre d'instances : le groupe peut en ajouter plus que nécessaire pendant que la file se vide.",
+     "serait_bonne_si": "Le groupe contenait une seule instance dont la taille ne changeait jamais."
+    },
+    "2": {
+     "pourquoi_fausse": "Une planification fixe ne suit pas des variations imprévisibles de la file.",
+     "serait_bonne_si": "La charge suivait un calendrier horaire parfaitement régulier."
+    },
+    "3": {
+     "pourquoi_fausse": "Un processeur à 30 % ne reflète pas le retard de la file : le groupe ne réagit pas à la charge réelle.",
+     "serait_bonne_si": "Le traitement était strictement limité par le processeur."
+    }
+   },
+   "piege": "Le nombre de messages seul est trompeur : il faut le rapporter au nombre d'instances.",
+   "pour_retenir": "Auto Scaling piloté par file : backlog par instance.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Backlog par instance",
+     "diff": "Messages / instances InService."
+    },
+    {
+     "service": "Messages visibles",
+     "diff": "Longueur brute de la file."
+    }
+   ],
+   "mots_cles": [
+    "proportionnellement",
+    "nombre d'instances déjà en service",
+    "sur-provisionner"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-08",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "EC2 instance store",
+   "Amazon EBS"
+  ],
+  "scenario": "Une application de traitement de données écrit des fichiers temporaires volumineux qu'elle relit aussitôt à très haut débit. Ces fichiers sont recréés à chaque exécution et n'ont aucune valeur après l'arrêt de l'instance. L'équipe souhaite un stockage très rapide sans frais supplémentaires de stockage.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Un volume EBS gp3 avec le débit maximal provisionné",
+   "Un type d'instance avec instance store NVMe pour les fichiers temporaires",
+   "Un volume EBS io2 Block Express avec des IOPS provisionnés",
+   "Un système de fichiers Amazon EFS en mode débit provisionné"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le débit provisionné supplémentaire est facturé et reste inférieur à du NVMe local pour ce besoin.",
+   "L'instance store est physiquement rattaché à l'hôte, très rapide et inclus dans le prix de l'instance : idéal pour des données temporaires reproductibles.",
+   "Très performant mais facturé en plus (capacité et IOPS) pour conserver une durabilité inutile ici.",
+   "Stockage réseau partagé et facturé, à latence supérieure à un disque local, pour des fichiers jetables."
+  ],
+  "motsCles": [
+   "temporaires",
+   "recréés à chaque exécution",
+   "sans frais supplémentaires"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'instance store est physiquement rattaché à l'hôte, très rapide et inclus dans le prix de l'instance : idéal pour des données temporaires reproductibles.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le débit provisionné supplémentaire est facturé et reste inférieur à du NVMe local pour ce besoin.",
+     "serait_bonne_si": "Les données devaient être conservées après l'arrêt de l'instance."
+    },
+    "1": {
+     "pourquoi_vraie": "L'instance store est physiquement rattaché à l'hôte, très rapide et inclus dans le prix de l'instance : idéal pour des données temporaires reproductibles."
+    },
+    "2": {
+     "pourquoi_fausse": "Très performant mais facturé en plus (capacité et IOPS) pour conserver une durabilité inutile ici.",
+     "serait_bonne_si": "Les données devaient survivre à l'arrêt et à la panne de l'instance."
+    },
+    "3": {
+     "pourquoi_fausse": "Stockage réseau partagé et facturé, à latence supérieure à un disque local, pour des fichiers jetables.",
+     "serait_bonne_si": "Plusieurs instances devaient partager les mêmes fichiers."
+    }
+   },
+   "piege": "L'instance store disparaît à l'arrêt : acceptable seulement pour des données reproductibles.",
+   "pour_retenir": "Données jetables et vitesse maximale : instance store.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instance store",
+     "diff": "Local, éphémère, inclus."
+    },
+    {
+     "service": "EBS",
+     "diff": "Persistant, facturé séparément."
+    }
+   ],
+   "mots_cles": [
+    "temporaires",
+    "recréés à chaque exécution",
+    "sans frais supplémentaires"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-09",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Lambda",
+   "Reserved concurrency"
+  ],
+  "scenario": "Une fonction AWS Lambda traite des événements et écrit dans une base relationnelle qui n'accepte que 50 connexions simultanées. Lors d'un pic, des centaines d'exécutions parallèles saturent la base et provoquent des erreurs. D'autres fonctions du même compte doivent continuer à fonctionner normalement.",
+  "question": "Quelle configuration protège la base en plafonnant la fonction ?",
+  "choix": [
+   "Une concurrence réservée (reserved concurrency) de 50 sur cette fonction",
+   "Une concurrence provisionnée (provisioned concurrency) de 50 sur cette fonction",
+   "Une mémoire de la fonction portée à 10 240 Mo pour terminer plus vite",
+   "Un délai d'expiration (timeout) de la fonction ramené à 3 secondes"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "La concurrence réservée agit comme plafond et comme garantie : la fonction ne peut pas dépasser 50 exécutions simultanées, sans frais supplémentaires.",
+   "Elle préchauffe 50 environnements mais ne plafonne pas : la fonction peut dépasser 50 en consommant la concurrence du compte, et elle est facturée.",
+   "Des exécutions plus rapides réduisent la durée mais n'imposent aucune limite de parallélisme.",
+   "Le timeout coupe les exécutions longues mais ne limite pas le nombre d'exécutions parallèles."
+  ],
+  "motsCles": [
+   "50 connexions",
+   "plafonnant",
+   "reserved"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La concurrence réservée agit comme plafond et comme garantie : la fonction ne peut pas dépasser 50 exécutions simultanées, sans frais supplémentaires.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "La concurrence réservée agit comme plafond et comme garantie : la fonction ne peut pas dépasser 50 exécutions simultanées, sans frais supplémentaires."
+    },
+    "1": {
+     "pourquoi_fausse": "Elle préchauffe 50 environnements mais ne plafonne pas : la fonction peut dépasser 50 en consommant la concurrence du compte, et elle est facturée.",
+     "serait_bonne_si": "L'objectif était de supprimer les démarrages à froid."
+    },
+    "2": {
+     "pourquoi_fausse": "Des exécutions plus rapides réduisent la durée mais n'imposent aucune limite de parallélisme.",
+     "serait_bonne_si": "La fonction était limitée par le processeur et non par la base."
+    },
+    "3": {
+     "pourquoi_fausse": "Le timeout coupe les exécutions longues mais ne limite pas le nombre d'exécutions parallèles.",
+     "serait_bonne_si": "Le problème venait d'exécutions qui ne se terminaient jamais."
+    }
+   },
+   "piege": "La concurrence provisionnée n'est pas un plafond : seule la réservée limite le parallélisme.",
+   "pour_retenir": "Limiter le parallélisme d'une fonction : concurrence réservée.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Réservée",
+     "diff": "Plafond + garantie, gratuite."
+    },
+    {
+     "service": "Provisionnée",
+     "diff": "Environnements préchauffés, payante."
+    }
+   ],
+   "mots_cles": [
+    "50 connexions",
+    "plafonnant",
+    "reserved"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S1-10",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Spot Instances",
+   "EC2 Fleet"
+  ],
+  "scenario": "Une flotte de travailleurs sans état traite des tâches d'analyse dans plusieurs zones de disponibilité. Les tâches sont rejouables, mais l'équipe veut éviter les interruptions fréquentes tout en payant le prix Spot le plus bas possible parmi des réservoirs peu risqués. Plusieurs types d'instances équivalents sont autorisés.",
+  "question": "Quelle stratégie d'allocation Spot choisir ?",
+  "choix": [
+   "La stratégie price-capacity-optimized pour les instances Spot",
+   "La stratégie diversified répartie sur tous les réservoirs",
+   "La stratégie capacity-optimized pour les instances Spot",
+   "La stratégie lowest-price pour les instances Spot"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Elle choisit d'abord les réservoirs à forte disponibilité (faible risque d'interruption), puis parmi eux les moins chers : c'est la stratégie recommandée pour ce cas.",
+   "Elle répartit sur tous les réservoirs sans tenir compte du prix ni de la disponibilité : utile pour limiter l'impact d'un réservoir, pas pour optimiser le coût.",
+   "Elle minimise les interruptions mais ignore le prix : elle ne vise pas le tarif le plus bas.",
+   "Elle prend le réservoir le moins cher sans regarder la disponibilité : risque d'interruption le plus élevé, déconseillée."
+  ],
+  "motsCles": [
+   "éviter les interruptions",
+   "prix Spot le plus bas",
+   "réservoirs peu risqués"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle choisit d'abord les réservoirs à forte disponibilité (faible risque d'interruption), puis parmi eux les moins chers : c'est la stratégie recommandée pour ce cas.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Elle choisit d'abord les réservoirs à forte disponibilité (faible risque d'interruption), puis parmi eux les moins chers : c'est la stratégie recommandée pour ce cas."
+    },
+    "1": {
+     "pourquoi_fausse": "Elle répartit sur tous les réservoirs sans tenir compte du prix ni de la disponibilité : utile pour limiter l'impact d'un réservoir, pas pour optimiser le coût.",
+     "serait_bonne_si": "La flotte était grande, longue et devait limiter l'impact de la perte d'un réservoir."
+    },
+    "2": {
+     "pourquoi_fausse": "Elle minimise les interruptions mais ignore le prix : elle ne vise pas le tarif le plus bas.",
+     "serait_bonne_si": "Le coût d'une interruption était très élevé et le prix secondaire."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle prend le réservoir le moins cher sans regarder la disponibilité : risque d'interruption le plus élevé, déconseillée.",
+     "serait_bonne_si": "Seul le prix comptait et les interruptions étaient sans conséquence."
+    }
+   },
+   "piege": "lowest-price est le plus tentant mais le plus risqué ; capacity-optimized ignore le prix.",
+   "pour_retenir": "Spot stateless : price-capacity-optimized par défaut.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "price-capacity-optimized",
+     "diff": "Disponibilité puis prix."
+    },
+    {
+     "service": "capacity-optimized",
+     "diff": "Disponibilité seule."
+    }
+   ],
+   "mots_cles": [
+    "éviter les interruptions",
+    "prix Spot le plus bas",
+    "réservoirs peu risqués"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-fleet-allocation-strategy.html"
+  },
+  "serie": 1,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-01",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon ECS",
+   "Task placement"
+  ],
+  "scenario": "Un cluster Amazon ECS sur instances EC2 exécute des tâches de petite taille dont la mémoire demandée est connue. Les tâches sont réparties sur de nombreuses instances à moitié vides, alors que l'objectif est de minimiser le nombre d'instances en service pour réduire la facture, sans exigence de répartition entre zones.",
+  "question": "Quelle stratégie de placement des tâches utiliser ?",
+  "choix": [
+   "La stratégie binpack sur le champ mémoire",
+   "La stratégie random sans champ",
+   "La stratégie spread sur l'attribut de zone de disponibilité",
+   "La stratégie spread sur l'identifiant de l'instance"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Binpack place les tâches de façon à laisser le moins de mémoire inutilisée, ce qui réduit le nombre d'instances nécessaires.",
+   "Elle place sans optimiser le remplissage : les instances restent à moitié vides.",
+   "Elle équilibre les tâches entre zones pour la résilience, ce qui tend à utiliser plus d'instances.",
+   "Elle répartit les tâches sur toutes les instances, l'inverse du regroupement recherché."
+  ],
+  "motsCles": [
+   "minimiser le nombre d'instances",
+   "sans exigence de répartition",
+   "mémoire"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Binpack place les tâches de façon à laisser le moins de mémoire inutilisée, ce qui réduit le nombre d'instances nécessaires.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Binpack place les tâches de façon à laisser le moins de mémoire inutilisée, ce qui réduit le nombre d'instances nécessaires."
+    },
+    "1": {
+     "pourquoi_fausse": "Elle place sans optimiser le remplissage : les instances restent à moitié vides.",
+     "serait_bonne_si": "Aucune contrainte de coût ni de répartition n'existait."
+    },
+    "2": {
+     "pourquoi_fausse": "Elle équilibre les tâches entre zones pour la résilience, ce qui tend à utiliser plus d'instances.",
+     "serait_bonne_si": "L'objectif était la tolérance à la perte d'une zone de disponibilité."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle répartit les tâches sur toutes les instances, l'inverse du regroupement recherché.",
+     "serait_bonne_si": "Il fallait limiter l'impact de la perte d'une seule instance."
+    }
+   },
+   "piege": "Spread est la valeur par défaut des services, mais elle augmente le nombre d'instances.",
+   "pour_retenir": "Réduire le nombre d'instances ECS : binpack (cpu ou mémoire).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "binpack",
+     "diff": "Remplit les instances, économise."
+    },
+    {
+     "service": "spread",
+     "diff": "Répartit, favorise la résilience."
+    }
+   ],
+   "mots_cles": [
+    "minimiser le nombre d'instances",
+    "sans exigence de répartition",
+    "mémoire"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-placement-strategies.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-02",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "EC2 Auto Scaling",
+   "Capacity Rebalancing"
+  ],
+  "scenario": "Un groupe Auto Scaling exécute des instances Spot derrière un équilibreur de charge. L'équipe constate que, lors d'une interruption, la capacité baisse brutalement avant que des remplaçantes soient disponibles, car le groupe ne réagit qu'après l'interruption. Elle veut qu'un remplacement démarre dès qu'une instance Spot devient à risque.",
+  "question": "Quelle fonctionnalité activer ?",
+  "choix": [
+   "La stratégie d'allocation lowest-price pour le groupe",
+   "Une capacité minimale doublée avec des instances On-Demand",
+   "Un gestionnaire local qui n'agit qu'à l'avis d'interruption de deux minutes",
+   "Le Capacity Rebalancing sur le groupe Auto Scaling"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Elle choisit le réservoir le moins cher sans regarder la disponibilité, ce qui augmente les risques d'interruption.",
+   "Cela évite la baisse de capacité mais annule l'économie du Spot et reste facturé en continu.",
+   "L'avis de deux minutes laisse peu de temps ; il n'anticipe pas l'interruption comme le fait la recommandation de rééquilibrage.",
+   "Sur recommandation de rééquilibrage, le groupe lance une instance de remplacement et ne termine l'ancienne qu'après son contrôle d'état."
+  ],
+  "motsCles": [
+   "dès qu'une instance Spot devient à risque",
+   "avant que des remplaçantes",
+   "brutalement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Sur recommandation de rééquilibrage, le groupe lance une instance de remplacement et ne termine l'ancienne qu'après son contrôle d'état.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle choisit le réservoir le moins cher sans regarder la disponibilité, ce qui augmente les risques d'interruption.",
+     "serait_bonne_si": "Seul le prix comptait et les interruptions étaient sans conséquence."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela évite la baisse de capacité mais annule l'économie du Spot et reste facturé en continu.",
+     "serait_bonne_si": "L'application ne tolérait aucune interruption."
+    },
+    "2": {
+     "pourquoi_fausse": "L'avis de deux minutes laisse peu de temps ; il n'anticipe pas l'interruption comme le fait la recommandation de rééquilibrage.",
+     "serait_bonne_si": "Seule une sauvegarde rapide avant l'arrêt était nécessaire."
+    },
+    "3": {
+     "pourquoi_vraie": "Sur recommandation de rééquilibrage, le groupe lance une instance de remplacement et ne termine l'ancienne qu'après son contrôle d'état."
+    }
+   },
+   "piege": "L'avis de deux minutes arrive trop tard par rapport à la recommandation de rééquilibrage.",
+   "pour_retenir": "Remplacement proactif des Spot à risque : Capacity Rebalancing.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Capacity Rebalancing",
+     "diff": "Remplacement avant interruption."
+    },
+    {
+     "service": "Avis de 2 minutes",
+     "diff": "Réaction tardive."
+    }
+   ],
+   "mots_cles": [
+    "dès qu'une instance Spot devient à risque",
+    "avant que des remplaçantes",
+    "brutalement"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-03",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Lambda",
+   "Amazon SQS"
+  ],
+  "scenario": "Une fonction AWS Lambda lit des lots de 10 messages d'une file Amazon SQS standard. Quand un seul message d'un lot échoue, tout le lot réapparaît dans la file après le délai de visibilité, et les messages déjà traités sont retraités. L'équipe veut que seuls les messages en échec soient relancés, sans réduire le débit.",
+  "question": "Quelle modification apporter ?",
+  "choix": [
+   "Réduire la taille de lot à 1 message pour chaque invocation",
+   "Activer ReportBatchItemFailures et renvoyer les identifiants en échec",
+   "Faire toujours retourner un succès par la fonction et ignorer les échecs",
+   "Allonger le délai de visibilité de la file à plusieurs heures"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Cela isole les échecs mais multiplie les invocations et réduit le débit, ce que l'équipe refuse.",
+   "Lambda ne laisse alors dans la file que les messages signalés en échec ; les autres sont supprimés.",
+   "Les messages en échec seraient supprimés et perdus, sans nouvelle tentative.",
+   "Un délai plus long retarde simplement la réapparition de tout le lot, sans le scinder."
+  ],
+  "motsCles": [
+   "seuls les messages en échec",
+   "sans réduire le débit",
+   "lot"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Lambda ne laisse alors dans la file que les messages signalés en échec ; les autres sont supprimés.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela isole les échecs mais multiplie les invocations et réduit le débit, ce que l'équipe refuse.",
+     "serait_bonne_si": "Le débit n'avait aucune importance et les coûts non plus."
+    },
+    "1": {
+     "pourquoi_vraie": "Lambda ne laisse alors dans la file que les messages signalés en échec ; les autres sont supprimés."
+    },
+    "2": {
+     "pourquoi_fausse": "Les messages en échec seraient supprimés et perdus, sans nouvelle tentative.",
+     "serait_bonne_si": "Les messages perdus étaient sans conséquence."
+    },
+    "3": {
+     "pourquoi_fausse": "Un délai plus long retarde simplement la réapparition de tout le lot, sans le scinder.",
+     "serait_bonne_si": "Les messages demandaient un traitement très long avant la fin du délai."
+    }
+   },
+   "piege": "Réduire le lot à 1 semble résoudre le problème mais sacrifie le débit.",
+   "pour_retenir": "Lot SQS partiellement en échec : batch item failures.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Réponse partielle",
+     "diff": "Seuls les échecs sont relancés."
+    },
+    {
+     "service": "Lot de 1",
+     "diff": "Isolement au prix du débit."
+    }
+   ],
+   "mots_cles": [
+    "seuls les messages en échec",
+    "sans réduire le débit",
+    "lot"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-04",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Lambda",
+   "Container images"
+  ],
+  "scenario": "Une équipe veut exécuter dans AWS Lambda une inférence qui dépend de bibliothèques et de fichiers de modèle d'un total d'environ 4 gigaoctets décompressés. Le package .zip dépasse la taille autorisée, et l'équipe souhaite conserver une seule unité de déploiement.",
+  "question": "Quelle approche permet de déployer la fonction ?",
+  "choix": [
+   "Convertir la charge vers une instance EC2 gérée avec un script de démarrage",
+   "Empaqueter le code et les dépendances dans une image de conteneur stockée dans Amazon ECR",
+   "Charger un package .zip de 4 Go directement depuis Amazon S3",
+   "Placer les dépendances dans des couches (layers) ajoutées à une archive .zip"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Cela quitte Lambda alors que l'équipe veut y rester, et ajoute des serveurs à administrer.",
+   "Lambda accepte des images de conteneur jusqu'à 10 Go non compressés, bien au-delà de la limite d'une archive .zip.",
+   "Le plafond de 250 Mo décompressés s'applique aussi aux archives .zip chargées depuis S3.",
+   "Le code et toutes les couches cumulés restent limités à 250 Mo décompressés : 4 Go ne passent pas."
+  ],
+  "motsCles": [
+   "4 gigaoctets",
+   "dépasse la taille autorisée",
+   "unité de déploiement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Lambda accepte des images de conteneur jusqu'à 10 Go non compressés, bien au-delà de la limite d'une archive .zip.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela quitte Lambda alors que l'équipe veut y rester, et ajoute des serveurs à administrer.",
+     "serait_bonne_si": "Le traitement durait plus de 15 minutes par appel."
+    },
+    "1": {
+     "pourquoi_vraie": "Lambda accepte des images de conteneur jusqu'à 10 Go non compressés, bien au-delà de la limite d'une archive .zip."
+    },
+    "2": {
+     "pourquoi_fausse": "Le plafond de 250 Mo décompressés s'applique aussi aux archives .zip chargées depuis S3.",
+     "serait_bonne_si": "L'archive décompressée faisait moins de 250 Mo."
+    },
+    "3": {
+     "pourquoi_fausse": "Le code et toutes les couches cumulés restent limités à 250 Mo décompressés : 4 Go ne passent pas.",
+     "serait_bonne_si": "Les dépendances totalisaient moins de 200 Mo."
+    }
+   },
+   "piege": "Les layers comptent dans la limite des 250 Mo : ils n'augmentent pas le plafond.",
+   "pour_retenir": "Dépendances volumineuses sur Lambda : image de conteneur (jusqu'à 10 Go).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Image de conteneur",
+     "diff": "Jusqu'à 10 Go via ECR."
+    },
+    {
+     "service": ".zip + layers",
+     "diff": "250 Mo décompressés au total."
+    }
+   ],
+   "mots_cles": [
+    "4 gigaoctets",
+    "dépasse la taille autorisée",
+    "unité de déploiement"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/images-create.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-05",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "EC2 Auto Scaling",
+   "Scale-in protection"
+  ],
+  "scenario": "Des instances EC2 d'un groupe Auto Scaling traitent chacune une tâche de conversion qui dure jusqu'à une heure. Lors d'une réduction de capacité, le groupe a déjà terminé une instance en pleine conversion, ce qui a obligé à tout recommencer. L'équipe veut que chaque instance ne puisse pas être retirée pendant qu'elle travaille.",
+  "question": "Quelle mesure appliquer ?",
+  "choix": [
+   "Appliquer la politique de résiliation OldestInstance au groupe",
+   "Relever la capacité minimale du groupe au double de la charge moyenne",
+   "Activer la scale-in protection de l'instance pendant chaque tâche",
+   "Augmenter le temps de refroidissement (cooldown) du groupe à une heure"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Elle choisit quelle instance retirer, mais n'en protège aucune : une instance occupée peut quand même être choisie.",
+   "Plus d'instances en permanence coûtent davantage et n'empêchent toujours pas la terminaison d'une instance occupée.",
+   "La protection empêche le groupe de choisir cette instance lors d'une réduction ; l'application la désactive à la fin de la tâche.",
+   "Cela espace les actions de mise à l'échelle mais n'empêche pas de terminer une instance en cours de tâche."
+  ],
+  "motsCles": [
+   "une heure",
+   "pendant qu'elle travaille",
+   "pas être retirée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La protection empêche le groupe de choisir cette instance lors d'une réduction ; l'application la désactive à la fin de la tâche.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle choisit quelle instance retirer, mais n'en protège aucune : une instance occupée peut quand même être choisie.",
+     "serait_bonne_si": "Les instances anciennes étaient toujours inactives."
+    },
+    "1": {
+     "pourquoi_fausse": "Plus d'instances en permanence coûtent davantage et n'empêchent toujours pas la terminaison d'une instance occupée.",
+     "serait_bonne_si": "La charge de base exigeait réellement ce nombre d'instances."
+    },
+    "2": {
+     "pourquoi_vraie": "La protection empêche le groupe de choisir cette instance lors d'une réduction ; l'application la désactive à la fin de la tâche."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela espace les actions de mise à l'échelle mais n'empêche pas de terminer une instance en cours de tâche.",
+     "serait_bonne_si": "Le problème venait d'oscillations trop rapides du groupe."
+    }
+   },
+   "piege": "Une politique de résiliation ordonne les candidats, elle ne protège pas une instance occupée.",
+   "pour_retenir": "Instance occupée à ne pas retirer : scale-in protection.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Scale-in protection",
+     "diff": "Exclut l'instance de la réduction."
+    },
+    {
+     "service": "Politique de résiliation",
+     "diff": "Ordre de choix des instances."
+    }
+   ],
+   "mots_cles": [
+    "une heure",
+    "pendant qu'elle travaille",
+    "pas être retirée"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-06",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon ECS",
+   "Application Auto Scaling"
+  ],
+  "scenario": "Un service Amazon ECS sur AWS Fargate exécute une API dont l'utilisation moyenne du processeur dépasse 90 % aux heures chargées, puis tombe sous 20 % la nuit. L'équipe veut que le nombre de tâches suive automatiquement la charge, sans intervention, en visant une utilisation moyenne stable.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Un suivi de cible Application Auto Scaling sur le processeur moyen du service",
+   "Une taille de tâche (CPU et mémoire) doublée en permanence",
+   "Un redimensionnement manuel du nombre de tâches désiré avant chaque pic",
+   "Une politique de mise à l'échelle d'un groupe Auto Scaling EC2 attaché au service"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le suivi de cible ajuste automatiquement le nombre de tâches pour maintenir l'utilisation moyenne visée.",
+   "Plus de ressources par tâche coûtent toute la journée et ne suivent pas la charge.",
+   "L'ajustement manuel n'est pas automatique et ne suit pas les variations imprévues.",
+   "Fargate n'utilise aucune instance EC2 gérée par le client : il n'y a pas de groupe à mettre à l'échelle."
+  ],
+  "motsCles": [
+   "Fargate",
+   "automatiquement",
+   "utilisation moyenne stable"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le suivi de cible ajuste automatiquement le nombre de tâches pour maintenir l'utilisation moyenne visée.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le suivi de cible ajuste automatiquement le nombre de tâches pour maintenir l'utilisation moyenne visée."
+    },
+    "1": {
+     "pourquoi_fausse": "Plus de ressources par tâche coûtent toute la journée et ne suivent pas la charge.",
+     "serait_bonne_si": "La charge nocturne était identique à celle du jour."
+    },
+    "2": {
+     "pourquoi_fausse": "L'ajustement manuel n'est pas automatique et ne suit pas les variations imprévues.",
+     "serait_bonne_si": "Les pics ne survenaient qu'une fois par an."
+    },
+    "3": {
+     "pourquoi_fausse": "Fargate n'utilise aucune instance EC2 gérée par le client : il n'y a pas de groupe à mettre à l'échelle.",
+     "serait_bonne_si": "Le service utilisait le type de lancement EC2."
+    }
+   },
+   "piege": "Avec Fargate, on met à l'échelle les tâches (Application Auto Scaling), pas des instances.",
+   "pour_retenir": "Service ECS à échelle automatique : suivi de cible Application Auto Scaling.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Suivi de cible",
+     "diff": "Maintient une métrique à la valeur visée."
+    },
+    {
+     "service": "Groupe EC2",
+     "diff": "Seulement pour le type EC2."
+    }
+   ],
+   "mots_cles": [
+    "Fargate",
+    "automatiquement",
+    "utilisation moyenne stable"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-07",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "EC2 Auto Scaling",
+   "Attribute-based instance selection"
+  ],
+  "scenario": "Un groupe Auto Scaling exécute une file de tâches tolérantes aux pannes, avec une forte proportion d'instances Spot. L'équipe sait seulement qu'il faut entre 4 et 8 vCPU et au moins 16 Gio de mémoire par instance. Elle veut augmenter le nombre de réservoirs Spot disponibles et profiter automatiquement des nouvelles générations d'instances, sans maintenir de liste.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "La sélection de types d'instances par attributs, avec les plages de vCPU et de mémoire requises",
+   "Une liste fixe de trois types d'instances écrite dans la politique d'instances mixtes",
+   "Un seul type d'instance répartie sur plusieurs zones de disponibilité",
+   "Le Capacity Rebalancing seul, sans changer les types d'instances"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le groupe choisit parmi tous les types correspondant aux attributs, y compris les futurs types de nouvelle génération, ce qui élargit les réservoirs Spot.",
+   "Une liste fermée limite le nombre de réservoirs et doit être mise à jour à la main pour les nouvelles générations.",
+   "Plusieurs zones aident, mais un seul type limite fortement les réservoirs Spot.",
+   "Il remplace de façon proactive les instances à risque mais n'élargit ni les types ni les réservoirs."
+  ],
+  "motsCles": [
+   "entre 4 et 8 vCPU",
+   "nouvelles générations",
+   "sans maintenir de liste"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le groupe choisit parmi tous les types correspondant aux attributs, y compris les futurs types de nouvelle génération, ce qui élargit les réservoirs Spot.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le groupe choisit parmi tous les types correspondant aux attributs, y compris les futurs types de nouvelle génération, ce qui élargit les réservoirs Spot."
+    },
+    "1": {
+     "pourquoi_fausse": "Une liste fermée limite le nombre de réservoirs et doit être mise à jour à la main pour les nouvelles générations.",
+     "serait_bonne_si": "Seuls trois types précis avaient été validés pour la licence logicielle."
+    },
+    "2": {
+     "pourquoi_fausse": "Plusieurs zones aident, mais un seul type limite fortement les réservoirs Spot.",
+     "serait_bonne_si": "L'application exigeait une configuration matérielle identique partout."
+    },
+    "3": {
+     "pourquoi_fausse": "Il remplace de façon proactive les instances à risque mais n'élargit ni les types ni les réservoirs.",
+     "serait_bonne_si": "L'objectif était uniquement un remplacement avant interruption."
+    }
+   },
+   "piege": "Plus de types = plus de réservoirs Spot ; une liste fixe vieillit.",
+   "pour_retenir": "Flexibilité Spot et nouvelles générations : sélection par attributs.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Sélection par attributs",
+     "diff": "Plages de vCPU/mémoire."
+    },
+    {
+     "service": "Liste fixe",
+     "diff": "Types écrits à la main."
+    }
+   ],
+   "mots_cles": [
+    "entre 4 et 8 vCPU",
+    "nouvelles générations",
+    "sans maintenir de liste"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/create-mixed-instances-group-attribute-based-instance-type-selection.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-08",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Lambda",
+   "Ephemeral storage"
+  ],
+  "scenario": "Une fonction AWS Lambda télécharge depuis Amazon S3 des fichiers vidéo de 5 gigaoctets, les transforme localement, puis réenvoie le résultat. La fonction échoue avec une erreur d'espace disque insuffisant dans son répertoire temporaire, alors que sa mémoire est suffisante. L'équipe n'a pas besoin de conserver les fichiers après chaque exécution.",
+  "question": "Quelle modification apporter ?",
+  "choix": [
+   "Ajouter une couche (layer) de 6 Go au déploiement de la fonction",
+   "Réduire le délai d'expiration de la fonction pour libérer de l'espace",
+   "Augmenter le stockage éphémère (/tmp) de la fonction à 8 192 Mo",
+   "Augmenter la mémoire de la fonction à 8 192 Mo"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Une couche n'est pas de l'espace d'écriture et reste limitée à 250 Mo au total avec le code.",
+   "Le délai d'expiration n'a aucun lien avec la capacité du disque temporaire.",
+   "Le stockage /tmp est configurable de 512 Mo à 10 240 Mo, ce qui suffit pour des fichiers temporaires de 5 Go.",
+   "La mémoire et /tmp sont deux réglages distincts : plus de mémoire n'agrandit pas le stockage temporaire."
+  ],
+  "motsCles": [
+   "espace disque insuffisant",
+   "/tmp",
+   "mémoire suffisante"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le stockage /tmp est configurable de 512 Mo à 10 240 Mo, ce qui suffit pour des fichiers temporaires de 5 Go.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une couche n'est pas de l'espace d'écriture et reste limitée à 250 Mo au total avec le code.",
+     "serait_bonne_si": "Il fallait seulement des bibliothèques en lecture seule."
+    },
+    "1": {
+     "pourquoi_fausse": "Le délai d'expiration n'a aucun lien avec la capacité du disque temporaire.",
+     "serait_bonne_si": "L'erreur était due à un dépassement de durée d'exécution."
+    },
+    "2": {
+     "pourquoi_vraie": "Le stockage /tmp est configurable de 512 Mo à 10 240 Mo, ce qui suffit pour des fichiers temporaires de 5 Go."
+    },
+    "3": {
+     "pourquoi_fausse": "La mémoire et /tmp sont deux réglages distincts : plus de mémoire n'agrandit pas le stockage temporaire.",
+     "serait_bonne_si": "L'erreur venait d'un manque de mémoire vive."
+    }
+   },
+   "piege": "Mémoire et stockage éphémère sont indépendants ; une erreur disque ne se corrige pas avec la mémoire.",
+   "pour_retenir": "Besoin de plus d'espace temporaire Lambda : stockage éphémère jusqu'à 10 Go.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Stockage éphémère",
+     "diff": "/tmp de 512 Mo à 10 240 Mo."
+    },
+    {
+     "service": "Mémoire",
+     "diff": "RAM et processeur de la fonction."
+    }
+   ],
+   "mots_cles": [
+    "espace disque insuffisant",
+    "/tmp",
+    "mémoire suffisante"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-ephemeral-storage.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-09",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "EC2 Auto Scaling",
+   "Instance refresh"
+  ],
+  "scenario": "Une équipe publie une nouvelle AMI et doit remplacer toutes les instances d'un groupe Auto Scaling de dix instances qui sert du trafic en production. Pendant le remplacement, au moins 90 % de la capacité doit rester en service et saine. L'équipe préfère une opération automatisée plutôt qu'une série de terminaisons manuelles.",
+  "question": "Quelle méthode utiliser ?",
+  "choix": [
+   "La suppression du groupe puis sa recréation avec la nouvelle AMI",
+   "Une actualisation d'instances avec un pourcentage minimal d'instances saines de 0 %",
+   "La mise à jour du modèle de lancement sans aucun remplacement d'instances",
+   "Une actualisation d'instances (instance refresh) avec un pourcentage minimal d'instances saines de 90 %"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La suppression interrompt le service : la capacité tombe à zéro pendant la recréation.",
+   "Toutes les instances pourraient être remplacées en même temps : la capacité en service s'effondrerait.",
+   "Seules les futures instances utilisent la nouvelle AMI ; les instances existantes ne changent pas.",
+   "Le groupe remplace les instances par lots successifs en gardant au moins 90 % de la capacité saine."
+  ],
+  "motsCles": [
+   "90 %",
+   "remplacer toutes les instances",
+   "automatisée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le groupe remplace les instances par lots successifs en gardant au moins 90 % de la capacité saine.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La suppression interrompt le service : la capacité tombe à zéro pendant la recréation.",
+     "serait_bonne_si": "Une fenêtre de maintenance complète avait été annoncée."
+    },
+    "1": {
+     "pourquoi_fausse": "Toutes les instances pourraient être remplacées en même temps : la capacité en service s'effondrerait.",
+     "serait_bonne_si": "Le groupe était un environnement de test sans trafic."
+    },
+    "2": {
+     "pourquoi_fausse": "Seules les futures instances utilisent la nouvelle AMI ; les instances existantes ne changent pas.",
+     "serait_bonne_si": "Le remplacement devait se faire progressivement au fil des montées en charge."
+    },
+    "3": {
+     "pourquoi_vraie": "Le groupe remplace les instances par lots successifs en gardant au moins 90 % de la capacité saine."
+    }
+   },
+   "piege": "Mettre à jour le modèle de lancement ne remplace pas les instances déjà en service.",
+   "pour_retenir": "Remplacer progressivement des instances sans coupure : instance refresh.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instance refresh",
+     "diff": "Remplacement progressif automatisé."
+    },
+    {
+     "service": "Modèle de lancement",
+     "diff": "Définit les futures instances."
+    }
+   ],
+   "mots_cles": [
+    "90 %",
+    "remplacer toutes les instances",
+    "automatisée"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ },
+ {
+  "id": "M3.2-S2-10",
+  "lesson_id": "3.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon ECS",
+   "Capacity providers"
+  ],
+  "scenario": "Un cluster Amazon ECS exécute ses tâches sur des instances EC2 d'un groupe Auto Scaling. Lorsque le service demande davantage de tâches que l'espace disponible, les tâches restent en attente car aucune instance n'est ajoutée, alors que l'utilisation du processeur du cluster reste faible. L'équipe veut que le nombre d'instances suive les besoins des tâches.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Une alarme CloudWatch qui envoie un e-mail à l'équipe d'exploitation",
+   "Un fournisseur de capacité (capacity provider) lié au groupe, avec la mise à l'échelle gérée activée",
+   "Un passage du service au mode de placement aléatoire (random)",
+   "Un suivi de cible sur l'utilisation du processeur du groupe sans fournisseur de capacité"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Une notification n'ajoute aucune capacité et réclame une intervention manuelle.",
+   "ECS ajuste lui-même le groupe Auto Scaling selon les tâches à placer, y compris quand le processeur reste bas.",
+   "La stratégie de placement choisit où poser les tâches mais ne crée aucune instance.",
+   "Un processeur bas ne déclenche aucun ajout alors que des tâches attendent : la métrique ne voit pas les tâches en attente."
+  ],
+  "motsCles": [
+   "restent en attente",
+   "aucune instance n'est ajoutée",
+   "suive les besoins des tâches"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "ECS ajuste lui-même le groupe Auto Scaling selon les tâches à placer, y compris quand le processeur reste bas.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une notification n'ajoute aucune capacité et réclame une intervention manuelle.",
+     "serait_bonne_si": "L'équipe préférait approuver chaque ajout manuellement."
+    },
+    "1": {
+     "pourquoi_vraie": "ECS ajuste lui-même le groupe Auto Scaling selon les tâches à placer, y compris quand le processeur reste bas."
+    },
+    "2": {
+     "pourquoi_fausse": "La stratégie de placement choisit où poser les tâches mais ne crée aucune instance.",
+     "serait_bonne_si": "Les instances avaient assez d'espace et il fallait seulement mieux répartir."
+    },
+    "3": {
+     "pourquoi_fausse": "Un processeur bas ne déclenche aucun ajout alors que des tâches attendent : la métrique ne voit pas les tâches en attente.",
+     "serait_bonne_si": "Les tâches saturaient réellement le processeur des instances."
+    }
+   },
+   "piege": "Une métrique de processeur bas ne reflète pas des tâches en attente de placement.",
+   "pour_retenir": "Cluster ECS sur EC2 qui s'adapte aux tâches : capacity provider + managed scaling.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Capacity provider",
+     "diff": "ECS pilote le groupe."
+    },
+    {
+     "service": "Stratégie de placement",
+     "diff": "Où placer, pas combien d'instances."
+    }
+   ],
+   "mots_cles": [
+    "restent en attente",
+    "aucune instance n'est ajoutée",
+    "suive les besoins des tâches"
+   ],
+   "lesson_id": "3.2",
+   "doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/asg-capacity-providers.html"
+  },
+  "serie": 2,
+  "module": "3.2"
+ }
+]

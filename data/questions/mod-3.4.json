@@ -1,0 +1,1582 @@
+[
+ {
+  "id": "M3.4-S1-01",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Application Load Balancer",
+   "Amazon ECS"
+  ],
+  "scenario": "Une application expose trois microservices (/orders, /catalog, /users) sur un même nom de domaine. Chaque microservice tourne sur son propre groupe d'instances. L'équipe veut un seul point d'entrée HTTPS et envoyer chaque requête au bon groupe selon le chemin de l'URL, sans multiplier les équilibreurs.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Un Application Load Balancer avec une règle par chemin, vers un groupe cible distinct",
+   "Trois Application Load Balancers, un par microservice, rattachés à un enregistrement DNS pondéré",
+   "Un Network Load Balancer avec un écouteur TCP par microservice et un groupe cible distinct",
+   "Un Application Load Balancer avec une action de réponse fixe, plus un seul groupe cible pour tous"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "L'ALB sait router selon le chemin de l'URL (condition path-pattern) vers des groupes cibles différents, derrière un seul équilibreur.",
+   "Le routage ne dépend pas du chemin et trois équilibreurs coûtent plus cher que l'unique point d'entrée demandé.",
+   "Le NLB travaille en couche 4 : il ne lit pas le chemin de l'URL et ne peut pas router selon /orders ou /catalog.",
+   "Une seule cible commune oblige l'application à faire le tri, sans séparer les groupes d'instances."
+  ],
+  "motsCles": [
+   "même nom de domaine",
+   "selon le chemin de l'URL",
+   "sans multiplier les équilibreurs"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'ALB sait router selon le chemin de l'URL (condition path-pattern) vers des groupes cibles différents, derrière un seul équilibreur.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "L'ALB sait router selon le chemin de l'URL (condition path-pattern) vers des groupes cibles différents, derrière un seul équilibreur."
+    },
+    "1": {
+     "pourquoi_fausse": "Le routage ne dépend pas du chemin et trois équilibreurs coûtent plus cher que l'unique point d'entrée demandé.",
+     "serait_bonne_si": "Les services devaient avoir des domaines et des certificats distincts."
+    },
+    "2": {
+     "pourquoi_fausse": "Le NLB travaille en couche 4 : il ne lit pas le chemin de l'URL et ne peut pas router selon /orders ou /catalog.",
+     "serait_bonne_si": "Les microservices écoutaient sur des ports différents, sans notion de chemin."
+    },
+    "3": {
+     "pourquoi_fausse": "Une seule cible commune oblige l'application à faire le tri, sans séparer les groupes d'instances.",
+     "serait_bonne_si": "Un seul groupe d'instances servait tous les chemins."
+    }
+   },
+   "piege": "Un DNS pondéré répartit au hasard, pas selon le chemin demandé.",
+   "pour_retenir": "Routage par chemin ou en-tête HTTP : ALB.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "ALB",
+     "diff": "Couche 7, règles de chemin, d'hôte, d'en-tête."
+    },
+    {
+     "service": "NLB",
+     "diff": "Couche 4, TCP/UDP/TLS, très haut débit."
+    }
+   ],
+   "mots_cles": [
+    "même nom de domaine",
+    "selon le chemin de l'URL",
+    "sans multiplier les équilibreurs"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-02",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Route 53",
+   "Routage pondéré"
+  ],
+  "scenario": "Une équipe déploie une nouvelle version d'une API sur un second groupe d'instances, derrière un Application Load Balancer distinct. Elle veut d'abord envoyer environ 5 % des requêtes vers la nouvelle version, puis augmenter progressivement la part, et pouvoir revenir en arrière rapidement. Les clients appellent l'API par son nom DNS.",
+  "question": "Quelle configuration est la PLUS simple à mettre en place ?",
+  "choix": [
+   "Deux enregistrements alias Route 53 à routage basé sur la latence pointant vers chaque ALB",
+   "Deux enregistrements alias Route 53 pondérés, avec des poids de 95 et 5, pointant vers chaque ALB",
+   "Un seul enregistrement A statique contenant les adresses IP des deux ALB, en rotation",
+   "Deux enregistrements alias Route 53 à routage de basculement, la nouvelle version étant le secondaire"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La latence choisit selon la proximité réseau, pas selon un pourcentage défini : la part de 5 % est impossible à garantir.",
+   "Le routage pondéré répartit les réponses DNS proportionnellement aux poids, que l'on modifie ensuite sans changer l'application.",
+   "Les adresses d'un ALB changent et la répartition obtenue est à peu près égale, sans maîtrise de la proportion.",
+   "Le basculement n'envoie du trafic vers le secondaire qu'en cas de panne du primaire, jamais 5 % en continu."
+  ],
+  "motsCles": [
+   "environ 5 %",
+   "augmenter progressivement",
+   "nom DNS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le routage pondéré répartit les réponses DNS proportionnellement aux poids, que l'on modifie ensuite sans changer l'application.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La latence choisit selon la proximité réseau, pas selon un pourcentage défini : la part de 5 % est impossible à garantir.",
+     "serait_bonne_si": "Les deux ALB se trouvaient dans deux Régions et on cherchait la rapidité."
+    },
+    "1": {
+     "pourquoi_vraie": "Le routage pondéré répartit les réponses DNS proportionnellement aux poids, que l'on modifie ensuite sans changer l'application."
+    },
+    "2": {
+     "pourquoi_fausse": "Les adresses d'un ALB changent et la répartition obtenue est à peu près égale, sans maîtrise de la proportion.",
+     "serait_bonne_si": "Les adresses IP étaient fixes et la répartition devait être égale."
+    },
+    "3": {
+     "pourquoi_fausse": "Le basculement n'envoie du trafic vers le secondaire qu'en cas de panne du primaire, jamais 5 % en continu.",
+     "serait_bonne_si": "La nouvelle version devait servir de secours en cas de panne."
+    }
+   },
+   "piege": "Le routage de basculement ne partage pas le trafic : il ne sert que si le primaire tombe.",
+   "pour_retenir": "Déploiement progressif par DNS : routage pondéré.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Pondéré",
+     "diff": "Pourcentage de réponses choisi par l'équipe."
+    },
+    {
+     "service": "Basculement",
+     "diff": "Primaire/secours selon la santé."
+    }
+   ],
+   "mots_cles": [
+    "environ 5 %",
+    "augmenter progressivement",
+    "nom DNS"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-03",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB",
+   "VPC endpoint",
+   "NAT gateway"
+  ],
+  "scenario": "Des instances EC2 d'un sous-réseau privé lisent et écrivent en continu dans une table Amazon DynamoDB de la même Région. Tout le trafic passe aujourd'hui par une passerelle NAT, dont la facture de traitement des données augmente chaque mois. La table ne doit pas être exposée sur Internet.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Une seconde passerelle NAT, déployée dans une autre zone de disponibilité",
+   "Un point de terminaison de passerelle DynamoDB, avec une route ajoutée dans la table de routage du sous-réseau privé",
+   "Un point de terminaison d'interface pour DynamoDB, déployé dans chaque sous-réseau privé",
+   "Un point de terminaison de passerelle DynamoDB, avec une route ajoutée dans la table de routage du sous-réseau public"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le trafic reste facturé au Go traité et les frais horaires doublent : le coût augmente.",
+   "Les points de terminaison de passerelle pour DynamoDB n'ont pas de frais horaires ni de frais de traitement ; la route vers la liste de préfixes envoie le trafic hors de la NAT.",
+   "Il fonctionne, mais facture chaque heure et chaque Go traité ; la variante passerelle est gratuite.",
+   "Le sous-réseau privé n'utilise pas cette table : son trafic continue de passer par la NAT et le coût ne baisse pas."
+  ],
+  "motsCles": [
+   "même Région",
+   "la plus économique",
+   "point de terminaison de passerelle"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les points de terminaison de passerelle pour DynamoDB n'ont pas de frais horaires ni de frais de traitement ; la route vers la liste de préfixes envoie le trafic hors de la NAT.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le trafic reste facturé au Go traité et les frais horaires doublent : le coût augmente.",
+     "serait_bonne_si": "L'objectif était la tolérance à la panne d'une zone, pas le coût."
+    },
+    "1": {
+     "pourquoi_vraie": "Les points de terminaison de passerelle pour DynamoDB n'ont pas de frais horaires ni de frais de traitement ; la route vers la liste de préfixes envoie le trafic hors de la NAT."
+    },
+    "2": {
+     "pourquoi_fausse": "Il fonctionne, mais facture chaque heure et chaque Go traité ; la variante passerelle est gratuite.",
+     "serait_bonne_si": "Les requêtes devaient venir d'un réseau sur site, ce que la variante passerelle ne permet pas."
+    },
+    "3": {
+     "pourquoi_fausse": "Le sous-réseau privé n'utilise pas cette table : son trafic continue de passer par la NAT et le coût ne baisse pas.",
+     "serait_bonne_si": "Les instances se trouvaient dans le sous-réseau public."
+    }
+   },
+   "piege": "Un point de terminaison d'interface semble plus complet, mais il est payant alors que la variante passerelle est gratuite.",
+   "pour_retenir": "S3 ou DynamoDB depuis un sous-réseau privé, même Région : point de terminaison de passerelle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Point de terminaison de passerelle",
+     "diff": "Gratuit, routé par la table de routage, S3 et DynamoDB seulement."
+    },
+    {
+     "service": "Point de terminaison d'interface",
+     "diff": "Interface réseau payante, utilisable depuis le réseau sur site."
+    }
+   ],
+   "mots_cles": [
+    "même Région",
+    "la plus économique",
+    "point de terminaison de passerelle"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-04",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon CloudFront",
+   "Origin Shield"
+  ],
+  "scenario": "Une plateforme de vidéo à la demande sert des segments identiques à des spectateurs répartis sur trois continents via Amazon CloudFront. L'origine est un service de conditionnement à la volée situé à Francfort, qui facture chaque requête traitée. Les journaux montrent que plusieurs caches régionaux demandent les mêmes segments à l'origine presque en même temps.",
+  "question": "Quelle fonctionnalité réduit le plus ces requêtes en double vers l'origine ?",
+  "choix": [
+   "Ajouter une règle de gestion d'expiration forçant la revalidation de chaque segment auprès de l'origine",
+   "Activer Origin Shield sur l'origine, dans la Région la plus proche d'elle, Europe (Francfort)",
+   "Créer une seconde distribution CloudFront par continent, chacune avec la même origine",
+   "Activer Origin Shield sur l'origine, dans la Région Asie-Pacifique (Tokyo)"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La revalidation systématique envoie davantage de requêtes à l'origine au lieu d'en économiser.",
+   "Origin Shield ajoute une couche de cache centralisée devant l'origine et regroupe les requêtes des caches régionaux en une seule.",
+   "Chaque distribution a ses propres caches : l'origine reçoit encore plus de requêtes en double.",
+   "Choisir une Région éloignée de l'origine augmente la latence entre la couche de protection et l'origine, au lieu de l'optimiser."
+  ],
+  "motsCles": [
+   "requêtes en double",
+   "Région la plus proche de l'origine",
+   "regroupe"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Origin Shield ajoute une couche de cache centralisée devant l'origine et regroupe les requêtes des caches régionaux en une seule.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La revalidation systématique envoie davantage de requêtes à l'origine au lieu d'en économiser.",
+     "serait_bonne_si": "Les segments changeaient à chaque seconde et ne pouvaient pas être mis en cache."
+    },
+    "1": {
+     "pourquoi_vraie": "Origin Shield ajoute une couche de cache centralisée devant l'origine et regroupe les requêtes des caches régionaux en une seule."
+    },
+    "2": {
+     "pourquoi_fausse": "Chaque distribution a ses propres caches : l'origine reçoit encore plus de requêtes en double.",
+     "serait_bonne_si": "Chaque continent avait sa propre origine locale."
+    },
+    "3": {
+     "pourquoi_fausse": "Choisir une Région éloignée de l'origine augmente la latence entre la couche de protection et l'origine, au lieu de l'optimiser.",
+     "serait_bonne_si": "L'origine se trouvait à Tokyo."
+    }
+   },
+   "piege": "Plusieurs distributions multiplient les caches séparés : elles ne consolident rien.",
+   "pour_retenir": "Origine facturée à la requête et publics dispersés : Origin Shield, Région proche de l'origine.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Origin Shield",
+     "diff": "Couche de cache unique devant l'origine."
+    },
+    {
+     "service": "Cache régional",
+     "diff": "Couche intermédiaire proche des spectateurs."
+    }
+   ],
+   "mots_cles": [
+    "requêtes en double",
+    "Région la plus proche de l'origine",
+    "regroupe"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-05",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon Route 53",
+   "Latence"
+  ],
+  "scenario": "Une application web est déployée à l'identique à Dublin et à Singapour. L'entreprise veut que chaque utilisateur soit dirigé vers la Région qui lui offre la plus faible latence réseau. Si une Région devient indisponible, les utilisateurs doivent aller vers l'autre automatiquement.",
+  "question": "Quelle configuration Amazon Route 53 répond au besoin ?",
+  "choix": [
+   "Des enregistrements à routage pondéré à 50 % chacun, avec un contrôle de santé associé à chacun",
+   "Des enregistrements à routage basé sur la latence pour chaque Région, sans aucun contrôle de santé",
+   "Un routage basé sur la latence par Région, avec un contrôle de santé associé à chacun",
+   "Des enregistrements à routage géographique par continent, avec un contrôle de santé associé à chacun"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "La répartition pondérée ignore la distance : la moitié des utilisateurs peuvent être envoyés vers la Région la plus lente.",
+   "Sans contrôle de santé, Route 53 peut continuer à renvoyer la Région en panne : le basculement n'est pas automatique.",
+   "Route 53 répond avec la Région la plus rapide pour l'utilisateur et écarte celle dont le contrôle de santé échoue.",
+   "Le routage géographique suit l'emplacement de l'utilisateur, pas la latence mesurée ; le plus proche n'est pas toujours le plus rapide."
+  ],
+  "motsCles": [
+   "plus faible latence",
+   "basculement automatique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Route 53 répond avec la Région la plus rapide pour l'utilisateur et écarte celle dont le contrôle de santé échoue.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La répartition pondérée ignore la distance : la moitié des utilisateurs peuvent être envoyés vers la Région la plus lente.",
+     "serait_bonne_si": "Il fallait répartir la charge également, sans considération de latence."
+    },
+    "1": {
+     "pourquoi_fausse": "Sans contrôle de santé, Route 53 peut continuer à renvoyer la Région en panne : le basculement n'est pas automatique.",
+     "serait_bonne_si": "La haute disponibilité n'était pas demandée."
+    },
+    "2": {
+     "pourquoi_vraie": "Route 53 répond avec la Région la plus rapide pour l'utilisateur et écarte celle dont le contrôle de santé échoue."
+    },
+    "3": {
+     "pourquoi_fausse": "Le routage géographique suit l'emplacement de l'utilisateur, pas la latence mesurée ; le plus proche n'est pas toujours le plus rapide.",
+     "serait_bonne_si": "La licence imposait de servir chaque pays depuis une Région précise."
+    }
+   },
+   "piege": "Le routage géographique n'est pas du routage par latence, même s'il paraît proche.",
+   "pour_retenir": "Plus faible latence + panne gérée : routage par latence avec contrôles de santé.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Latence",
+     "diff": "Région la plus rapide mesurée par AWS."
+    },
+    {
+     "service": "Géolocalisation",
+     "diff": "Réponse selon le pays ou continent de l'utilisateur."
+    }
+   ],
+   "mots_cles": [
+    "plus faible latence",
+    "basculement automatique"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-06",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Global Accelerator",
+   "Application Load Balancer"
+  ],
+  "scenario": "Une application web est déployée dans deux Régions derrière des Application Load Balancers, avec AWS Global Accelerator devant. Avant une migration, l'équipe veut envoyer temporairement tout le trafic vers la Région 2 pour mettre à jour la Région 1, sans modifier les adresses IP statiques annoncées aux clients et sans attendre l'expiration de caches DNS.",
+  "question": "Quelle action utiliser ?",
+  "choix": [
+   "Régler à 0 % le cadran de trafic du groupe de points de terminaison de la Région 1",
+   "Régler à 0 le poids du point de terminaison dans le groupe de la Région 2",
+   "Supprimer l'accélérateur, puis le recréer après la mise à jour avec les deux Régions",
+   "Modifier dans Route 53 le poids de l'enregistrement de la Région 1, en le mettant à 0"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le cadran de trafic dirige le trafic hors d'une Région immédiatement, sans toucher aux adresses IP de l'accélérateur ni au DNS.",
+   "Cela retire la Région 2, la mauvaise : tout le trafic irait alors vers la Région à mettre à jour.",
+   "Les adresses IP statiques sont perdues ou modifiées et le service est interrompu pendant l'opération.",
+   "Le DNS est mis en cache par les clients et les accélérateurs ont des adresses fixes : le basculement ne serait pas immédiat."
+  ],
+  "motsCles": [
+   "sans modifier les adresses IP",
+   "sans attendre l'expiration de caches DNS",
+   "cadran de trafic"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le cadran de trafic dirige le trafic hors d'une Région immédiatement, sans toucher aux adresses IP de l'accélérateur ni au DNS.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le cadran de trafic dirige le trafic hors d'une Région immédiatement, sans toucher aux adresses IP de l'accélérateur ni au DNS."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela retire la Région 2, la mauvaise : tout le trafic irait alors vers la Région à mettre à jour.",
+     "serait_bonne_si": "On voulait évacuer la Région 2 et non la Région 1."
+    },
+    "2": {
+     "pourquoi_fausse": "Les adresses IP statiques sont perdues ou modifiées et le service est interrompu pendant l'opération.",
+     "serait_bonne_si": "Les adresses IP n'étaient pas communiquées aux clients."
+    },
+    "3": {
+     "pourquoi_fausse": "Le DNS est mis en cache par les clients et les accélérateurs ont des adresses fixes : le basculement ne serait pas immédiat.",
+     "serait_bonne_si": "Les clients appelaient l'application directement par DNS, sans accélérateur."
+    }
+   },
+   "piege": "Le poids d'un point de terminaison répartit le trafic dans un groupe ; le cadran agit sur la Région entière.",
+   "pour_retenir": "Évacuer une Région instantanément avec Global Accelerator : cadran de trafic à 0 %.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Cadran de trafic",
+     "diff": "Pourcentage du trafic envoyé à une Région."
+    },
+    {
+     "service": "Poids de point de terminaison",
+     "diff": "Répartition à l'intérieur d'une Région."
+    }
+   ],
+   "mots_cles": [
+    "sans modifier les adresses IP",
+    "sans attendre l'expiration de caches DNS",
+    "cadran de trafic"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-traffic-dial.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-07",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon CloudFront",
+   "Cache policy"
+  ],
+  "scenario": "Un site de catalogue sert des images produits via Amazon CloudFront avec une origine Application Load Balancer. Le taux de réussite du cache est faible : la clé de cache inclut tous les cookies et tous les en-têtes, alors que le contenu ne varie que selon le paramètre de requête « lang ». L'équipe veut réduire la charge sur l'origine.",
+  "question": "Quel réglage améliore le plus le taux de réussite ?",
+  "choix": [
+   "Une politique de cache qui transmet tous les cookies, mais seulement le paramètre « lang »",
+   "Une classe de prix réduite qui limite la distribution à moins d'emplacements périphériques",
+   "Une politique de cache dont la clé n'inclut que le paramètre « lang » et exclut les cookies et les en-têtes",
+   "Une durée de vie minimale du cache portée à un an, en gardant la clé de cache actuelle"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Les cookies rendent chaque visiteur presque unique dans la clé de cache : le taux de réussite reste faible.",
+   "Elle change le coût et la couverture géographique, pas la composition de la clé de cache.",
+   "Une clé de cache réduite aux seules valeurs qui changent la réponse regroupe les requêtes équivalentes sur le même objet en cache.",
+   "Une longue durée n'aide pas si chaque combinaison de cookies et d'en-têtes crée un objet distinct à mettre en cache."
+  ],
+  "motsCles": [
+   "clé de cache",
+   "cookies et en-têtes",
+   "paramètre « lang »"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une clé de cache réduite aux seules valeurs qui changent la réponse regroupe les requêtes équivalentes sur le même objet en cache.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les cookies rendent chaque visiteur presque unique dans la clé de cache : le taux de réussite reste faible.",
+     "serait_bonne_si": "Le contenu variait selon un cookie de session."
+    },
+    "1": {
+     "pourquoi_fausse": "Elle change le coût et la couverture géographique, pas la composition de la clé de cache.",
+     "serait_bonne_si": "Le but était de réduire le coût de la diffusion, pas la charge de l'origine."
+    },
+    "2": {
+     "pourquoi_vraie": "Une clé de cache réduite aux seules valeurs qui changent la réponse regroupe les requêtes équivalentes sur le même objet en cache."
+    },
+    "3": {
+     "pourquoi_fausse": "Une longue durée n'aide pas si chaque combinaison de cookies et d'en-têtes crée un objet distinct à mettre en cache.",
+     "serait_bonne_si": "Les objets étaient identiques pour tous et la clé était déjà minimale."
+    }
+   },
+   "piege": "Allonger le TTL ne sert à rien si la clé de cache fragmente les objets.",
+   "pour_retenir": "Faible taux de réussite : réduire la clé de cache aux seules variations utiles.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clé de cache",
+     "diff": "Valeurs qui distinguent deux objets en cache."
+    },
+    {
+     "service": "TTL",
+     "diff": "Durée de conservation d'un objet en cache."
+    }
+   ],
+   "mots_cles": [
+    "clé de cache",
+    "cookies et en-têtes",
+    "paramètre « lang »"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-08",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS PrivateLink",
+   "Network Load Balancer",
+   "VPC"
+  ],
+  "scenario": "Un éditeur SaaS héberge son service derrière un Network Load Balancer et veut le rendre accessible à des centaines de clients, chacun dans son propre VPC et son propre compte. Plusieurs clients utilisent la même plage 10.0.0.0/16. L'éditeur ne veut pas que le trafic passe par Internet ni gérer de tables de routage chez les clients.",
+  "question": "Quelle architecture répond au besoin ?",
+  "choix": [
+   "Une passerelle Internet sur le VPC de l'éditeur, avec une adresse IP élastique associée au NLB",
+   "Une connexion de peering de VPC entre le VPC de l'éditeur et celui de chaque client",
+   "Un attachement Transit Gateway partagé pour chaque VPC client, avec une table de routage par client",
+   "Un service de point de terminaison PrivateLink devant le NLB, auquel chaque client se connecte par un point de terminaison d'interface"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le trafic transite par Internet, ce que l'énoncé interdit.",
+   "Le peering exige des plages CIDR sans chevauchement et ouvre l'accès au réseau entier ; les clients en 10.0.0.0/16 seraient refusés.",
+   "Les CIDR en conflit empêchent un routage correct, et l'éditeur devrait gérer des routes et des attachements pour chaque client.",
+   "PrivateLink est unidirectionnel, sans routage entre VPC : les plages d'adresses qui se chevauchent ne posent aucun problème."
+  ],
+  "motsCles": [
+   "même plage 10.0.0.0/16",
+   "pas par Internet",
+   "sans tables de routage chez les clients"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "PrivateLink est unidirectionnel, sans routage entre VPC : les plages d'adresses qui se chevauchent ne posent aucun problème.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le trafic transite par Internet, ce que l'énoncé interdit.",
+     "serait_bonne_si": "Les clients acceptaient un accès public protégé par liste d'adresses autorisées."
+    },
+    "1": {
+     "pourquoi_fausse": "Le peering exige des plages CIDR sans chevauchement et ouvre l'accès au réseau entier ; les clients en 10.0.0.0/16 seraient refusés.",
+     "serait_bonne_si": "Les plages des clients étaient toutes distinctes et la confiance mutuelle totale."
+    },
+    "2": {
+     "pourquoi_fausse": "Les CIDR en conflit empêchent un routage correct, et l'éditeur devrait gérer des routes et des attachements pour chaque client.",
+     "serait_bonne_si": "Il s'agissait de quelques VPC internes aux plages uniques."
+    },
+    "3": {
+     "pourquoi_vraie": "PrivateLink est unidirectionnel, sans routage entre VPC : les plages d'adresses qui se chevauchent ne posent aucun problème."
+    }
+   },
+   "piege": "Le peering et Transit Gateway paraissent privés, mais aucun ne supporte des CIDR identiques.",
+   "pour_retenir": "Exposer un service à de nombreux VPC, CIDR chevauchants : PrivateLink.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "PrivateLink",
+     "diff": "Accès à un service précis, sans routage, CIDR libres."
+    },
+    {
+     "service": "Peering de VPC",
+     "diff": "Routage complet entre deux réseaux sans chevauchement."
+    }
+   ],
+   "mots_cles": [
+    "même plage 10.0.0.0/16",
+    "pas par Internet",
+    "sans tables de routage chez les clients"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-09",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Direct Connect",
+   "Direct Connect gateway"
+  ],
+  "scenario": "Une entreprise dispose d'une connexion AWS Direct Connect dédiée dans son siège à Paris. Elle doit accéder à des VPC situés dans trois Régions AWS différentes et appartenant à deux comptes, avec des interfaces virtuelles privées. Elle veut éviter de commander une connexion distincte par Région.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Une interface virtuelle privée directement raccordée à chaque VPC, sans passerelle Direct Connect",
+   "Une interface virtuelle publique, avec un chiffrement IPsec vers l'adresse publique de chaque VPC",
+   "Une connexion de peering de VPC entre les Régions, que l'on relie ensuite à une seule interface virtuelle",
+   "Une passerelle Direct Connect associée à la passerelle privée virtuelle de chaque VPC, via une seule interface virtuelle privée"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Sans passerelle Direct Connect, une interface virtuelle privée n'atteint que la passerelle de sa propre Région.",
+   "L'interface publique donne accès aux services publics AWS, pas aux adresses privées d'un VPC.",
+   "Le peering n'est pas transitif : le trafic Direct Connect ne peut pas le traverser vers les autres VPC.",
+   "Une passerelle Direct Connect relie une même interface virtuelle à des VPC de plusieurs Régions et de comptes différents."
+  ],
+  "motsCles": [
+   "trois Régions",
+   "deux comptes",
+   "une seule interface virtuelle privée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une passerelle Direct Connect relie une même interface virtuelle à des VPC de plusieurs Régions et de comptes différents.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Sans passerelle Direct Connect, une interface virtuelle privée n'atteint que la passerelle de sa propre Région.",
+     "serait_bonne_si": "Tous les VPC se trouvaient dans la Région de l'emplacement Direct Connect."
+    },
+    "1": {
+     "pourquoi_fausse": "L'interface publique donne accès aux services publics AWS, pas aux adresses privées d'un VPC.",
+     "serait_bonne_si": "Les applications accédaient à Amazon S3 par ses adresses publiques."
+    },
+    "2": {
+     "pourquoi_fausse": "Le peering n'est pas transitif : le trafic Direct Connect ne peut pas le traverser vers les autres VPC.",
+     "serait_bonne_si": "Il n'existait qu'un seul VPC à joindre."
+    },
+    "3": {
+     "pourquoi_vraie": "Une passerelle Direct Connect relie une même interface virtuelle à des VPC de plusieurs Régions et de comptes différents."
+    }
+   },
+   "piege": "Le peering n'est pas transitif : il ne propage pas l'accès Direct Connect.",
+   "pour_retenir": "Direct Connect vers plusieurs Régions : passerelle Direct Connect.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Passerelle Direct Connect",
+     "diff": "Relie une interface virtuelle à plusieurs VPC de Régions variées."
+    },
+    {
+     "service": "Interface virtuelle publique",
+     "diff": "Accès aux services publics AWS."
+    }
+   ],
+   "mots_cles": [
+    "trois Régions",
+    "deux comptes",
+    "une seule interface virtuelle privée"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S1-10",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Site-to-Site VPN",
+   "AWS Transit Gateway"
+  ],
+  "scenario": "Une entreprise relie son centre de données à AWS par un VPN site à site terminé sur une passerelle privée virtuelle. Un tunnel est limité à environ 1,25 Gbit/s, et l'entreprise a besoin d'environ 5 Gbit/s sur Internet, sans Direct Connect. Le routage est dynamique (BGP) et la solution doit utiliser des connexions VPN standard.",
+  "question": "Quelle architecture permet d'agréger la bande passante ?",
+  "choix": [
+   "Plusieurs connexions VPN sur une passerelle de transit, avec un routage statique et le routage ECMP",
+   "Plusieurs connexions VPN sur la passerelle privée virtuelle, avec le routage ECMP activé",
+   "Un attachement VPN sur une passerelle de transit AWS, avec plusieurs tunnels agrégés par le routage ECMP",
+   "Un VPN accéléré sur une passerelle privée virtuelle, pour augmenter le débit de chaque tunnel"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "ECMP n'est pas pris en charge avec le routage statique ; il faut du routage dynamique (BGP).",
+   "La passerelle privée virtuelle n'agrège pas plusieurs tunnels : seul un tunnel actif transporte le trafic vers une même destination.",
+   "ECMP est pris en charge sur Transit Gateway et additionne la bande passante de plusieurs tunnels VPN à routage dynamique.",
+   "Le VPN accéléré améliore le chemin réseau via Global Accelerator, mais ne dépasse pas la limite de 1,25 Gbit/s par tunnel."
+  ],
+  "motsCles": [
+   "5 Gbit/s",
+   "routage dynamique (BGP)",
+   "agréger"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "ECMP est pris en charge sur Transit Gateway et additionne la bande passante de plusieurs tunnels VPN à routage dynamique.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "ECMP n'est pas pris en charge avec le routage statique ; il faut du routage dynamique (BGP).",
+     "serait_bonne_si": "Les routeurs sur site ne parlaient pas BGP et un seul tunnel suffisait."
+    },
+    "1": {
+     "pourquoi_fausse": "La passerelle privée virtuelle n'agrège pas plusieurs tunnels : seul un tunnel actif transporte le trafic vers une même destination.",
+     "serait_bonne_si": "Un seul tunnel suffisait et seule la redondance comptait."
+    },
+    "2": {
+     "pourquoi_vraie": "ECMP est pris en charge sur Transit Gateway et additionne la bande passante de plusieurs tunnels VPN à routage dynamique."
+    },
+    "3": {
+     "pourquoi_fausse": "Le VPN accéléré améliore le chemin réseau via Global Accelerator, mais ne dépasse pas la limite de 1,25 Gbit/s par tunnel.",
+     "serait_bonne_si": "Le besoin concernait la latence des liaisons sur de longues distances."
+    }
+   },
+   "piege": "L'ECMP ne fonctionne qu'avec Transit Gateway et du routage dynamique, pas avec une passerelle privée virtuelle.",
+   "pour_retenir": "Dépasser 1,25 Gbit/s en VPN : Transit Gateway + ECMP + BGP.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "ECMP",
+     "diff": "Répartition du trafic sur plusieurs tunnels égaux."
+    },
+    {
+     "service": "VPN accéléré",
+     "diff": "Chemin réseau optimisé, sans plus de débit par tunnel."
+    }
+   ],
+   "mots_cles": [
+    "5 Gbit/s",
+    "routage dynamique (BGP)",
+    "agréger"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html"
+  },
+  "serie": 1,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-01",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon CloudFront",
+   "Application Load Balancer"
+  ],
+  "scenario": "Une application d'API renvoie des réponses personnalisées, non mises en cache, à des utilisateurs répartis dans le monde. L'origine est un Application Load Balancer en Irlande. Les utilisateurs éloignés subissent une latence élevée à cause de l'établissement des connexions TLS sur de longues distances. L'équipe veut réduire cette latence sans changer l'application.",
+  "question": "Quelle solution est la plus adaptée ?",
+  "choix": [
+   "Ajouter un groupe Auto Scaling plus grand derrière l'ALB, avec des instances plus puissantes",
+   "Placer une distribution CloudFront devant l'ALB, avec des durées de cache d'un jour pour les réponses personnalisées",
+   "Activer Origin Shield sur une distribution CloudFront configurée avec une origine S3",
+   "Placer une distribution CloudFront devant l'ALB, avec la mise en cache désactivée pour les chemins dynamiques"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La capacité de calcul ne réduit pas la latence liée à la distance et à l'établissement des connexions.",
+   "Mettre en cache des réponses personnalisées risque de servir à un utilisateur les données d'un autre.",
+   "Origin Shield améliore le cache et protège l'origine : il n'aide pas des réponses dynamiques non mises en cache.",
+   "Les connexions se terminent à l'emplacement périphérique proche, puis les requêtes suivent le réseau AWS sur des connexions persistantes vers l'origine."
+  ],
+  "motsCles": [
+   "non mises en cache",
+   "connexions TLS sur de longues distances",
+   "sans changer l'application"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les connexions se terminent à l'emplacement périphérique proche, puis les requêtes suivent le réseau AWS sur des connexions persistantes vers l'origine.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La capacité de calcul ne réduit pas la latence liée à la distance et à l'établissement des connexions.",
+     "serait_bonne_si": "La latence venait du temps de traitement sur les instances."
+    },
+    "1": {
+     "pourquoi_fausse": "Mettre en cache des réponses personnalisées risque de servir à un utilisateur les données d'un autre.",
+     "serait_bonne_si": "Les réponses étaient identiques pour tous les utilisateurs."
+    },
+    "2": {
+     "pourquoi_fausse": "Origin Shield améliore le cache et protège l'origine : il n'aide pas des réponses dynamiques non mises en cache.",
+     "serait_bonne_si": "Les réponses étaient des fichiers statiques très demandés."
+    },
+    "3": {
+     "pourquoi_vraie": "Les connexions se terminent à l'emplacement périphérique proche, puis les requêtes suivent le réseau AWS sur des connexions persistantes vers l'origine."
+    }
+   },
+   "piege": "CloudFront n'est pas réservé au contenu statique : il accélère aussi les requêtes dynamiques.",
+   "pour_retenir": "API mondiale non cachable : CloudFront (ou Global Accelerator) pour rapprocher la connexion.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "CloudFront dynamique",
+     "diff": "Terminaison proche et connexions persistantes vers l'origine."
+    },
+    {
+     "service": "Cache long",
+     "diff": "Pour des réponses identiques pour tous."
+    }
+   ],
+   "mots_cles": [
+    "non mises en cache",
+    "connexions TLS sur de longues distances",
+    "sans changer l'application"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-02",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Egress-only internet gateway",
+   "IPv6"
+  ],
+  "scenario": "Une application tourne sur des instances EC2 dans des sous-réseaux privés d'un VPC à double pile IPv4 et IPv6. Les instances doivent télécharger des mises à jour sur Internet en IPv6, mais ne doivent jamais accepter de connexions initiées depuis Internet. L'équipe veut éviter les frais d'une passerelle NAT.",
+  "question": "Quelle solution convient ?",
+  "choix": [
+   "Une passerelle Internet de sortie seule, avec une route ::/0 dans la table de routage des sous-réseaux privés",
+   "Un point de terminaison de passerelle pour S3, avec une route ::/0 dans la table de routage privée",
+   "Une passerelle NAT dans un sous-réseau public, avec une route ::/0 dans la table de routage privée",
+   "Une passerelle Internet standard, avec une route ::/0 dans la table de routage des sous-réseaux privés"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Elle autorise les connexions sortantes en IPv6 et bloque celles initiées depuis Internet, sans frais horaires comme une NAT.",
+   "Il ne donne accès qu'à S3 et n'ouvre aucun accès aux autres sites Internet en IPv6.",
+   "Une passerelle NAT ne gère que l'IPv4 et est payante ; la traduction d'adresses n'existe pas pour IPv6.",
+   "Elle autorise aussi les connexions entrantes initiées depuis Internet vers les adresses IPv6, ce que l'énoncé interdit."
+  ],
+  "motsCles": [
+   "IPv6",
+   "jamais accepter de connexions initiées depuis Internet",
+   "éviter les frais d'une passerelle NAT"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle autorise les connexions sortantes en IPv6 et bloque celles initiées depuis Internet, sans frais horaires comme une NAT.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Elle autorise les connexions sortantes en IPv6 et bloque celles initiées depuis Internet, sans frais horaires comme une NAT."
+    },
+    "1": {
+     "pourquoi_fausse": "Il ne donne accès qu'à S3 et n'ouvre aucun accès aux autres sites Internet en IPv6.",
+     "serait_bonne_si": "Les instances ne téléchargeaient des mises à jour que depuis S3."
+    },
+    "2": {
+     "pourquoi_fausse": "Une passerelle NAT ne gère que l'IPv4 et est payante ; la traduction d'adresses n'existe pas pour IPv6.",
+     "serait_bonne_si": "Le trafic sortant utilisait uniquement des adresses IPv4."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle autorise aussi les connexions entrantes initiées depuis Internet vers les adresses IPv6, ce que l'énoncé interdit.",
+     "serait_bonne_si": "Les instances devaient aussi publier un service accessible depuis Internet."
+    }
+   },
+   "piege": "Une passerelle Internet standard autorise l'entrant : seule la version « sortie seule » le bloque.",
+   "pour_retenir": "IPv6 privé sortant uniquement : passerelle Internet de sortie seule.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Passerelle de sortie seule",
+     "diff": "IPv6, sortant uniquement, sans frais."
+    },
+    {
+     "service": "Passerelle NAT",
+     "diff": "IPv4 seulement, payante."
+    }
+   ],
+   "mots_cles": [
+    "IPv6",
+    "jamais accepter de connexions initiées depuis Internet",
+    "éviter les frais d'une passerelle NAT"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-03",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "NAT gateway",
+   "Availability Zone"
+  ],
+  "scenario": "Une application répartie sur trois zones de disponibilité utilise des instances en sous-réseaux privés qui accèdent à des API externes par Internet. Une seule passerelle NAT, placée dans la zone a, sert les trois zones. La facture montre un volume important de transfert de données entre zones, et une panne de la zone a coupe l'accès sortant de toutes les zones.",
+  "question": "Quelle solution corrige les deux problèmes ?",
+  "choix": [
+   "Une passerelle NAT placée dans un sous-réseau public de chaque zone, avec une table de routage partagée",
+   "Une seule passerelle NAT plus puissante, placée dans la zone b pour partager la distance",
+   "Une passerelle NAT par zone, mais toutes les tables de routage pointent vers la NAT de la zone a",
+   "Une passerelle NAT par zone, avec la table de routage de chaque sous-réseau privé pointant vers la NAT de sa propre zone"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Une table partagée ne peut contenir qu'une seule route par défaut : elle ne peut pas diriger chaque zone vers sa propre NAT.",
+   "Une passerelle NAT dépend d'une seule zone : la panne de cette zone coupe tout, et le trafic entre zones persiste.",
+   "Les NAT supplémentaires restent inutilisées, le trafic traverse toujours les zones et la panne de la zone a pose toujours problème.",
+   "Chaque zone reste autonome : plus de trafic entre zones et une panne de zone n'affecte que ses propres instances."
+  ],
+  "motsCles": [
+   "transfert de données entre zones",
+   "panne de la zone a",
+   "NAT de sa propre zone"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Chaque zone reste autonome : plus de trafic entre zones et une panne de zone n'affecte que ses propres instances.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une table partagée ne peut contenir qu'une seule route par défaut : elle ne peut pas diriger chaque zone vers sa propre NAT.",
+     "serait_bonne_si": "Un seul sous-réseau privé couvrait toutes les zones."
+    },
+    "1": {
+     "pourquoi_fausse": "Une passerelle NAT dépend d'une seule zone : la panne de cette zone coupe tout, et le trafic entre zones persiste.",
+     "serait_bonne_si": "Seule la bande passante de la NAT posait problème."
+    },
+    "2": {
+     "pourquoi_fausse": "Les NAT supplémentaires restent inutilisées, le trafic traverse toujours les zones et la panne de la zone a pose toujours problème.",
+     "serait_bonne_si": "Les NAT de secours devaient être activées manuellement."
+    },
+    "3": {
+     "pourquoi_vraie": "Chaque zone reste autonome : plus de trafic entre zones et une panne de zone n'affecte que ses propres instances."
+    }
+   },
+   "piege": "Créer plusieurs NAT ne suffit pas : chaque table de routage doit viser la NAT de sa zone.",
+   "pour_retenir": "Une NAT par zone, une table de routage par zone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "NAT par zone",
+     "diff": "Autonomie et pas de transfert entre zones."
+    },
+    {
+     "service": "NAT unique",
+     "diff": "Point de défaillance et trafic entre zones payant."
+    }
+   ],
+   "mots_cles": [
+    "transfert de données entre zones",
+    "panne de la zone a",
+    "NAT de sa propre zone"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-04",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Application Load Balancer",
+   "Auto Scaling"
+  ],
+  "scenario": "Une application web derrière un Application Load Balancer exécute des requêtes dont la durée de traitement varie fortement, de 50 ms à plusieurs secondes. Avec la répartition par défaut, certaines instances accumulent des requêtes longues pendant que d'autres restent presque inactives, ce qui dégrade les temps de réponse. Toutes les instances ont la même taille.",
+  "question": "Quel réglage du groupe cible améliore le plus la répartition ?",
+  "choix": [
+   "Garder l'algorithme « round robin » et activer l'affinité de session pour le groupe cible",
+   "Choisir l'algorithme « least outstanding requests » pour le groupe cible",
+   "Choisir l'algorithme « least outstanding requests » et activer le démarrage progressif pour les instances",
+   "Désactiver l'équilibrage entre zones sur l'ALB pour que chaque nœud ne serve que sa zone"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "L'affinité fixe des clients sur une instance et aggrave le déséquilibre ; round robin ignore la charge en cours.",
+   "Il envoie chaque nouvelle requête à la cible qui a le moins de requêtes en cours, ce qui convient à des durées de traitement variables.",
+   "Le démarrage progressif n'est pas compatible avec cet algorithme et ne sert qu'à l'arrivée de nouvelles cibles.",
+   "Cela rend la charge dépendante de la répartition entre zones et ne tient pas compte des requêtes en cours."
+  ],
+  "motsCles": [
+   "durée de traitement varie",
+   "requêtes en cours",
+   "répartition par défaut"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Il envoie chaque nouvelle requête à la cible qui a le moins de requêtes en cours, ce qui convient à des durées de traitement variables.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "L'affinité fixe des clients sur une instance et aggrave le déséquilibre ; round robin ignore la charge en cours.",
+     "serait_bonne_si": "L'application stockait l'état utilisateur en mémoire locale."
+    },
+    "1": {
+     "pourquoi_vraie": "Il envoie chaque nouvelle requête à la cible qui a le moins de requêtes en cours, ce qui convient à des durées de traitement variables."
+    },
+    "2": {
+     "pourquoi_fausse": "Le démarrage progressif n'est pas compatible avec cet algorithme et ne sert qu'à l'arrivée de nouvelles cibles.",
+     "serait_bonne_si": "On enregistrait fréquemment de nouvelles instances avec le round robin."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela rend la charge dépendante de la répartition entre zones et ne tient pas compte des requêtes en cours.",
+     "serait_bonne_si": "Le trafic entre zones était facturé et la charge était équilibrée."
+    }
+   },
+   "piege": "Le démarrage progressif et le least outstanding requests ne se combinent pas.",
+   "pour_retenir": "Requêtes de durées variées : least outstanding requests sur l'ALB.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Least outstanding requests",
+     "diff": "Cible la moins occupée."
+    },
+    {
+     "service": "Round robin",
+     "diff": "Tour à tour, sans regarder la charge."
+    }
+   ],
+   "mots_cles": [
+    "durée de traitement varie",
+    "requêtes en cours",
+    "répartition par défaut"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-05",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Network Load Balancer",
+   "Auto Scaling"
+  ],
+  "scenario": "Un Network Load Balancer est activé dans deux zones de disponibilité. La zone a contient 2 instances et la zone b en contient 8, toutes identiques. Les clients, très nombreux, sont répartis également entre les adresses IP de l'équilibreur. Les 2 instances de la zone a sont saturées, tandis que celles de la zone b restent peu chargées.",
+  "question": "Quelle modification équilibre la charge entre les 10 instances ?",
+  "choix": [
+   "Activer l'équilibrage entre zones sur le Network Load Balancer, désactivé par défaut",
+   "Activer l'équilibrage entre zones sur un Application Load Balancer, qui le désactive par défaut",
+   "Activer l'affinité de session sur le Network Load Balancer pour chaque client",
+   "Diminuer le délai d'inactivité des connexions du Network Load Balancer"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Chaque nœud de l'équilibreur répartit alors le trafic sur toutes les cibles des deux zones, donc 10 % par instance.",
+   "Cet équilibrage est toujours actif sur un ALB et l'énoncé concerne un NLB : le changement proposé ne s'applique pas.",
+   "L'affinité maintient un client sur la même cible mais ne corrige pas la répartition entre zones.",
+   "Ce délai libère les connexions inutilisées, sans effet sur la proportion de trafic envoyée à chaque zone."
+  ],
+  "motsCles": [
+   "2 instances",
+   "8 instances",
+   "désactivé par défaut"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Chaque nœud de l'équilibreur répartit alors le trafic sur toutes les cibles des deux zones, donc 10 % par instance.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Chaque nœud de l'équilibreur répartit alors le trafic sur toutes les cibles des deux zones, donc 10 % par instance."
+    },
+    "1": {
+     "pourquoi_fausse": "Cet équilibrage est toujours actif sur un ALB et l'énoncé concerne un NLB : le changement proposé ne s'applique pas.",
+     "serait_bonne_si": "L'équilibreur du scénario était un ALB avec cet équilibrage désactivé."
+    },
+    "2": {
+     "pourquoi_fausse": "L'affinité maintient un client sur la même cible mais ne corrige pas la répartition entre zones.",
+     "serait_bonne_si": "L'application exigeait que chaque client reste sur la même instance."
+    },
+    "3": {
+     "pourquoi_fausse": "Ce délai libère les connexions inutilisées, sans effet sur la proportion de trafic envoyée à chaque zone.",
+     "serait_bonne_si": "Des connexions inactives encombraient les instances."
+    }
+   },
+   "piege": "Sur un NLB, chaque nœud ne sert que sa zone tant que l'équilibrage entre zones est désactivé.",
+   "pour_retenir": "NLB et zones inégales : activer l'équilibrage entre zones (frais de transfert entre zones possibles).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "NLB",
+     "diff": "Équilibrage entre zones désactivé par défaut."
+    },
+    {
+     "service": "ALB",
+     "diff": "Équilibrage entre zones toujours actif."
+    }
+   ],
+   "mots_cles": [
+    "2 instances",
+    "8 instances",
+    "désactivé par défaut"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-06",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Gateway Load Balancer",
+   "Amazon EC2"
+  ],
+  "scenario": "Une entreprise déploie un parc d'appliances de pare-feu virtuelles tierces dans un VPC d'inspection. Tout le trafic entrant et sortant des autres VPC doit être inspecté de façon transparente par ces appliances, qui doivent pouvoir monter en charge et être remplacées sans modifier les applications.",
+  "question": "Quel service utiliser pour répartir le trafic vers les appliances ?",
+  "choix": [
+   "Un enregistrement Amazon Route 53 à plusieurs valeurs, qui liste les adresses des appliances",
+   "Un Application Load Balancer, avec les appliances enregistrées comme cibles HTTP",
+   "Un Gateway Load Balancer, avec les appliances enregistrées comme cibles et un point de terminaison dans chaque VPC",
+   "Un Network Load Balancer, avec les appliances enregistrées comme cibles TCP"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le DNS ne force pas le trafic des autres VPC à traverser les appliances et n'assure pas l'inspection transparente.",
+   "L'ALB termine les connexions HTTP : il ne sait pas relayer de façon transparente tout le trafic IP vers un pare-feu.",
+   "Il fonctionne en couche 3, encapsule le trafic avec GENEVE et le répartit de façon transparente vers les appliances.",
+   "Il répartit des connexions TCP/UDP mais ne fournit pas l'encapsulation GENEVE ni l'insertion transparente d'appliances."
+  ],
+  "motsCles": [
+   "tierces",
+   "transparente",
+   "sans modifier les applications"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Il fonctionne en couche 3, encapsule le trafic avec GENEVE et le répartit de façon transparente vers les appliances.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le DNS ne force pas le trafic des autres VPC à traverser les appliances et n'assure pas l'inspection transparente.",
+     "serait_bonne_si": "Les clients appelaient les appliances par leur nom DNS."
+    },
+    "1": {
+     "pourquoi_fausse": "L'ALB termine les connexions HTTP : il ne sait pas relayer de façon transparente tout le trafic IP vers un pare-feu.",
+     "serait_bonne_si": "Les appliances inspectaient seulement des requêtes HTTP applicatives."
+    },
+    "2": {
+     "pourquoi_vraie": "Il fonctionne en couche 3, encapsule le trafic avec GENEVE et le répartit de façon transparente vers les appliances."
+    },
+    "3": {
+     "pourquoi_fausse": "Il répartit des connexions TCP/UDP mais ne fournit pas l'encapsulation GENEVE ni l'insertion transparente d'appliances.",
+     "serait_bonne_si": "Le service ne nécessitait qu'un équilibrage TCP vers des serveurs applicatifs."
+    }
+   },
+   "piege": "L'ALB et le NLB répartissent la charge, mais seul le Gateway Load Balancer insère des appliances de façon transparente.",
+   "pour_retenir": "Appliances de sécurité tierces en ligne : Gateway Load Balancer (GENEVE).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Gateway Load Balancer",
+     "diff": "Couche 3, GENEVE, appliances en ligne."
+    },
+    {
+     "service": "Network Load Balancer",
+     "diff": "Couche 4, connexions TCP/UDP."
+    }
+   ],
+   "mots_cles": [
+    "tierces",
+    "transparente",
+    "sans modifier les applications"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-07",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Placement group",
+   "Amazon EC2"
+  ],
+  "scenario": "Un cluster de calcul scientifique de 16 instances EC2 échange en permanence de petits messages entre les nœuds. Les performances sont limitées par la latence réseau entre instances et par le nombre de paquets par seconde. Les nœuds peuvent tous être lancés ensemble dans une seule zone de disponibilité.",
+  "question": "Quelle option de placement choisir ?",
+  "choix": [
+   "Un groupe de placement de type propagation, réparti sur des matériels distincts de la zone",
+   "Un groupe de placement de type cluster dans une seule zone de disponibilité",
+   "Un groupe de placement de type partition, avec une partition par rack d'instances",
+   "Des instances réparties dans trois zones de disponibilité, sans groupe de placement"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La propagation éloigne les instances pour limiter les pannes corrélées, ce qui n'optimise pas la latence entre nœuds.",
+   "Le type cluster regroupe les instances à proximité physique pour une latence minimale et un débit élevé entre nœuds.",
+   "Les partitions isolent les groupes d'instances pour les grandes applications distribuées, pas pour minimiser la latence.",
+   "Les échanges traversent plusieurs zones et leur latence est supérieure à celle d'instances proches dans une même zone."
+  ],
+  "motsCles": [
+   "latence réseau entre instances",
+   "paquets par seconde",
+   "une seule zone"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le type cluster regroupe les instances à proximité physique pour une latence minimale et un débit élevé entre nœuds.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La propagation éloigne les instances pour limiter les pannes corrélées, ce qui n'optimise pas la latence entre nœuds.",
+     "serait_bonne_si": "Quelques instances critiques devaient survivre à une panne matérielle."
+    },
+    "1": {
+     "pourquoi_vraie": "Le type cluster regroupe les instances à proximité physique pour une latence minimale et un débit élevé entre nœuds."
+    },
+    "2": {
+     "pourquoi_fausse": "Les partitions isolent les groupes d'instances pour les grandes applications distribuées, pas pour minimiser la latence.",
+     "serait_bonne_si": "Le cluster devait répartir ses données sur des racks indépendants."
+    },
+    "3": {
+     "pourquoi_fausse": "Les échanges traversent plusieurs zones et leur latence est supérieure à celle d'instances proches dans une même zone.",
+     "serait_bonne_si": "L'application devait résister à la perte d'une zone entière."
+    }
+   },
+   "piege": "Les types « propagation » et « partition » servent la résilience, pas la latence.",
+   "pour_retenir": "Latence minimale entre nœuds HPC : groupe de placement cluster.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Cluster",
+     "diff": "Proximité physique, faible latence, une zone."
+    },
+    {
+     "service": "Propagation",
+     "diff": "Isolement matériel des instances."
+    }
+   ],
+   "mots_cles": [
+    "latence réseau entre instances",
+    "paquets par seconde",
+    "une seule zone"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-08",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Route 53 Resolver",
+   "AWS Direct Connect"
+  ],
+  "scenario": "Une entreprise a relié son VPC à son réseau sur site par Direct Connect. Les instances EC2 doivent résoudre les noms du domaine interne corp.example.com, hébergé sur les serveurs DNS sur site. Les noms publics et les noms des ressources AWS doivent continuer à être résolus par le DNS du VPC.",
+  "question": "Quelle configuration utiliser ?",
+  "choix": [
+   "Un point de terminaison entrant Route 53 Resolver et une règle de transfert pour corp.example.com vers les serveurs sur site",
+   "Une zone hébergée publique Route 53 pour corp.example.com, qui copie les enregistrements des serveurs sur site",
+   "Un ensemble d'options DHCP qui remplace les serveurs DNS du VPC par ceux du site pour tous les noms",
+   "Un point de terminaison sortant Route 53 Resolver et une règle de transfert pour corp.example.com vers les serveurs DNS sur site"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Un point de terminaison entrant reçoit les requêtes venant du réseau sur site ; il n'en envoie pas vers lui.",
+   "Une zone publique ne répond pas aux noms internes sur site et dupliquerait les enregistrements à synchroniser manuellement.",
+   "Les noms des ressources AWS ne seraient plus résolus par le DNS du VPC, contrairement à l'exigence.",
+   "Les requêtes pour ce domaine sont transmises aux serveurs sur site, et les autres noms restent résolus par le Resolver du VPC."
+  ],
+  "motsCles": [
+   "résoudre les noms internes",
+   "hébergé sur les serveurs DNS sur site",
+   "noms publics"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les requêtes pour ce domaine sont transmises aux serveurs sur site, et les autres noms restent résolus par le Resolver du VPC.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un point de terminaison entrant reçoit les requêtes venant du réseau sur site ; il n'en envoie pas vers lui.",
+     "serait_bonne_si": "Les serveurs sur site devaient résoudre des noms hébergés dans AWS."
+    },
+    "1": {
+     "pourquoi_fausse": "Une zone publique ne répond pas aux noms internes sur site et dupliquerait les enregistrements à synchroniser manuellement.",
+     "serait_bonne_si": "Le domaine devait être joignable depuis Internet."
+    },
+    "2": {
+     "pourquoi_fausse": "Les noms des ressources AWS ne seraient plus résolus par le DNS du VPC, contrairement à l'exigence.",
+     "serait_bonne_si": "Toutes les résolutions devaient passer par le DNS du site."
+    },
+    "3": {
+     "pourquoi_vraie": "Les requêtes pour ce domaine sont transmises aux serveurs sur site, et les autres noms restent résolus par le Resolver du VPC."
+    }
+   },
+   "piege": "Entrant et sortant se confondent : « sortant » sort du VPC vers le site.",
+   "pour_retenir": "AWS vers le DNS sur site : point de terminaison sortant + règle de transfert.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Point de terminaison sortant",
+     "diff": "Le VPC interroge un DNS externe."
+    },
+    {
+     "service": "Point de terminaison entrant",
+     "diff": "Un DNS externe interroge le VPC."
+    }
+   ],
+   "mots_cles": [
+    "résoudre les noms internes",
+    "hébergé sur les serveurs DNS sur site",
+    "noms publics"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-09",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Elastic Fabric Adapter",
+   "Amazon EC2"
+  ],
+  "scenario": "Une équipe de simulation numérique exécute une application MPI qui communique intensivement entre 64 instances EC2 d'un groupe de placement cluster. La bande passante est suffisante, mais la latence des messages reste élevée parce que le trafic passe par la pile TCP du système d'exploitation. L'application peut être recompilée avec une bibliothèque MPI compatible.",
+  "question": "Quelle amélioration réduit le plus la latence entre les nœuds ?",
+  "choix": [
+   "Répartir les 64 instances dans trois zones de disponibilité, avec un Network Load Balancer devant",
+   "Activer seulement l'Elastic Network Adapter sur les instances, en ajoutant des interfaces réseau",
+   "Activer Elastic Fabric Adapter sur les instances et utiliser une bibliothèque MPI compatible, dans le groupe de placement cluster",
+   "Remplacer les instances par une taille supérieure du même type, toujours en TCP standard"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "L'éloignement des instances et l'ajout d'un équilibreur augmentent encore la latence entre nœuds.",
+   "ENA améliore le débit et les paquets par seconde, mais garde le passage par la pile TCP : la latence reste élevée.",
+   "EFA contourne la pile du système d'exploitation avec un transport adapté aux applications HPC, ce qui réduit la latence entre nœuds.",
+   "Une instance plus grande offre plus de débit, mais la latence liée à la pile du système d'exploitation reste la même."
+  ],
+  "motsCles": [
+   "pile TCP du système d'exploitation",
+   "MPI",
+   "latence"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "EFA contourne la pile du système d'exploitation avec un transport adapté aux applications HPC, ce qui réduit la latence entre nœuds.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "L'éloignement des instances et l'ajout d'un équilibreur augmentent encore la latence entre nœuds.",
+     "serait_bonne_si": "L'application était un service web sans communication entre instances."
+    },
+    "1": {
+     "pourquoi_fausse": "ENA améliore le débit et les paquets par seconde, mais garde le passage par la pile TCP : la latence reste élevée.",
+     "serait_bonne_si": "Le goulot d'étranglement était le débit agrégé des instances."
+    },
+    "2": {
+     "pourquoi_vraie": "EFA contourne la pile du système d'exploitation avec un transport adapté aux applications HPC, ce qui réduit la latence entre nœuds."
+    },
+    "3": {
+     "pourquoi_fausse": "Une instance plus grande offre plus de débit, mais la latence liée à la pile du système d'exploitation reste la même.",
+     "serait_bonne_si": "La limite était la bande passante réseau par instance."
+    }
+   },
+   "piege": "ENA et EFA se ressemblent : seul EFA contourne la pile du système pour les applications HPC et MPI.",
+   "pour_retenir": "HPC / MPI à faible latence : Elastic Fabric Adapter.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "EFA",
+     "diff": "Transport HPC qui contourne la pile du système d'exploitation."
+    },
+    {
+     "service": "ENA",
+     "diff": "Carte réseau améliorée pour le débit."
+    }
+   ],
+   "mots_cles": [
+    "pile TCP du système d'exploitation",
+    "MPI",
+    "latence"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ },
+ {
+  "id": "M3.4-S2-10",
+  "lesson_id": "3.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 3,
+  "domain": "Performance",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Transfer Acceleration"
+  ],
+  "scenario": "Des sites de production situés en Asie et en Amérique du Sud envoient chaque jour des fichiers de plusieurs gigaoctets vers un unique compartiment Amazon S3 situé à Francfort. Les transferts directs sont lents et irréguliers à cause de la distance. Aucun changement du compartiment de destination n'est souhaité.",
+  "question": "Quelle fonctionnalité accélère le plus ces envois ?",
+  "choix": [
+   "Activer la réplication entre Régions du compartiment vers une Région plus proche des sites",
+   "Créer un compartiment dans chaque Région de production et fusionner les données chaque nuit",
+   "Activer S3 Transfer Acceleration et envoyer vers le point d'accès accéléré",
+   "Activer le versionnement du compartiment pour mieux gérer les envois interrompus"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "La réplication copie des objets déjà écrits, elle n'accélère pas l'envoi initial depuis le site distant.",
+   "Cela change la destination et ajoute un processus de fusion, alors que l'énoncé exclut tout changement du compartiment.",
+   "Les données arrivent à l'emplacement périphérique le plus proche puis suivent le réseau AWS jusqu'au compartiment, ce qui réduit la variabilité.",
+   "Le versionnement conserve les anciennes versions d'un objet, il n'a aucun effet sur la vitesse d'envoi."
+  ],
+  "motsCles": [
+   "distance",
+   "unique compartiment",
+   "point d'accès accéléré"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les données arrivent à l'emplacement périphérique le plus proche puis suivent le réseau AWS jusqu'au compartiment, ce qui réduit la variabilité.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La réplication copie des objets déjà écrits, elle n'accélère pas l'envoi initial depuis le site distant.",
+     "serait_bonne_si": "Les données devaient aussi être lues depuis une autre Région."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela change la destination et ajoute un processus de fusion, alors que l'énoncé exclut tout changement du compartiment.",
+     "serait_bonne_si": "Les sites pouvaient écrire dans des compartiments locaux."
+    },
+    "2": {
+     "pourquoi_vraie": "Les données arrivent à l'emplacement périphérique le plus proche puis suivent le réseau AWS jusqu'au compartiment, ce qui réduit la variabilité."
+    },
+    "3": {
+     "pourquoi_fausse": "Le versionnement conserve les anciennes versions d'un objet, il n'a aucun effet sur la vitesse d'envoi.",
+     "serait_bonne_si": "Les écrasements accidentels d'objets étaient le vrai risque."
+    }
+   },
+   "piege": "La réplication entre Régions agit après l'envoi : elle ne rapproche pas le point d'entrée.",
+   "pour_retenir": "Envoi de longue distance vers un seul compartiment : S3 Transfer Acceleration.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Transfer Acceleration",
+     "diff": "Entrée par un emplacement périphérique proche."
+    },
+    {
+     "service": "Réplication",
+     "diff": "Copie après écriture vers une autre Région."
+    }
+   ],
+   "mots_cles": [
+    "distance",
+    "unique compartiment",
+    "point d'accès accéléré"
+   ],
+   "lesson_id": "3.4",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+  },
+  "serie": 2,
+  "module": "3.4"
+ }
+]

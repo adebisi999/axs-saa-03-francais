@@ -1,0 +1,1590 @@
+[
+ {
+  "id": "M4.4-S1-01",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Egress-only internet gateway",
+   "IPv6"
+  ],
+  "scenario": "Une flotte d'instances Amazon EC2 dans un VPC reçoit des mises à jour logicielles pesant plusieurs dizaines de téraoctets par mois depuis des dépôts accessibles en IPv6. Le trafic sort aujourd'hui par une passerelle NAT, dont le traitement par gigaoctet est coûteux. Les instances ne doivent accepter aucune connexion initiée depuis Internet.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Activer l'IPv6 sur le VPC et les instances, puis router le trafic ::/0 vers une passerelle Internet standard",
+   "Activer l'IPv6 sur le VPC et les instances, puis router le trafic ::/0 vers une passerelle Internet sortante uniquement",
+   "Placer les instances dans des sous-réseaux publics avec une adresse IPv4 publique et des règles de groupe de sécurité strictes",
+   "Garder les instances en IPv4 et router le trafic 0.0.0.0/0 vers une passerelle Internet sortante uniquement"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Une passerelle Internet standard accepte aussi les connexions entrantes vers des adresses IPv6 publiques par nature : cela viole l'exigence de blocage entrant.",
+   "Cette passerelle autorise les connexions sortantes en IPv6 et bloque celles initiées depuis Internet, sans frais de traitement de passerelle NAT.",
+   "Les adresses IPv4 publiques sont facturées à l'heure, et les instances seraient exposées à une passerelle Internet : le risque d'accès entrant augmente.",
+   "Cette passerelle ne gère que l'IPv6 : pour l'IPv4 sortant sans connexion entrante, une passerelle NAT reste nécessaire."
+  ],
+  "motsCles": [
+   "IPv6",
+   "aucune connexion initiée depuis Internet",
+   "PLUS économique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Cette passerelle autorise les connexions sortantes en IPv6 et bloque celles initiées depuis Internet, sans frais de traitement de passerelle NAT.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une passerelle Internet standard accepte aussi les connexions entrantes vers des adresses IPv6 publiques par nature : cela viole l'exigence de blocage entrant.",
+     "serait_bonne_si": "Les instances devaient être joignables depuis Internet."
+    },
+    "1": {
+     "pourquoi_vraie": "Cette passerelle autorise les connexions sortantes en IPv6 et bloque celles initiées depuis Internet, sans frais de traitement de passerelle NAT."
+    },
+    "2": {
+     "pourquoi_fausse": "Les adresses IPv4 publiques sont facturées à l'heure, et les instances seraient exposées à une passerelle Internet : le risque d'accès entrant augmente.",
+     "serait_bonne_si": "Le besoin était de réduire le nombre de passerelles, sans contrainte de sécurité."
+    },
+    "3": {
+     "pourquoi_fausse": "Cette passerelle ne gère que l'IPv6 : pour l'IPv4 sortant sans connexion entrante, une passerelle NAT reste nécessaire.",
+     "serait_bonne_si": "Les dépôts étaient accessibles uniquement en IPv4 et un NAT était exigé."
+    }
+   },
+   "piege": "La passerelle sortante uniquement ne traite que l'IPv6 : elle ne remplace pas une passerelle NAT en IPv4.",
+   "pour_retenir": "Sortie Internet seule, en IPv6 : passerelle Internet sortante uniquement, sans frais de passerelle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Egress-only IGW",
+     "diff": "IPv6, sortant uniquement, gratuit."
+    },
+    {
+     "service": "NAT gateway",
+     "diff": "IPv4 (et NAT64), facturée à l'heure et au Go."
+    }
+   ],
+   "mots_cles": [
+    "IPv6",
+    "aucune connexion initiée depuis Internet",
+    "PLUS économique"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-02",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB",
+   "VPC endpoint",
+   "NAT gateway"
+  ],
+  "scenario": "Des instances Amazon EC2 situées dans des sous-réseaux privés lisent et écrivent en continu dans une table Amazon DynamoDB de la même Région, via une passerelle NAT. Les frais de traitement de la passerelle NAT représentent l'essentiel de la facture réseau. Les instances n'ont besoin d'aucun autre accès à Internet.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Un point de terminaison d'interface DynamoDB dans chaque zone de disponibilité utilisée par les instances",
+   "Un point de terminaison de passerelle DynamoDB, associé à la table de routage du sous-réseau public de la passerelle NAT",
+   "Une seconde passerelle NAT dans une autre zone, pour partager le trafic de DynamoDB entre les deux",
+   "Un point de terminaison de passerelle DynamoDB, associé aux tables de routage des sous-réseaux privés"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cela fonctionne, mais il entraîne des frais horaires par zone et des frais de traitement par gigaoctet, alors qu'un point de terminaison de passerelle est gratuit.",
+   "Seules les tables associées utilisent le point de terminaison : les sous-réseaux privés continueraient de passer par la passerelle NAT.",
+   "Le volume traité par gigaoctet est inchangé et les frais horaires doublent : la facture n'est pas réduite.",
+   "Il n'entraîne aucun frais supplémentaire et dirige le trafic DynamoDB de la Région vers le service, sans passer par la passerelle NAT."
+  ],
+  "motsCles": [
+   "même Région",
+   "DynamoDB",
+   "sous-réseaux privés"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Il n'entraîne aucun frais supplémentaire et dirige le trafic DynamoDB de la Région vers le service, sans passer par la passerelle NAT.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela fonctionne, mais il entraîne des frais horaires par zone et des frais de traitement par gigaoctet, alors qu'un point de terminaison de passerelle est gratuit.",
+     "serait_bonne_si": "Le trafic provenait d'un réseau sur site via Direct Connect, ce qui impose un point de terminaison d'interface."
+    },
+    "1": {
+     "pourquoi_fausse": "Seules les tables associées utilisent le point de terminaison : les sous-réseaux privés continueraient de passer par la passerelle NAT.",
+     "serait_bonne_si": "Les instances se trouvaient dans le sous-réseau public."
+    },
+    "2": {
+     "pourquoi_fausse": "Le volume traité par gigaoctet est inchangé et les frais horaires doublent : la facture n'est pas réduite.",
+     "serait_bonne_si": "Le problème était le débit maximal de la passerelle NAT."
+    },
+    "3": {
+     "pourquoi_vraie": "Il n'entraîne aucun frais supplémentaire et dirige le trafic DynamoDB de la Région vers le service, sans passer par la passerelle NAT."
+    }
+   },
+   "piege": "Un point de terminaison de passerelle n'agit que via les tables de routage auxquelles il est associé.",
+   "pour_retenir": "S3 ou DynamoDB depuis un sous-réseau privé : point de terminaison de passerelle, gratuit.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Passerelle",
+     "diff": "Gratuit, S3 et DynamoDB seulement."
+    },
+    {
+     "service": "Interface",
+     "diff": "Facturé, tous services, accessible depuis le sur site."
+    }
+   ],
+   "mots_cles": [
+    "même Région",
+    "DynamoDB",
+    "sous-réseaux privés"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-03",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "Interface endpoint",
+   "Direct Connect"
+  ],
+  "scenario": "Un VPC héberge des applications qui lisent Amazon S3 via un point de terminaison de passerelle. Des applications sur site, reliées au VPC par une interface virtuelle privée Direct Connect, doivent maintenant lire les mêmes compartiments sans passer par Internet ni par une interface virtuelle publique. Le trafic des applications du VPC doit rester gratuit.",
+  "question": "Quelle configuration est la PLUS économique ?",
+  "choix": [
+   "Remplacer le point de terminaison de passerelle par un point de terminaison d'interface pour tous les usages, VPC et sur site",
+   "Conserver uniquement le point de terminaison de passerelle, et router le trafic du sur site vers ce point de terminaison",
+   "Ajouter un point de terminaison d'interface S3, utilisé par le sur site, et conserver le point de terminaison de passerelle pour le VPC",
+   "Ajouter une interface virtuelle publique Direct Connect pour atteindre S3 depuis le sur site, et garder le point de terminaison de passerelle"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le trafic du VPC deviendrait facturé (heures et gigaoctets) alors qu'il était gratuit : l'exigence de gratuité n'est plus respectée.",
+   "Un point de terminaison de passerelle n'est pas accessible depuis le sur site : sa route n'existe que dans les tables de routage du VPC.",
+   "Le point de terminaison d'interface est joignable depuis le sur site ; le trafic du VPC continue d'emprunter le point de terminaison de passerelle, qui n'est pas facturé.",
+   "L'énoncé exclut l'interface virtuelle publique : le trafic S3 emprunterait les adresses publiques du service au lieu d'adresses privées du VPC."
+  ],
+  "motsCles": [
+   "sur site",
+   "Direct Connect",
+   "gratuit pour le VPC"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le point de terminaison d'interface est joignable depuis le sur site ; le trafic du VPC continue d'emprunter le point de terminaison de passerelle, qui n'est pas facturé.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le trafic du VPC deviendrait facturé (heures et gigaoctets) alors qu'il était gratuit : l'exigence de gratuité n'est plus respectée.",
+     "serait_bonne_si": "Le VPC n'avait aucune contrainte de coût et un seul point d'accès était souhaité."
+    },
+    "1": {
+     "pourquoi_fausse": "Un point de terminaison de passerelle n'est pas accessible depuis le sur site : sa route n'existe que dans les tables de routage du VPC.",
+     "serait_bonne_si": "Les applications sur site étaient hébergées dans le VPC lui-même."
+    },
+    "2": {
+     "pourquoi_vraie": "Le point de terminaison d'interface est joignable depuis le sur site ; le trafic du VPC continue d'emprunter le point de terminaison de passerelle, qui n'est pas facturé."
+    },
+    "3": {
+     "pourquoi_fausse": "L'énoncé exclut l'interface virtuelle publique : le trafic S3 emprunterait les adresses publiques du service au lieu d'adresses privées du VPC.",
+     "serait_bonne_si": "Aucune contrainte n'interdisait l'interface virtuelle publique."
+    }
+   },
+   "piege": "Un point de terminaison de passerelle ne sert pas le sur site ; l'interface oui, mais elle est facturée.",
+   "pour_retenir": "Sur site + VPC vers S3 : interface pour le sur site, passerelle gratuite pour le VPC.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Passerelle S3",
+     "diff": "Gratuite, pas d'accès sur site ni inter-Régions."
+    },
+    {
+     "service": "Interface S3",
+     "diff": "Facturée, accessible depuis le sur site et par peering."
+    }
+   ],
+   "mots_cles": [
+    "sur site",
+    "Direct Connect",
+    "gratuit pour le VPC"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-04",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Direct Connect",
+   "Site-to-Site VPN"
+  ],
+  "scenario": "Une entreprise relie son centre de données à AWS par une connexion Direct Connect unique. Une interruption de plusieurs heures est tolérable pour les applications concernées, qui peuvent fonctionner avec un débit réduit. La direction refuse de financer une seconde liaison dédiée. Le trafic doit rester chiffré pendant l'incident.",
+  "question": "Quelle solution de secours est la PLUS économique ?",
+  "choix": [
+   "Une seconde connexion Direct Connect hébergée de 50 Mbit/s, dans le même emplacement et chez le même partenaire",
+   "Un point de terminaison AWS Client VPN dans le VPC, sur lequel les serveurs du centre de données se connectent",
+   "Une seconde connexion Direct Connect dédiée de 10 Gbit/s dans un autre emplacement, avec une interface virtuelle privée",
+   "Une connexion Site-to-Site VPN par Internet, attachée à la même passerelle privée virtuelle que Direct Connect"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Elle reste une liaison dédiée facturée, et elle partage le même emplacement : une panne de l'emplacement coupe les deux liaisons.",
+   "Client VPN est conçu pour des utilisateurs individuels, pas pour relier un centre de données à un VPC.",
+   "Elle offre la meilleure résilience, mais elle est coûteuse : elle contredit le refus de financer une seconde liaison dédiée.",
+   "Elle sert de secours chiffré à faible coût ; le routage préfère Direct Connect en temps normal et bascule sur le VPN en cas de panne."
+  ],
+  "motsCles": [
+   "secours",
+   "chiffré",
+   "refuse de financer une seconde liaison dédiée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle sert de secours chiffré à faible coût ; le routage préfère Direct Connect en temps normal et bascule sur le VPN en cas de panne.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle reste une liaison dédiée facturée, et elle partage le même emplacement : une panne de l'emplacement coupe les deux liaisons.",
+     "serait_bonne_si": "Le budget autorisait une seconde liaison dédiée mais l'emplacement était unique."
+    },
+    "1": {
+     "pourquoi_fausse": "Client VPN est conçu pour des utilisateurs individuels, pas pour relier un centre de données à un VPC.",
+     "serait_bonne_si": "Les utilisateurs nomades devaient travailler depuis leur domicile."
+    },
+    "2": {
+     "pourquoi_fausse": "Elle offre la meilleure résilience, mais elle est coûteuse : elle contredit le refus de financer une seconde liaison dédiée.",
+     "serait_bonne_si": "L'application était critique et un budget avait été validé."
+    },
+    "3": {
+     "pourquoi_vraie": "Elle sert de secours chiffré à faible coût ; le routage préfère Direct Connect en temps normal et bascule sur le VPN en cas de panne."
+    }
+   },
+   "piege": "Un second Direct Connect dans le même emplacement ne protège pas d'une panne d'emplacement.",
+   "pour_retenir": "Secours bon marché d'un Direct Connect : Site-to-Site VPN sur la même passerelle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "VPN de secours",
+     "diff": "Bon marché, chiffré, débit limité."
+    },
+    {
+     "service": "Second Direct Connect",
+     "diff": "Résilient, mais cher."
+    }
+   ],
+   "mots_cles": [
+    "secours",
+    "chiffré",
+    "refuse de financer une seconde liaison dédiée"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-05",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Network Load Balancer",
+   "Cross-zone load balancing"
+  ],
+  "scenario": "Une application TCP personnalisée est exposée par un Network Load Balancer réparti sur trois zones de disponibilité. Chaque zone contient exactement le même nombre d'instances, et la charge est uniforme. Un ingénieur a activé le cross-zone load balancing « pour bien répartir », et la facture de transfert de données entre zones augmente. Le protocole n'est pas HTTP.",
+  "question": "Quelle modification réduit le MOINS cher ces transferts sans toucher à la tolérance à la panne d'une zone ?",
+  "choix": [
+   "Garder le cross-zone load balancing actif et ajouter une instance dans chaque zone pour répartir davantage",
+   "Désactiver le cross-zone load balancing et regrouper toutes les cibles dans une seule zone de disponibilité",
+   "Désactiver le cross-zone load balancing et garder le même nombre de cibles dans chacune des trois zones",
+   "Remplacer le Network Load Balancer par un Application Load Balancer, dont le cross-zone est toujours actif"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Ajouter des instances ne change pas le comportement : les nœuds continuent d'envoyer du trafic vers les autres zones et le transfert inter-zones persiste.",
+   "Le trafic resterait local, mais une panne de cette zone ferait tomber l'application : la tolérance à la panne d'une zone est perdue.",
+   "Quand il est désactivé, chaque nœud n'envoie le trafic qu'aux cibles de sa propre zone ; avec des zones équilibrées, la répartition reste uniforme et le trafic inter-zones disparaît.",
+   "Un Application Load Balancer ne traite que le HTTP/HTTPS, ce qui ne convient pas à un protocole TCP personnalisé, et son cross-zone ne peut pas être désactivé au niveau du load balancer."
+  ],
+  "motsCles": [
+   "TCP",
+   "cross-zone",
+   "transfert entre zones"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Quand il est désactivé, chaque nœud n'envoie le trafic qu'aux cibles de sa propre zone ; avec des zones équilibrées, la répartition reste uniforme et le trafic inter-zones disparaît.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Ajouter des instances ne change pas le comportement : les nœuds continuent d'envoyer du trafic vers les autres zones et le transfert inter-zones persiste.",
+     "serait_bonne_si": "Le problème portait sur la capacité de calcul et non sur le transfert de données."
+    },
+    "1": {
+     "pourquoi_fausse": "Le trafic resterait local, mais une panne de cette zone ferait tomber l'application : la tolérance à la panne d'une zone est perdue.",
+     "serait_bonne_si": "L'environnement était un banc d'essai sans exigence de disponibilité."
+    },
+    "2": {
+     "pourquoi_vraie": "Quand il est désactivé, chaque nœud n'envoie le trafic qu'aux cibles de sa propre zone ; avec des zones équilibrées, la répartition reste uniforme et le trafic inter-zones disparaît."
+    },
+    "3": {
+     "pourquoi_fausse": "Un Application Load Balancer ne traite que le HTTP/HTTPS, ce qui ne convient pas à un protocole TCP personnalisé, et son cross-zone ne peut pas être désactivé au niveau du load balancer.",
+     "serait_bonne_si": "L'application exposait une API HTTP standard."
+    }
+   },
+   "piege": "Un Network Load Balancer a le cross-zone désactivé par défaut ; l'activer fait traverser les zones au trafic.",
+   "pour_retenir": "Zones équilibrées + coût inter-zones : cross-zone désactivé sur le NLB.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "NLB / GWLB",
+     "diff": "Cross-zone désactivé par défaut."
+    },
+    {
+     "service": "ALB",
+     "diff": "Cross-zone toujours actif au niveau du load balancer."
+    }
+   ],
+   "mots_cles": [
+    "TCP",
+    "cross-zone",
+    "transfert entre zones"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-06",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Application Load Balancer",
+   "Host-based routing"
+  ],
+  "scenario": "Une entreprise exécute douze petits services web, chacun avec son propre nom de domaine (api.exemple.com, boutique.exemple.com, etc.) et son propre Application Load Balancer, avec peu de trafic. Les frais fixes des douze load balancers pèsent sur le budget. Tous les services répondent sur le chemin « / » en HTTPS.",
+  "question": "Quelle solution réduit le PLUS le coût ?",
+  "choix": [
+   "Un Network Load Balancer par service, avec un écouteur TLS dans chaque cas",
+   "Un seul Application Load Balancer avec des règles d'écouteur basées sur l'en-tête d'hôte, vers un groupe cible par service",
+   "Un seul Application Load Balancer avec des règles d'écouteur basées uniquement sur le chemin de l'URL",
+   "Un seul Application Load Balancer avec un écouteur sur un port différent pour chaque service"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le nombre de load balancers ne diminue pas : les frais fixes restent les mêmes, voire plus élevés qu'avant.",
+   "Les conditions d'hôte permettent de servir plusieurs domaines avec un seul load balancer, ce qui supprime onze load balancers.",
+   "Tous les services répondent sur « / » : les chemins sont identiques et ne permettent pas de les distinguer.",
+   "Les clients devraient utiliser des ports non standard, ce qui ne respecte pas les services HTTPS publiés sur leurs domaines sur le port habituel."
+  ],
+  "motsCles": [
+   "douze load balancers",
+   "noms de domaine",
+   "chemin « / »"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les conditions d'hôte permettent de servir plusieurs domaines avec un seul load balancer, ce qui supprime onze load balancers.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le nombre de load balancers ne diminue pas : les frais fixes restent les mêmes, voire plus élevés qu'avant.",
+     "serait_bonne_si": "Les services utilisaient un protocole TCP non HTTP."
+    },
+    "1": {
+     "pourquoi_vraie": "Les conditions d'hôte permettent de servir plusieurs domaines avec un seul load balancer, ce qui supprime onze load balancers."
+    },
+    "2": {
+     "pourquoi_fausse": "Tous les services répondent sur « / » : les chemins sont identiques et ne permettent pas de les distinguer.",
+     "serait_bonne_si": "Les services étaient publiés sous un même domaine, avec des chemins distincts comme /api et /boutique."
+    },
+    "3": {
+     "pourquoi_fausse": "Les clients devraient utiliser des ports non standard, ce qui ne respecte pas les services HTTPS publiés sur leurs domaines sur le port habituel.",
+     "serait_bonne_si": "Les services étaient internes et les clients acceptaient des numéros de port spécifiques."
+    }
+   },
+   "piege": "Le routage par chemin ne distingue pas des services qui partagent le même chemin.",
+   "pour_retenir": "Plusieurs domaines, un seul load balancer : routage par en-tête d'hôte.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Condition d'hôte",
+     "diff": "Un domaine ou sous-domaine par règle."
+    },
+    {
+     "service": "Condition de chemin",
+     "diff": "Un préfixe d'URL par règle."
+    }
+   ],
+   "mots_cles": [
+    "douze load balancers",
+    "noms de domaine",
+    "chemin « / »"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-07",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Site-to-Site VPN",
+   "AWS Direct Connect"
+  ],
+  "scenario": "Une agence régionale doit envoyer environ 200 gigaoctets par mois vers des applications dans un VPC. Le trafic doit être chiffré, une latence variable est acceptable, et la connexion doit être opérationnelle en quelques jours avec le coût le plus bas possible. Le routeur de l'agence prend en charge IPsec.",
+  "question": "Quelle solution convient le MIEUX ?",
+  "choix": [
+   "Une connexion Direct Connect hébergée de 50 Mbit/s via un partenaire, sans chiffrement supplémentaire",
+   "Un point de terminaison AWS Client VPN dans le VPC, avec un client installé sur le routeur de l'agence",
+   "Une connexion AWS Site-to-Site VPN vers une passerelle privée virtuelle attachée au VPC",
+   "Une connexion Direct Connect dédiée de 1 Gbit/s avec une interface virtuelle privée"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le délai de mise en service dépasse quelques jours et le trafic n'est pas chiffré par défaut.",
+   "Client VPN sert à connecter des utilisateurs individuels, pas un réseau d'agence : il ne convient pas à un routeur site à site.",
+   "Le VPN IPsec passe par Internet, se crée en quelques minutes, et ne coûte que des frais horaires de connexion et le transfert sortant.",
+   "Elle est chiffrée seulement si on ajoute MACsec ou un VPN, impose des délais de mise en service de plusieurs semaines et des frais de port élevés pour un si faible volume."
+  ],
+  "motsCles": [
+   "200 gigaoctets",
+   "chiffré",
+   "quelques jours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le VPN IPsec passe par Internet, se crée en quelques minutes, et ne coûte que des frais horaires de connexion et le transfert sortant.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le délai de mise en service dépasse quelques jours et le trafic n'est pas chiffré par défaut.",
+     "serait_bonne_si": "L'agence disposait déjà d'un circuit chez un partenaire et n'avait aucune exigence de chiffrement."
+    },
+    "1": {
+     "pourquoi_fausse": "Client VPN sert à connecter des utilisateurs individuels, pas un réseau d'agence : il ne convient pas à un routeur site à site.",
+     "serait_bonne_si": "Chaque employé de l'agence devait se connecter individuellement depuis son poste."
+    },
+    "2": {
+     "pourquoi_vraie": "Le VPN IPsec passe par Internet, se crée en quelques minutes, et ne coûte que des frais horaires de connexion et le transfert sortant."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle est chiffrée seulement si on ajoute MACsec ou un VPN, impose des délais de mise en service de plusieurs semaines et des frais de port élevés pour un si faible volume.",
+     "serait_bonne_si": "Le trafic atteignait plusieurs téraoctets par mois avec une latence stable exigée."
+    }
+   },
+   "piege": "Direct Connect n'est pas chiffré par défaut et se déploie en semaines ; le VPN se déploie en minutes.",
+   "pour_retenir": "Petit volume, chiffré, rapide et peu cher : Site-to-Site VPN.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Site-to-Site VPN",
+     "diff": "Réseau à réseau, par Internet, chiffré IPsec."
+    },
+    {
+     "service": "Client VPN",
+     "diff": "Accès d'utilisateurs individuels."
+    }
+   ],
+   "mots_cles": [
+    "200 gigaoctets",
+    "chiffré",
+    "quelques jours"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-08",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Direct Connect",
+   "Hosted connection"
+  ],
+  "scenario": "Une entreprise souhaite une liaison privée de 200 Mbit/s entre son siège et AWS, au meilleur coût. Son trafic est stable et ne dépassera jamais cette valeur. Elle est déjà cliente d'un opérateur membre du programme de partenaires Direct Connect, présent dans un emplacement Direct Connect.",
+  "question": "Quelle option est la PLUS économique ?",
+  "choix": [
+   "Une connexion hébergée de 200 Mbit/s, commandée auprès du partenaire Direct Connect",
+   "Une connexion hébergée de 500 Mbit/s, pour garder une marge de croissance importante",
+   "Une connexion dédiée de 1 Gbit/s, limitée à 200 Mbit/s par la configuration de l'interface virtuelle",
+   "Deux connexions hébergées de 100 Mbit/s en parallèle, agrégées dans un groupe d'agrégation de liens (LAG)"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Les connexions hébergées existent en 50 Mbit/s jusqu'à 25 Gbit/s ; la capacité correspond au besoin, sans payer un port entier.",
+   "La capacité est supérieure au besoin déclaré, donc plus chère pour rien : le trafic ne dépassera jamais 200 Mbit/s.",
+   "Le port complet de 1 Gbit/s est facturé quel que soit le débit utilisé : l'entreprise paierait une capacité qu'elle n'utilise pas.",
+   "Le doublement du nombre de connexions augmente les frais sans bénéfice : une seule connexion de 200 Mbit/s existe déjà."
+  ],
+  "motsCles": [
+   "200 Mbit/s",
+   "partenaire",
+   "PLUS économique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les connexions hébergées existent en 50 Mbit/s jusqu'à 25 Gbit/s ; la capacité correspond au besoin, sans payer un port entier.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Les connexions hébergées existent en 50 Mbit/s jusqu'à 25 Gbit/s ; la capacité correspond au besoin, sans payer un port entier."
+    },
+    "1": {
+     "pourquoi_fausse": "La capacité est supérieure au besoin déclaré, donc plus chère pour rien : le trafic ne dépassera jamais 200 Mbit/s.",
+     "serait_bonne_si": "Le trafic devait doubler dans l'année."
+    },
+    "2": {
+     "pourquoi_fausse": "Le port complet de 1 Gbit/s est facturé quel que soit le débit utilisé : l'entreprise paierait une capacité qu'elle n'utilise pas.",
+     "serait_bonne_si": "L'entreprise prévoyait de monter à 1 Gbit/s dans l'année."
+    },
+    "3": {
+     "pourquoi_fausse": "Le doublement du nombre de connexions augmente les frais sans bénéfice : une seule connexion de 200 Mbit/s existe déjà.",
+     "serait_bonne_si": "Le besoin comprenait une redondance entre deux équipements."
+    }
+   },
+   "piege": "Un port dédié se facture entier ; une connexion hébergée se dimensionne plus finement.",
+   "pour_retenir": "Besoin inférieur à 1 Gbit/s via un partenaire : connexion hébergée à la bonne capacité.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Hébergée",
+     "diff": "Provisionnée par un partenaire, 50 Mbit/s à 25 Gbit/s."
+    },
+    {
+     "service": "Dédiée",
+     "diff": "Port physique réservé à un client, 1/10/100 Gbit/s."
+    }
+   ],
+   "mots_cles": [
+    "200 Mbit/s",
+    "partenaire",
+    "PLUS économique"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-09",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "NAT gateway",
+   "VPC"
+  ],
+  "scenario": "Un VPC contient trois sous-réseaux privés, un par zone de disponibilité, hébergeant des serveurs qui téléchargent de gros volumes depuis Internet. Une seule passerelle NAT, placée dans la zone A, sert les trois sous-réseaux, et des frais de transfert entre zones apparaissent. L'équipe doit continuer à fonctionner si une zone tombe.",
+  "question": "Quelle architecture réduit ces frais en gardant la tolérance à la panne d'une zone ?",
+  "choix": [
+   "Une passerelle NAT par zone, mais toutes les tables de routage privées pointent vers celle de la zone A",
+   "Une instance NAT unique dans la zone A, avec la vérification source/destination désactivée",
+   "Deux passerelles NAT dans la zone A, toutes les tables de routage privées pointant vers ces deux passerelles",
+   "Une passerelle NAT par zone, chaque table de routage privée pointant vers la passerelle de sa propre zone"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Les passerelles supplémentaires restent inutilisées : le trafic des zones B et C traverse toujours les zones et la panne de la zone A coupe l'accès.",
+   "Le trafic inter-zones persiste et l'instance unique est un point de défaillance, tout comme la zone A.",
+   "Le trafic des autres zones traverse toujours les zones, et une panne de la zone A supprime l'accès Internet de toutes les zones.",
+   "Le trafic reste dans la zone de la passerelle ; chaque zone reste autonome si une autre tombe."
+  ],
+  "motsCles": [
+   "trois zones",
+   "frais de transfert entre zones",
+   "tolérance à la panne"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le trafic reste dans la zone de la passerelle ; chaque zone reste autonome si une autre tombe.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les passerelles supplémentaires restent inutilisées : le trafic des zones B et C traverse toujours les zones et la panne de la zone A coupe l'accès.",
+     "serait_bonne_si": "L'objectif était de préparer un basculement manuel sans souci de coût de transfert."
+    },
+    "1": {
+     "pourquoi_fausse": "Le trafic inter-zones persiste et l'instance unique est un point de défaillance, tout comme la zone A.",
+     "serait_bonne_si": "L'environnement était de développement, avec très peu de trafic et sans exigence de disponibilité."
+    },
+    "2": {
+     "pourquoi_fausse": "Le trafic des autres zones traverse toujours les zones, et une panne de la zone A supprime l'accès Internet de toutes les zones.",
+     "serait_bonne_si": "Le besoin était seulement d'augmenter la bande passante de la zone A."
+    },
+    "3": {
+     "pourquoi_vraie": "Le trafic reste dans la zone de la passerelle ; chaque zone reste autonome si une autre tombe."
+    }
+   },
+   "piege": "Plusieurs passerelles NAT ne servent à rien si les tables de routage pointent toutes vers la même.",
+   "pour_retenir": "Une passerelle NAT par zone, avec le routage local à chaque zone.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "NAT unique",
+     "diff": "Moins cher en heures, mais inter-zones et point unique de panne."
+    },
+    {
+     "service": "NAT par zone",
+     "diff": "Trafic local et résilience."
+    }
+   ],
+   "mots_cles": [
+    "trois zones",
+    "frais de transfert entre zones",
+    "tolérance à la panne"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S1-10",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon Route 53",
+   "Alias record"
+  ],
+  "scenario": "Un site reçoit plusieurs milliards de requêtes DNS par mois pour exemple.com, qui doit pointer vers un Application Load Balancer. L'enregistrement doit être placé à la racine de la zone (exemple.com). L'équipe veut éviter les frais de requêtes DNS et ne pas gérer d'adresses IP à la main.",
+  "question": "Quel enregistrement Route 53 faut-il créer ?",
+  "choix": [
+   "Un enregistrement alias de type A à la racine de la zone, ciblant l'Application Load Balancer",
+   "Un enregistrement CNAME à la racine de la zone, pointant vers le nom DNS de l'Application Load Balancer",
+   "Un enregistrement alias de type A à la racine de la zone, ciblant un CNAME externe créé chez un autre fournisseur",
+   "Un enregistrement A à la racine de la zone, contenant les adresses IP actuelles de l'Application Load Balancer"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Route 53 ne facture pas les requêtes sur les enregistrements alias vers des ressources AWS, et il suit automatiquement les changements d'adresses du load balancer.",
+   "Un CNAME est impossible à la racine d'une zone, et ses requêtes seraient facturées.",
+   "L'alias ne peut cibler que certaines ressources AWS ou un enregistrement de la même zone ; il ne cible pas un nom externe.",
+   "Les adresses d'un load balancer changent : l'enregistrement deviendrait faux, et les requêtes sont facturées."
+  ],
+  "motsCles": [
+   "racine de la zone",
+   "éviter les frais",
+   "Application Load Balancer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Route 53 ne facture pas les requêtes sur les enregistrements alias vers des ressources AWS, et il suit automatiquement les changements d'adresses du load balancer.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Route 53 ne facture pas les requêtes sur les enregistrements alias vers des ressources AWS, et il suit automatiquement les changements d'adresses du load balancer."
+    },
+    "1": {
+     "pourquoi_fausse": "Un CNAME est impossible à la racine d'une zone, et ses requêtes seraient facturées.",
+     "serait_bonne_si": "L'enregistrement devait être créé sur un sous-domaine comme www, sans contrainte de coût."
+    },
+    "2": {
+     "pourquoi_fausse": "L'alias ne peut cibler que certaines ressources AWS ou un enregistrement de la même zone ; il ne cible pas un nom externe.",
+     "serait_bonne_si": "L'application était hébergée chez un autre fournisseur de DNS."
+    },
+    "3": {
+     "pourquoi_fausse": "Les adresses d'un load balancer changent : l'enregistrement deviendrait faux, et les requêtes sont facturées.",
+     "serait_bonne_si": "Le load balancer disposait d'adresses IP élastiques fixes, ce qui n'est pas le cas des Application Load Balancer."
+    }
+   },
+   "piege": "Un CNAME est refusé à la racine de la zone ; seul l'alias y fonctionne.",
+   "pour_retenir": "Racine de domaine vers une ressource AWS, sans frais de requêtes : alias Route 53.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Alias",
+     "diff": "Gratuit vers les ressources AWS, accepté à la racine."
+    },
+    {
+     "service": "CNAME",
+     "diff": "Facturé, interdit à la racine."
+    }
+   ],
+   "mots_cles": [
+    "racine de la zone",
+    "éviter les frais",
+    "Application Load Balancer"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html"
+  },
+  "serie": 1,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-01",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Public IPv4",
+   "VPC endpoint",
+   "Application Load Balancer"
+  ],
+  "scenario": "Une application web s'exécute sur 80 instances Amazon EC2 placées dans des sous-réseaux publics, chacune avec une adresse IPv4 publique. Elles ne reçoivent du trafic que d'un Application Load Balancer. Leur seul accès sortant va vers Amazon S3 et Amazon DynamoDB, dans la même Région. Les adresses IPv4 publiques sont facturées à l'heure.",
+  "question": "Quelle modification est la PLUS économique ?",
+  "choix": [
+   "Déplacer les instances dans des sous-réseaux privés sans adresse publique, avec une passerelle NAT pour atteindre S3 et DynamoDB",
+   "Déplacer les instances dans des sous-réseaux privés sans adresse publique, avec des points de terminaison de passerelle S3 et DynamoDB",
+   "Garder les adresses publiques et ajouter des points de terminaison d'interface S3 et DynamoDB dans les sous-réseaux publics",
+   "Remplacer les adresses publiques par des adresses IP élastiques, qui ne sont pas facturées lorsqu'elles sont associées"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "L'accès fonctionne, mais la passerelle NAT ajoute des frais horaires et de traitement par gigaoctet, alors que les points de terminaison de passerelle sont gratuits.",
+   "Les adresses publiques ne sont plus nécessaires, et les points de terminaison de passerelle, gratuits, assurent l'accès à S3 et DynamoDB.",
+   "Les adresses publiques facturées sont conservées, et les points de terminaison d'interface ajoutent leurs propres frais.",
+   "Les adresses IPv4 publiques, y compris les adresses IP élastiques, sont facturées à l'heure : rien n'est économisé."
+  ],
+  "motsCles": [
+   "80 instances",
+   "adresse IPv4 publique",
+   "facturées à l'heure"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les adresses publiques ne sont plus nécessaires, et les points de terminaison de passerelle, gratuits, assurent l'accès à S3 et DynamoDB.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "L'accès fonctionne, mais la passerelle NAT ajoute des frais horaires et de traitement par gigaoctet, alors que les points de terminaison de passerelle sont gratuits.",
+     "serait_bonne_si": "Les instances devaient aussi télécharger des paquets depuis Internet."
+    },
+    "1": {
+     "pourquoi_vraie": "Les adresses publiques ne sont plus nécessaires, et les points de terminaison de passerelle, gratuits, assurent l'accès à S3 et DynamoDB."
+    },
+    "2": {
+     "pourquoi_fausse": "Les adresses publiques facturées sont conservées, et les points de terminaison d'interface ajoutent leurs propres frais.",
+     "serait_bonne_si": "Le trafic provenait du réseau sur site via Direct Connect."
+    },
+    "3": {
+     "pourquoi_fausse": "Les adresses IPv4 publiques, y compris les adresses IP élastiques, sont facturées à l'heure : rien n'est économisé.",
+     "serait_bonne_si": "Les adresses IP élastiques devaient être conservées pour des listes d'autorisation de clients."
+    }
+   },
+   "piege": "Les adresses IPv4 publiques sont facturées, qu'elles soient élastiques ou non.",
+   "pour_retenir": "Instances derrière un load balancer, accès S3/DynamoDB seul : privé + points de terminaison de passerelle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Adresse IPv4 publique",
+     "diff": "Facturée à l'heure."
+    },
+    {
+     "service": "Point de terminaison de passerelle",
+     "diff": "Gratuit pour S3 et DynamoDB."
+    }
+   ],
+   "mots_cles": [
+    "80 instances",
+    "adresse IPv4 publique",
+    "facturées à l'heure"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-public-ipv4-address.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-02",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "Gateway endpoint",
+   "VPC peering"
+  ],
+  "scenario": "Le VPC A contient un point de terminaison de passerelle S3. Le VPC B, relié au VPC A par peering dans la même Région, héberge des instances dans des sous-réseaux privés qui téléchargent de gros volumes depuis S3 via une passerelle NAT. L'équipe suppose que le trafic de B utilisera le point de terminaison de A et que la passerelle NAT de B pourra être supprimée.",
+  "question": "Que faut-il faire pour réellement supprimer ces frais de passerelle NAT dans le VPC B ?",
+  "choix": [
+   "Créer un point de terminaison d'interface S3 dans le VPC B, associé à la table de routage de chaque sous-réseau privé",
+   "Ajouter dans les tables de routage de B une route vers le point de terminaison de A, via la connexion de peering",
+   "Créer un point de terminaison de passerelle S3 dans le VPC B et l'associer aux tables de routage de ses sous-réseaux privés",
+   "Remplacer le peering par une seconde connexion de peering dans l'autre sens, pour que B utilise le point de terminaison de A"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Un point de terminaison d'interface n'a pas de route dans les tables de routage et il est facturé ; le point de terminaison de passerelle gratuit convient pour S3 dans la même Région.",
+   "Un point de terminaison de passerelle ne peut pas être utilisé depuis un VPC pair : le trafic S3 de B ne passerait pas par celui de A.",
+   "Un point de terminaison de passerelle n'agit que dans son propre VPC, via les tables de routage associées : B doit avoir le sien.",
+   "Le sens ou le nombre de connexions de peering n'a pas d'effet : les points de terminaison de passerelle ne traversent pas un peering."
+  ],
+  "motsCles": [
+   "peering",
+   "passerelle NAT",
+   "VPC B"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un point de terminaison de passerelle n'agit que dans son propre VPC, via les tables de routage associées : B doit avoir le sien.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un point de terminaison d'interface n'a pas de route dans les tables de routage et il est facturé ; le point de terminaison de passerelle gratuit convient pour S3 dans la même Région.",
+     "serait_bonne_si": "Le trafic provenait d'un réseau sur site, qui exige un point de terminaison d'interface."
+    },
+    "1": {
+     "pourquoi_fausse": "Un point de terminaison de passerelle ne peut pas être utilisé depuis un VPC pair : le trafic S3 de B ne passerait pas par celui de A.",
+     "serait_bonne_si": "Le VPC A et le VPC B étaient un même VPC avec deux plages d'adresses."
+    },
+    "2": {
+     "pourquoi_vraie": "Un point de terminaison de passerelle n'agit que dans son propre VPC, via les tables de routage associées : B doit avoir le sien."
+    },
+    "3": {
+     "pourquoi_fausse": "Le sens ou le nombre de connexions de peering n'a pas d'effet : les points de terminaison de passerelle ne traversent pas un peering.",
+     "serait_bonne_si": "L'objectif était d'accéder à des instances du VPC A depuis B."
+    }
+   },
+   "piege": "Le point de terminaison de passerelle n'est pas partagé par un peering de VPC.",
+   "pour_retenir": "Chaque VPC qui doit éviter la NAT pour S3 a son propre point de terminaison de passerelle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Point de terminaison de passerelle",
+     "diff": "Local au VPC, via les tables de routage."
+    },
+    {
+     "service": "Peering",
+     "diff": "Relie des VPC, sans partager les points de terminaison de passerelle."
+    }
+   ],
+   "mots_cles": [
+    "peering",
+    "passerelle NAT",
+    "VPC B"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-03",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "NAT gateway",
+   "VPC endpoint",
+   "Amazon Kinesis Data Streams"
+  ],
+  "scenario": "Des producteurs exécutés sur des instances dans des sous-réseaux privés envoient environ 40 téraoctets par mois à Amazon Kinesis Data Streams, dans la même Région, via une passerelle NAT. Les frais de traitement de la passerelle NAT sont élevés. Ces instances n'ont besoin d'aucun autre accès à Internet.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Une instance NAT de grande taille, qui remplace la passerelle NAT pour le trafic Kinesis",
+   "Un point de terminaison de passerelle pour Kinesis Data Streams, associé aux tables de routage privées",
+   "Un point de terminaison d'interface Kinesis Data Streams dans le VPC, avec le DNS privé activé",
+   "Une passerelle NAT supplémentaire dans chaque zone, pour répartir les 40 téraoctets sur plusieurs passerelles"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Les frais de traitement par gigaoctet disparaissent, mais des frais d'instance, d'administration et de transfert apparaissent ; le trafic reste lié à la capacité réseau de l'instance.",
+   "Les points de terminaison de passerelle n'existent que pour S3 et DynamoDB : ce type n'est pas disponible pour Kinesis.",
+   "Le trafic vers Kinesis reste dans le réseau AWS, et le coût de traitement par gigaoctet d'un point de terminaison d'interface est inférieur à celui d'une passerelle NAT.",
+   "Les frais par gigaoctet traités restent identiques et les frais horaires augmentent : la facture ne baisse pas."
+  ],
+  "motsCles": [
+   "40 téraoctets",
+   "aucun autre accès à Internet",
+   "PLUS économique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le trafic vers Kinesis reste dans le réseau AWS, et le coût de traitement par gigaoctet d'un point de terminaison d'interface est inférieur à celui d'une passerelle NAT.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les frais de traitement par gigaoctet disparaissent, mais des frais d'instance, d'administration et de transfert apparaissent ; le trafic reste lié à la capacité réseau de l'instance.",
+     "serait_bonne_si": "Le trafic était faible, avec une équipe prête à gérer l'instance."
+    },
+    "1": {
+     "pourquoi_fausse": "Les points de terminaison de passerelle n'existent que pour S3 et DynamoDB : ce type n'est pas disponible pour Kinesis.",
+     "serait_bonne_si": "Le flux était remplacé par un compartiment S3 recevant les données."
+    },
+    "2": {
+     "pourquoi_vraie": "Le trafic vers Kinesis reste dans le réseau AWS, et le coût de traitement par gigaoctet d'un point de terminaison d'interface est inférieur à celui d'une passerelle NAT."
+    },
+    "3": {
+     "pourquoi_fausse": "Les frais par gigaoctet traités restent identiques et les frais horaires augmentent : la facture ne baisse pas.",
+     "serait_bonne_si": "Le problème était une saturation de la bande passante de la passerelle."
+    }
+   },
+   "piege": "Aucun point de terminaison de passerelle n'existe pour Kinesis : seul l'interface convient.",
+   "pour_retenir": "Fort volume vers un service AWS autre que S3/DynamoDB : point de terminaison d'interface.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Interface endpoint",
+     "diff": "Frais horaires + Go, tous services PrivateLink."
+    },
+    {
+     "service": "NAT gateway",
+     "diff": "Frais horaires + Go plus élevés, accès Internet général."
+    }
+   ],
+   "mots_cles": [
+    "40 téraoctets",
+    "aucun autre accès à Internet",
+    "PLUS économique"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-04",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS PrivateLink",
+   "Transit Gateway",
+   "Amazon Route 53"
+  ],
+  "scenario": "Une organisation possède 25 VPC dans une Région, tous attachés à une Transit Gateway. Chaque VPC héberge ses propres points de terminaison d'interface pour six services AWS, dans trois zones, et les frais horaires sont élevés. L'équipe réseau veut mutualiser ces points de terminaison dans un VPC partagé et que tous les VPC continuent d'utiliser les noms DNS publics des services.",
+  "question": "Quelle configuration respecte ces contraintes ?",
+  "choix": [
+   "Remplacer les points de terminaison d'interface par une passerelle NAT dans le VPC partagé, partagée via la Transit Gateway",
+   "Créer les points de terminaison dans le VPC partagé en laissant le DNS privé automatique activé, sans autre configuration DNS",
+   "Garder les points de terminaison dans chaque VPC, mais ne les déployer que dans une seule zone de disponibilité",
+   "Créer les points de terminaison dans le VPC partagé sans DNS privé automatique, puis une zone privée Route 53 par service associée aux autres VPC"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le trafic repasserait par Internet via des frais de traitement de NAT, et l'énoncé demande de mutualiser les points de terminaison, pas de les supprimer.",
+   "La zone privée gérée créée automatiquement ne fonctionne que dans le VPC du point de terminaison : les autres VPC résoudraient toujours les noms publics.",
+   "Les frais horaires diminuent, mais la disponibilité des points de terminaison dépend d'une seule zone, et la mutualisation demandée n'est pas réalisée.",
+   "Une zone privée associée aux VPC clients résout le nom public du service vers les points de terminaison du VPC partagé, accessibles via la Transit Gateway."
+  ],
+  "motsCles": [
+   "25 VPC",
+   "mutualiser",
+   "noms DNS publics"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une zone privée associée aux VPC clients résout le nom public du service vers les points de terminaison du VPC partagé, accessibles via la Transit Gateway.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le trafic repasserait par Internet via des frais de traitement de NAT, et l'énoncé demande de mutualiser les points de terminaison, pas de les supprimer.",
+     "serait_bonne_si": "Les services avaient été remplacés par des API publiques tierces."
+    },
+    "1": {
+     "pourquoi_fausse": "La zone privée gérée créée automatiquement ne fonctionne que dans le VPC du point de terminaison : les autres VPC résoudraient toujours les noms publics.",
+     "serait_bonne_si": "Un seul VPC consommait les points de terminaison."
+    },
+    "2": {
+     "pourquoi_fausse": "Les frais horaires diminuent, mais la disponibilité des points de terminaison dépend d'une seule zone, et la mutualisation demandée n'est pas réalisée.",
+     "serait_bonne_si": "L'environnement était un banc d'essai sans exigence de disponibilité."
+    },
+    "3": {
+     "pourquoi_vraie": "Une zone privée associée aux VPC clients résout le nom public du service vers les points de terminaison du VPC partagé, accessibles via la Transit Gateway."
+    }
+   },
+   "piege": "Le DNS privé géré d'un point de terminaison ne fonctionne que dans son propre VPC.",
+   "pour_retenir": "Points de terminaison mutualisés : désactiver le DNS privé automatique et partager une zone privée Route 53.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "DNS privé automatique",
+     "diff": "Valable uniquement dans le VPC du point de terminaison."
+    },
+    {
+     "service": "Zone privée Route 53 partagée",
+     "diff": "Associée à plusieurs VPC."
+    }
+   ],
+   "mots_cles": [
+    "25 VPC",
+    "mutualiser",
+    "noms DNS publics"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-access-to-vpc-private-endpoints.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-05",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon CloudFront",
+   "CloudFront Functions",
+   "Lambda@Edge"
+  ],
+  "scenario": "Un site reçoit plusieurs milliards de requêtes par mois via Amazon CloudFront. Il faut réécrire les URL (ajout de « index.html » aux chemins de répertoires) et ajouter des en-têtes de sécurité aux réponses, avec une logique de quelques lignes sans appel réseau ni bibliothèque. Le coût par requête doit être minimal.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "CloudFront Functions, associées aux événements de requête et de réponse du client",
+   "Lambda@Edge, associée aux événements de requête et de réponse du client",
+   "Lambda@Edge, associée aux événements de requête et de réponse de l'origine",
+   "CloudFront Functions, associées aux événements de requête et de réponse de l'origine"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "CloudFront Functions est conçu pour ces transformations légères à grande échelle, avec un coût inférieur à celui de Lambda@Edge.",
+   "Cela fonctionne techniquement, mais Lambda@Edge est plus cher à grande échelle, alors qu'aucune de ses capacités avancées n'est requise.",
+   "Ces événements ne se déclenchent que lors d'un échec de cache, et la réécriture d'URL arrivée du client ne serait pas appliquée avant la recherche dans le cache.",
+   "CloudFront Functions ne prend en charge que les événements de requête et de réponse du client, pas ceux de l'origine."
+  ],
+  "motsCles": [
+   "quelques lignes",
+   "sans appel réseau",
+   "coût minimal"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "CloudFront Functions est conçu pour ces transformations légères à grande échelle, avec un coût inférieur à celui de Lambda@Edge.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "CloudFront Functions est conçu pour ces transformations légères à grande échelle, avec un coût inférieur à celui de Lambda@Edge."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela fonctionne techniquement, mais Lambda@Edge est plus cher à grande échelle, alors qu'aucune de ses capacités avancées n'est requise.",
+     "serait_bonne_si": "La logique appelait une bibliothèque tierce ou plusieurs appels réseau."
+    },
+    "2": {
+     "pourquoi_fausse": "Ces événements ne se déclenchent que lors d'un échec de cache, et la réécriture d'URL arrivée du client ne serait pas appliquée avant la recherche dans le cache.",
+     "serait_bonne_si": "La transformation ne concernait que le contenu récupéré depuis l'origine."
+    },
+    "3": {
+     "pourquoi_fausse": "CloudFront Functions ne prend en charge que les événements de requête et de réponse du client, pas ceux de l'origine.",
+     "serait_bonne_si": "La fonction devait être exécutée côté origine, ce que Lambda@Edge seul permet."
+    }
+   },
+   "piege": "CloudFront Functions ne gère pas les événements d'origine ; seul Lambda@Edge le fait.",
+   "pour_retenir": "Réécriture et en-têtes légers à grande échelle : CloudFront Functions.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "CloudFront Functions",
+     "diff": "Événements client, très léger et peu cher."
+    },
+    {
+     "service": "Lambda@Edge",
+     "diff": "Client et origine, plus puissant et plus cher."
+    }
+   ],
+   "mots_cles": [
+    "quelques lignes",
+    "sans appel réseau",
+    "coût minimal"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-06",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "Requester Pays"
+  ],
+  "scenario": "Un institut met à disposition de laboratoires partenaires un jeu de données de 400 téraoctets dans un compartiment Amazon S3. Chaque laboratoire possède un compte AWS et télécharge souvent l'intégralité des données. L'institut veut que le coût du transfert de données et des requêtes soit supporté par ceux qui téléchargent.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Générer pour chaque laboratoire des URL présignées de longue durée, créées par un utilisateur IAM de l'institut",
+   "Activer Requester Pays sur le compartiment ; les laboratoires envoient des requêtes authentifiées avec l'en-tête x-amz-request-payer",
+   "Activer Requester Pays sur le compartiment et conserver un accès anonyme public pour simplifier les téléchargements",
+   "Placer une distribution Amazon CloudFront devant le compartiment, avec une origine privée"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "L'URL présignée s'exécute avec l'identité de l'institut : c'est lui qui paie les transferts, pas les laboratoires.",
+   "Avec Requester Pays, le demandeur authentifié paie la requête et le transfert, et le propriétaire ne paie que le stockage.",
+   "Une fois Requester Pays activé, les requêtes anonymes ne sont pas autorisées : le demandeur doit être identifié pour être facturé.",
+   "Les frais de transfert depuis CloudFront restent facturés au compte de l'institut, propriétaire de la distribution."
+  ],
+  "motsCles": [
+   "coût du transfert",
+   "supporté par ceux qui téléchargent",
+   "compte AWS"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Avec Requester Pays, le demandeur authentifié paie la requête et le transfert, et le propriétaire ne paie que le stockage.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "L'URL présignée s'exécute avec l'identité de l'institut : c'est lui qui paie les transferts, pas les laboratoires.",
+     "serait_bonne_si": "L'institut voulait donner un accès temporaire à des utilisateurs sans compte AWS."
+    },
+    "1": {
+     "pourquoi_vraie": "Avec Requester Pays, le demandeur authentifié paie la requête et le transfert, et le propriétaire ne paie que le stockage."
+    },
+    "2": {
+     "pourquoi_fausse": "Une fois Requester Pays activé, les requêtes anonymes ne sont pas autorisées : le demandeur doit être identifié pour être facturé.",
+     "serait_bonne_si": "Le jeu de données devait rester téléchargeable sans compte AWS, aux frais du propriétaire."
+    },
+    "3": {
+     "pourquoi_fausse": "Les frais de transfert depuis CloudFront restent facturés au compte de l'institut, propriétaire de la distribution.",
+     "serait_bonne_si": "L'institut cherchait à réduire la latence mondiale et acceptait de payer le transfert."
+    }
+   },
+   "piege": "Requester Pays interdit les accès anonymes : chaque demandeur doit être authentifié.",
+   "pour_retenir": "Faire payer le transfert aux utilisateurs de S3 : Requester Pays.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Requester Pays",
+     "diff": "Le demandeur paie requêtes et transfert."
+    },
+    {
+     "service": "URL présignée",
+     "diff": "Les frais restent au signataire."
+    }
+   ],
+   "mots_cles": [
+    "coût du transfert",
+    "supporté par ceux qui téléchargent",
+    "compte AWS"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-07",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon CloudFront",
+   "AWS Global Accelerator"
+  ],
+  "scenario": "Une société distribue à des utilisateurs du monde entier des images, des feuilles de style et des scripts identiques pour tous, stockés dans un compartiment Amazon S3. Elle veut une latence faible et le coût de transfert sortant le plus bas. Elle n'a aucune exigence d'adresse IP fixe ni de protocole autre que HTTPS.",
+  "question": "Quelle solution convient le MIEUX ?",
+  "choix": [
+   "Une distribution Amazon CloudFront avec le compartiment S3 comme origine",
+   "Le compartiment S3 avec l'accélération de transfert activée, sur lequel les utilisateurs lisent directement",
+   "Des compartiments S3 répliqués dans trois Régions, avec un routage par latence dans Amazon Route 53",
+   "Un accélérateur AWS Global Accelerator standard devant un Application Load Balancer qui sert les fichiers"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "CloudFront met le contenu statique en cache dans les emplacements périphériques : latence réduite, et peu de requêtes retournent à l'origine.",
+   "Cette fonctionnalité optimise les transferts longue distance mais n'ajoute aucun cache ; des frais de transfert supplémentaires s'appliquent.",
+   "La réplication multiplie le stockage et les transferts inter-Régions, et il n'y a pas de mise en cache en périphérie.",
+   "Global Accelerator route sur le réseau mondial AWS mais ne met pas le contenu en cache : chaque requête atteint l'origine, avec des frais fixes en plus."
+  ],
+  "motsCles": [
+   "identiques pour tous",
+   "statique",
+   "coût de transfert sortant le plus bas"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "CloudFront met le contenu statique en cache dans les emplacements périphériques : latence réduite, et peu de requêtes retournent à l'origine.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "CloudFront met le contenu statique en cache dans les emplacements périphériques : latence réduite, et peu de requêtes retournent à l'origine."
+    },
+    "1": {
+     "pourquoi_fausse": "Cette fonctionnalité optimise les transferts longue distance mais n'ajoute aucun cache ; des frais de transfert supplémentaires s'appliquent.",
+     "serait_bonne_si": "Les utilisateurs envoyaient de gros fichiers vers S3 depuis des continents éloignés."
+    },
+    "2": {
+     "pourquoi_fausse": "La réplication multiplie le stockage et les transferts inter-Régions, et il n'y a pas de mise en cache en périphérie.",
+     "serait_bonne_si": "Les utilisateurs étaient concentrés dans trois Régions précises, avec une conformité exigeant des copies locales."
+    },
+    "3": {
+     "pourquoi_fausse": "Global Accelerator route sur le réseau mondial AWS mais ne met pas le contenu en cache : chaque requête atteint l'origine, avec des frais fixes en plus.",
+     "serait_bonne_si": "L'application exigeait des adresses IP statiques et un protocole TCP ou UDP non HTTP."
+    }
+   },
+   "piege": "Global Accelerator améliore le chemin réseau, mais n'est pas un cache de contenu.",
+   "pour_retenir": "Contenu statique mondial : CloudFront ; adresses IP fixes ou TCP/UDP : Global Accelerator.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "CloudFront",
+     "diff": "Cache de contenu en périphérie."
+    },
+    {
+     "service": "Global Accelerator",
+     "diff": "Adresses IP anycast fixes, routage optimal, sans cache."
+    }
+   ],
+   "mots_cles": [
+    "identiques pour tous",
+    "statique",
+    "coût de transfert sortant le plus bas"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-08",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon S3",
+   "Interface endpoint",
+   "DNS zonal"
+  ],
+  "scenario": "Une politique de sécurité impose que les applications d'un VPC lisent Amazon S3 via un point de terminaison d'interface avec adresses privées et groupes de sécurité, et non via un point de terminaison de passerelle. Le point de terminaison est déployé dans trois zones de disponibilité, et les applications utilisent le nom DNS régional de ce point de terminaison. Des frais de transfert entre zones apparaissent.",
+  "question": "Que faut-il modifier pour réduire ces frais ?",
+  "choix": [
+   "Remplacer le point de terminaison d'interface par un point de terminaison de passerelle associé aux tables de routage",
+   "Conserver le nom DNS régional et déployer le point de terminaison dans une seule zone de disponibilité",
+   "Activer le cross-zone load balancing sur le point de terminaison, pour répartir les requêtes entre les zones",
+   "Configurer chaque application pour utiliser le nom DNS zonal du point de terminaison correspondant à sa propre zone"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Il n'entraîne pas de frais, mais la politique impose un point de terminaison d'interface avec adresses privées et groupes de sécurité.",
+   "La majorité des applications se trouveraient hors de cette zone et traverseraient les zones, et la disponibilité du point de terminaison dépendrait d'une zone.",
+   "Les points de terminaison n'ont pas ce réglage ; et répartir entre zones augmenterait le trafic inter-zones au lieu de le réduire.",
+   "Le nom DNS zonal cible l'interface réseau de la zone indiquée et évite de traverser les zones, ce qui réduit les frais de transfert régional."
+  ],
+  "motsCles": [
+   "nom DNS régional",
+   "trois zones",
+   "frais de transfert entre zones"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le nom DNS zonal cible l'interface réseau de la zone indiquée et évite de traverser les zones, ce qui réduit les frais de transfert régional.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Il n'entraîne pas de frais, mais la politique impose un point de terminaison d'interface avec adresses privées et groupes de sécurité.",
+     "serait_bonne_si": "La politique de sécurité n'imposait aucun type de point de terminaison."
+    },
+    "1": {
+     "pourquoi_fausse": "La majorité des applications se trouveraient hors de cette zone et traverseraient les zones, et la disponibilité du point de terminaison dépendrait d'une zone.",
+     "serait_bonne_si": "Toutes les applications fonctionnaient dans la même zone."
+    },
+    "2": {
+     "pourquoi_fausse": "Les points de terminaison n'ont pas ce réglage ; et répartir entre zones augmenterait le trafic inter-zones au lieu de le réduire.",
+     "serait_bonne_si": "Les applications étaient réparties inégalement, avec une zone saturée."
+    },
+    "3": {
+     "pourquoi_vraie": "Le nom DNS zonal cible l'interface réseau de la zone indiquée et évite de traverser les zones, ce qui réduit les frais de transfert régional."
+    }
+   },
+   "piege": "Le nom DNS régional peut renvoyer l'interface d'une autre zone ; le nom zonal fixe la zone.",
+   "pour_retenir": "Réduire l'inter-zones d'un point de terminaison d'interface S3 : utiliser le DNS zonal.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "DNS régional",
+     "diff": "Peut résoudre vers n'importe quelle zone."
+    },
+    {
+     "service": "DNS zonal",
+     "diff": "Cible l'interface de la zone nommée."
+    }
+   ],
+   "mots_cles": [
+    "nom DNS régional",
+    "trois zones",
+    "frais de transfert entre zones"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-09",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon CloudFront",
+   "Cache policy"
+  ],
+  "scenario": "Une boutique diffuse des images redimensionnées par Amazon CloudFront. Les URL contiennent des paramètres utiles, w (largeur) et fmt (format), mais aussi des paramètres de suivi marketing variables comme utm_source. Le taux de réussite du cache est faible, l'origine reçoit beaucoup de requêtes, et la distribution transmet tous les cookies. Les images ne dépendent d'aucun cookie.",
+  "question": "Quelle modification de la politique de cache augmente le plus le taux de réussite ?",
+  "choix": [
+   "Conserver toutes les chaînes de requête dans la clé de cache, mais supprimer seulement les cookies",
+   "Désactiver la mise en cache en réglant la durée de vie minimale, par défaut et maximale à zéro, pour éviter les doublons",
+   "Conserver w et fmt dans la clé de cache, mais continuer à transmettre tous les cookies à l'origine et dans la clé",
+   "Ne conserver dans la clé de cache que les chaînes de requête w et fmt, et ne transmettre aucun cookie"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Les paramètres de suivi variables continuent de produire une clé différente pour chaque visite : le même objet est mis en cache plusieurs fois.",
+   "Sans mise en cache, chaque requête atteint l'origine : le taux de réussite tombe à zéro et le coût augmente.",
+   "Les cookies dans la clé créent une version en cache par valeur de cookie, alors que les images n'en dépendent pas.",
+   "Moins la clé de cache contient de valeurs, plus la probabilité de réussite augmente ; les paramètres de suivi et les cookies créaient des clés distinctes pour un même objet."
+  ],
+  "motsCles": [
+   "utm_source",
+   "taux de réussite",
+   "aucun cookie"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Moins la clé de cache contient de valeurs, plus la probabilité de réussite augmente ; les paramètres de suivi et les cookies créaient des clés distinctes pour un même objet.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les paramètres de suivi variables continuent de produire une clé différente pour chaque visite : le même objet est mis en cache plusieurs fois.",
+     "serait_bonne_si": "Tous les paramètres de l'URL modifiaient réellement l'image servie."
+    },
+    "1": {
+     "pourquoi_fausse": "Sans mise en cache, chaque requête atteint l'origine : le taux de réussite tombe à zéro et le coût augmente.",
+     "serait_bonne_si": "Les images changeaient à chaque requête et ne devaient jamais être servies depuis le cache."
+    },
+    "2": {
+     "pourquoi_fausse": "Les cookies dans la clé créent une version en cache par valeur de cookie, alors que les images n'en dépendent pas.",
+     "serait_bonne_si": "Les images dépendaient d'un cookie de session ou de langue."
+    },
+    "3": {
+     "pourquoi_vraie": "Moins la clé de cache contient de valeurs, plus la probabilité de réussite augmente ; les paramètres de suivi et les cookies créaient des clés distinctes pour un même objet."
+    }
+   },
+   "piege": "Chaque valeur de la clé de cache multiplie les copies d'un même objet.",
+   "pour_retenir": "Hit ratio faible : réduire la clé de cache aux seules valeurs qui changent le contenu.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Cache key",
+     "diff": "Détermine ce qui compte comme le même objet."
+    },
+    {
+     "service": "TTL",
+     "diff": "Durée de conservation, sans effet sur les clés."
+    }
+   ],
+   "mots_cles": [
+    "utm_source",
+    "taux de réussite",
+    "aucun cookie"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ },
+ {
+  "id": "M4.4-S2-10",
+  "lesson_id": "4.4",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Direct Connect",
+   "Direct Connect gateway"
+  ],
+  "scenario": "Une entreprise utilise une connexion Direct Connect dans la Région US East (N. Virginia). Elle possède six VPC dans le même compte, répartis entre cette Région et US West (Oregon), tous à joindre depuis le sur site. Elle ne veut pas commander une connexion Direct Connect par Région ni déployer de Transit Gateway, pour limiter les coûts.",
+  "question": "Quelle architecture choisir ?",
+  "choix": [
+   "Une interface virtuelle privée vers une Direct Connect gateway, associée à la passerelle privée virtuelle de chacun des six VPC",
+   "Une interface virtuelle de transit vers une Direct Connect gateway associée à une Transit Gateway de la Région US East",
+   "Une interface virtuelle privée directement associée à une passerelle privée virtuelle, en créant une interface par VPC",
+   "Une seconde connexion Direct Connect dans un emplacement de la Région US West (Oregon), avec une interface virtuelle privée"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Une Direct Connect gateway est une ressource globale : une seule interface virtuelle privée donne accès à des VPC de plusieurs Régions.",
+   "Une Transit Gateway est régionale : sans peering de Transit Gateway, les VPC de la Région Oregon ne seraient pas accessibles, et l'énoncé exclut son déploiement.",
+   "Sans Direct Connect gateway, une passerelle privée virtuelle ne relie que son propre VPC : il faudrait six interfaces virtuelles, et les VPC d'une autre Région ne seraient pas accessibles.",
+   "Cela ajoute une connexion par Région, ce que l'entreprise refuse, avec des frais de port et de mise en service supplémentaires."
+  ],
+  "motsCles": [
+   "six VPC",
+   "deux Régions",
+   "sans Transit Gateway"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une Direct Connect gateway est une ressource globale : une seule interface virtuelle privée donne accès à des VPC de plusieurs Régions.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Une Direct Connect gateway est une ressource globale : une seule interface virtuelle privée donne accès à des VPC de plusieurs Régions."
+    },
+    "1": {
+     "pourquoi_fausse": "Une Transit Gateway est régionale : sans peering de Transit Gateway, les VPC de la Région Oregon ne seraient pas accessibles, et l'énoncé exclut son déploiement.",
+     "serait_bonne_si": "Tous les VPC se trouvaient dans la Région US East."
+    },
+    "2": {
+     "pourquoi_fausse": "Sans Direct Connect gateway, une passerelle privée virtuelle ne relie que son propre VPC : il faudrait six interfaces virtuelles, et les VPC d'une autre Région ne seraient pas accessibles.",
+     "serait_bonne_si": "L'entreprise n'avait qu'un seul VPC à relier."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela ajoute une connexion par Région, ce que l'entreprise refuse, avec des frais de port et de mise en service supplémentaires.",
+     "serait_bonne_si": "L'entreprise cherchait à ajouter de la redondance entre deux emplacements."
+    }
+   },
+   "piege": "Une passerelle privée virtuelle seule ne sert qu'un VPC ; la Direct Connect gateway élargit à plusieurs Régions.",
+   "pour_retenir": "Plusieurs VPC et Régions avec un seul Direct Connect : Direct Connect gateway.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Direct Connect gateway",
+     "diff": "Ressource globale, associe des VGW ou Transit Gateways."
+    },
+    {
+     "service": "Transit Gateway",
+     "diff": "Hub régional entre VPC."
+    }
+   ],
+   "mots_cles": [
+    "six VPC",
+    "deux Régions",
+    "sans Transit Gateway"
+   ],
+   "lesson_id": "4.4",
+   "doc": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways-intro.html"
+  },
+  "serie": 2,
+  "module": "4.4"
+ }
+]
