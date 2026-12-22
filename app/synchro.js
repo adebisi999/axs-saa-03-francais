@@ -82,10 +82,14 @@ function fusionnerEtats(a, b) {
   return r;
 }
 
+/* Site hébergé (GitHub Pages…) : pas de serveur sur un PC, donc ni sauvegarde automatique ni synchro entre appareils.
+   La progression reste dans le navigateur ; « Sauvegarder » / « Importer » servent à la déplacer. */
+const HEBERGE = !/^(localhost|127\.|\[?::1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+
 /* ---------- Échanges avec le serveur du PC ---------- */
 async function synchroniser({ envoyer = true } = {}) {
   const code = codeSynchro();
-  if (!code || synchroEnCours) return;
+  if (HEBERGE || !code || synchroEnCours) return;
   synchroEnCours = true;
   const entetes = { "X-Code-Synchro": code };
   try {
@@ -111,7 +115,7 @@ async function synchroniser({ envoyer = true } = {}) {
     }
     synchro = { ok: true, t: Date.now() };
   } catch (err) {
-    synchro = { ok: false, t: Date.now(), message: err.message === "PC injoignable" || err.name === "TypeError" ? "PC injoignable (lancer.bat ouvert, même Wi-Fi ?)" : navigator.onLine === false ? "hors ligne" : err.name === "TimeoutError" ? "réseau trop lent" : err.message };
+    synchro = { ok: false, t: Date.now(), message: err.message === "PC injoignable" || err.name === "TypeError" ? "PC injoignable" : navigator.onLine === false ? "hors ligne" : err.name === "TimeoutError" ? "réseau trop lent" : err.message };
   } finally {
     synchroEnCours = false;
   }
@@ -126,13 +130,14 @@ window.addEventListener("online", () => synchroniser({ envoyer: synchroSale }));
 /* ---------- Interface ---------- */
 function heureCourte(t) { return new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
 function blocSynchro() {
+  if (HEBERGE) return "";
   const code = codeSynchro();
   const msg = messageSynchro ? `<p role="status" style="margin-top:10px">${esc(messageSynchro)}</p>` : "";
   messageSynchro = "";
   if (!code) {
     return `<div class="carte synchro" style="margin-bottom:12px">
       <p><strong>🔄 Synchro iPhone ↔ tablette</strong> · désactivée</p>
-      <p class="note" style="text-align:left">Ta progression part toute seule sur ton PC chaque minute et se retrouve sur tous tes appareils (iPhone, tablette), tant que lancer.bat est ouvert. Active-la sur le premier appareil, puis entre le même code sur l'autre.</p>
+      <p class="note" style="text-align:left">Ta progression part toute seule sur ton PC chaque minute et se retrouve sur tous tes appareils (iPhone, tablette). Active-la sur le premier appareil, puis entre le même code sur l'autre.</p>
       ${saisieCode ? `<label class="note" style="text-align:left;display:block" for="code-synchro">Code reçu sur ton autre appareil</label>
         <input id="code-synchro" class="champ-code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx">
         <div class="grille-2" style="margin-top:10px">

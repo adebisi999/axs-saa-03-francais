@@ -105,10 +105,12 @@ function idAppareil() {
   return id;
 }
 function programmerSauvegardePC() {
+  if (HEBERGE) return;
   clearTimeout(minuteurPC);
   minuteurPC = setTimeout(envoyerSauvegardePC, 1500);
 }
 async function envoyerSauvegardePC() {
+  if (HEBERGE) return;
   clearTimeout(minuteurPC);
   minuteurPC = null;
   const contenu = JSON.stringify({ application: "qcm-saa", version: 1, date: new Date().toISOString(), etat });
@@ -126,6 +128,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && min
 const etatSansProgression = (e) => !Object.keys(e.reponses).length && !e.jours.length && !Object.keys(e.lecons).length
   && !Object.keys(e.flashcards?.cartes || {}).length && !Object.keys(e.jeux?.cartes || {}).length;
 async function restaurerDepuisPC() {
+  if (HEBERGE) return;
   if (!etatSansProgression(etat)) return;
   try {
     const r = await fetch("sauvegarde", { cache: "no-store", signal: AbortSignal.timeout(3000) });
@@ -1186,7 +1189,7 @@ function blocSauvegarde() {
   return `${blocSynchro()}<div class="carte" style="margin-bottom:12px">
     <p class="note" style="text-align:left;margin-top:0">${!sauvegardePC ? "Ta progression est enregistrée dans ce navigateur."
       : sauvegardePC.ok ? `✓ Sauvegarde automatique sur ton PC à jour (${new Date(sauvegardePC.t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}). Si ce navigateur perd sa progression, elle revient toute seule.`
-      : "Le PC ne répond pas (lancer.bat fermé ?) : appuie sur Sauvegarder après chaque révision."}
+      : "Le PC ne répond pas : appuie sur Sauvegarder après chaque révision."}
       ${texteDerniereSauvegarde()}</p>
     <div class="grille-2" style="margin-top:12px">
       <button class="btn btn-principal" data-action="exporter">💾 Sauvegarder</button>
@@ -1658,7 +1661,7 @@ async function demarrerApp() {
     await chargerJeux();
     await chargerFlashcards();
   } catch (err) {
-    $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Lance le site avec lancer.bat (le fichier ne s'ouvre pas en double-cliquant sur index.html).</p>`;
+    $("#ecran").innerHTML = `<p class="vide">Impossible de charger les questions : ${esc(err.message)}.<br>Vérifie ta connexion Internet, puis recharge la page.</p>`;
     return;
   }
   activerHorsLigne();
