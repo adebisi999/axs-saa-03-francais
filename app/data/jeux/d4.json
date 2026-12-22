@@ -21,270 +21,291 @@
  "A": [
   {
    "id": "J4-A01",
-   "groupe": "Comment acheter du calcul ?",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
    "principes": [
-    "prix"
+    "classe"
    ],
    "lesson_id": "4.1",
-   "section_id": "4.1-s4",
-   "besoin": "Un rendu d'images découpé en tâches qui reprennent après interruption doit coûter le moins possible.",
-   "pourquoi": "Spot offre jusqu'à environ 90 % de remise pour un travail qui tolère les coupures.",
+   "section_id": null,
+   "besoin": "Des fichiers clients de plus de 128 Ko sont lus de façon imprévisible : parfois tous les jours, parfois jamais pendant des mois. On veut éviter de gérer les règles et les frais de récupération.",
+   "pourquoi": "Intelligent-Tiering déplace seul les objets selon leur accès, sans frais de récupération.",
    "choix": [
     {
-     "nom": "On-Demand",
-     "neFaitPas": "donner de remise : on paie le plein tarif en échange d'une liberté totale."
+     "nom": "S3 Standard-IA",
+     "neFaitPas": "supprimer les frais de récupération : chaque Go lu est facturé."
     },
     {
-     "nom": "Reserved Instances",
-     "neFaitPas": "s'adapter librement à tout service de calcul : on s'engage un ou trois ans sur des attributs."
+     "nom": "S3 Glacier Deep Archive",
+     "neFaitPas": "répondre vite : la récupération prend plusieurs heures."
     },
     {
-     "nom": "Savings Plans",
-     "neFaitPas": "réserver à lui seul de la capacité : c'est un engagement de dépense horaire."
+     "nom": "S3 Intelligent-Tiering",
+     "neFaitPas": "assurer le plus bas tarif : il ajoute des frais de surveillance par objet."
     },
     {
-     "nom": "Instances Spot",
-     "neFaitPas": "garantir que l'instance restera : AWS peut la reprendre avec deux minutes de préavis."
+     "nom": "S3 One Zone-IA",
+     "neFaitPas": "survivre à la perte d'une zone : les données restent dans une seule AZ."
     }
    ],
-   "bonne": 3,
+   "bonne": 2,
    "piege": 0
   },
   {
    "id": "J4-A02",
-   "groupe": "Comment acheter du calcul ?",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
    "principes": [
-    "prix"
+    "classe"
    ],
    "lesson_id": "4.1",
-   "section_id": "4.1-s2",
-   "besoin": "Un essai de deux semaines, imprévisible et impossible à interrompre, doit être lancé.",
-   "pourquoi": "On-Demand n'impose aucun engagement et n'est pas repris.",
+   "section_id": null,
+   "besoin": "Des archives légales conservées dix ans sont presque jamais lues ; un délai de douze heures est acceptable. Il faut le Go le moins cher.",
+   "pourquoi": "Deep Archive est la classe S3 au tarif de stockage le plus bas, adaptée à une lecture très rare.",
    "choix": [
     {
-     "nom": "Instances Spot",
-     "neFaitPas": "garantir que l'instance restera : AWS peut la reprendre avec deux minutes de préavis."
+     "nom": "S3 Glacier Deep Archive",
+     "neFaitPas": "servir une lecture immédiate : la restauration prend des heures."
     },
     {
-     "nom": "On-Demand",
-     "neFaitPas": "donner de remise : on paie le plein tarif en échange d'une liberté totale."
+     "nom": "S3 Standard-IA",
+     "neFaitPas": "atteindre le plus bas prix de stockage : le Go reste bien plus cher qu'en Deep Archive."
     },
     {
-     "nom": "Savings Plans",
-     "neFaitPas": "réserver à lui seul de la capacité : c'est un engagement de dépense horaire."
+     "nom": "S3 Glacier Instant Retrieval",
+     "neFaitPas": "atteindre le plus bas prix de stockage : il paie un accès en millisecondes dont on n'a pas besoin."
     },
     {
-     "nom": "Reserved Instances",
-     "neFaitPas": "s'adapter librement à tout service de calcul : on s'engage un ou trois ans sur des attributs."
+     "nom": "S3 Intelligent-Tiering",
+     "neFaitPas": "coûter peu pour des données jamais lues : il ajoute des frais de surveillance par objet."
     }
    ],
-   "bonne": 1,
-   "piege": 2
+   "bonne": 0,
+   "piege": 1
   },
   {
    "id": "J4-A03",
-   "groupe": "Comment acheter du calcul ?",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
    "principes": [
-    "prix"
+    "classe"
    ],
    "lesson_id": "4.1",
-   "section_id": "4.1-s3",
-   "besoin": "Une dépense de calcul stable pendant trois ans doit baisser, avec liberté de changer de famille.",
-   "pourquoi": "Un Compute Savings Plan échange un engagement horaire contre une remise.",
+   "section_id": null,
+   "besoin": "Des rapports consultés une fois par trimestre doivent s'ouvrir en quelques millisecondes quand on les demande.",
+   "pourquoi": "Glacier Instant Retrieval combine stockage d'archive et accès immédiat pour des lectures rares.",
    "choix": [
     {
-     "nom": "On-Demand",
-     "neFaitPas": "donner de remise : on paie le plein tarif en échange d'une liberté totale."
+     "nom": "S3 Glacier Flexible Retrieval",
+     "neFaitPas": "répondre en millisecondes : la récupération prend de quelques minutes à quelques heures."
     },
     {
-     "nom": "Reserved Instances",
-     "neFaitPas": "s'adapter librement à tout service de calcul : on s'engage un ou trois ans sur des attributs."
+     "nom": "S3 Glacier Deep Archive",
+     "neFaitPas": "répondre en millisecondes : la restauration se compte en heures."
     },
     {
-     "nom": "Savings Plans",
-     "neFaitPas": "réserver à lui seul de la capacité : c'est un engagement de dépense horaire."
+     "nom": "S3 Standard",
+     "neFaitPas": "baisser le prix du stockage : c'est le tarif le plus élevé au Go."
     },
     {
-     "nom": "Instances Spot",
-     "neFaitPas": "garantir que l'instance restera : AWS peut la reprendre avec deux minutes de préavis."
+     "nom": "S3 Glacier Instant Retrieval",
+     "neFaitPas": "atteindre le tarif le plus bas : Deep Archive reste moins cher au Go."
     }
    ],
-   "bonne": 2,
+   "bonne": 3,
    "piege": 0
   },
   {
    "id": "J4-A04",
+   "service": "S3",
+   "groupe": "Quel type de stockage S3 ?",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Des miniatures faciles à régénérer sont lues rarement. Perdre une zone de disponibilité est acceptable, mais il faut un accès immédiat.",
+   "pourquoi": "One Zone-IA coûte moins qu'une classe multi-AZ et convient à des données recréables.",
+   "choix": [
+    {
+     "nom": "S3 Standard-IA",
+     "neFaitPas": "coûter moins : il copie les données dans plusieurs AZ, ce qui se paie."
+    },
+    {
+     "nom": "S3 One Zone-IA",
+     "neFaitPas": "survivre à la perte d'une zone : les données restent dans une seule AZ."
+    },
+    {
+     "nom": "S3 Glacier Flexible Retrieval",
+     "neFaitPas": "servir sans attente : la récupération n'est pas immédiate."
+    },
+    {
+     "nom": "S3 Standard",
+     "neFaitPas": "convenir à des accès rares : il est tarifé pour des accès fréquents."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A05",
+   "service": "EBS",
+   "groupe": "Quel volume EBS ?",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Un entrepôt de logs séquentiels très volumineux est relu en continu en gros blocs. On veut le débit pour le moins d'argent possible, sans besoin de démarrage.",
+   "pourquoi": "st1 est un disque HDD optimisé débit à prix par Go inférieur aux SSD.",
+   "choix": [
+    {
+     "nom": "EBS gp3",
+     "neFaitPas": "être le moins cher au Go : un SSD coûte plus qu'un HDD."
+    },
+    {
+     "nom": "EBS sc1",
+     "neFaitPas": "servir des lectures fréquentes : il vise les données froides, avec un débit plus faible."
+    },
+    {
+     "nom": "EBS io2 Block Express",
+     "neFaitPas": "rester économique : il est facturé cher au Go et à l'IOPS."
+    },
+    {
+     "nom": "EBS st1 (HDD débit)",
+     "neFaitPas": "démarrer une instance : un volume HDD ne peut pas servir de disque racine."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A06",
+   "service": "EBS",
+   "groupe": "Quel volume EBS ?",
+   "principes": [
+    "taille",
+    "prix"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "besoin": "Un serveur d'application a besoin de 6 000 IOPS sur un petit volume SSD ; on veut régler les IOPS sans grossir le disque, à un prix par Go réduit.",
+   "pourquoi": "gp3 découple IOPS et débit de la taille et coûte moins par Go que gp2.",
+   "choix": [
+    {
+     "nom": "EBS gp3",
+     "neFaitPas": "égaler io2 en durabilité et en latence pour les charges critiques."
+    },
+    {
+     "nom": "EBS gp2",
+     "neFaitPas": "régler les IOPS seules : elles sont liées à la taille du volume."
+    },
+    {
+     "nom": "EBS io2 Block Express",
+     "neFaitPas": "être économique : il vise les charges critiques à latence très faible."
+    },
+    {
+     "nom": "EBS st1",
+     "neFaitPas": "servir de disque de démarrage : un volume HDD ne peut pas démarrer l'instance."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A07",
+   "service": "EC2",
    "groupe": "Comment acheter du calcul ?",
    "principes": [
     "prix"
    ],
-   "lesson_id": "4.5",
-   "section_id": "4.5-s2",
-   "besoin": "Une base RDS tournera en continu pendant un an avec la même classe d'instance.",
-   "pourquoi": "RDS propose des instances réservées pour cet usage stable.",
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un environnement de test n'est utilisé que de 8 h à 19 h les jours ouvrés. On veut cesser de payer la nuit et le week-end.",
+   "pourquoi": "Arrêter les instances hors horaires supprime la facture de calcul pendant l'arrêt.",
    "choix": [
     {
-     "nom": "Reserved Instances",
-     "neFaitPas": "s'adapter librement à tout service de calcul : on s'engage un ou trois ans sur des attributs."
+     "nom": "Reserved Instances 3 ans",
+     "neFaitPas": "suivre l'arrêt : la facturation continue même instance éteinte."
+    },
+    {
+     "nom": "Arrêt planifié hors heures",
+     "neFaitPas": "servir en continu : l'environnement n'est pas disponible la nuit."
+    },
+    {
+     "nom": "Savings Plans 3 ans",
+     "neFaitPas": "baisser la facture en éteignant : l'engagement horaire est dû en continu."
+    },
+    {
+     "nom": "Dedicated Hosts",
+     "neFaitPas": "coûter moins : il se facture à l'hôte entier, plus cher."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A08",
+   "service": "EC2",
+   "groupe": "Comment acheter du calcul ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Une entreprise possède des licences logicielles par socket et par cœur qu'elle veut réutiliser sur EC2 pour éviter d'en racheter.",
+   "pourquoi": "Dedicated Hosts expose les sockets et cœurs physiques pour rattacher des licences existantes.",
+   "choix": [
+    {
+     "nom": "Dedicated Instances",
+     "neFaitPas": "exposer sockets et cœurs : on ne peut pas y rattacher ses licences par socket."
     },
     {
      "nom": "On-Demand",
-     "neFaitPas": "donner de remise : on paie le plein tarif en échange d'une liberté totale."
+     "neFaitPas": "garantir un serveur physique propre : l'hôte est partagé avec d'autres clients."
+    },
+    {
+     "nom": "Dedicated Hosts",
+     "neFaitPas": "être économique sans licence : il se facture à l'hôte entier."
     },
     {
      "nom": "Instances Spot",
-     "neFaitPas": "garantir que l'instance restera : AWS peut la reprendre avec deux minutes de préavis."
-    },
-    {
-     "nom": "Savings Plans",
-     "neFaitPas": "réserver à lui seul de la capacité : c'est un engagement de dépense horaire."
-    }
-   ],
-   "bonne": 0,
-   "piege": 3
-  },
-  {
-   "id": "J4-A05",
-   "groupe": "Les classes S3",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s2",
-   "besoin": "Des sauvegardes lues quelques fois par an doivent rester immédiates et réparties sur plusieurs zones.",
-   "pourquoi": "Standard-IA coûte moins à stocker et garde la répartition multi-zones.",
-   "choix": [
-    {
-     "nom": "S3 Glacier Instant Retrieval",
-     "neFaitPas": "convenir à des données gardées quelques semaines : durée minimale de 90 jours."
-    },
-    {
-     "nom": "S3 One Zone-IA",
-     "neFaitPas": "survivre à la perte de sa zone : les objets n'y sont que dans une seule."
-    },
-    {
-     "nom": "S3 Standard",
-     "neFaitPas": "être la moins chère pour des données rarement lues."
-    },
-    {
-     "nom": "S3 Standard-IA",
-     "neFaitPas": "être gratuite à la lecture : on paie la récupération et au moins 30 jours."
-    }
-   ],
-   "bonne": 3,
-   "piege": 1
-  },
-  {
-   "id": "J4-A06",
-   "groupe": "Les classes S3",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s2",
-   "besoin": "Des miniatures que l'on peut régénérer sont rarement lues et doivent coûter moins.",
-   "pourquoi": "One Zone-IA convient aux données reproductibles.",
-   "choix": [
-    {
-     "nom": "S3 One Zone-IA",
-     "neFaitPas": "survivre à la perte de sa zone : les objets n'y sont que dans une seule."
-    },
-    {
-     "nom": "S3 Glacier Instant Retrieval",
-     "neFaitPas": "convenir à des données gardées quelques semaines : durée minimale de 90 jours."
-    },
-    {
-     "nom": "S3 Standard-IA",
-     "neFaitPas": "être gratuite à la lecture : on paie la récupération et au moins 30 jours."
-    },
-    {
-     "nom": "S3 Standard",
-     "neFaitPas": "être la moins chère pour des données rarement lues."
-    }
-   ],
-   "bonne": 0,
-   "piege": 2
-  },
-  {
-   "id": "J4-A07",
-   "groupe": "Les classes S3",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s2",
-   "besoin": "Des images médicales consultées une fois par trimestre doivent s'ouvrir en millisecondes pendant des années.",
-   "pourquoi": "Glacier Instant Retrieval archive à bas coût avec un accès immédiat.",
-   "choix": [
-    {
-     "nom": "S3 Standard-IA",
-     "neFaitPas": "être gratuite à la lecture : on paie la récupération et au moins 30 jours."
-    },
-    {
-     "nom": "S3 One Zone-IA",
-     "neFaitPas": "survivre à la perte de sa zone : les objets n'y sont que dans une seule."
-    },
-    {
-     "nom": "S3 Glacier Instant Retrieval",
-     "neFaitPas": "convenir à des données gardées quelques semaines : durée minimale de 90 jours."
-    },
-    {
-     "nom": "S3 Standard",
-     "neFaitPas": "être la moins chère pour des données rarement lues."
+     "neFaitPas": "assurer la licence : AWS peut reprendre l'instance à tout moment."
     }
    ],
    "bonne": 2,
    "piege": 0
   },
   {
-   "id": "J4-A08",
-   "groupe": "Les classes S3",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s2",
-   "besoin": "Les images de la page d'accueil sont lues des milliers de fois par jour.",
-   "pourquoi": "Standard n'a ni frais de récupération ni durée minimale.",
-   "choix": [
-    {
-     "nom": "S3 One Zone-IA",
-     "neFaitPas": "survivre à la perte de sa zone : les objets n'y sont que dans une seule."
-    },
-    {
-     "nom": "S3 Standard",
-     "neFaitPas": "être la moins chère pour des données rarement lues."
-    },
-    {
-     "nom": "S3 Glacier Instant Retrieval",
-     "neFaitPas": "convenir à des données gardées quelques semaines : durée minimale de 90 jours."
-    },
-    {
-     "nom": "S3 Standard-IA",
-     "neFaitPas": "être gratuite à la lecture : on paie la récupération et au moins 30 jours."
-    }
-   ],
-   "bonne": 1,
-   "piege": 3
-  },
-  {
    "id": "J4-A09",
-   "groupe": "Sortie des sous-réseaux privés",
+   "service": "EC2",
+   "groupe": "Comment acheter du calcul ?",
    "principes": [
-    "transfert"
+    "prix",
+    "taille"
    ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "besoin": "Des serveurs privés envoient des téraoctets vers S3 de la même région et la facture réseau explose.",
-   "pourquoi": "Le gateway endpoint retire ce trafic de la NAT, sans frais d'endpoint.",
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Une charge de base stable doit rester pendant un an, mais l'équipe a besoin de pouvoir changer de famille d'instances ou de Région.",
+   "pourquoi": "Les Compute Savings Plans suivent la famille, la taille, la Région et le système.",
    "choix": [
     {
-     "nom": "Gateway endpoint",
-     "neFaitPas": "joindre un site Internet quelconque : il ne sert que S3 et DynamoDB."
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "donner la remise maximale : elle est plus faible que celle d'un plan lié à une famille."
     },
     {
-     "nom": "NAT Gateway",
-     "neFaitPas": "être gratuit : on paie chaque heure et chaque gigaoctet traité."
+     "nom": "Standard Reserved Instances",
+     "neFaitPas": "changer de famille : elles portent sur des attributs fixes."
+    },
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "changer de Région : il est lié à une famille et à une Région."
+    },
+    {
+     "nom": "Capacity Reservations seules",
+     "neFaitPas": "donner une remise : on paie le tarif On-Demand même sans usage."
     }
    ],
    "bonne": 0,
@@ -292,68 +313,95 @@
   },
   {
    "id": "J4-A10",
-   "groupe": "Sortie des sous-réseaux privés",
+   "service": "EC2",
+   "groupe": "Quel Savings Plan ?",
    "principes": [
-    "transfert"
+    "prix"
    ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "besoin": "Des instances privées doivent télécharger des mises à jour sur le site d'un éditeur externe.",
-   "pourquoi": "Seule la NAT leur ouvre une sortie vers Internet.",
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un parc mélange des instances EC2, des tâches Fargate et des fonctions Lambda ; on veut une seule remise par engagement horaire sur ce calcul.",
+   "pourquoi": "Seuls les Compute Savings Plans couvrent EC2, Fargate et Lambda.",
    "choix": [
     {
-     "nom": "Gateway endpoint",
-     "neFaitPas": "joindre un site Internet quelconque : il ne sert que S3 et DynamoDB."
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "couvrir Fargate ou Lambda : ils ne concernent que EC2."
     },
     {
-     "nom": "NAT Gateway",
-     "neFaitPas": "être gratuit : on paie chaque heure et chaque gigaoctet traité."
+     "nom": "Standard Reserved Instances",
+     "neFaitPas": "couvrir Fargate ou Lambda : elles ne concernent que EC2."
+    },
+    {
+     "nom": "Instances Spot",
+     "neFaitPas": "être un engagement : c'est un mode d'achat à la capacité libre, reprenable."
+    },
+    {
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "donner la remise maximale : elle est plus faible que celle d'un plan lié à une famille."
     }
    ],
-   "bonne": 1,
+   "bonne": 3,
    "piege": 0
   },
   {
    "id": "J4-A11",
-   "groupe": "Sortie des sous-réseaux privés",
-   "principes": [
-    "transfert"
-   ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "besoin": "Un traitement privé lit et écrit massivement dans DynamoDB.",
-   "pourquoi": "Le gateway endpoint DynamoDB évite le coût de traitement de la NAT.",
-   "choix": [
-    {
-     "nom": "Gateway endpoint",
-     "neFaitPas": "joindre un site Internet quelconque : il ne sert que S3 et DynamoDB."
-    },
-    {
-     "nom": "NAT Gateway",
-     "neFaitPas": "être gratuit : on paie chaque heure et chaque gigaoctet traité."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A12",
-   "groupe": "Sortie des sous-réseaux privés",
+   "service": "EC2",
+   "groupe": "Quel Savings Plan ?",
    "principes": [
     "prix"
    ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "besoin": "Une application privée appelle l'API publique d'un partenaire de paiement.",
-   "pourquoi": "L'endpoint gateway ne mène pas à un tiers sur Internet.",
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un moteur tourne sur une famille d'instances connue dans une seule Région, pour trois ans, avec la remise la plus forte ; la famille ne changera pas.",
+   "pourquoi": "Un EC2 Instance Savings Plan donne une remise plus forte quand famille et Région sont figées.",
    "choix": [
     {
-     "nom": "Gateway endpoint",
-     "neFaitPas": "joindre un site Internet quelconque : il ne sert que S3 et DynamoDB."
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "donner la remise maximale : elle est plus faible, en échange de sa souplesse."
     },
     {
-     "nom": "NAT Gateway",
-     "neFaitPas": "être gratuit : on paie chaque heure et chaque gigaoctet traité."
+     "nom": "On-Demand",
+     "neFaitPas": "donner une remise : on paie le plein tarif."
+    },
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "changer de famille ou de Région : il y est lié."
+    },
+    {
+     "nom": "Capacity Reservations seules",
+     "neFaitPas": "donner une remise : elles ne réduisent pas le prix."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A12",
+   "service": "EC2",
+   "groupe": "Quel Savings Plan ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Une base de données RDS tourne en continu depuis des mois sur la même classe d'instance. On veut une remise d'engagement pour trois ans.",
+   "pourquoi": "Les Reserved DB Instances réduisent le tarif d'une instance de base stable.",
+   "choix": [
+    {
+     "nom": "Compute Savings Plans",
+     "neFaitPas": "couvrir RDS : ils portent sur EC2, Fargate et Lambda."
+    },
+    {
+     "nom": "RDS Reserved Instances",
+     "neFaitPas": "suivre une charge variable : elles engagent une classe d'instance précise."
+    },
+    {
+     "nom": "EC2 Instance Savings Plans",
+     "neFaitPas": "couvrir RDS : ils ne concernent que les instances EC2."
+    },
+    {
+     "nom": "Instances Spot",
+     "neFaitPas": "exister pour RDS : ce mode d'achat n'est pas proposé pour les bases RDS."
     }
    ],
    "bonne": 1,
@@ -361,204 +409,225 @@
   },
   {
    "id": "J4-A13",
-   "groupe": "Les outils de coût",
+   "service": "EC2",
+   "groupe": "Spot : bien l'utiliser",
    "principes": [
     "prix"
    ],
-   "lesson_id": "4.8",
-   "section_id": "4.8-s2",
-   "besoin": "La responsable veut un courriel dès que la dépense prévue dépassera la limite du mois.",
-   "pourquoi": "Budgets alerte sur le réel et le prévisionnel.",
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Un traitement par lots tolérant doit réduire les interruptions Spot sans changer son code.",
+   "pourquoi": "Diversifier types et AZ donne plus de bassins de capacité et réduit les reprises.",
    "choix": [
     {
-     "nom": "AWS Compute Optimizer",
-     "neFaitPas": "suivre un budget : il recommande des tailles à partir de l'utilisation."
+     "nom": "Spot sur un seul type",
+     "neFaitPas": "répartir le risque : tous les nœuds dépendent du même bassin de capacité."
     },
     {
-     "nom": "AWS Cost Explorer",
-     "neFaitPas": "prévenir tout seul au franchissement d'un seuil : il sert à analyser et prévoir."
+     "nom": "On-Demand",
+     "neFaitPas": "coûter moins : aucune remise n'est appliquée."
     },
     {
-     "nom": "AWS Budgets",
-     "neFaitPas": "fournir le détail ligne par ligne de chaque ressource."
+     "nom": "Reserved Instances 3 ans",
+     "neFaitPas": "suivre un travail ponctuel : l'engagement dure trois ans."
     },
     {
-     "nom": "Cost and Usage Report (CUR)",
-     "neFaitPas": "offrir un graphique prêt à lire : il livre des fichiers très détaillés."
-    }
-   ],
-   "bonne": 2,
-   "piege": 1
-  },
-  {
-   "id": "J4-A14",
-   "groupe": "Les outils de coût",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.8",
-   "section_id": "4.8-s2",
-   "besoin": "On veut comprendre en graphiques quel service a fait monter la facture ces six derniers mois.",
-   "pourquoi": "Cost Explorer filtre et regroupe l'historique.",
-   "choix": [
-    {
-     "nom": "AWS Budgets",
-     "neFaitPas": "fournir le détail ligne par ligne de chaque ressource."
-    },
-    {
-     "nom": "Cost and Usage Report (CUR)",
-     "neFaitPas": "offrir un graphique prêt à lire : il livre des fichiers très détaillés."
-    },
-    {
-     "nom": "AWS Compute Optimizer",
-     "neFaitPas": "suivre un budget : il recommande des tailles à partir de l'utilisation."
-    },
-    {
-     "nom": "AWS Cost Explorer",
-     "neFaitPas": "prévenir tout seul au franchissement d'un seuil : il sert à analyser et prévoir."
+     "nom": "Spot diversifié multi-types",
+     "neFaitPas": "garantir qu'aucune instance ne sera reprise : le risque diminue seulement."
     }
    ],
    "bonne": 3,
    "piege": 0
   },
   {
-   "id": "J4-A15",
-   "groupe": "Les outils de coût",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.8",
-   "section_id": "4.8-s2",
-   "besoin": "La finance charge chaque ligne horaire de consommation dans son entrepôt.",
-   "pourquoi": "Le CUR livre le détail le plus fin dans S3.",
-   "choix": [
-    {
-     "nom": "AWS Budgets",
-     "neFaitPas": "fournir le détail ligne par ligne de chaque ressource."
-    },
-    {
-     "nom": "AWS Cost Explorer",
-     "neFaitPas": "prévenir tout seul au franchissement d'un seuil : il sert à analyser et prévoir."
-    },
-    {
-     "nom": "AWS Compute Optimizer",
-     "neFaitPas": "suivre un budget : il recommande des tailles à partir de l'utilisation."
-    },
-    {
-     "nom": "Cost and Usage Report (CUR)",
-     "neFaitPas": "offrir un graphique prêt à lire : il livre des fichiers très détaillés."
-    }
-   ],
-   "bonne": 3,
-   "piege": 1
-  },
-  {
-   "id": "J4-A16",
-   "groupe": "Les outils de coût",
+   "id": "J4-A14",
+   "service": "Lambda",
+   "groupe": "Réduire la facture Lambda",
    "principes": [
     "taille"
    ],
    "lesson_id": "4.2",
-   "section_id": "4.2-s6",
-   "besoin": "Il faut savoir quelles instances sont surdimensionnées et quel type conviendrait.",
-   "pourquoi": "Compute Optimizer analyse les métriques et propose des tailles.",
+   "section_id": null,
+   "besoin": "Une fonction Lambda gourmande en calcul est facturée longtemps. On veut trouver la mémoire qui minimise le coût, sans changer le code.",
+   "pourquoi": "Plus de mémoire donne aussi plus de CPU ; un test trouve le meilleur compromis coût/durée.",
    "choix": [
     {
-     "nom": "Cost and Usage Report (CUR)",
-     "neFaitPas": "offrir un graphique prêt à lire : il livre des fichiers très détaillés."
+     "nom": "Provisioned Concurrency",
+     "neFaitPas": "réduire la facture : la capacité maintenue est facturée même sans appel."
     },
     {
-     "nom": "AWS Cost Explorer",
-     "neFaitPas": "prévenir tout seul au franchissement d'un seuil : il sert à analyser et prévoir."
+     "nom": "Réglage de la mémoire",
+     "neFaitPas": "dispenser de tester : le meilleur réglage dépend de chaque fonction."
     },
     {
-     "nom": "AWS Compute Optimizer",
-     "neFaitPas": "suivre un budget : il recommande des tailles à partir de l'utilisation."
+     "nom": "Timeout plus long",
+     "neFaitPas": "réduire la durée facturée : il autorise seulement des exécutions plus longues."
     },
     {
-     "nom": "AWS Budgets",
-     "neFaitPas": "fournir le détail ligne par ligne de chaque ressource."
-    }
-   ],
-   "bonne": 2,
-   "piege": 1
-  },
-  {
-   "id": "J4-A17",
-   "groupe": "Déplacer des données",
-   "principes": [
-    "transfert"
-   ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s3",
-   "besoin": "Un client déjà équipé doit migrer des centaines de téraoctets avec une liaison très faible.",
-   "pourquoi": "L'appareil Snowball Edge contourne le réseau ; il n'est plus ouvert aux nouveaux clients depuis novembre 2025.",
-   "choix": [
-    {
-     "nom": "AWS DataSync",
-     "neFaitPas": "proposer un serveur SFTP à des partenaires : il copie et synchronise des données."
-    },
-    {
-     "nom": "AWS Transfer Family",
-     "neFaitPas": "migrer massivement des partages sur planning à lui seul : il offre des points SFTP, FTPS ou FTP."
-    },
-    {
-     "nom": "AWS Snowball Edge",
-     "neFaitPas": "synchroniser chaque nuit par le réseau : c'est un appareil que l'on expédie."
-    }
-   ],
-   "bonne": 2,
-   "piege": 0
-  },
-  {
-   "id": "J4-A18",
-   "groupe": "Déplacer des données",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s4",
-   "besoin": "Un partage NFS sur site doit être recopié chaque nuit vers S3 avec vérification.",
-   "pourquoi": "DataSync planifie, accélère et vérifie la copie.",
-   "choix": [
-    {
-     "nom": "AWS Transfer Family",
-     "neFaitPas": "migrer massivement des partages sur planning à lui seul : il offre des points SFTP, FTPS ou FTP."
-    },
-    {
-     "nom": "AWS DataSync",
-     "neFaitPas": "proposer un serveur SFTP à des partenaires : il copie et synchronise des données."
-    },
-    {
-     "nom": "AWS Snowball Edge",
-     "neFaitPas": "synchroniser chaque nuit par le réseau : c'est un appareil que l'on expédie."
+     "nom": "Migration vers EC2 On-Demand",
+     "neFaitPas": "supprimer le paiement hors usage : une instance est facturée tant qu'elle tourne."
     }
    ],
    "bonne": 1,
    "piege": 0
   },
   {
-   "id": "J4-A19",
-   "groupe": "Déplacer des données",
+   "id": "J4-A15",
+   "service": "Lambda",
+   "groupe": "Réduire la facture Lambda",
    "principes": [
     "prix"
    ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s4",
-   "besoin": "Des partenaires déposent des fichiers en SFTP et ne veulent rien changer ; ils doivent arriver dans S3.",
-   "pourquoi": "Transfer Family fournit un serveur SFTP géré branché sur S3.",
+   "lesson_id": "4.2",
+   "section_id": null,
+   "besoin": "Le code d'une fonction Lambda est compatible Arm. On veut baisser le prix par milliseconde, sans toucher au reste.",
+   "pourquoi": "L'architecture arm64 (Graviton2) est facturée moins cher par Go-seconde.",
    "choix": [
     {
-     "nom": "AWS Transfer Family",
-     "neFaitPas": "migrer massivement des partages sur planning à lui seul : il offre des points SFTP, FTPS ou FTP."
+     "nom": "Architecture arm64",
+     "neFaitPas": "convenir à du code x86 compilé : il doit être compatible Arm."
     },
     {
-     "nom": "AWS DataSync",
-     "neFaitPas": "proposer un serveur SFTP à des partenaires : il copie et synchronise des données."
+     "nom": "Architecture x86_64",
+     "neFaitPas": "baisser le prix par ms : son tarif est supérieur à celui d'arm64."
     },
     {
-     "nom": "AWS Snowball Edge",
-     "neFaitPas": "synchroniser chaque nuit par le réseau : c'est un appareil que l'on expédie."
+     "nom": "Provisioned Concurrency",
+     "neFaitPas": "réduire le coût : il ajoute une facturation de capacité maintenue."
+    },
+    {
+     "nom": "Timeout plus long",
+     "neFaitPas": "réduire le coût : il ne change pas le prix par milliseconde."
+    }
+   ],
+   "bonne": 0,
+   "piege": 1
+  },
+  {
+   "id": "J4-A16",
+   "service": "DynamoDB",
+   "groupe": "Capacité DynamoDB",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Un jeu en ligne a un trafic très irrégulier, sans historique pour prévoir la capacité. On veut payer à la requête.",
+   "pourquoi": "Le mode on-demand facture à la requête et absorbe les pics sans planification.",
+   "choix": [
+    {
+     "nom": "DynamoDB provisionné fixe",
+     "neFaitPas": "suivre un pic imprévu : au-delà de la capacité, les requêtes sont limitées."
+    },
+    {
+     "nom": "Capacité réservée DynamoDB",
+     "neFaitPas": "payer à l'usage : elle engage une capacité provisionnée à l'avance."
+    },
+    {
+     "nom": "DynamoDB on-demand",
+     "neFaitPas": "rester le moins cher pour un trafic parfaitement stable."
+    },
+    {
+     "nom": "DAX",
+     "neFaitPas": "réduire le coût des écritures : c'est un cache de lecture."
+    }
+   ],
+   "bonne": 2,
+   "piege": 0
+  },
+  {
+   "id": "J4-A17",
+   "service": "DynamoDB",
+   "groupe": "Capacité DynamoDB",
+   "principes": [
+    "classe",
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Une table d'historique de commandes pèse plusieurs téraoctets, est rarement lue, et son stockage domine la facture.",
+   "pourquoi": "La classe Standard-IA réduit le coût de stockage pour des tables rarement accédées.",
+   "choix": [
+    {
+     "nom": "DynamoDB Standard",
+     "neFaitPas": "baisser le stockage : son tarif au Go est supérieur."
+    },
+    {
+     "nom": "DynamoDB Standard-IA",
+     "neFaitPas": "convenir à une table très sollicitée : son débit coûte plus cher."
+    },
+    {
+     "nom": "DAX",
+     "neFaitPas": "baisser le stockage : il ajoute un cluster de cache facturé."
+    },
+    {
+     "nom": "Capacité réservée DynamoDB",
+     "neFaitPas": "baisser le stockage : elle porte sur le débit, pas sur les Go."
+    }
+   ],
+   "bonne": 1,
+   "piege": 0
+  },
+  {
+   "id": "J4-A18",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora et RDS : quel mode ?",
+   "principes": [
+    "prix",
+    "taille"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Une base de développement est inactive la nuit et très sollicitée par moments. On ne veut payer que la capacité réellement utilisée.",
+   "pourquoi": "Aurora Serverless v2 ajuste les ACU à la charge et réduit le coût à l'inactivité.",
+   "choix": [
+    {
+     "nom": "Aurora provisionné",
+     "neFaitPas": "coûter peu à l'inactivité : l'instance est facturée tant qu'elle tourne."
+    },
+    {
+     "nom": "RDS Reserved Instances",
+     "neFaitPas": "suivre la charge : l'engagement porte sur une classe fixe."
+    },
+    {
+     "nom": "Réplicas de lecture",
+     "neFaitPas": "réduire le coût : chaque réplica ajoute une instance facturée."
+    },
+    {
+     "nom": "Aurora Serverless v2",
+     "neFaitPas": "être le moins cher pour une charge constante en continu."
+    }
+   ],
+   "bonne": 3,
+   "piege": 0
+  },
+  {
+   "id": "J4-A19",
+   "service": "Aurora / RDS",
+   "groupe": "Aurora et RDS : quel mode ?",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.3",
+   "section_id": null,
+   "besoin": "Un cluster Aurora très chargé en lectures et écritures voit ses I/O dépasser le quart de la facture. On veut un coût plus prévisible.",
+   "pourquoi": "Aurora I/O-Optimized supprime la facturation des I/O au million de requêtes.",
+   "choix": [
+    {
+     "nom": "Aurora I/O-Optimized",
+     "neFaitPas": "rester avantageux pour une base qui fait peu d'I/O : le stockage coûte plus cher."
+    },
+    {
+     "nom": "Aurora Standard",
+     "neFaitPas": "éviter les I/O facturées : elles se paient au million de requêtes."
+    },
+    {
+     "nom": "Réplicas de lecture",
+     "neFaitPas": "baisser les I/O : chaque réplica ajoute une instance facturée."
+    },
+    {
+     "nom": "RDS Reserved Instances",
+     "neFaitPas": "supprimer les frais d'I/O : la remise ne porte que sur l'instance."
     }
    ],
    "bonne": 0,
@@ -566,57 +635,64 @@
   },
   {
    "id": "J4-A20",
-   "groupe": "Déplacer des données",
+   "service": "VPC",
+   "groupe": "Sortir d'un VPC sans NAT",
    "principes": [
-    "transfert"
+    "transfert",
+    "prix"
    ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s4",
-   "besoin": "Il reste une bonne liaison et quelques téraoctets d'un serveur de fichiers à transférer cette semaine.",
-   "pourquoi": "DataSync les envoie par le réseau sans attendre d'appareil.",
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Des instances privées échangent plusieurs téraoctets par mois avec DynamoDB. On veut supprimer les frais de traitement par Go d'une NAT Gateway.",
+   "pourquoi": "Un Gateway endpoint pour DynamoDB est gratuit et garde le trafic dans le réseau AWS.",
    "choix": [
     {
-     "nom": "AWS Transfer Family",
-     "neFaitPas": "migrer massivement des partages sur planning à lui seul : il offre des points SFTP, FTPS ou FTP."
+     "nom": "Interface VPC endpoint",
+     "neFaitPas": "être gratuit : il est facturé à l'heure et au Go traité."
     },
     {
-     "nom": "AWS DataSync",
-     "neFaitPas": "proposer un serveur SFTP à des partenaires : il copie et synchronise des données."
+     "nom": "NAT Gateway",
+     "neFaitPas": "supprimer les frais au Go : chaque Go traité est facturé."
     },
     {
-     "nom": "AWS Snowball Edge",
-     "neFaitPas": "synchroniser chaque nuit par le réseau : c'est un appareil que l'on expédie."
+     "nom": "Gateway VPC endpoint",
+     "neFaitPas": "servir d'autres services que S3 et DynamoDB."
+    },
+    {
+     "nom": "NAT instance",
+     "neFaitPas": "s'exploiter seule : on administre et dimensionne soi-même l'instance."
     }
    ],
-   "bonne": 1,
-   "piege": 2
+   "bonne": 2,
+   "piege": 0
   },
   {
    "id": "J4-A21",
-   "groupe": "Récupérer des archives Glacier",
+   "service": "VPC",
+   "groupe": "Sortir d'un VPC sans NAT",
    "principes": [
-    "classe"
+    "transfert"
    ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s3",
-   "besoin": "Un auditeur réclame un fichier archivé en Flexible Retrieval dans le quart d'heure.",
-   "pourquoi": "La récupération accélérée prend en général de 1 à 5 minutes.",
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Des instances privées doivent appeler l'API SQS sans passer par Internet ni par une NAT Gateway.",
+   "pourquoi": "Un Interface endpoint (PrivateLink) ouvre une IP privée vers l'API du service AWS.",
    "choix": [
     {
-     "nom": "Flexible Retrieval, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : il faut compter des heures."
+     "nom": "Gateway VPC endpoint",
+     "neFaitPas": "viser SQS : il ne gère que S3 et DynamoDB."
     },
     {
-     "nom": "Deep Archive, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : le délai va jusqu'à environ 12 heures."
+     "nom": "Internet Gateway",
+     "neFaitPas": "servir des instances privées : il exige des adresses publiques."
     },
     {
-     "nom": "Flexible Retrieval, récupération en masse",
-     "neFaitPas": "être rapide : c'est l'option sans urgence, la plus économique."
+     "nom": "VPN Site-to-Site",
+     "neFaitPas": "joindre un service AWS : il relie un réseau extérieur au VPC."
     },
     {
-     "nom": "Flexible Retrieval, récupération accélérée",
-     "neFaitPas": "être la moins chère ni s'appliquer à Deep Archive."
+     "nom": "Interface VPC endpoint",
+     "neFaitPas": "être gratuit : il est facturé à l'heure et au Go traité."
     }
    ],
    "bonne": 3,
@@ -624,2311 +700,1107 @@
   },
   {
    "id": "J4-A22",
-   "groupe": "Récupérer des archives Glacier",
+   "service": "CloudFront",
+   "groupe": "Frais de transfert de données",
    "principes": [
-    "classe"
+    "transfert",
+    "prix"
    ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s3",
-   "besoin": "Une grande quantité d'archives sera retraitée demain : le coût de récupération doit être minimal.",
-   "pourquoi": "En masse, le délai est d'environ 5 à 12 heures pour le moindre coût.",
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Un site diffuse des fichiers statiques depuis S3 à des visiteurs du monde entier. On veut réduire la facture de sortie.",
+   "pourquoi": "CloudFront met en cache près des visiteurs ; l'origine S3 vers CloudFront n'est pas facturée.",
    "choix": [
     {
-     "nom": "Deep Archive, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : le délai va jusqu'à environ 12 heures."
+     "nom": "Global Accelerator",
+     "neFaitPas": "mettre en cache : il route le trafic sans le conserver."
     },
     {
-     "nom": "Flexible Retrieval, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : il faut compter des heures."
+     "nom": "CloudFront",
+     "neFaitPas": "accélérer des contenus jamais mis en cache : chaque lecture rappelle l'origine."
     },
     {
-     "nom": "Flexible Retrieval, récupération en masse",
-     "neFaitPas": "être rapide : c'est l'option sans urgence, la plus économique."
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "baisser la facture : il ajoute un surcoût par Go, orienté envois."
     },
     {
-     "nom": "Flexible Retrieval, récupération accélérée",
-     "neFaitPas": "être la moins chère ni s'appliquer à Deep Archive."
+     "nom": "Réplication inter-Régions",
+     "neFaitPas": "réduire le coût : stockage et réplication se paient en plus."
     }
    ],
-   "bonne": 2,
-   "piege": 1
+   "bonne": 1,
+   "piege": 0
   },
   {
    "id": "J4-A23",
-   "groupe": "Récupérer des archives Glacier",
+   "service": "Direct Connect",
+   "groupe": "Frais de transfert de données",
    "principes": [
-    "classe"
+    "transfert",
+    "prix"
    ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s3",
-   "besoin": "Quelques archives sont attendues dans la journée, sans payer l'urgence.",
-   "pourquoi": "La récupération standard prend environ 3 à 5 heures.",
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Un site sur place envoie en continu des dizaines de téraoctets par mois vers AWS. On veut un tarif de transfert plus bas et stable.",
+   "pourquoi": "Direct Connect facture le transfert sortant à un tarif inférieur à celui d'Internet.",
    "choix": [
     {
-     "nom": "Deep Archive, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : le délai va jusqu'à environ 12 heures."
+     "nom": "VPN Site-to-Site",
+     "neFaitPas": "baisser le tarif de sortie : le trafic reste au tarif Internet standard."
     },
     {
-     "nom": "Flexible Retrieval, récupération accélérée",
-     "neFaitPas": "être la moins chère ni s'appliquer à Deep Archive."
+     "nom": "NAT Gateway",
+     "neFaitPas": "relier un site : elle sert les sorties d'un VPC privé."
     },
     {
-     "nom": "Flexible Retrieval, récupération en masse",
-     "neFaitPas": "être rapide : c'est l'option sans urgence, la plus économique."
+     "nom": "Direct Connect",
+     "neFaitPas": "être rentable pour un faible volume : le port se facture à l'heure."
     },
     {
-     "nom": "Flexible Retrieval, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : il faut compter des heures."
+     "nom": "S3 Transfer Acceleration",
+     "neFaitPas": "être un lien dédié : il utilise les points de présence publics."
     }
    ],
-   "bonne": 3,
-   "piege": 1
+   "bonne": 2,
+   "piege": 0
   },
   {
    "id": "J4-A24",
-   "groupe": "Récupérer des archives Glacier",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s3",
-   "besoin": "Des dossiers gardés dix ans au prix le plus bas pourront attendre le lendemain matin.",
-   "pourquoi": "Deep Archive est la classe la moins chère, récupérable en une douzaine d'heures.",
-   "choix": [
-    {
-     "nom": "Deep Archive, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : le délai va jusqu'à environ 12 heures."
-    },
-    {
-     "nom": "Flexible Retrieval, récupération en masse",
-     "neFaitPas": "être rapide : c'est l'option sans urgence, la plus économique."
-    },
-    {
-     "nom": "Flexible Retrieval, récupération standard",
-     "neFaitPas": "rendre les données en quelques minutes : il faut compter des heures."
-    },
-    {
-     "nom": "Flexible Retrieval, récupération accélérée",
-     "neFaitPas": "être la moins chère ni s'appliquer à Deep Archive."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A25",
-   "groupe": "Aurora : provisionné ou Serverless v2 ?",
-   "principes": [
-    "taille"
-   ],
-   "lesson_id": "4.5",
-   "section_id": "4.5-s2",
-   "besoin": "Une base d'environnement de test dort la plupart du temps puis travaille par à-coups.",
-   "pourquoi": "La capacité de Serverless v2 suit la charge réelle.",
-   "choix": [
-    {
-     "nom": "Aurora provisionné",
-     "neFaitPas": "ajuster seul sa capacité à la minute : on choisit une classe d'instance."
-    },
-    {
-     "nom": "Aurora Serverless v2",
-     "neFaitPas": "être toujours le moins cher : sur une charge forte et constante, le provisionné peut coûter moins."
-    }
-   ],
-   "bonne": 1,
-   "piege": 0
-  },
-  {
-   "id": "J4-A26",
-   "groupe": "Aurora : provisionné ou Serverless v2 ?",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.5",
-   "section_id": "4.5-s2",
-   "besoin": "La charge est forte, plate jour et nuit, et prévue pour trois ans : on veut réserver.",
-   "pourquoi": "Une instance provisionnée réservée est avantageuse sur une charge stable.",
-   "choix": [
-    {
-     "nom": "Aurora provisionné",
-     "neFaitPas": "ajuster seul sa capacité à la minute : on choisit une classe d'instance."
-    },
-    {
-     "nom": "Aurora Serverless v2",
-     "neFaitPas": "être toujours le moins cher : sur une charge forte et constante, le provisionné peut coûter moins."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A27",
-   "groupe": "Aurora : provisionné ou Serverless v2 ?",
-   "principes": [
-    "taille"
-   ],
-   "lesson_id": "4.5",
-   "section_id": "4.5-s2",
-   "besoin": "Les pics d'une base sont brutaux et impossibles à prévoir, sans coupure pour redimensionner.",
-   "pourquoi": "Serverless v2 augmente la capacité en continu.",
-   "choix": [
-    {
-     "nom": "Aurora Serverless v2",
-     "neFaitPas": "être toujours le moins cher : sur une charge forte et constante, le provisionné peut coûter moins."
-    },
-    {
-     "nom": "Aurora provisionné",
-     "neFaitPas": "ajuster seul sa capacité à la minute : on choisit une classe d'instance."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A28",
-   "groupe": "Aurora : provisionné ou Serverless v2 ?",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.5",
-   "section_id": "4.5-s2",
-   "besoin": "L'utilisation est connue, élevée et stable ; une classe d'instance précise suffit toujours.",
-   "pourquoi": "Rien à ajuster : le provisionné évite de payer l'élasticité.",
-   "choix": [
-    {
-     "nom": "Aurora Serverless v2",
-     "neFaitPas": "être toujours le moins cher : sur une charge forte et constante, le provisionné peut coûter moins."
-    },
-    {
-     "nom": "Aurora provisionné",
-     "neFaitPas": "ajuster seul sa capacité à la minute : on choisit une classe d'instance."
-    }
-   ],
-   "bonne": 1,
-   "piege": 0
-  },
-  {
-   "id": "J4-A29",
-   "groupe": "Quel Savings Plan ?",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.1",
-   "section_id": "4.1-s3",
-   "besoin": "L'entreprise va déplacer une partie de ses serveurs vers Fargate et Lambda pendant l'engagement.",
-   "pourquoi": "Le Compute Savings Plan couvre EC2, Fargate et Lambda.",
-   "choix": [
-    {
-     "nom": "EC2 Instance Savings Plan",
-     "neFaitPas": "couvrir Lambda ou Fargate, ni changer de famille ou de région."
-    },
-    {
-     "nom": "Compute Savings Plan",
-     "neFaitPas": "offrir la remise maximale : sa souplesse se paie par un taux un peu plus faible."
-    }
-   ],
-   "bonne": 1,
-   "piege": 0
-  },
-  {
-   "id": "J4-A30",
-   "groupe": "Quel Savings Plan ?",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.1",
-   "section_id": "4.1-s3",
-   "besoin": "Une flotte restera trois ans sur la même famille dans la même région et on veut la plus grosse remise.",
-   "pourquoi": "L'EC2 Instance Savings Plan va jusqu'à environ 72 % en échange de moins de liberté.",
-   "choix": [
-    {
-     "nom": "EC2 Instance Savings Plan",
-     "neFaitPas": "couvrir Lambda ou Fargate, ni changer de famille ou de région."
-    },
-    {
-     "nom": "Compute Savings Plan",
-     "neFaitPas": "offrir la remise maximale : sa souplesse se paie par un taux un peu plus faible."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A31",
-   "groupe": "Quel Savings Plan ?",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.1",
-   "section_id": "4.1-s3",
-   "besoin": "La charge changera peut-être de région l'an prochain, la remise doit suivre.",
-   "pourquoi": "Le Compute Savings Plan s'applique quelle que soit la région.",
-   "choix": [
-    {
-     "nom": "EC2 Instance Savings Plan",
-     "neFaitPas": "couvrir Lambda ou Fargate, ni changer de famille ou de région."
-    },
-    {
-     "nom": "Compute Savings Plan",
-     "neFaitPas": "offrir la remise maximale : sa souplesse se paie par un taux un peu plus faible."
-    }
-   ],
-   "bonne": 1,
-   "piege": 0
-  },
-  {
-   "id": "J4-A32",
-   "groupe": "Quel Savings Plan ?",
-   "principes": [
-    "taille"
-   ],
-   "lesson_id": "4.1",
-   "section_id": "4.1-s3",
-   "besoin": "La famille est figée mais la taille et le système peuvent varier ; le meilleur taux prime.",
-   "pourquoi": "L'EC2 Instance Savings Plan reste souple en taille dans sa famille.",
-   "choix": [
-    {
-     "nom": "EC2 Instance Savings Plan",
-     "neFaitPas": "couvrir Lambda ou Fargate, ni changer de famille ou de région."
-    },
-    {
-     "nom": "Compute Savings Plan",
-     "neFaitPas": "offrir la remise maximale : sa souplesse se paie par un taux un peu plus faible."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A33",
-   "groupe": "Intelligent-Tiering ou lifecycle ?",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s4",
-   "besoin": "Personne ne peut prévoir quels objets seront relus et quand ; on veut optimiser sans frais de récupération.",
-   "pourquoi": "Intelligent-Tiering déplace chaque objet selon ses accès réels.",
-   "choix": [
-    {
-     "nom": "Règle de lifecycle",
-     "neFaitPas": "observer les lectures : elle agit selon l'âge et des filtres."
-    },
-    {
-     "nom": "S3 Intelligent-Tiering",
-     "neFaitPas": "appliquer une règle selon l'âge ni supprimer les objets : il suit les accès."
-    }
-   ],
-   "bonne": 1,
-   "piege": 0
-  },
-  {
-   "id": "J4-A34",
-   "groupe": "Intelligent-Tiering ou lifecycle ?",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s5",
-   "besoin": "Les factures sont chaudes 30 jours, puis jamais relues, et supprimées après sept ans.",
-   "pourquoi": "Une règle de lifecycle suit ce calendrier connu et expire les objets.",
-   "choix": [
-    {
-     "nom": "Règle de lifecycle",
-     "neFaitPas": "observer les lectures : elle agit selon l'âge et des filtres."
-    },
-    {
-     "nom": "S3 Intelligent-Tiering",
-     "neFaitPas": "appliquer une règle selon l'âge ni supprimer les objets : il suit les accès."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A35",
-   "groupe": "Intelligent-Tiering ou lifecycle ?",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s5",
-   "besoin": "Les anciennes versions et les envois multipart inachevés doivent être nettoyés.",
-   "pourquoi": "Le lifecycle expire les versions et abandonne les envois incomplets.",
-   "choix": [
-    {
-     "nom": "S3 Intelligent-Tiering",
-     "neFaitPas": "appliquer une règle selon l'âge ni supprimer les objets : il suit les accès."
-    },
-    {
-     "nom": "Règle de lifecycle",
-     "neFaitPas": "observer les lectures : elle agit selon l'âge et des filtres."
-    }
-   ],
-   "bonne": 1,
-   "piege": 0
-  },
-  {
-   "id": "J4-A36",
-   "groupe": "Intelligent-Tiering ou lifecycle ?",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s4",
-   "besoin": "Des jeux de données redeviennent soudain populaires après des mois d'oubli.",
-   "pourquoi": "Intelligent-Tiering les remonte seul au niveau fréquent dès qu'on les relit.",
-   "choix": [
-    {
-     "nom": "S3 Intelligent-Tiering",
-     "neFaitPas": "appliquer une règle selon l'âge ni supprimer les objets : il suit les accès."
-    },
-    {
-     "nom": "Règle de lifecycle",
-     "neFaitPas": "observer les lectures : elle agit selon l'âge et des filtres."
-    }
-   ],
-   "bonne": 0,
-   "piege": 1
-  },
-  {
-   "id": "J4-A37",
+   "service": "Direct Connect",
    "groupe": "Frais de transfert de données",
    "principes": [
     "transfert"
    ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s2",
-   "besoin": "Les téléchargements publics depuis S3 coûtent cher en sortie vers Internet.",
-   "pourquoi": "Le transfert de S3 vers CloudFront est gratuit et le cache réduit la sortie d'origine.",
+   "lesson_id": "4.4",
+   "section_id": null,
+   "besoin": "Une application et sa base échangent un très gros trafic de petits messages ; une partie est facturée comme du trafic inter-AZ. On veut réduire ces frais.",
+   "pourquoi": "Garder les composants très bavards dans la même AZ supprime la facturation inter-AZ.",
    "choix": [
     {
-     "nom": "Garder le trafic dans la même zone, en IP privée",
-     "neFaitPas": "protéger contre la perte de la zone."
+     "nom": "Même AZ pour le trafic bavard",
+     "neFaitPas": "survivre à la perte d'une AZ : tout dépend de la même zone."
     },
     {
-     "nom": "Placer l'application dans la région des données",
-     "neFaitPas": "rapprocher à lui seul le contenu des visiteurs lointains."
+     "nom": "Adresses IP publiques",
+     "neFaitPas": "annuler les frais : le trafic par IP publique est facturé même dans la Région."
     },
     {
-     "nom": "Servir par CloudFront",
-     "neFaitPas": "héberger les données : il distribue le contenu d'une origine."
+     "nom": "Autre Région",
+     "neFaitPas": "réduire le coût : le trafic inter-Régions coûte plus cher."
     },
     {
-     "nom": "Gateway endpoint vers S3",
-     "neFaitPas": "réduire les envois vers les visiteurs d'Internet."
+     "nom": "Global Accelerator",
+     "neFaitPas": "réduire le coût : il ajoute sa propre facturation."
     }
    ],
-   "bonne": 2,
+   "bonne": 0,
    "piege": 1
-  },
-  {
-   "id": "J4-A38",
-   "groupe": "Frais de transfert de données",
-   "principes": [
-    "transfert"
-   ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s2",
-   "besoin": "Deux serveurs très bavards de zones différentes génèrent des frais ; leur disponibilité importe peu.",
-   "pourquoi": "Dans la même zone et en adresses privées, leurs échanges ne sont pas facturés.",
-   "choix": [
-    {
-     "nom": "Placer l'application dans la région des données",
-     "neFaitPas": "rapprocher à lui seul le contenu des visiteurs lointains."
-    },
-    {
-     "nom": "Servir par CloudFront",
-     "neFaitPas": "héberger les données : il distribue le contenu d'une origine."
-    },
-    {
-     "nom": "Gateway endpoint vers S3",
-     "neFaitPas": "réduire les envois vers les visiteurs d'Internet."
-    },
-    {
-     "nom": "Garder le trafic dans la même zone, en IP privée",
-     "neFaitPas": "protéger contre la perte de la zone."
-    }
-   ],
-   "bonne": 3,
-   "piege": 2
-  },
-  {
-   "id": "J4-A39",
-   "groupe": "Frais de transfert de données",
-   "principes": [
-    "transfert"
-   ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s2",
-   "besoin": "Un traitement dans une région relit sans cesse des téraoctets d'un bucket d'une autre région.",
-   "pourquoi": "Rapprocher le calcul des données supprime le transfert entre régions.",
-   "choix": [
-    {
-     "nom": "Servir par CloudFront",
-     "neFaitPas": "héberger les données : il distribue le contenu d'une origine."
-    },
-    {
-     "nom": "Gateway endpoint vers S3",
-     "neFaitPas": "réduire les envois vers les visiteurs d'Internet."
-    },
-    {
-     "nom": "Placer l'application dans la région des données",
-     "neFaitPas": "rapprocher à lui seul le contenu des visiteurs lointains."
-    },
-    {
-     "nom": "Garder le trafic dans la même zone, en IP privée",
-     "neFaitPas": "protéger contre la perte de la zone."
-    }
-   ],
-   "bonne": 2,
-   "piege": 0
-  },
-  {
-   "id": "J4-A40",
-   "groupe": "Frais de transfert de données",
-   "principes": [
-    "transfert"
-   ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "besoin": "Les sauvegardes d'instances privées vers S3 traversent une NAT facturée au gigaoctet.",
-   "pourquoi": "L'endpoint supprime le traitement par la NAT.",
-   "choix": [
-    {
-     "nom": "Garder le trafic dans la même zone, en IP privée",
-     "neFaitPas": "protéger contre la perte de la zone."
-    },
-    {
-     "nom": "Placer l'application dans la région des données",
-     "neFaitPas": "rapprocher à lui seul le contenu des visiteurs lointains."
-    },
-    {
-     "nom": "Servir par CloudFront",
-     "neFaitPas": "héberger les données : il distribue le contenu d'une origine."
-    },
-    {
-     "nom": "Gateway endpoint vers S3",
-     "neFaitPas": "réduire les envois vers les visiteurs d'Internet."
-    }
-   ],
-   "bonne": 3,
-   "piege": 0
   }
  ],
  "B": [
   {
    "id": "J4-B01",
+   "service": "S3",
    "principes": [
-    "prix"
+    "classe"
    ],
    "lesson_id": "4.1",
-   "section_id": "4.1-s4",
-   "resume": "Un calcul de nuit peut être interrompu et reprendre et doit coûter le moins possible, sur des instances Linux.",
+   "section_id": null,
+   "resume": "Des données recréables lues rarement, avec accès immédiat, dans une seule zone.",
    "court": [
-    "Un ",
+    "Des ",
     {
      "k": 0,
-     "t": "calcul"
+     "t": "données"
     },
-    " de nuit ",
+    " ",
     {
      "k": 1,
-     "t": "peut être interrompu et reprendre"
+     "t": "faciles à recréer"
     },
-    " et doit coûter ",
+    " lues ",
     {
      "k": 2,
-     "t": "le moins possible"
+     "t": "rarement"
     },
-    ", sur des ",
+    " mais ",
     {
      "k": 3,
-     "t": "instances Linux"
+     "t": "tout de suite"
     },
     "."
    ],
    "long": [
-    "Un cabinet d'études relance chaque nuit un ",
+    "Un studio stocke des ",
     {
      "k": 0,
-     "t": "calcul"
+     "t": "vignettes"
     },
-    " sur des ",
-    {
-     "k": 3,
-     "t": "instances Linux"
-    },
-    " et envoie le résultat à ses clients à midi. Le programme enregistre sa progression : il ",
+    " ",
     {
      "k": 1,
-     "t": "peut être interrompu et reprendre"
+     "t": "faciles à recréer"
     },
-    ". La direction demande qu'il coûte ",
+    " à partir des originaux. Elles sont lues ",
     {
      "k": 2,
-     "t": "le moins possible"
+     "t": "rarement"
     },
-    " sans le réécrire."
+    ", mais la page doit les afficher ",
+    {
+     "k": 3,
+     "t": "tout de suite"
+    },
+    "."
    ],
    "fragments": [
     {
-     "texte": "calcul",
+     "texte": "données",
      "bon": false
     },
     {
-     "texte": "peut être interrompu et reprendre",
+     "texte": "faciles à recréer",
      "bon": true
     },
     {
-     "texte": "le moins possible",
+     "texte": "rarement",
      "bon": true
     },
     {
-     "texte": "instances linux",
+     "texte": "tout de suite",
+     "bon": false
+    }
+   ],
+   "options": [
+    "S3 Standard-IA",
+    "S3 One Zone-IA",
+    "S3 Glacier Deep Archive",
+    "S3 Standard"
+   ],
+   "bonne": 1,
+   "regle": "Rare + recréable + immédiat : One Zone-IA.",
+   "pourquoi": "Standard-IA copie dans plusieurs AZ, ce qui coûte plus pour des données recréables."
+  },
+  {
+   "id": "J4-B02",
+   "service": "S3",
+   "principes": [
+    "classe"
+   ],
+   "lesson_id": "4.1",
+   "section_id": null,
+   "resume": "Des données dont l'accès n'est pas prévisible, sans frais de récupération.",
+   "court": [
+    "Des données à l'",
+    {
+     "k": 0,
+     "t": "accès imprévisible"
+    },
+    ", sans ",
+    {
+     "k": 1,
+     "t": "frais de récupération"
+    },
+    " ni ",
+    {
+     "k": 2,
+     "t": "règles à écrire"
+    },
+    ", en ",
+    {
+     "k": 3,
+     "t": "objets de 1 Mo"
+    },
+    "."
+   ],
+   "long": [
+    "Un éditeur stocke des ",
+    {
+     "k": 3,
+     "t": "objets de 1 Mo"
+    },
+    " dont l'",
+    {
+     "k": 0,
+     "t": "accès imprévisible"
+    },
+    " varie d'un mois à l'autre. Il refuse les ",
+    {
+     "k": 1,
+     "t": "frais de récupération"
+    },
+    " et les ",
+    {
+     "k": 2,
+     "t": "règles à écrire"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "accès imprévisible",
+     "bon": true
+    },
+    {
+     "texte": "frais de récupération",
+     "bon": true
+    },
+    {
+     "texte": "règles à écrire",
+     "bon": false
+    },
+    {
+     "texte": "objets de 1 Mo",
+     "bon": false
+    }
+   ],
+   "options": [
+    "Règle de cycle de vie vers Standard-IA",
+    "S3 Glacier Flexible Retrieval",
+    "S3 One Zone-IA",
+    "S3 Intelligent-Tiering"
+   ],
+   "bonne": 3,
+   "regle": "Accès imprévisible : Intelligent-Tiering, pas de règle ni de récupération facturée.",
+   "pourquoi": "Une règle fixe vers Standard-IA facture chaque lecture et ignore un changement d'habitude."
+  },
+  {
+   "id": "J4-B03",
+   "service": "EC2",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "resume": "Une base stable un an, avec liberté de famille et de Région.",
+   "court": [
+    "Une charge ",
+    {
+     "k": 0,
+     "t": "stable"
+    },
+    " pendant ",
+    {
+     "k": 1,
+     "t": "un an"
+    },
+    ", avec la ",
+    {
+     "k": 2,
+     "t": "liberté de changer de famille"
+    },
+    " et de ",
+    {
+     "k": 3,
+     "t": "Région"
+    },
+    "."
+   ],
+   "long": [
+    "Une équipe garde une charge ",
+    {
+     "k": 0,
+     "t": "stable"
+    },
+    " pendant ",
+    {
+     "k": 1,
+     "t": "un an"
+    },
+    ". Elle veut garder la ",
+    {
+     "k": 2,
+     "t": "liberté de changer de famille"
+    },
+    " d'instance et de ",
+    {
+     "k": 3,
+     "t": "Région"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "stable",
+     "bon": false
+    },
+    {
+     "texte": "un an",
+     "bon": false
+    },
+    {
+     "texte": "liberté de changer de famille",
+     "bon": true
+    },
+    {
+     "texte": "Région",
+     "bon": true
+    }
+   ],
+   "options": [
+    "EC2 Instance Savings Plans",
+    "Standard Reserved Instances",
+    "Compute Savings Plans",
+    "Instances Spot"
+   ],
+   "bonne": 2,
+   "regle": "Souplesse de famille et Région : Compute Savings Plans.",
+   "pourquoi": "Un EC2 Instance Savings Plan fige famille et Région."
+  },
+  {
+   "id": "J4-B04",
+   "service": "EC2",
+   "principes": [
+    "prix"
+   ],
+   "lesson_id": "4.2",
+   "section_id": null,
+   "resume": "Une analyse de nuit interruptible sur Linux au moindre coût.",
+   "court": [
+    "Une ",
+    {
+     "k": 0,
+     "t": "analyse de nuit"
+    },
+    " qui ",
+    {
+     "k": 1,
+     "t": "reprend après coupure"
+    },
+    " au ",
+    {
+     "k": 2,
+     "t": "moindre coût"
+    },
+    " sur ",
+    {
+     "k": 3,
+     "t": "Linux"
+    },
+    "."
+   ],
+   "long": [
+    "Une ",
+    {
+     "k": 0,
+     "t": "analyse de nuit"
+    },
+    " sauvegarde son état et ",
+    {
+     "k": 1,
+     "t": "reprend après coupure"
+    },
+    ". La direction veut le ",
+    {
+     "k": 2,
+     "t": "moindre coût"
+    },
+    " sur des serveurs ",
+    {
+     "k": 3,
+     "t": "Linux"
+    },
+    "."
+   ],
+   "fragments": [
+    {
+     "texte": "analyse de nuit",
+     "bon": false
+    },
+    {
+     "texte": "reprend après coupure",
+     "bon": true
+    },
+    {
+     "texte": "moindre coût",
+     "bon": true
+    },
+    {
+     "texte": "Linux",
      "bon": false
     }
    ],
    "options": [
     "Instances Spot",
     "On-Demand",
-    "Reserved Instances de trois ans",
+    "Reserved Instances 3 ans",
     "Dedicated Hosts"
    ],
    "bonne": 0,
-   "regle": "Travail interruptible au moindre coût : Spot.",
-   "pourquoi": "Réserver trois ans pour quelques heures par nuit paie du temps inutilisé."
-  },
-  {
-   "id": "J4-B02",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.1",
-   "section_id": "4.1-s3",
-   "resume": "Une dépense stable mêlant EC2, Fargate et Lambda doit baisser avec liberté de changer sur trois ans.",
-   "court": [
-    "Une dépense ",
-    {
-     "k": 0,
-     "t": "stable"
-    },
-    " mêlant ",
-    {
-     "k": 1,
-     "t": "EC2"
-    },
-    ", Fargate et Lambda doit baisser avec ",
-    {
-     "k": 2,
-     "t": "liberté de changer"
-    },
-    " sur ",
-    {
-     "k": 3,
-     "t": "trois ans"
-    },
-    "."
-   ],
-   "long": [
-    "L'entreprise modernise peu à peu ses applications et son budget est revu par la ",
-    {
-     "k": 4,
-     "t": "direction financière"
-    },
-    ". Sa dépense de calcul reste ",
-    {
-     "k": 0,
-     "t": "stable"
-    },
-    " mais passera d'",
-    {
-     "k": 1,
-     "t": "EC2"
-    },
-    " vers Fargate et Lambda. Elle accepte un engagement de ",
-    {
-     "k": 3,
-     "t": "trois ans"
-    },
-    " à condition de garder la ",
-    {
-     "k": 2,
-     "t": "liberté de changer"
-    },
-    " de technologie."
-   ],
-   "fragments": [
-    {
-     "texte": "stable",
-     "bon": true
-    },
-    {
-     "texte": "ec2",
-     "bon": false
-    },
-    {
-     "texte": "liberté de changer",
-     "bon": true
-    },
-    {
-     "texte": "trois ans",
-     "bon": false
-    },
-    {
-     "texte": "direction financière",
-     "bon": false
-    }
-   ],
-   "options": [
-    "EC2 Instance Savings Plan",
-    "Instances Spot",
-    "Standard Reserved Instances",
-    "Compute Savings Plan"
-   ],
-   "bonne": 3,
-   "regle": "Engagement souple sur EC2, Fargate et Lambda : Compute Savings Plan.",
-   "pourquoi": "L'EC2 Instance Savings Plan reste lié à une famille et ignore Fargate et Lambda."
-  },
-  {
-   "id": "J4-B03",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s5",
-   "resume": "Des journaux sont consultés pendant 30 jours, puis archivés puis supprimés après un an, dans un bucket.",
-   "court": [
-    "Des ",
-    {
-     "k": 0,
-     "t": "journaux"
-    },
-    " sont ",
-    {
-     "k": 1,
-     "t": "consultés pendant 30 jours"
-    },
-    ", puis ",
-    {
-     "k": 2,
-     "t": "archivés puis supprimés après un an"
-    },
-    ", dans un ",
-    {
-     "k": 3,
-     "t": "bucket"
-    },
-    "."
-   ],
-   "long": [
-    "La plateforme produit chaque jour des ",
-    {
-     "k": 0,
-     "t": "journaux"
-    },
-    " que personne ne trie, et la facture de stockage grimpe depuis des mois. Ils sont ",
-    {
-     "k": 1,
-     "t": "consultés pendant 30 jours"
-    },
-    " pour le dépannage, puis ",
-    {
-     "k": 2,
-     "t": "archivés puis supprimés après un an"
-    },
-    ". Tout arrive déjà dans un seul ",
-    {
-     "k": 3,
-     "t": "bucket"
-    },
-    ". Le support juge la recherche dans ces fichiers peu pratique."
-   ],
-   "fragments": [
-    {
-     "texte": "journaux",
-     "bon": false
-    },
-    {
-     "texte": "consultés pendant 30 jours",
-     "bon": true
-    },
-    {
-     "texte": "archivés puis supprimés après un an",
-     "bon": true
-    },
-    {
-     "texte": "bucket",
-     "bon": false
-    }
-   ],
-   "options": [
-    "S3 Intelligent-Tiering seul",
-    "Une règle de lifecycle",
-    "La réplication entre régions",
-    "Un script lancé à la main"
-   ],
-   "bonne": 1,
-   "regle": "Calendrier connu selon l'âge : lifecycle avec transition et expiration.",
-   "pourquoi": "Intelligent-Tiering ne supprime pas les objets à échéance."
-  },
-  {
-   "id": "J4-B04",
-   "principes": [
-    "classe"
-   ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s4",
-   "resume": "Des images ont des accès imprévisibles et l'équipe veut optimiser sans gérer de règles pour ce musée.",
-   "court": [
-    "Des ",
-    {
-     "k": 0,
-     "t": "images"
-    },
-    " ont des ",
-    {
-     "k": 1,
-     "t": "accès imprévisibles"
-    },
-    " et l'équipe veut ",
-    {
-     "k": 2,
-     "t": "optimiser sans gérer de règles"
-    },
-    " pour ce ",
-    {
-     "k": 3,
-     "t": "musée"
-    },
-    "."
-   ],
-   "long": [
-    "Un ",
-    {
-     "k": 3,
-     "t": "musée"
-    },
-    " a numérisé ses collections et ne sait pas ce que le public regardera. Certaines ",
-    {
-     "k": 0,
-     "t": "images"
-    },
-    " restent oubliées un an puis deviennent populaires : les ",
-    {
-     "k": 1,
-     "t": "accès imprévisibles"
-    },
-    " défient toute prévision. La petite équipe veut ",
-    {
-     "k": 2,
-     "t": "optimiser sans gérer de règles"
-    },
-    " ni payer de récupération."
-   ],
-   "fragments": [
-    {
-     "texte": "images",
-     "bon": false
-    },
-    {
-     "texte": "accès imprévisibles",
-     "bon": true
-    },
-    {
-     "texte": "optimiser sans gérer de règles",
-     "bon": true
-    },
-    {
-     "texte": "musée",
-     "bon": false
-    }
-   ],
-   "options": [
-    "One Zone-IA",
-    "Glacier Deep Archive",
-    "S3 Intelligent-Tiering",
-    "Standard-IA pour tout"
-   ],
-   "bonne": 2,
-   "regle": "Accès imprévisibles : Intelligent-Tiering.",
-   "pourquoi": "Standard-IA ferait payer chaque récupération des objets redevenus populaires."
+   "regle": "Interruptible + moindre coût : Spot.",
+   "pourquoi": "Trois ans de réservation pour quelques heures par nuit paient du temps inutilisé."
   },
   {
    "id": "J4-B05",
+   "service": "VPC",
    "principes": [
-    "classe"
+    "transfert"
    ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s3",
-   "resume": "Des dossiers légaux gardés sept ans, relus presque jamais, avec un délai de 12 heures accepté, au siège.",
+   "lesson_id": "4.4",
+   "section_id": null,
+   "resume": "Un accès privé vers DynamoDB, gratuit.",
    "court": [
-    "Des ",
+    "Un ",
     {
      "k": 0,
-     "t": "dossiers légaux"
+     "t": "accès privé"
     },
-    " gardés ",
+    " vers ",
     {
      "k": 1,
-     "t": "sept ans"
+     "t": "DynamoDB"
     },
-    ", relus presque jamais, avec un ",
+    " qui soit ",
     {
      "k": 2,
-     "t": "délai de 12 heures accepté"
+     "t": "gratuit"
     },
-    ", au ",
+    " et sans ",
     {
      "k": 3,
-     "t": "siège"
+     "t": "passerelle Internet"
     },
     "."
    ],
    "long": [
-    "Une étude notariale libère les armoires du ",
-    {
-     "k": 3,
-     "t": "siège"
-    },
-    " et numérise ses ",
+    "Des serveurs d'un sous-réseau ",
     {
      "k": 0,
-     "t": "dossiers légaux"
+     "t": "privé"
     },
-    ". Ils doivent être gardés ",
+    " lisent ",
     {
      "k": 1,
-     "t": "sept ans"
+     "t": "DynamoDB"
     },
-    " et ne seront presque jamais relus. En cas de demande, un ",
+    ". Le service doit être ",
     {
      "k": 2,
-     "t": "délai de 12 heures accepté"
+     "t": "gratuit"
     },
-    " par le client suffit. Le prix de conservation passe avant tout."
+    " et fonctionner sans ",
+    {
+     "k": 3,
+     "t": "passerelle Internet"
+    },
+    "."
    ],
    "fragments": [
     {
-     "texte": "dossiers légaux",
+     "texte": "privé",
      "bon": false
     },
     {
-     "texte": "sept ans",
+     "texte": "DynamoDB",
      "bon": true
     },
     {
-     "texte": "délai de 12 heures accepté",
+     "texte": "gratuit",
      "bon": true
     },
     {
-     "texte": "siège",
+     "texte": "passerelle Internet",
      "bon": false
     }
    ],
    "options": [
-    "Un volume EBS sc1",
-    "S3 Glacier Instant Retrieval",
-    "S3 Glacier Deep Archive",
-    "S3 Standard-IA"
+    "Interface VPC endpoint",
+    "NAT Gateway",
+    "Gateway VPC endpoint",
+    "NAT instance"
    ],
    "bonne": 2,
-   "regle": "Longue conservation, attente de 12 heures : Deep Archive.",
-   "pourquoi": "Instant Retrieval paie un accès immédiat dont personne n'a besoin."
+   "regle": "DynamoDB gratuit : Gateway endpoint.",
+   "pourquoi": "L'Interface endpoint est facturé à l'heure et au Go."
   },
   {
    "id": "J4-B06",
+   "service": "Aurora / RDS",
    "principes": [
-    "transfert"
+    "prix",
+    "taille"
    ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "resume": "Des instances privées écrivent des téraoctets vers S3 et la NAT Gateway coûte cher chaque mois.",
+   "lesson_id": "4.3",
+   "section_id": null,
+   "resume": "Base à charge très variable qui ne doit pas être payée à l'arrêt.",
    "court": [
-    "Des instances ",
+    "Une base à ",
     {
      "k": 0,
-     "t": "privées"
+     "t": "charge très variable"
     },
-    " écrivent ",
+    " qu'on ne veut pas ",
     {
      "k": 1,
-     "t": "des téraoctets vers S3"
+     "t": "payer à l'inactivité"
     },
-    " et la ",
+    " et sans ",
     {
      "k": 2,
-     "t": "NAT Gateway"
+     "t": "réglage manuel"
     },
-    " coûte cher chaque ",
+    ", sur ",
     {
      "k": 3,
-     "t": "mois"
+     "t": "Aurora"
     },
     "."
    ],
    "long": [
-    "Le responsable du budget découvre chaque ",
-    {
-     "k": 3,
-     "t": "mois"
-    },
-    " une ligne réseau en hausse. Des instances ",
+    "Une application a une ",
     {
      "k": 0,
-     "t": "privées"
+     "t": "charge très variable"
     },
-    " de traitement écrivent ",
+    ". L'équipe ne veut pas ",
     {
      "k": 1,
-     "t": "des téraoctets vers S3"
+     "t": "payer à l'inactivité"
     },
-    " de la même région en passant par la ",
+    ", ni faire de ",
     {
      "k": 2,
-     "t": "NAT Gateway"
+     "t": "réglage manuel"
     },
-    ". L'équipe veut réduire la facture sans exposer les serveurs ni changer le programme."
+    " : la base est sur ",
+    {
+     "k": 3,
+     "t": "Aurora"
+    },
+    "."
    ],
    "fragments": [
     {
-     "texte": "privées",
+     "texte": "charge très variable",
      "bon": true
     },
     {
-     "texte": "des téraoctets vers s3",
+     "texte": "payer à l'inactivité",
      "bon": true
     },
     {
-     "texte": "nat gateway",
+     "texte": "réglage manuel",
      "bon": false
     },
     {
-     "texte": "mois",
+     "texte": "Aurora",
      "bon": false
     }
    ],
    "options": [
-    "Des adresses publiques sur les instances",
-    "Un interface endpoint S3",
-    "Une NAT instance plus petite",
-    "Un gateway endpoint S3"
+    "Aurora provisionné",
+    "RDS Reserved Instances",
+    "Aurora I/O-Optimized",
+    "Aurora Serverless v2"
    ],
    "bonne": 3,
-   "regle": "S3 depuis un sous-réseau privé au moindre coût : gateway endpoint.",
-   "pourquoi": "L'interface endpoint est facturé à l'heure et au volume."
+   "regle": "Charge variable : Serverless v2.",
+   "pourquoi": "Une instance provisionnée est facturée tant qu'elle tourne, même inactive."
   },
   {
    "id": "J4-B07",
-   "principes": [
-    "transfert"
-   ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s2",
-   "resume": "Des vidéos dans S3 sont téléchargées par le monde entier et la sortie de données domine la facture.",
-   "court": [
-    "Des ",
-    {
-     "k": 0,
-     "t": "vidéos"
-    },
-    " dans S3 sont ",
-    {
-     "k": 1,
-     "t": "téléchargées par le monde entier"
-    },
-    " et la ",
-    {
-     "k": 2,
-     "t": "sortie de données"
-    },
-    " domine la ",
-    {
-     "k": 3,
-     "t": "facture"
-    },
-    "."
-   ],
-   "long": [
-    "Une chaîne éducative publie ses cours depuis un bucket d'une seule région. Le succès est là : les ",
-    {
-     "k": 0,
-     "t": "vidéos"
-    },
-    " sont ",
-    {
-     "k": 1,
-     "t": "téléchargées par le monde entier"
-    },
-    ". La ",
-    {
-     "k": 2,
-     "t": "sortie de données"
-    },
-    " domine désormais la ",
-    {
-     "k": 3,
-     "t": "facture"
-    },
-    ", et les spectateurs lointains se plaignent des coupures. Le même constat revient à chaque réunion mensuelle."
-   ],
-   "fragments": [
-    {
-     "texte": "vidéos",
-     "bon": false
-    },
-    {
-     "texte": "téléchargées par le monde entier",
-     "bon": true
-    },
-    {
-     "texte": "sortie de données",
-     "bon": true
-    },
-    {
-     "texte": "facture",
-     "bon": false
-    }
-   ],
-   "options": [
-    "S3 Transfer Acceleration",
-    "CloudFront devant le bucket",
-    "Un bucket par pays sans cache",
-    "Direct Connect"
-   ],
-   "bonne": 1,
-   "regle": "Diffusion publique à grande échelle : CloudFront, qui met en cache et allège la sortie.",
-   "pourquoi": "Transfer Acceleration vise les gros transferts et ajoute son propre tarif."
-  },
-  {
-   "id": "J4-B08",
-   "principes": [
-    "taille"
-   ],
-   "lesson_id": "4.2",
-   "section_id": "4.2-s6",
-   "resume": "Des instances EC2 tournent à très faible utilisation et l'on veut une recommandation de taille avant le renouvellement.",
-   "court": [
-    "Des instances ",
-    {
-     "k": 0,
-     "t": "EC2"
-    },
-    " tournent à ",
-    {
-     "k": 1,
-     "t": "très faible utilisation"
-    },
-    " et l'on veut une ",
-    {
-     "k": 2,
-     "t": "recommandation de taille"
-    },
-    " avant le ",
-    {
-     "k": 3,
-     "t": "renouvellement"
-    },
-    "."
-   ],
-   "long": [
-    "Avant le ",
-    {
-     "k": 3,
-     "t": "renouvellement"
-    },
-    " des engagements, l'équipe doute des choix faits il y a deux ans. Beaucoup d'instances ",
-    {
-     "k": 0,
-     "t": "EC2"
-    },
-    " tournent à ",
-    {
-     "k": 1,
-     "t": "très faible utilisation"
-    },
-    ". Elle cherche une ",
-    {
-     "k": 2,
-     "t": "recommandation de taille"
-    },
-    " fondée sur les mesures réelles, avant de signer quoi que ce soit. Le délai de signature approche et le service des achats insiste."
-   ],
-   "fragments": [
-    {
-     "texte": "ec2",
-     "bon": false
-    },
-    {
-     "texte": "très faible utilisation",
-     "bon": true
-    },
-    {
-     "texte": "recommandation de taille",
-     "bon": true
-    },
-    {
-     "texte": "renouvellement",
-     "bon": false
-    }
-   ],
-   "options": [
-    "AWS Compute Optimizer",
-    "Cost and Usage Report",
-    "Amazon Inspector",
-    "AWS Budgets"
-   ],
-   "bonne": 0,
-   "regle": "Taille conseillée d'après l'utilisation : Compute Optimizer, avant de s'engager.",
-   "pourquoi": "Budgets alerte sur la dépense mais ne propose pas de taille."
-  },
-  {
-   "id": "J4-B09",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.8",
-   "section_id": "4.8-s2",
-   "resume": "Chaque équipe doit être alertée avant de dépasser son montant mensuel, par courriel.",
-   "court": [
-    "Chaque ",
-    {
-     "k": 0,
-     "t": "équipe"
-    },
-    " doit être ",
-    {
-     "k": 1,
-     "t": "alertée avant de dépasser"
-    },
-    " son ",
-    {
-     "k": 2,
-     "t": "montant mensuel"
-    },
-    ", par ",
-    {
-     "k": 3,
-     "t": "courriel"
-    },
-    "."
-   ],
-   "long": [
-    "L'université répartit ses crédits entre laboratoires et a connu une mauvaise surprise en juin. Chaque ",
-    {
-     "k": 0,
-     "t": "équipe"
-    },
-    " doit désormais être ",
-    {
-     "k": 1,
-     "t": "alertée avant de dépasser"
-    },
-    " son ",
-    {
-     "k": 2,
-     "t": "montant mensuel"
-    },
-    ". Un ",
-    {
-     "k": 3,
-     "t": "courriel"
-    },
-    " au responsable suffit, et les chercheurs gardent leurs droits actuels. Aucun outil maison ne doit être développé pour cela."
-   ],
-   "fragments": [
-    {
-     "texte": "équipe",
-     "bon": false
-    },
-    {
-     "texte": "alertée avant de dépasser",
-     "bon": true
-    },
-    {
-     "texte": "montant mensuel",
-     "bon": true
-    },
-    {
-     "texte": "courriel",
-     "bon": false
-    }
-   ],
-   "options": [
-    "Une SCP qui interdit tout",
-    "Cost Explorer consulté en fin de mois",
-    "AWS Budgets avec alerte prévisionnelle",
-    "Cost and Usage Report"
-   ],
-   "bonne": 2,
-   "regle": "Prévenir avant dépassement : Budgets sur le prévisionnel.",
-   "pourquoi": "Cost Explorer analyse mais ne remplace pas une alerte de budget."
-  },
-  {
-   "id": "J4-B10",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.8",
-   "section_id": "4.8-s3",
-   "resume": "Les coûts doivent être répartis par projet dans les rapports grâce aux étiquettes des ressources, pour la comptabilité de l'agence.",
-   "court": [
-    "Les coûts doivent être ",
-    {
-     "k": 0,
-     "t": "répartis par projet"
-    },
-    " dans les rapports grâce aux ",
-    {
-     "k": 1,
-     "t": "étiquettes des ressources"
-    },
-    ", pour la ",
-    {
-     "k": 2,
-     "t": "comptabilité"
-    },
-    " de ",
-    {
-     "k": 3,
-     "t": "l'agence"
-    },
-    "."
-   ],
-   "long": [
-    "La ",
-    {
-     "k": 2,
-     "t": "comptabilité"
-    },
-    " de ",
-    {
-     "k": 3,
-     "t": "l'agence"
-    },
-    " reçoit une seule facture AWS pour douze clients et doit la découper chaque trimestre. Les coûts doivent être ",
-    {
-     "k": 0,
-     "t": "répartis par projet"
-    },
-    " dans les rapports, à partir des ",
-    {
-     "k": 1,
-     "t": "étiquettes des ressources"
-    },
-    " que les développeurs posent déjà. Les ressources continuent d'être créées chaque semaine."
-   ],
-   "fragments": [
-    {
-     "texte": "répartis par projet",
-     "bon": true
-    },
-    {
-     "texte": "étiquettes des ressources",
-     "bon": true
-    },
-    {
-     "texte": "comptabilité",
-     "bon": false
-    },
-    {
-     "texte": "l'agence",
-     "bon": false
-    }
-   ],
-   "options": [
-    "Créer un budget unique",
-    "Nommer les instances par projet sans étiquette",
-    "Activer CloudTrail",
-    "Activer les cost allocation tags"
-   ],
-   "bonne": 3,
-   "regle": "Ventiler la facture : activer les étiquettes comme cost allocation tags.",
-   "pourquoi": "Une étiquette non activée n'apparaît pas comme axe de coût ; CloudTrail ne ventile rien."
-  },
-  {
-   "id": "J4-B11",
-   "principes": [
-    "taille"
-   ],
-   "lesson_id": "4.5",
-   "section_id": "4.5-s2",
-   "resume": "Une base de test inactive la nuit puis très sollicitée par à-coups doit rester compatible MySQL.",
-   "court": [
-    "Une base de ",
-    {
-     "k": 0,
-     "t": "test"
-    },
-    " ",
-    {
-     "k": 1,
-     "t": "inactive la nuit"
-    },
-    " puis ",
-    {
-     "k": 2,
-     "t": "très sollicitée par à-coups"
-    },
-    " doit rester compatible ",
-    {
-     "k": 3,
-     "t": "MySQL"
-    },
-    "."
-   ],
-   "long": [
-    "Les développeurs partagent une base de ",
-    {
-     "k": 0,
-     "t": "test"
-    },
-    " qui coûte autant que la production, ce qui étonne la direction. Elle reste ",
-    {
-     "k": 1,
-     "t": "inactive la nuit"
-    },
-    " puis devient ",
-    {
-     "k": 2,
-     "t": "très sollicitée par à-coups"
-    },
-    " lors des campagnes d'essais. Elle doit rester compatible ",
-    {
-     "k": 3,
-     "t": "MySQL"
-    },
-    " sans gestion de capacité."
-   ],
-   "fragments": [
-    {
-     "texte": "test",
-     "bon": false
-    },
-    {
-     "texte": "inactive la nuit",
-     "bon": true
-    },
-    {
-     "texte": "très sollicitée par à-coups",
-     "bon": true
-    },
-    {
-     "texte": "mysql",
-     "bon": false
-    }
-   ],
-   "options": [
-    "Aurora Serverless v2",
-    "Redshift",
-    "Une grosse instance Aurora réservée",
-    "Une base MySQL sur une grande EC2"
-   ],
-   "bonne": 0,
-   "regle": "Charge intermittente et imprévisible : Aurora Serverless v2.",
-   "pourquoi": "Réserver une grosse instance fige le coût d'une capacité rarement utile."
-  },
-  {
-   "id": "J4-B12",
-   "principes": [
-    "taille"
-   ],
-   "lesson_id": "4.2",
-   "section_id": "4.2-s6",
-   "resume": "Des serveurs de développement ne servent qu'aux heures de bureau : il faut ne pas les payer la nuit ni le week-end.",
-   "court": [
-    "Des serveurs de ",
-    {
-     "k": 0,
-     "t": "développement"
-    },
-    " ne servent qu'aux ",
-    {
-     "k": 1,
-     "t": "heures de bureau"
-    },
-    " : il faut ",
-    {
-     "k": 2,
-     "t": "ne pas les payer la nuit"
-    },
-    " ni le ",
-    {
-     "k": 3,
-     "t": "week-end"
-    },
-    "."
-   ],
-   "long": [
-    "L'équipe de ",
-    {
-     "k": 0,
-     "t": "développement"
-    },
-    " dispose de vingt serveurs qui restent allumés en permanence par habitude. Ils ne servent qu'aux ",
-    {
-     "k": 1,
-     "t": "heures de bureau"
-    },
-    ". Le contrôleur demande de ",
-    {
-     "k": 2,
-     "t": "ne pas les payer la nuit"
-    },
-    " ni le ",
-    {
-     "k": 3,
-     "t": "week-end"
-    },
-    ", sans perdre leurs disques ni les réinstaller. La dépense de la nuit représente une part gênante du total."
-   ],
-   "fragments": [
-    {
-     "texte": "développement",
-     "bon": false
-    },
-    {
-     "texte": "heures de bureau",
-     "bon": true
-    },
-    {
-     "texte": "ne pas les payer la nuit",
-     "bon": true
-    },
-    {
-     "texte": "week-end",
-     "bon": false
-    }
-   ],
-   "options": [
-    "Instances plus grosses mais moins nombreuses",
-    "Arrêt et démarrage planifiés",
-    "Suppression puis reconstruction à la main",
-    "Reserved Instances"
-   ],
-   "bonne": 1,
-   "regle": "Usage limité aux heures de travail : planifier l'arrêt.",
-   "pourquoi": "Une réservation paie les 168 heures de la semaine."
-  },
-  {
-   "id": "J4-B13",
-   "principes": [
-    "prix"
-   ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s4",
-   "resume": "Des partenaires envoient leurs fichiers en SFTP et l'entreprise veut les recevoir dans S3 sans gérer de serveur, chaque soir.",
-   "court": [
-    "Des ",
-    {
-     "k": 0,
-     "t": "partenaires"
-    },
-    " envoient leurs fichiers en ",
-    {
-     "k": 1,
-     "t": "SFTP"
-    },
-    " et l'entreprise veut ",
-    {
-     "k": 2,
-     "t": "les recevoir dans S3 sans gérer de serveur"
-    },
-    ", chaque ",
-    {
-     "k": 3,
-     "t": "soir"
-    },
-    "."
-   ],
-   "long": [
-    "Depuis dix ans, des ",
-    {
-     "k": 0,
-     "t": "partenaires"
-    },
-    " déposent chaque ",
-    {
-     "k": 3,
-     "t": "soir"
-    },
-    " leurs commandes en ",
-    {
-     "k": 1,
-     "t": "SFTP"
-    },
-    " sur une machine que plus personne n'ose redémarrer. L'entreprise veut ",
-    {
-     "k": 2,
-     "t": "les recevoir dans S3 sans gérer de serveur"
-    },
-    " et sans demander aux partenaires de changer leurs scripts. Aucun incident n'a pourtant encore été signalé."
-   ],
-   "fragments": [
-    {
-     "texte": "partenaires",
-     "bon": false
-    },
-    {
-     "texte": "sftp",
-     "bon": true
-    },
-    {
-     "texte": "les recevoir dans s3 sans gérer de serveur",
-     "bon": true
-    },
-    {
-     "texte": "soir",
-     "bon": false
-    }
-   ],
-   "options": [
-    "Un serveur SFTP sur EC2",
-    "AWS DataSync",
-    "S3 Transfer Acceleration",
-    "AWS Transfer Family"
-   ],
-   "bonne": 3,
-   "regle": "Protocole SFTP conservé, sans serveur à gérer : Transfer Family.",
-   "pourquoi": "DataSync copie des stockages ; il n'offre pas de point SFTP aux partenaires."
-  },
-  {
-   "id": "J4-B14",
+   "service": "S3",
    "principes": [
     "classe"
    ],
-   "lesson_id": "4.4",
-   "section_id": "4.4-s2",
-   "resume": "Un volume gp2 a été agrandi uniquement pour les IOPS : il faut payer les IOPS sans payer l'espace sur ce serveur.",
+   "lesson_id": "4.1",
+   "section_id": null,
+   "resume": "Archive lue deux fois par an, récupération en quelques minutes possible, au tarif bas.",
    "court": [
-    "Un volume ",
+    "Une ",
     {
      "k": 0,
-     "t": "gp2"
+     "t": "archive"
     },
-    " a été agrandi ",
+    " lue ",
     {
      "k": 1,
-     "t": "uniquement"
+     "t": "deux fois par an"
     },
-    " pour les IOPS : il faut ",
+    ", où quelques ",
     {
      "k": 2,
-     "t": "payer les IOPS sans payer l'espace"
+     "t": "minutes"
     },
-    " sur ce ",
+    " d'attente sont ",
     {
      "k": 3,
-     "t": "serveur"
+     "t": "acceptables"
     },
     "."
    ],
    "long": [
-    "Il y a quelques années, un administrateur a agrandi le disque d'un ",
-    {
-     "k": 3,
-     "t": "serveur"
-    },
-    " ",
-    {
-     "k": 1,
-     "t": "uniquement"
-    },
-    " pour gagner des performances. Le volume ",
+    "Un laboratoire garde une ",
     {
      "k": 0,
-     "t": "gp2"
+     "t": "archive"
     },
-    " est presque vide. L'équipe aimerait ",
+    " relue ",
+    {
+     "k": 1,
+     "t": "deux fois par an"
+    },
+    ". Attendre quelques ",
     {
      "k": 2,
-     "t": "payer les IOPS sans payer l'espace"
+     "t": "minutes"
     },
-    " et sait que réduire un volume existant n'est pas direct. Les temps de réponse doivent rester corrects pendant la copie."
+    " est ",
+    {
+     "k": 3,
+     "t": "acceptable"
+    },
+    "."
    ],
    "fragments": [
     {
-     "texte": "gp2",
-     "bon": true
-    },
-    {
-     "texte": "uniquement",
+     "texte": "archive",
      "bon": false
     },
     {
-     "texte": "payer les iops sans payer l'espace",
+     "texte": "deux fois par an",
      "bon": true
     },
     {
-     "texte": "serveur",
+     "texte": "minutes",
+     "bon": true
+    },
+    {
+     "texte": "acceptable",
      "bon": false
     }
    ],
    "options": [
-    "Migrer vers gp3 et régler les IOPS",
-    "Passer en st1",
-    "Agrandir encore le volume gp2",
-    "Passer en sc1"
+    "S3 Glacier Flexible Retrieval",
+    "S3 Standard",
+    "S3 Glacier Deep Archive",
+    "S3 One Zone-IA"
    ],
    "bonne": 0,
-   "regle": "Performance indépendante de la taille et prix moindre au Go : gp3.",
-   "pourquoi": "st1 et sc1 sont des disques magnétiques inadaptés aux accès aléatoires."
+   "regle": "Quelques minutes d'attente : Glacier Flexible Retrieval.",
+   "pourquoi": "Deep Archive demande des heures de restauration, ce qui dépasse l'attente acceptée."
   },
   {
-   "id": "J4-B15",
+   "id": "J4-B08",
+   "service": "DynamoDB",
    "principes": [
-    "transfert"
+    "prix"
    ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s3",
-   "resume": "Un site industriel doit envoyer des centaines de téraoctets avec une liaison Internet très faible ; il est déjà client des appareils.",
+   "lesson_id": "4.3",
+   "section_id": null,
+   "resume": "Table au trafic stable et prévisible pendant un an.",
    "court": [
-    "Un site ",
+    "Une table au ",
     {
      "k": 0,
-     "t": "industriel"
+     "t": "trafic stable"
     },
-    " doit envoyer ",
+    " et ",
     {
      "k": 1,
-     "t": "des centaines de téraoctets"
+     "t": "prévisible"
     },
-    " avec une ",
+    " pendant ",
     {
      "k": 2,
-     "t": "liaison Internet très faible"
+     "t": "un an"
     },
-    " ; il est déjà ",
+    " pour ",
     {
      "k": 3,
-     "t": "client"
+     "t": "payer moins"
     },
-    " des appareils."
+    "."
    ],
    "long": [
-    "Un site ",
+    "Une table reçoit un ",
     {
      "k": 0,
-     "t": "industriel"
+     "t": "trafic stable"
     },
-    " isolé ferme sa salle machine à la fin de l'année. Il doit envoyer vers AWS ",
+    " et ",
     {
      "k": 1,
-     "t": "des centaines de téraoctets"
+     "t": "prévisible"
     },
-    " d'archives, avec une ",
+    " pendant ",
     {
      "k": 2,
-     "t": "liaison Internet très faible"
+     "t": "un an"
     },
-    " qui sert aussi à la production. L'entreprise est déjà ",
+    ". L'équipe veut ",
     {
      "k": 3,
-     "t": "client"
+     "t": "payer moins"
     },
-    " des appareils de transfert et dispose d'un local sécurisé."
+    " qu'à la requête."
    ],
    "fragments": [
     {
-     "texte": "industriel",
+     "texte": "trafic stable",
+     "bon": true
+    },
+    {
+     "texte": "prévisible",
+     "bon": true
+    },
+    {
+     "texte": "un an",
      "bon": false
     },
     {
-     "texte": "des centaines de téraoctets",
-     "bon": true
-    },
-    {
-     "texte": "liaison internet très faible",
-     "bon": true
-    },
-    {
-     "texte": "client",
+     "texte": "payer moins",
      "bon": false
     }
    ],
    "options": [
-    "Un VPN Site-to-Site",
-    "AWS DataSync sur la liaison",
-    "AWS Snowball Edge",
-    "S3 Transfer Acceleration"
+    "On-demand",
+    "Capacité provisionnée",
+    "DAX",
+    "Standard-IA"
    ],
-   "bonne": 2,
-   "regle": "Volume énorme et liaison faible : transport physique, avec Snowball Edge pour les clients existants.",
-   "pourquoi": "DataSync et le VPN restent limités par la liaison ; Snowball Edge n'est plus proposé aux nouveaux clients depuis novembre 2025."
+   "bonne": 1,
+   "regle": "Trafic stable : capacité provisionnée.",
+   "pourquoi": "On-demand coûte plus par requête quand le trafic est régulier."
   }
  ],
  "C": [
   {
    "id": "J4-C01",
+   "service": "VPC",
+   "lesson_id": "4.4",
+   "principes": [
+    "prix",
+    "transfert"
+   ],
+   "titre": "Trois NAT Gateway pour un environnement de dev",
+   "besoin": "Un environnement de développement n'envoie qu'un peu de trafic sortant pour installer des paquets. Il n'a pas besoin de haute disponibilité.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Instances de dev (AZ a)"
+    },
+    {
+     "id": "n2",
+     "nom": "Instances de dev (AZ b)"
+    },
+    {
+     "id": "n3",
+     "nom": "Instances de dev (AZ c)"
+    },
+    {
+     "id": "n4",
+     "nom": "Une NAT Gateway par AZ"
+    },
+    {
+     "id": "n5",
+     "nom": "Internet Gateway"
+    },
+    {
+     "id": "n6",
+     "nom": "Dépôt de paquets"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Chaque NAT Gateway se facture à l'heure, jour et nuit ; trois passerelles pour un trafic minime multiplient une charge fixe inutile.",
+   "corrections": [
+    {
+     "texte": "Garder une seule NAT Gateway dans une AZ pour tout l'environnement de dev",
+     "bonne": true,
+     "pourquoi": "La charge fixe est divisée par trois, et la perte d'une AZ est tolérable en dev."
+    },
+    {
+     "texte": "Remplacer les NAT Gateway par des adresses publiques sur toutes les instances",
+     "bonne": false,
+     "pourquoi": "Cela expose les instances à Internet et contourne le besoin de sous-réseaux privés."
+    },
+    {
+     "texte": "Ajouter un Compute Savings Plan pour couvrir les trois NAT Gateway",
+     "bonne": false,
+     "pourquoi": "Les Savings Plans ne couvrent pas les NAT Gateway."
+    },
+    {
+     "texte": "Créer un Interface endpoint par AZ pour le dépôt",
+     "bonne": false,
+     "pourquoi": "Un dépôt de paquets public n'est pas un service AWS joignable par endpoint, et chaque endpoint serait facturé."
+    }
+   ]
+  },
+  {
+   "id": "J4-C02",
+   "service": "S3",
+   "lesson_id": "4.1",
    "principes": [
     "classe",
     "prix"
    ],
-   "lesson_id": "4.3",
-   "section_id": "4.3-s5",
-   "titre": "Faire vieillir les journaux à moindre coût",
-   "besoin": "Des journaux sont lus un mois, rarement pendant un an, puis conservés sept ans au prix le plus bas.",
-   "depart": "Journaux de l'application",
-   "briques": [
+   "titre": "Des rapports vite archivés mais consultés deux fois par an",
+   "besoin": "Des rapports mensuels sont consultés deux fois par an, avec une réponse immédiate exigée, pendant sept ans. On veut le coût de stockage le plus bas compatible.",
+   "noeuds": [
     {
-     "nom": "Glacier Deep Archive après un an",
-     "texte": "Une seconde transition les archive au tarif le plus bas."
+     "id": "n1",
+     "nom": "Application de reporting"
     },
     {
-     "nom": "S3 One Zone-IA pour l'archive légale",
-     "texte": "La perte d'une zone effacerait les seules copies."
+     "id": "n2",
+     "nom": "Bucket S3 Standard 30 jours"
     },
     {
-     "nom": "S3 Standard",
-     "texte": "Les journaux récents sont écrits et lus souvent."
+     "id": "n3",
+     "nom": "Règle de cycle de vie"
     },
     {
-     "nom": "Expiration après sept ans",
-     "texte": "La règle supprime les objets arrivés au bout de la durée."
+     "id": "n4",
+     "nom": "Glacier Deep Archive (bulk)"
     },
     {
-     "nom": "Disque EBS toujours attaché",
-     "texte": "Il coûte plus cher et ne vieillit pas automatiquement."
-    },
-    {
-     "nom": "S3 Standard-IA après 30 jours",
-     "texte": "Le lifecycle déplace les journaux devenus rares."
+     "id": "n5",
+     "nom": "Équipe d'audit"
     }
    ],
-   "solution": [
-    2,
-    5,
-    0,
-    3
-   ],
-   "schema": {
-    "id": "jeu-J4-C01",
-    "titre": "Faire vieillir les journaux à moindre coût",
-    "aRegarder": "Suis les flèches numérotées de haut en bas.",
-    "legende": "Chaque numéro est expliqué sous le schéma.",
-    "boites": [
-     {
-      "id": "d",
-      "c": 1.5,
-      "r": 0,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Journaux de l'application",
-      "detail": "départ"
-     },
-     {
-      "id": "b1",
-      "c": 1.5,
-      "r": 1,
-      "w": 3,
-      "famille": "donnees",
-      "titre": "S3 Standard",
-      "detail": ""
-     },
-     {
-      "id": "b2",
-      "c": 1.5,
-      "r": 2,
-      "w": 3,
-      "famille": "donnees",
-      "titre": "S3 Standard-IA après 30 jours",
-      "detail": ""
-     },
-     {
-      "id": "b3",
-      "c": 1.5,
-      "r": 3,
-      "w": 3,
-      "famille": "donnees",
-      "titre": "Glacier Deep Archive après un an",
-      "detail": ""
-     },
-     {
-      "id": "b4",
-      "c": 1.5,
-      "r": 4,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Expiration après sept ans",
-      "detail": ""
-     }
-    ],
-    "cadres": [],
-    "fleches": [
-     {
-      "de": "d",
-      "vers": "b1",
-      "nom": "1",
-      "pointille": false
-     },
-     {
-      "de": "b1",
-      "vers": "b2",
-      "nom": "2",
-      "pointille": false
-     },
-     {
-      "de": "b2",
-      "vers": "b3",
-      "nom": "3",
-      "pointille": false
-     },
-     {
-      "de": "b3",
-      "vers": "b4",
-      "nom": "4",
-      "pointille": false
-     }
-    ]
-   }
+   "defaut": "n4",
+   "defaut_pourquoi": "Deep Archive impose une restauration de plusieurs heures, incompatible avec une réponse immédiate pour l'équipe d'audit.",
+   "corrections": [
+    {
+     "texte": "Faire passer les rapports en S3 Glacier Instant Retrieval après 30 jours",
+     "bonne": true,
+     "pourquoi": "Stockage d'archive à bas prix avec accès en millisecondes pour des lectures rares."
+    },
+    {
+     "texte": "Utiliser Glacier Flexible Retrieval avec récupération Expedited",
+     "bonne": false,
+     "pourquoi": "La réponse prend quelques minutes, pas immédiatement, et les requêtes accélérées se facturent."
+    },
+    {
+     "texte": "Laisser les rapports sept ans en S3 Standard",
+     "bonne": false,
+     "pourquoi": "L'accès est immédiat, mais le Go coûte bien plus pour une lecture deux fois par an."
+    },
+    {
+     "texte": "Déplacer les rapports en S3 One Zone-IA",
+     "bonne": false,
+     "pourquoi": "Les rapports d'audit risquent d'être perdus avec la zone, et l'archive reste plus chère."
+    }
+   ]
   },
   {
-   "id": "J4-C02",
+   "id": "J4-C03",
+   "service": "EBS",
+   "lesson_id": "4.1",
+   "principes": [
+    "taille",
+    "prix"
+   ],
+   "titre": "Un volume io2 surdimensionné sur des serveurs web",
+   "besoin": "Une flotte web a besoin d'environ 3 000 IOPS par volume racine. Il faut conserver du SSD et réduire la facture.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Clients"
+    },
+    {
+     "id": "n2",
+     "nom": "ALB"
+    },
+    {
+     "id": "n3",
+     "nom": "Auto Scaling group web"
+    },
+    {
+     "id": "n4",
+     "nom": "Volume racine io2 à 16 000 IOPS"
+    },
+    {
+     "id": "n5",
+     "nom": "Snapshots EBS"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "Les IOPS provisionnées de l'io2 sont payées en continu, alors que 3 000 IOPS suffisent.",
+   "corrections": [
+    {
+     "texte": "Passer les volumes en gp3 avec 3 000 IOPS de base",
+     "bonne": true,
+     "pourquoi": "gp3 inclut 3 000 IOPS et 125 MiB/s, à un prix par Go réduit."
+    },
+    {
+     "texte": "Passer les volumes en st1",
+     "bonne": false,
+     "pourquoi": "Un volume HDD ne peut pas servir de disque de démarrage."
+    },
+    {
+     "texte": "Réduire la taille des volumes io2 existants",
+     "bonne": false,
+     "pourquoi": "On ne peut pas diminuer un volume EBS, et les IOPS provisionnées restent facturées."
+    },
+    {
+     "texte": "Passer à io2 Block Express pour plus de débit",
+     "bonne": false,
+     "pourquoi": "C'est un volume plus cher, prévu pour des charges critiques."
+    }
+   ]
+  },
+  {
+   "id": "J4-C04",
+   "service": "EC2",
+   "lesson_id": "4.2",
+   "principes": [
+    "prix"
+   ],
+   "titre": "Un traitement de deux heures sur une instance toujours allumée",
+   "besoin": "Un traitement tourne deux heures chaque nuit et reprend à son dernier point de sauvegarde. Le reste du temps, le serveur ne sert à rien.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "File SQS"
+    },
+    {
+     "id": "n2",
+     "nom": "Instance On-Demand 24 h/24"
+    },
+    {
+     "id": "n3",
+     "nom": "Traitement nocturne"
+    },
+    {
+     "id": "n4",
+     "nom": "Résultats dans S3"
+    }
+   ],
+   "defaut": "n2",
+   "defaut_pourquoi": "Une instance On-Demand allumée en continu est payée 22 heures par jour pour rien.",
+   "corrections": [
+    {
+     "texte": "Lancer des instances Spot via AWS Batch uniquement pendant le traitement",
+     "bonne": true,
+     "pourquoi": "On ne paie que le temps de calcul, avec la remise Spot, et la reprise absorbe les coupures."
+    },
+    {
+     "texte": "Acheter une Reserved Instance de trois ans",
+     "bonne": false,
+     "pourquoi": "Elle se facture en continu, même quand l'instance n'a rien à traiter."
+    },
+    {
+     "texte": "Acheter un Compute Savings Plan de trois ans",
+     "bonne": false,
+     "pourquoi": "L'engagement horaire est dû sans arrêt alors que l'usage dure deux heures."
+    },
+    {
+     "texte": "Exécuter le traitement dans AWS Lambda",
+     "bonne": false,
+     "pourquoi": "Une exécution Lambda est limitée à 15 minutes."
+    }
+   ]
+  },
+  {
+   "id": "J4-C05",
+   "service": "DynamoDB",
+   "lesson_id": "4.3",
+   "principes": [
+    "prix",
+    "taille"
+   ],
+   "titre": "Une capacité d'écriture provisionnée pour un seul pic",
+   "besoin": "Une table de réservations reçoit un pic d'écritures imprévisible quelques minutes par jour, et presque rien le reste du temps.",
+   "noeuds": [
+    {
+     "id": "n1",
+     "nom": "Application"
+    },
+    {
+     "id": "n2",
+     "nom": "API Gateway"
+    },
+    {
+     "id": "n3",
+     "nom": "Lambda"
+    },
+    {
+     "id": "n4",
+     "nom": "Table DynamoDB à 5 000 WCU provisionnées"
+    },
+    {
+     "id": "n5",
+     "nom": "DynamoDB Streams"
+    }
+   ],
+   "defaut": "n4",
+   "defaut_pourquoi": "5 000 WCU sont payées jour et nuit pour un pic de quelques minutes.",
+   "corrections": [
+    {
+     "texte": "Passer la table en mode on-demand",
+     "bonne": true,
+     "pourquoi": "On paie à la requête, sans capacité à prévoir ni à laisser inactive."
+    },
+    {
+     "texte": "Acheter de la capacité réservée DynamoDB",
+     "bonne": false,
+     "pourquoi": "On s'engage sur de la capacité provisionnée, donc sur le même gaspillage."
+    },
+    {
+     "texte": "Ajouter DAX devant la table",
+     "bonne": false,
+     "pourquoi": "DAX est un cache de lecture, il ne réduit pas les écritures."
+    },
+    {
+     "texte": "Passer la table en classe Standard-IA",
+     "bonne": false,
+     "pourquoi": "Elle réduit le prix du stockage, pas la capacité d'écriture, et son débit coûte plus cher."
+    }
+   ]
+  },
+  {
+   "id": "J4-C06",
+   "service": "CloudFront",
+   "lesson_id": "4.4",
    "principes": [
     "transfert",
     "prix"
    ],
-   "lesson_id": "4.6",
-   "section_id": "4.6-s3",
-   "titre": "Couper la facture réseau d'un traitement",
-   "besoin": "Des serveurs privés échangent d'énormes volumes avec S3 et publient les résultats au monde entier au moindre coût.",
-   "depart": "Serveurs privés",
-   "briques": [
+   "titre": "Des vidéos populaires servies en direct depuis S3",
+   "besoin": "Un site diffuse des vidéos très populaires à des visiteurs du monde entier. Les fichiers changent rarement et la sortie de données pèse sur la facture.",
+   "noeuds": [
     {
-     "nom": "Direct Connect vers les visiteurs",
-     "texte": "Il relie un site privé, pas le public."
+     "id": "n1",
+     "nom": "Visiteurs du monde"
     },
     {
-     "nom": "Bucket dans une région lointaine",
-     "texte": "Le transfert entre régions s'ajouterait."
+     "id": "n2",
+     "nom": "Route 53"
     },
     {
-     "nom": "Bucket S3 dans la même région",
-     "texte": "Les résultats sont stockés sans transfert entre régions."
+     "id": "n3",
+     "nom": "Bucket S3 d'une seule Région"
     },
     {
-     "nom": "NAT Gateway pour tout le trafic S3",
-     "texte": "Chaque gigaoctet y serait facturé."
-    },
-    {
-     "nom": "CloudFront",
-     "texte": "Les visiteurs sont servis depuis le cache ; l'origine envoie moins."
-    },
-    {
-     "nom": "Gateway endpoint S3",
-     "texte": "Les échanges avec S3 évitent la NAT Gateway."
+     "id": "n4",
+     "nom": "Facturation de sortie S3 par Go"
     }
    ],
-   "solution": [
-    5,
-    2,
-    4
-   ],
-   "schema": {
-    "id": "jeu-J4-C02",
-    "titre": "Couper la facture réseau d'un traitement",
-    "aRegarder": "Suis les flèches numérotées de haut en bas.",
-    "legende": "Chaque numéro est expliqué sous le schéma.",
-    "boites": [
-     {
-      "id": "d",
-      "c": 1.5,
-      "r": 0,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Serveurs privés",
-      "detail": "départ"
-     },
-     {
-      "id": "b1",
-      "c": 1.5,
-      "r": 1,
-      "w": 3,
-      "famille": "reseau",
-      "titre": "Gateway endpoint S3",
-      "detail": ""
-     },
-     {
-      "id": "b2",
-      "c": 1.5,
-      "r": 2,
-      "w": 3,
-      "famille": "donnees",
-      "titre": "Bucket S3 dans la même région",
-      "detail": ""
-     },
-     {
-      "id": "b3",
-      "c": 1.5,
-      "r": 3,
-      "w": 3,
-      "famille": "reseau",
-      "titre": "CloudFront",
-      "detail": ""
-     }
-    ],
-    "cadres": [],
-    "fleches": [
-     {
-      "de": "d",
-      "vers": "b1",
-      "nom": "1",
-      "pointille": false
-     },
-     {
-      "de": "b1",
-      "vers": "b2",
-      "nom": "2",
-      "pointille": false
-     },
-     {
-      "de": "b2",
-      "vers": "b3",
-      "nom": "3",
-      "pointille": false
-     }
-    ]
-   }
-  },
-  {
-   "id": "J4-C03",
-   "principes": [
-    "prix",
-    "taille"
-   ],
-   "lesson_id": "4.1",
-   "section_id": "4.1-s4",
-   "titre": "Un traitement par lots très peu cher",
-   "besoin": "Des milliers de tâches interruptibles doivent s'exécuter au plus bas coût, avec une capacité nulle quand il n'y a rien à faire.",
-   "depart": "Dépôt des tâches",
-   "briques": [
+   "defaut": "n3",
+   "defaut_pourquoi": "Chaque lecture quitte S3 en transfert sortant, même pour le même fichier demandé des milliers de fois.",
+   "corrections": [
     {
-     "nom": "File SQS",
-     "texte": "Chaque tâche attend et revient si un worker disparaît."
+     "texte": "Placer une distribution CloudFront devant le bucket",
+     "bonne": true,
+     "pourquoi": "Le cache sert les fichiers populaires sans rappeler S3, et la sortie CloudFront est moins chère."
     },
     {
-     "nom": "Instances On-Demand allumées en permanence",
-     "texte": "On paierait le plein tarif même sans travail."
+     "texte": "Activer S3 Transfer Acceleration",
+     "bonne": false,
+     "pourquoi": "Il accélère surtout les envois et ajoute un surcoût par Go."
     },
     {
-     "nom": "Résultats dans S3",
-     "texte": "Chaque résultat est mis à l'abri dès la fin de la tâche."
+     "texte": "Répliquer le bucket dans trois Régions",
+     "bonne": false,
+     "pourquoi": "On paie trois stockages et la réplication, sans cache."
     },
     {
-     "nom": "Auto Scaling d'instances Spot variées",
-     "texte": "Le groupe grandit avec la file et pioche dans plusieurs types."
-    },
-    {
-     "nom": "Un seul type de Spot dans une zone",
-     "texte": "Une reprise de capacité arrêterait tout."
-    },
-    {
-     "nom": "Résultats sur le disque de l'instance Spot",
-     "texte": "Ils disparaîtraient avec l'instance."
+     "texte": "Activer Requester Pays sur le bucket",
+     "bonne": false,
+     "pourquoi": "Cela reporte le coût sur les visiteurs et casse l'accès public au site."
     }
-   ],
-   "solution": [
-    0,
-    3,
-    2
-   ],
-   "schema": {
-    "id": "jeu-J4-C03",
-    "titre": "Un traitement par lots très peu cher",
-    "aRegarder": "Suis les flèches numérotées de haut en bas.",
-    "legende": "Chaque numéro est expliqué sous le schéma.",
-    "boites": [
-     {
-      "id": "d",
-      "c": 1.5,
-      "r": 0,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Dépôt des tâches",
-      "detail": "départ"
-     },
-     {
-      "id": "b1",
-      "c": 1.5,
-      "r": 1,
-      "w": 3,
-      "famille": "reseau",
-      "titre": "File SQS",
-      "detail": ""
-     },
-     {
-      "id": "b2",
-      "c": 1.5,
-      "r": 2,
-      "w": 3,
-      "famille": "calcul",
-      "titre": "Auto Scaling d'instances Spot variées",
-      "detail": ""
-     },
-     {
-      "id": "b3",
-      "c": 1.5,
-      "r": 3,
-      "w": 3,
-      "famille": "donnees",
-      "titre": "Résultats dans S3",
-      "detail": ""
-     }
-    ],
-    "cadres": [],
-    "fleches": [
-     {
-      "de": "d",
-      "vers": "b1",
-      "nom": "1",
-      "pointille": false
-     },
-     {
-      "de": "b1",
-      "vers": "b2",
-      "nom": "2",
-      "pointille": false
-     },
-     {
-      "de": "b2",
-      "vers": "b3",
-      "nom": "3",
-      "pointille": false
-     }
-    ]
-   }
-  },
-  {
-   "id": "J4-C04",
-   "principes": [
-    "prix",
-    "taille"
-   ],
-   "lesson_id": "4.2",
-   "section_id": "4.2-s6",
-   "titre": "Optimiser avant de s'engager",
-   "besoin": "Réduire durablement la facture de calcul sans s'engager sur un gaspillage.",
-   "depart": "Facture en hausse",
-   "briques": [
-    {
-     "nom": "Compute Optimizer pour redimensionner",
-     "texte": "Les instances surdimensionnées sont réduites."
-    },
-    {
-     "nom": "Savings Plan sur le socle restant",
-     "texte": "On s'engage seulement sur la consommation stable."
-    },
-    {
-     "nom": "Cost Explorer pour repérer les postes",
-     "texte": "On identifie d'abord les services qui coûtent le plus."
-    },
-    {
-     "nom": "AWS Budgets pour surveiller",
-     "texte": "Une alerte signale ensuite toute dérive."
-    },
-    {
-     "nom": "Engagement de trois ans dès le premier jour",
-     "texte": "On figerait le surdimensionnement."
-    },
-    {
-     "nom": "Passer toute la base de données en Spot",
-     "texte": "Une interruption couperait le service."
-    }
-   ],
-   "solution": [
-    2,
-    0,
-    1,
-    3
-   ],
-   "schema": {
-    "id": "jeu-J4-C04",
-    "titre": "Optimiser avant de s'engager",
-    "aRegarder": "Suis les flèches numérotées de haut en bas.",
-    "legende": "Chaque numéro est expliqué sous le schéma.",
-    "boites": [
-     {
-      "id": "d",
-      "c": 1.5,
-      "r": 0,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Facture en hausse",
-      "detail": "départ"
-     },
-     {
-      "id": "b1",
-      "c": 1.5,
-      "r": 1,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Cost Explorer pour repérer les postes",
-      "detail": ""
-     },
-     {
-      "id": "b2",
-      "c": 1.5,
-      "r": 2,
-      "w": 3,
-      "famille": "calcul",
-      "titre": "Compute Optimizer pour redimensionner",
-      "detail": ""
-     },
-     {
-      "id": "b3",
-      "c": 1.5,
-      "r": 3,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Savings Plan sur le socle restant",
-      "detail": ""
-     },
-     {
-      "id": "b4",
-      "c": 1.5,
-      "r": 4,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "AWS Budgets pour surveiller",
-      "detail": ""
-     }
-    ],
-    "cadres": [],
-    "fleches": [
-     {
-      "de": "d",
-      "vers": "b1",
-      "nom": "1",
-      "pointille": false
-     },
-     {
-      "de": "b1",
-      "vers": "b2",
-      "nom": "2",
-      "pointille": false
-     },
-     {
-      "de": "b2",
-      "vers": "b3",
-      "nom": "3",
-      "pointille": false
-     },
-     {
-      "de": "b3",
-      "vers": "b4",
-      "nom": "4",
-      "pointille": false
-     }
-    ]
-   }
-  },
-  {
-   "id": "J4-C05",
-   "principes": [
-    "classe",
-    "transfert"
-   ],
-   "lesson_id": "4.7",
-   "section_id": "4.7-s4",
-   "titre": "Migrer un serveur de fichiers sans surpayer",
-   "besoin": "Un partage de fichiers sur site doit être copié vers AWS par une bonne liaison, puis les données anciennes doivent coûter moins.",
-   "depart": "Serveur de fichiers sur site",
-   "briques": [
-    {
-     "nom": "Volumes io2 pour les archives",
-     "texte": "Le stockage le plus performant serait payé pour des données froides."
-    },
-    {
-     "nom": "Appareil Snowball Edge pour un nouveau client",
-     "texte": "Il n'est plus proposé aux nouveaux clients depuis novembre 2025."
-    },
-    {
-     "nom": "Règle de lifecycle",
-     "texte": "Avec l'âge, les objets passent vers des classes moins chères."
-    },
-    {
-     "nom": "AWS DataSync",
-     "texte": "L'agent copie et vérifie les fichiers par le réseau."
-    },
-    {
-     "nom": "Bucket S3",
-     "texte": "Les fichiers arrivent dans un stockage durable."
-    },
-    {
-     "nom": "AWS Transfer Family",
-     "texte": "Il offre un point SFTP aux partenaires, il ne synchronise pas un partage de fichiers."
-    }
-   ],
-   "solution": [
-    3,
-    4,
-    2
-   ],
-   "schema": {
-    "id": "jeu-J4-C05",
-    "titre": "Migrer un serveur de fichiers sans surpayer",
-    "aRegarder": "Suis les flèches numérotées de haut en bas.",
-    "legende": "Chaque numéro est expliqué sous le schéma.",
-    "boites": [
-     {
-      "id": "d",
-      "c": 1.5,
-      "r": 0,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Serveur de fichiers sur site",
-      "detail": "départ"
-     },
-     {
-      "id": "b1",
-      "c": 1.5,
-      "r": 1,
-      "w": 3,
-      "famille": "reseau",
-      "titre": "AWS DataSync",
-      "detail": ""
-     },
-     {
-      "id": "b2",
-      "c": 1.5,
-      "r": 2,
-      "w": 3,
-      "famille": "donnees",
-      "titre": "Bucket S3",
-      "detail": ""
-     },
-     {
-      "id": "b3",
-      "c": 1.5,
-      "r": 3,
-      "w": 3,
-      "famille": "neutre",
-      "titre": "Règle de lifecycle",
-      "detail": ""
-     }
-    ],
-    "cadres": [],
-    "fleches": [
-     {
-      "de": "d",
-      "vers": "b1",
-      "nom": "1",
-      "pointille": false
-     },
-     {
-      "de": "b1",
-      "vers": "b2",
-      "nom": "2",
-      "pointille": false
-     },
-     {
-      "de": "b2",
-      "vers": "b3",
-      "nom": "3",
-      "pointille": false
-     }
-    ]
-   }
+   ]
   }
  ]
 }

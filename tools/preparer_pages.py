@@ -13,8 +13,6 @@ import sys
 import unicodedata
 from pathlib import Path
 
-import enrichir
-import importer_bonus
 
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = Path(__file__).resolve().parent.parent
@@ -22,9 +20,9 @@ SOURCE = RACINE / "app"
 SORTIE = RACINE / "publication"
 DOCUMENTS = RACINE / "sources"
 
-COPIES = ["index.html", "planning.html", "examen_blanc.html", "examen_blanc.js", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/jeux", "data/flashcards.json", "data/flashcards_bonus.json", "data/examen_blanc_1.json", "data/examen_blanc_2.json"]
+COPIES = ["index.html", "planning.html", "credits.html", "guides.html", "cours", "examen_blanc.html", "examen_blanc.js", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/questions", "data/index.json", "data/jeux", "data/flashcards.json", "data/flashcards_bonus.json", "data/examen_blanc_1.json", "data/examen_blanc_2.json"]
 # Fichiers attendus par l'application, publiés vides.
-VIDES = {"data/index.json": {"lots": []}, "data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
+VIDES = {"data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
 
 INTERDITS = {
     "nom de fichier PDF": r"[\w)]\.pdf\b",
@@ -58,8 +56,6 @@ def chaines(objet):
 
 
 def construire():
-    enrichir.main()  # fusionne les explications enrichies dans app/data/lecons
-    importer_bonus.main()  # régénère data/flashcards_bonus.json avant la copie
     SORTIE.mkdir(exist_ok=True)
     for element in SORTIE.iterdir():
         if element.name == ".git":
@@ -92,6 +88,8 @@ def controler():
             continue
         texte = f.read_text(encoding="utf-8")
         for nature, motif in INTERDITS.items():
+            if f.name == "credits.html" and nature == "titre de document tiers":
+                continue  # la page Crédits cite, comme l'exigent les licences, les titres des dépôts d'origine
             trouve = re.search(motif, texte, re.IGNORECASE)
             if trouve:
                 erreurs.append(f"{f.relative_to(SORTIE)} : {nature} (« {trouve.group(0)} »)")

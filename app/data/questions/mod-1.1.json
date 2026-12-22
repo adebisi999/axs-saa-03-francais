@@ -1,0 +1,1584 @@
+[
+ {
+  "id": "M1.1-S1-01",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon CloudFront",
+   "Amazon S3",
+   "AWS KMS"
+  ],
+  "scenario": "Un site statique est servi par Amazon CloudFront depuis un compartiment Amazon S3 dont les objets sont chiffrés avec SSE-KMS. Les visiteurs ne doivent pouvoir lire les objets que par CloudFront, jamais directement par l'URL S3. L'équipe configure l'accès entre CloudFront et le compartiment.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Un point de terminaison de passerelle S3 dans le VPC de la distribution CloudFront",
+   "Un contrôle d'accès à l'origine (OAC), avec une politique de compartiment pour cloudfront.amazonaws.com et une instruction sur la clé KMS",
+   "Une identité d'accès à l'origine (OAI), avec une politique de compartiment pour l'identité",
+   "Un compartiment public avec une règle de pare-feu qui autorise seulement les plages d'adresses de CloudFront"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "CloudFront n'est pas dans un VPC client ; un point de terminaison de passerelle ne s'applique pas à ce flux.",
+   "L'OAC prend en charge SSE-KMS ; le service CloudFront doit être autorisé dans la politique du compartiment et dans la politique de la clé, avec une condition sur la distribution.",
+   "Une OAI ne prend pas en charge SSE-KMS : les objets chiffrés ne pourraient pas être lus.",
+   "Un compartiment public reste lisible directement par l'URL S3 ; le filtrage par adresses n'existe pas sur S3 ainsi."
+  ],
+  "motsCles": [
+   "SSE-KMS",
+   "uniquement par CloudFront",
+   "politique de la clé"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'OAC prend en charge SSE-KMS ; le service CloudFront doit être autorisé dans la politique du compartiment et dans la politique de la clé, avec une condition sur la distribution.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "CloudFront n'est pas dans un VPC client ; un point de terminaison de passerelle ne s'applique pas à ce flux.",
+     "serait_bonne_si": "Le trafic venait d'instances EC2 dans un VPC."
+    },
+    "1": {
+     "pourquoi_vraie": "L'OAC prend en charge SSE-KMS ; le service CloudFront doit être autorisé dans la politique du compartiment et dans la politique de la clé, avec une condition sur la distribution."
+    },
+    "2": {
+     "pourquoi_fausse": "Une OAI ne prend pas en charge SSE-KMS : les objets chiffrés ne pourraient pas être lus.",
+     "serait_bonne_si": "Les objets étaient chiffrés avec SSE-S3."
+    },
+    "3": {
+     "pourquoi_fausse": "Un compartiment public reste lisible directement par l'URL S3 ; le filtrage par adresses n'existe pas sur S3 ainsi.",
+     "serait_bonne_si": "Le contenu était déjà public et sans restriction d'accès."
+    }
+   },
+   "piege": "Une OAI (ancienne méthode) ne gère pas SSE-KMS : choisir l'OAC.",
+   "pour_retenir": "CloudFront vers S3 privé, objets SSE-KMS : OAC + politique de compartiment + politique de clé.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "OAC",
+     "diff": "Méthode recommandée, SSE-KMS pris en charge."
+    },
+    {
+     "service": "OAI",
+     "diff": "Héritée, sans SSE-KMS."
+    }
+   ],
+   "mots_cles": [
+    "SSE-KMS",
+    "uniquement par CloudFront",
+    "politique de la clé"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-02",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "IAM",
+   "IAM Access Advisor"
+  ],
+  "scenario": "Une entreprise a donné au rôle d'un service de données des permissions larges sur une dizaine de services AWS. Elle suspecte que le rôle n'utilise en réalité que deux de ces services. Elle veut identifier les permissions inutilisées pour réduire la politique, sans rien écrire à la main.",
+  "question": "Quel outil utiliser ?",
+  "choix": [
+   "Les journaux d'accès au serveur d'un compartiment S3, analysés avec un script maison",
+   "Les informations de dernier accès IAM du rôle, qui indiquent les services autorisés réellement utilisés",
+   "AWS Config avec une règle qui vérifie que le rôle porte l'étiquette Owner",
+   "Une politique de limite de permissions appliquée au rôle sans analyse préalable"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Ces journaux ne concernent que S3 et ne reflètent pas l'usage des permissions IAM des autres services.",
+   "Les informations de dernier accès montrent, par service, la date de dernière tentative d'accès : on peut retirer les permissions des services non utilisés.",
+   "Config vérifie la configuration, pas l'usage réel des permissions par le rôle.",
+   "Sans analyse, on risque de bloquer des services utilisés ; la limite ne révèle pas ce qui est inutilisé."
+  ],
+  "motsCles": [
+   "permissions inutilisées",
+   "réduire la politique",
+   "dernier accès"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les informations de dernier accès montrent, par service, la date de dernière tentative d'accès : on peut retirer les permissions des services non utilisés.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Ces journaux ne concernent que S3 et ne reflètent pas l'usage des permissions IAM des autres services.",
+     "serait_bonne_si": "Le seul service à examiner était Amazon S3."
+    },
+    "1": {
+     "pourquoi_vraie": "Les informations de dernier accès montrent, par service, la date de dernière tentative d'accès : on peut retirer les permissions des services non utilisés."
+    },
+    "2": {
+     "pourquoi_fausse": "Config vérifie la configuration, pas l'usage réel des permissions par le rôle.",
+     "serait_bonne_si": "Le besoin portait sur la conformité des étiquettes."
+    },
+    "3": {
+     "pourquoi_fausse": "Sans analyse, on risque de bloquer des services utilisés ; la limite ne révèle pas ce qui est inutilisé.",
+     "serait_bonne_si": "La liste exacte des services utiles était déjà connue."
+    }
+   },
+   "piege": "Les informations de dernier accès listent l'usage ; une limite de permissions ne fait que borner.",
+   "pour_retenir": "Retirer les droits inutilisés : informations de dernier accès IAM.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Dernier accès IAM",
+     "diff": "Quels services sont réellement utilisés."
+    },
+    {
+     "service": "Limite de permissions",
+     "diff": "Plafond de permissions possibles."
+    }
+   ],
+   "mots_cles": [
+    "permissions inutilisées",
+    "réduire la politique",
+    "dernier accès"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_access-advisor.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-03",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Organizations",
+   "SCP"
+  ],
+  "scenario": "Une organisation applique à la racine une politique de contrôle des services (SCP) qui refuse l'arrêt de AWS CloudTrail. Un administrateur du compte de gestion se plaint de pouvoir encore arrêter une piste CloudTrail depuis ce compte, alors que les comptes membres sont bien bloqués.",
+  "question": "Quelle explication est correcte ?",
+  "choix": [
+   "Les SCP n'affectent que les utilisateurs IAM, pas les rôles IAM, du compte de gestion",
+   "Une SCP de refus est ignorée quand l'administrateur a la politique AdministratorAccess",
+   "La SCP aurait dû être attachée à une unité d'organisation, car la racine n'applique jamais les SCP",
+   "Les SCP ne s'appliquent pas aux utilisateurs et rôles du compte de gestion, seulement aux comptes membres"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le compte de gestion échappe aux SCP pour tous ses utilisateurs et rôles, pas seulement pour les rôles.",
+   "Un refus de SCP l'emporte même sur AdministratorAccess dans un compte membre ; l'exception concerne le compte de gestion.",
+   "Une SCP attachée à la racine s'applique bien aux comptes membres ; elle ne concerne simplement pas le compte de gestion.",
+   "Le compte de gestion n'est pas restreint par les SCP ; pour le protéger, il faut d'autres mécanismes et peu d'accès."
+  ],
+  "motsCles": [
+   "compte de gestion",
+   "SCP à la racine",
+   "encore arrêter"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le compte de gestion n'est pas restreint par les SCP ; pour le protéger, il faut d'autres mécanismes et peu d'accès.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le compte de gestion échappe aux SCP pour tous ses utilisateurs et rôles, pas seulement pour les rôles.",
+     "serait_bonne_si": "L'administrateur utilisait un rôle au lieu d'un utilisateur dans un compte membre."
+    },
+    "1": {
+     "pourquoi_fausse": "Un refus de SCP l'emporte même sur AdministratorAccess dans un compte membre ; l'exception concerne le compte de gestion.",
+     "serait_bonne_si": "Les SCP ne servaient qu'à autoriser des services, sans refus explicite."
+    },
+    "2": {
+     "pourquoi_fausse": "Une SCP attachée à la racine s'applique bien aux comptes membres ; elle ne concerne simplement pas le compte de gestion.",
+     "serait_bonne_si": "Les comptes membres se trouvaient dans une unité d'organisation sans SCP héritée."
+    },
+    "3": {
+     "pourquoi_vraie": "Le compte de gestion n'est pas restreint par les SCP ; pour le protéger, il faut d'autres mécanismes et peu d'accès."
+    }
+   },
+   "piege": "Les SCP ne limitent jamais le compte de gestion : garder ce compte presque sans charge de travail.",
+   "pour_retenir": "SCP : membres seulement ; le compte de gestion n'est pas concerné.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SCP",
+     "diff": "Plafond pour les comptes membres."
+    },
+    {
+     "service": "Compte de gestion",
+     "diff": "Non restreint par les SCP."
+    }
+   ],
+   "mots_cles": [
+    "compte de gestion",
+    "SCP à la racine",
+    "encore arrêter"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-04",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS KMS",
+   "IAM"
+  ],
+  "scenario": "Une équipe crée une clé KMS à l'aide de l'API, en fournissant une politique de clé personnalisée qui ne contient qu'une seule instruction : elle autorise un rôle d'administration précis à gérer la clé. Un développeur de ce compte reçoit ensuite une politique IAM qui autorise kms:Decrypt sur cette clé, mais son appel est refusé.",
+  "question": "Quelle est la cause du refus ?",
+  "choix": [
+   "La politique de clé n'inclut pas l'instruction qui autorise le compte à déléguer l'accès aux politiques IAM",
+   "Le développeur n'est pas dans la même Région que la clé, et les clés KMS ne sont jamais utilisables entre Régions",
+   "La politique IAM du développeur doit aussi autoriser kms:CreateGrant pour que Decrypt fonctionne",
+   "La clé est une clé gérée par AWS, dont la politique de clé ne peut être modifiée par les clients"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Une politique de clé KMS ne donne aucune permission automatique au compte. Sans l'instruction avec le principal racine du compte, les politiques IAM qui autorisent l'accès à la clé sont sans effet.",
+   "Une clé KMS est propre à une Région, mais le scénario ne mentionne aucune différence de Région ; l'appel est refusé au sein du compte à cause de la politique de clé.",
+   "CreateGrant n'est pas requis pour un appel direct à Decrypt ; le refus vient de l'absence de délégation dans la politique de clé.",
+   "La clé a été créée par l'équipe avec une politique personnalisée : c'est une clé gérée par le client, dont on contrôle la politique."
+  ],
+  "motsCles": [
+   "politique de clé personnalisée",
+   "une seule instruction",
+   "politique IAM sans effet"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une politique de clé KMS ne donne aucune permission automatique au compte. Sans l'instruction avec le principal racine du compte, les politiques IAM qui autorisent l'accès à la clé sont sans effet.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Une politique de clé KMS ne donne aucune permission automatique au compte. Sans l'instruction avec le principal racine du compte, les politiques IAM qui autorisent l'accès à la clé sont sans effet."
+    },
+    "1": {
+     "pourquoi_fausse": "Une clé KMS est propre à une Région, mais le scénario ne mentionne aucune différence de Région ; l'appel est refusé au sein du compte à cause de la politique de clé.",
+     "serait_bonne_si": "Le développeur appelait l'API KMS d'une autre Région que celle de la clé."
+    },
+    "2": {
+     "pourquoi_fausse": "CreateGrant n'est pas requis pour un appel direct à Decrypt ; le refus vient de l'absence de délégation dans la politique de clé.",
+     "serait_bonne_si": "Le développeur utilisait la clé via un service intégré qui crée des autorisations."
+    },
+    "3": {
+     "pourquoi_fausse": "La clé a été créée par l'équipe avec une politique personnalisée : c'est une clé gérée par le client, dont on contrôle la politique.",
+     "serait_bonne_si": "La clé était une clé gérée par AWS créée automatiquement par un service."
+    }
+   },
+   "piege": "Une politique IAM seule ne suffit pas pour KMS : la politique de clé doit d'abord autoriser le compte à utiliser IAM.",
+   "pour_retenir": "Accès KMS refusé malgré une politique IAM : vérifier l'instruction « Enable IAM User Permissions » de la clé.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Politique de clé",
+     "diff": "Document obligatoire de la clé, qui ne donne rien par défaut."
+    },
+    {
+     "service": "Politique IAM",
+     "diff": "Efficace seulement si la clé délègue au compte."
+    }
+   ],
+   "mots_cles": [
+    "politique de clé personnalisée",
+    "une seule instruction",
+    "politique IAM sans effet"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-05",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "IAM",
+   "iam:PassRole"
+  ],
+  "scenario": "Une équipe de développeurs peut lancer des instances Amazon EC2 avec un rôle IAM. Un audit montre qu'un développeur pourrait, en lançant une instance, y associer un rôle d'administrateur du compte et ainsi élever ses privilèges. L'équipe veut limiter les rôles que les développeurs peuvent associer.",
+  "question": "Quelle mesure répond au besoin ?",
+  "choix": [
+   "Ajouter iam:GetRole à leur politique pour qu'ils vérifient le rôle avant de l'associer",
+   "Retirer ec2:RunInstances de leur politique pour tous les développeurs du compte",
+   "Étiqueter les rôles et limiter iam:PassRole par la condition ResourceTag",
+   "Restreindre iam:PassRole dans leur politique aux ARN des seuls rôles approuvés pour les instances"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "GetRole permet de consulter un rôle, pas de limiter ceux qu'on peut transmettre.",
+   "Cela bloque le lancement d'instances, ce qui dépasse le besoin ; l'équipe doit pouvoir lancer des instances.",
+   "La documentation AWS déconseille de contrôler PassRole par étiquettes de rôle : les résultats ne sont pas fiables.",
+   "iam:PassRole contrôle quels rôles un utilisateur peut transmettre à un service ; filtrer la ressource aux rôles autorisés empêche l'élévation de privilèges."
+  ],
+  "motsCles": [
+   "associer un rôle d'administrateur",
+   "élever leurs privilèges",
+   "limiter les rôles"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "iam:PassRole contrôle quels rôles un utilisateur peut transmettre à un service ; filtrer la ressource aux rôles autorisés empêche l'élévation de privilèges.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "GetRole permet de consulter un rôle, pas de limiter ceux qu'on peut transmettre.",
+     "serait_bonne_si": "Les développeurs voulaient seulement afficher les détails des rôles."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela bloque le lancement d'instances, ce qui dépasse le besoin ; l'équipe doit pouvoir lancer des instances.",
+     "serait_bonne_si": "Les développeurs n'avaient plus aucune raison de lancer des instances."
+    },
+    "2": {
+     "pourquoi_fausse": "La documentation AWS déconseille de contrôler PassRole par étiquettes de rôle : les résultats ne sont pas fiables.",
+     "serait_bonne_si": "Les rôles étaient déjà filtrés par un nom commun préfixé."
+    },
+    "3": {
+     "pourquoi_vraie": "iam:PassRole contrôle quels rôles un utilisateur peut transmettre à un service ; filtrer la ressource aux rôles autorisés empêche l'élévation de privilèges."
+    }
+   },
+   "piege": "PassRole se limite par l'ARN de la ressource, pas de façon fiable par étiquette.",
+   "pour_retenir": "Empêcher l'élévation par transmission de rôle : restreindre iam:PassRole à des ARN précis.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "iam:PassRole",
+     "diff": "Droit de transmettre un rôle à un service."
+    },
+    {
+     "service": "iam:GetRole",
+     "diff": "Droit de lire un rôle."
+    }
+   ],
+   "mots_cles": [
+    "associer un rôle d'administrateur",
+    "élever leurs privilèges",
+    "limiter les rôles"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-06",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Secrets Manager",
+   "Amazon RDS"
+  ],
+  "scenario": "Une application web lit le mot de passe de sa base Amazon RDS for PostgreSQL dans AWS Secrets Manager. La politique de sécurité impose de changer ce mot de passe tous les 30 jours, sans arrêt de service ni intervention manuelle. L'équipe veut écrire le moins de code possible.",
+  "question": "Quelle solution demande le MOINS d'effort opérationnel ?",
+  "choix": [
+   "Créer une règle EventBridge planifiée qui appelle une fonction Lambda écrite par l'équipe pour changer le mot de passe",
+   "Stocker le mot de passe dans un paramètre SecureString de Parameter Store et le modifier chaque mois à la main",
+   "Activer la rotation automatique du secret toutes les 30 jours avec un modèle de fonction de rotation pour RDS PostgreSQL",
+   "Activer le chiffrement de la base RDS avec une clé KMS gérée par le client et faire pivoter cette clé chaque année"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Cela fonctionne mais impose d'écrire, tester et maintenir la fonction ; ce n'est pas le moindre effort demandé.",
+   "La modification manuelle est exclue par l'énoncé, et la mise à jour de la base n'est pas automatisée.",
+   "Secrets Manager planifie la rotation et fournit des modèles de fonctions Lambda pour les bases RDS : le mot de passe est mis à jour à la fois dans le secret et dans la base.",
+   "La rotation d'une clé KMS ne change pas le mot de passe de la base ; ce sont deux mécanismes distincts."
+  ],
+  "motsCles": [
+   "tous les 30 jours",
+   "sans intervention manuelle",
+   "le moins de code"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Secrets Manager planifie la rotation et fournit des modèles de fonctions Lambda pour les bases RDS : le mot de passe est mis à jour à la fois dans le secret et dans la base.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela fonctionne mais impose d'écrire, tester et maintenir la fonction ; ce n'est pas le moindre effort demandé.",
+     "serait_bonne_si": "Aucun modèle de rotation n'existait pour le moteur de base utilisé."
+    },
+    "1": {
+     "pourquoi_fausse": "La modification manuelle est exclue par l'énoncé, et la mise à jour de la base n'est pas automatisée.",
+     "serait_bonne_si": "Le changement mensuel manuel était acceptable pour l'équipe."
+    },
+    "2": {
+     "pourquoi_vraie": "Secrets Manager planifie la rotation et fournit des modèles de fonctions Lambda pour les bases RDS : le mot de passe est mis à jour à la fois dans le secret et dans la base."
+    },
+    "3": {
+     "pourquoi_fausse": "La rotation d'une clé KMS ne change pas le mot de passe de la base ; ce sont deux mécanismes distincts.",
+     "serait_bonne_si": "L'exigence portait sur la rotation de la clé de chiffrement au repos."
+    }
+   },
+   "piege": "La rotation d'une clé KMS ne remplace pas la rotation d'un identifiant de base de données.",
+   "pour_retenir": "Rotation de mot de passe RDS sans code : Secrets Manager avec rotation automatique.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Secrets Manager",
+     "diff": "Rotation intégrée des secrets."
+    },
+    {
+     "service": "Parameter Store",
+     "diff": "Stockage de paramètres, sans rotation native."
+    }
+   ],
+   "mots_cles": [
+    "tous les 30 jours",
+    "sans intervention manuelle",
+    "le moins de code"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-07",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "IAM",
+   "OpenID Connect"
+  ],
+  "scenario": "Une équipe déploie son application avec des workflows GitHub Actions qui doivent écrire des artefacts dans un compartiment Amazon S3. Elle stocke actuellement des clés d'accès d'un utilisateur IAM dans les secrets du dépôt. La sécurité exige des identifiants temporaires, sans clé durable stockée côté GitHub.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Créer un fournisseur d'identité SAML dans IAM et déposer le certificat du fournisseur dans les secrets du dépôt",
+   "Utiliser un profil d'instance EC2 attaché au serveur qui héberge le dépôt GitHub",
+   "Créer un fournisseur d'identité OIDC dans IAM et un rôle dont la politique d'approbation est limitée au dépôt voulu",
+   "Remplacer l'utilisateur IAM par un autre utilisateur IAM dont les clés sont renouvelées chaque mois"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le workflow utilise des jetons OIDC, pas des assertions SAML ; cette approche ne fournit pas d'identifiants temporaires automatiquement.",
+   "Les workflows s'exécutent sur l'infrastructure GitHub, pas sur une instance EC2 du client : aucun profil d'instance ne s'applique.",
+   "Le workflow échange son jeton OIDC contre des identifiants temporaires via AssumeRoleWithWebIdentity ; la politique d'approbation restreint le rôle au bon dépôt.",
+   "Ce sont toujours des clés durables stockées côté GitHub, ce que l'énoncé interdit."
+  ],
+  "motsCles": [
+   "identifiants temporaires",
+   "aucune clé durable",
+   "GitHub Actions"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le workflow échange son jeton OIDC contre des identifiants temporaires via AssumeRoleWithWebIdentity ; la politique d'approbation restreint le rôle au bon dépôt.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le workflow utilise des jetons OIDC, pas des assertions SAML ; cette approche ne fournit pas d'identifiants temporaires automatiquement.",
+     "serait_bonne_si": "Les utilisateurs se connectaient à la console AWS par un portail SAML."
+    },
+    "1": {
+     "pourquoi_fausse": "Les workflows s'exécutent sur l'infrastructure GitHub, pas sur une instance EC2 du client : aucun profil d'instance ne s'applique.",
+     "serait_bonne_si": "Les workflows s'exécutaient sur des exécuteurs auto-hébergés sur EC2."
+    },
+    "2": {
+     "pourquoi_vraie": "Le workflow échange son jeton OIDC contre des identifiants temporaires via AssumeRoleWithWebIdentity ; la politique d'approbation restreint le rôle au bon dépôt."
+    },
+    "3": {
+     "pourquoi_fausse": "Ce sont toujours des clés durables stockées côté GitHub, ce que l'énoncé interdit.",
+     "serait_bonne_si": "Des clés durables renouvelées étaient acceptées."
+    }
+   },
+   "piege": "Un fournisseur OIDC et un rôle valent mieux que des clés d'accès stockées dans un dépôt.",
+   "pour_retenir": "Workload externe compatible OIDC : fournisseur d'identité OIDC IAM + rôle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "OIDC",
+     "diff": "Jeton de workflow échangé contre des identifiants temporaires."
+    },
+    {
+     "service": "SAML",
+     "diff": "Fédération des personnes vers la console."
+    }
+   ],
+   "mots_cles": [
+    "identifiants temporaires",
+    "aucune clé durable",
+    "GitHub Actions"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-08",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon ECS",
+   "IAM"
+  ],
+  "scenario": "Une tâche Amazon ECS sur AWS Fargate doit télécharger son image depuis un dépôt Amazon ECR privé, écrire ses journaux dans CloudWatch Logs, puis lire des objets dans un compartiment Amazon S3 depuis le code de l'application. L'équipe veut respecter le moindre privilège avec deux rôles distincts.",
+  "question": "Quelle répartition des permissions est correcte ?",
+  "choix": [
+   "Le rôle d'exécution de tâche pour l'extraction d'image et les journaux, le rôle de tâche pour la lecture S3",
+   "Le rôle de tâche pour l'extraction d'image et les journaux, le rôle d'exécution de tâche pour la lecture S3",
+   "Un profil d'instance EC2 pour l'extraction d'image et la lecture S3, le rôle d'exécution pour les journaux",
+   "Un seul rôle de tâche, sans rôle d'exécution, avec toutes les permissions"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le rôle d'exécution sert à l'agent ECS/Fargate (image, journaux) ; le rôle de tâche fournit les permissions au code de l'application.",
+   "C'est inversé : l'agent n'utilise pas le rôle de tâche, et le code de l'application n'utilise pas le rôle d'exécution.",
+   "Sur Fargate il n'y a pas d'instance EC2 gérée par le client : les profils d'instance ne sont pas disponibles.",
+   "L'agent a besoin du rôle d'exécution pour tirer l'image privée et envoyer les journaux ; deux rôles distincts étaient demandés."
+  ],
+  "motsCles": [
+   "deux rôles distincts",
+   "extraction d'image",
+   "code de l'application"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le rôle d'exécution sert à l'agent ECS/Fargate (image, journaux) ; le rôle de tâche fournit les permissions au code de l'application.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le rôle d'exécution sert à l'agent ECS/Fargate (image, journaux) ; le rôle de tâche fournit les permissions au code de l'application."
+    },
+    "1": {
+     "pourquoi_fausse": "C'est inversé : l'agent n'utilise pas le rôle de tâche, et le code de l'application n'utilise pas le rôle d'exécution.",
+     "serait_bonne_si": "Les noms des rôles étaient échangés dans la définition de tâche."
+    },
+    "2": {
+     "pourquoi_fausse": "Sur Fargate il n'y a pas d'instance EC2 gérée par le client : les profils d'instance ne sont pas disponibles.",
+     "serait_bonne_si": "La tâche s'exécutait sur des instances EC2 du client."
+    },
+    "3": {
+     "pourquoi_fausse": "L'agent a besoin du rôle d'exécution pour tirer l'image privée et envoyer les journaux ; deux rôles distincts étaient demandés.",
+     "serait_bonne_si": "L'image était publique et les journaux désactivés."
+    }
+   },
+   "piege": "Rôle d'exécution = ce dont ECS a besoin ; rôle de tâche = ce dont l'application a besoin.",
+   "pour_retenir": "Image ECR et journaux : rôle d'exécution. Appels AWS du code : rôle de tâche.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Rôle d'exécution",
+     "diff": "Pour l'agent ECS (image, journaux)."
+    },
+    {
+     "service": "Rôle de tâche",
+     "diff": "Pour le code du conteneur."
+    }
+   ],
+   "mots_cles": [
+    "deux rôles distincts",
+    "extraction d'image",
+    "code de l'application"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-09",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Systems Manager",
+   "Amazon EC2"
+  ],
+  "scenario": "Des administrateurs se connectent en SSH à des instances Amazon EC2 Linux situées en sous-réseaux privés, via un serveur bastion public. L'équipe sécurité veut supprimer le port 22 entrant, ne plus gérer de clés SSH et contrôler les accès uniquement par des politiques IAM.",
+  "question": "Quelle solution répond au besoin ?",
+  "choix": [
+   "Distribuer à chaque administrateur une paire de clés EC2 distincte, renouvelée chaque trimestre",
+   "Utiliser AWS Systems Manager Session Manager avec un profil d'instance qui autorise l'agent SSM",
+   "Remplacer le bastion par une instance plus grande et limiter le groupe de sécurité du port 22 aux adresses du bureau",
+   "Placer les instances derrière un Network Load Balancer qui relaie le port 22 vers les administrateurs"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les clés SSH sont encore gérées et le port reste ouvert ; l'accès n'est pas contrôlé par IAM.",
+   "Session Manager ouvre des sessions sans port entrant, sans bastion ni clé SSH ; l'accès est géré par IAM.",
+   "Le port 22 reste ouvert et les clés SSH restent à gérer, ce que l'énoncé veut supprimer.",
+   "Cela expose encore le port 22 et ne supprime ni les clés ni le contrôle par SSH."
+  ],
+  "motsCles": [
+   "supprimer le port 22",
+   "plus de clés SSH",
+   "politiques IAM"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Session Manager ouvre des sessions sans port entrant, sans bastion ni clé SSH ; l'accès est géré par IAM.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les clés SSH sont encore gérées et le port reste ouvert ; l'accès n'est pas contrôlé par IAM.",
+     "serait_bonne_si": "Les clés individuelles étaient acceptées par la politique interne."
+    },
+    "1": {
+     "pourquoi_vraie": "Session Manager ouvre des sessions sans port entrant, sans bastion ni clé SSH ; l'accès est géré par IAM."
+    },
+    "2": {
+     "pourquoi_fausse": "Le port 22 reste ouvert et les clés SSH restent à gérer, ce que l'énoncé veut supprimer.",
+     "serait_bonne_si": "Le port 22 pouvait rester ouvert à des adresses connues."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela expose encore le port 22 et ne supprime ni les clés ni le contrôle par SSH.",
+     "serait_bonne_si": "Le besoin était de répartir des connexions applicatives."
+    }
+   },
+   "piege": "Un bastion durci reste un port ouvert et des clés à gérer : Session Manager supprime les deux.",
+   "pour_retenir": "Accès shell sans port entrant ni clé SSH : Session Manager.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Session Manager",
+     "diff": "Accès par IAM, sans port entrant."
+    },
+    {
+     "service": "Bastion",
+     "diff": "Serveur d'accès exposé, avec clés SSH."
+    }
+   ],
+   "mots_cles": [
+    "supprimer le port 22",
+    "plus de clés SSH",
+    "politiques IAM"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S1-10",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS STS",
+   "IAM"
+  ],
+  "scenario": "Un ingénieur se connecte au compte Dev avec un utilisateur IAM, puis assume le rôle RoleA, qui a le droit d'assumer le rôle RoleB dans le compte Prod. La durée maximale de session de RoleB est réglée à 12 heures. Un script exécute AssumeRole pour RoleB avec DurationSeconds à 7200, en utilisant les identifiants temporaires de RoleA.",
+  "question": "Que se passe-t-il ?",
+  "choix": [
+   "L'appel réussit, mais la session est tronquée à 15 minutes par défaut",
+   "L'appel échoue, car un rôle ne peut jamais assumer un autre rôle",
+   "L'appel échoue, car le chaînage de rôles limite la session à une heure au maximum",
+   "L'appel réussit avec une session de 2 heures, car la durée maximale de RoleB est de 12 heures"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Aucune troncature silencieuse : la valeur demandée supérieure à une heure fait échouer l'appel.",
+   "Un rôle peut assumer un autre rôle (chaînage) si les politiques le permettent ; seule la durée est limitée.",
+   "Quand un rôle est assumé avec les identifiants d'un autre rôle (chaînage), la durée est plafonnée à une heure, quelle que soit la durée maximale du rôle.",
+   "Le chaînage de rôles plafonne la session à une heure et rend l'appel en erreur si la durée demandée la dépasse."
+  ],
+  "motsCles": [
+   "rôle assumé par un rôle",
+   "7200 secondes",
+   "durée maximale de 12 heures"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Quand un rôle est assumé avec les identifiants d'un autre rôle (chaînage), la durée est plafonnée à une heure, quelle que soit la durée maximale du rôle.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Aucune troncature silencieuse : la valeur demandée supérieure à une heure fait échouer l'appel.",
+     "serait_bonne_si": "L'appel n'indiquait pas de durée et utilisait la valeur par défaut."
+    },
+    "1": {
+     "pourquoi_fausse": "Un rôle peut assumer un autre rôle (chaînage) si les politiques le permettent ; seule la durée est limitée.",
+     "serait_bonne_si": "Le rôle RoleB n'avait pas de politique d'approbation pour RoleA."
+    },
+    "2": {
+     "pourquoi_vraie": "Quand un rôle est assumé avec les identifiants d'un autre rôle (chaînage), la durée est plafonnée à une heure, quelle que soit la durée maximale du rôle."
+    },
+    "3": {
+     "pourquoi_fausse": "Le chaînage de rôles plafonne la session à une heure et rend l'appel en erreur si la durée demandée la dépasse.",
+     "serait_bonne_si": "L'ingénieur avait assumé RoleB directement avec son utilisateur IAM."
+    }
+   },
+   "piege": "La durée maximale du rôle ne s'applique pas au chaînage : la limite est d'une heure.",
+   "pour_retenir": "Rôle qui assume un rôle : session d'une heure maximum.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Chaînage de rôles",
+     "diff": "Plafond d'une heure."
+    },
+    {
+     "service": "Assume direct",
+     "diff": "Jusqu'à la durée maximale du rôle."
+    }
+   ],
+   "mots_cles": [
+    "rôle assumé par un rôle",
+    "7200 secondes",
+    "durée maximale de 12 heures"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html"
+  },
+  "serie": 1,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-01",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Directory Service",
+   "AD Connector"
+  ],
+  "scenario": "Une entreprise garde son Microsoft Active Directory sur site comme seule source des comptes. Elle veut que ses employés se connectent à la console de gestion AWS avec leurs identifiants d'entreprise, sans copier l'annuaire dans le cloud ni répliquer de données d'utilisateurs. Un lien réseau privé existe déjà.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Simple AD avec des comptes recréés manuellement pour chaque employé",
+   "Un utilisateur IAM par employé, avec un mot de passe identique à celui de l'annuaire",
+   "AWS Managed Microsoft AD avec une réplication complète des comptes depuis l'annuaire sur site",
+   "AD Connector, qui redirige les requêtes vers l'annuaire sur site sans mettre d'informations en cache"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Il faudrait recréer les comptes et les maintenir à part, sans lien avec l'annuaire d'entreprise.",
+   "Cela duplique les identités et les mots de passe, sans fédération avec l'annuaire d'entreprise.",
+   "Cette option crée un annuaire dans le cloud avec des données répliquées, ce que l'énoncé veut éviter.",
+   "AD Connector sert de passerelle vers l'annuaire existant ; il permet l'accès à la console via des rôles IAM sans stocker de données dans le cloud."
+  ],
+  "motsCles": [
+   "annuaire sur site",
+   "sans copier",
+   "console de gestion"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "AD Connector sert de passerelle vers l'annuaire existant ; il permet l'accès à la console via des rôles IAM sans stocker de données dans le cloud.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Il faudrait recréer les comptes et les maintenir à part, sans lien avec l'annuaire d'entreprise.",
+     "serait_bonne_si": "L'entreprise n'avait pas d'annuaire et voulait un petit annuaire autonome."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela duplique les identités et les mots de passe, sans fédération avec l'annuaire d'entreprise.",
+     "serait_bonne_si": "Moins de dix employés accédaient à la console."
+    },
+    "2": {
+     "pourquoi_fausse": "Cette option crée un annuaire dans le cloud avec des données répliquées, ce que l'énoncé veut éviter.",
+     "serait_bonne_si": "Des charges Windows dans AWS avaient besoin d'un annuaire hébergé dans le cloud."
+    },
+    "3": {
+     "pourquoi_vraie": "AD Connector sert de passerelle vers l'annuaire existant ; il permet l'accès à la console via des rôles IAM sans stocker de données dans le cloud."
+    }
+   },
+   "piege": "AD Connector ne stocke rien dans le cloud : il relaie vers l'annuaire existant.",
+   "pour_retenir": "Annuaire sur site conservé, aucune donnée dans le cloud : AD Connector.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "AD Connector",
+     "diff": "Relais vers l'annuaire sur site."
+    },
+    {
+     "service": "Managed Microsoft AD",
+     "diff": "Annuaire hébergé dans AWS."
+    }
+   ],
+   "mots_cles": [
+    "annuaire sur site",
+    "sans copier",
+    "console de gestion"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-02",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Organizations",
+   "SCP",
+   "IAM"
+  ],
+  "scenario": "Dans une organisation, un administrateur retire la politique FullAWSAccess d'un compte membre et attache à la place une SCP qui autorise s3:* et rien d'autre. Un utilisateur de ce compte, sans aucune politique IAM, tente de lister un compartiment Amazon S3 du compte.",
+  "question": "Quel est le résultat ?",
+  "choix": [
+   "L'appel réussit, car l'utilisateur appartient au compte propriétaire du compartiment",
+   "L'appel est refusé, car une SCP ne donne aucune permission et l'utilisateur n'a pas de politique IAM",
+   "L'appel est refusé, car la SCP doit toujours inclure le service IAM pour autoriser s3:*",
+   "L'appel réussit, car la SCP autorise s3:* sur tout le compte"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Dans un même compte, il faut tout de même une politique d'identité ou de ressource qui accorde l'accès.",
+   "Une SCP fixe seulement un plafond ; les permissions doivent venir de politiques d'identité ou de ressources.",
+   "Aucune règle n'exige d'inclure IAM : le refus vient de l'absence de permission accordée.",
+   "Une SCP n'accorde jamais de permissions : elle ne fait que limiter ce que les politiques IAM peuvent accorder."
+  ],
+  "motsCles": [
+   "retire FullAWSAccess",
+   "autorise s3:* et rien d'autre",
+   "sans aucune politique IAM"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une SCP fixe seulement un plafond ; les permissions doivent venir de politiques d'identité ou de ressources.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Dans un même compte, il faut tout de même une politique d'identité ou de ressource qui accorde l'accès.",
+     "serait_bonne_si": "Une politique du compartiment accordait l'accès à l'utilisateur."
+    },
+    "1": {
+     "pourquoi_vraie": "Une SCP fixe seulement un plafond ; les permissions doivent venir de politiques d'identité ou de ressources."
+    },
+    "2": {
+     "pourquoi_fausse": "Aucune règle n'exige d'inclure IAM : le refus vient de l'absence de permission accordée.",
+     "serait_bonne_si": "La SCP devait aussi servir à gérer les utilisateurs du compte."
+    },
+    "3": {
+     "pourquoi_fausse": "Une SCP n'accorde jamais de permissions : elle ne fait que limiter ce que les politiques IAM peuvent accorder.",
+     "serait_bonne_si": "L'utilisateur avait une politique IAM autorisant s3:ListBucket."
+    }
+   },
+   "piege": "Une SCP « Allow » n'est jamais une autorisation : il faut aussi une politique IAM ou de ressource.",
+   "pour_retenir": "SCP = plafond ; les permissions viennent des politiques IAM.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SCP",
+     "diff": "Plafond de permissions."
+    },
+    {
+     "service": "Politique IAM",
+     "diff": "Accorde les permissions."
+    }
+   ],
+   "mots_cles": [
+    "retire FullAWSAccess",
+    "autorise s3:* et rien d'autre",
+    "sans aucune politique IAM"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-03",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Systems Manager",
+   "Parameter Store"
+  ],
+  "scenario": "Une application lit plusieurs milliers de valeurs de configuration, dont des mots de passe, au démarrage. Chaque valeur fait moins de 4 Ko, aucune rotation automatique n'est nécessaire et il n'y a pas de partage entre comptes. L'équipe veut des valeurs chiffrées au coût le plus bas possible.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Des paramètres SecureString de niveau standard dans Parameter Store",
+   "Un secret AWS Secrets Manager par valeur, sans rotation activée",
+   "Des variables d'environnement en clair dans la définition de chaque tâche ou fonction",
+   "Des paramètres SecureString de niveau avancé dans Parameter Store"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le niveau standard n'entraîne aucuns frais supplémentaires et accepte les valeurs de moins de 4 Ko ; SecureString les chiffre.",
+   "Chaque secret est facturé mensuellement : bien plus cher que le niveau standard pour des milliers de valeurs sans rotation.",
+   "Les mots de passe ne seraient pas chiffrés, ce que l'énoncé exige.",
+   "Le niveau avancé est facturé et n'apporte rien ici : taille, quota et partage ne l'exigent pas."
+  ],
+  "motsCles": [
+   "moins de 4 Ko",
+   "valeurs chiffrées",
+   "le plus bas possible"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le niveau standard n'entraîne aucuns frais supplémentaires et accepte les valeurs de moins de 4 Ko ; SecureString les chiffre.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le niveau standard n'entraîne aucuns frais supplémentaires et accepte les valeurs de moins de 4 Ko ; SecureString les chiffre."
+    },
+    "1": {
+     "pourquoi_fausse": "Chaque secret est facturé mensuellement : bien plus cher que le niveau standard pour des milliers de valeurs sans rotation.",
+     "serait_bonne_si": "La rotation automatique de chaque valeur était requise."
+    },
+    "2": {
+     "pourquoi_fausse": "Les mots de passe ne seraient pas chiffrés, ce que l'énoncé exige.",
+     "serait_bonne_si": "Les valeurs n'étaient pas sensibles."
+    },
+    "3": {
+     "pourquoi_fausse": "Le niveau avancé est facturé et n'apporte rien ici : taille, quota et partage ne l'exigent pas.",
+     "serait_bonne_si": "Des valeurs dépassaient 4 Ko ou devaient être partagées entre comptes."
+    }
+   },
+   "piege": "Le niveau standard de Parameter Store est gratuit et suffit pour des valeurs de moins de 4 Ko.",
+   "pour_retenir": "Secrets sans rotation à petit coût : SecureString standard.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Parameter Store standard",
+     "diff": "Sans frais supplémentaires, 4 Ko."
+    },
+    {
+     "service": "Secrets Manager",
+     "diff": "Facturé par secret, avec rotation."
+    }
+   ],
+   "mots_cles": [
+    "moins de 4 Ko",
+    "valeurs chiffrées",
+    "le plus bas possible"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-04",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "S3 Block Public Access"
+  ],
+  "scenario": "Un administrateur a découvert qu'un développeur a rendu un compartiment Amazon S3 public avec une politique de compartiment. L'entreprise veut empêcher durablement que des compartiments du compte deviennent publics par politique ou par liste de contrôle d'accès, même si un utilisateur modifie les paramètres d'un compartiment.",
+  "question": "Quelle mesure choisir ?",
+  "choix": [
+   "Activer le versionnement et le verrouillage d'objet sur tous les compartiments",
+   "Activer le blocage de l'accès public sur chaque compartiment existant seulement",
+   "Ajouter une règle de cycle de vie qui supprime les objets publics chaque nuit",
+   "Activer les quatre paramètres de blocage de l'accès public au niveau du compte"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Ces fonctions protègent contre la suppression ou l'écrasement, pas contre l'accès public.",
+   "Un utilisateur pourrait le désactiver sur un compartiment, et les futurs compartiments ne sont pas couverts.",
+   "Une règle de cycle de vie gère l'expiration des objets, pas l'accès public ; les objets resteraient publics jusque-là.",
+   "Les paramètres de niveau compte s'appliquent à tous les compartiments et priment sur un réglage plus permissif d'un compartiment."
+  ],
+  "motsCles": [
+   "durablement",
+   "même si un utilisateur modifie",
+   "au niveau du compte"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les paramètres de niveau compte s'appliquent à tous les compartiments et priment sur un réglage plus permissif d'un compartiment.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Ces fonctions protègent contre la suppression ou l'écrasement, pas contre l'accès public.",
+     "serait_bonne_si": "Le besoin portait sur l'immuabilité des données."
+    },
+    "1": {
+     "pourquoi_fausse": "Un utilisateur pourrait le désactiver sur un compartiment, et les futurs compartiments ne sont pas couverts.",
+     "serait_bonne_si": "Le compte ne contenait qu'un seul compartiment, jamais modifié."
+    },
+    "2": {
+     "pourquoi_fausse": "Une règle de cycle de vie gère l'expiration des objets, pas l'accès public ; les objets resteraient publics jusque-là.",
+     "serait_bonne_si": "Les objets publics devaient être détruits après un délai."
+    },
+    "3": {
+     "pourquoi_vraie": "Les paramètres de niveau compte s'appliquent à tous les compartiments et priment sur un réglage plus permissif d'un compartiment."
+    }
+   },
+   "piege": "Le blocage de l'accès public au niveau du compte couvre aussi les futurs compartiments.",
+   "pour_retenir": "Empêcher tout compartiment public : Block Public Access au niveau du compte.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Block Public Access",
+     "diff": "Bloque l'accès public par politique ou ACL."
+    },
+    {
+     "service": "Versionnement",
+     "diff": "Protège contre la suppression."
+    }
+   ],
+   "mots_cles": [
+    "durablement",
+    "même si un utilisateur modifie",
+    "au niveau du compte"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-05",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Cognito",
+   "Amazon S3"
+  ],
+  "scenario": "Une application mobile permet à des utilisateurs de se connecter avec leur compte Google ou Apple. Chaque utilisateur doit ensuite télécharger des fichiers directement dans un compartiment Amazon S3, avec des identifiants AWS temporaires limités à son préfixe. L'équipe ne veut créer aucun utilisateur IAM.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Un groupe d'identités Amazon Cognito qui échange l'identité sociale contre des identifiants AWS temporaires liés à un rôle",
+   "Un groupe d'utilisateurs Cognito seul, dont les jetons sont envoyés directement à Amazon S3",
+   "Un compartiment S3 public en écriture, protégé par un nom d'objet difficile à deviner",
+   "Un utilisateur IAM par personne, avec des clés d'accès enregistrées dans l'application"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Un groupe d'identités délivre des identifiants AWS temporaires aux utilisateurs authentifiés par un fournisseur externe, selon le rôle IAM associé.",
+   "Un groupe d'utilisateurs authentifie et délivre des jetons, mais S3 n'accepte pas ces jetons comme identifiants AWS.",
+   "N'importe qui pourrait écrire dans le compartiment : aucun contrôle par utilisateur.",
+   "L'énoncé interdit la création d'utilisateurs IAM, et des clés durables dans une application sont dangereuses."
+  ],
+  "motsCles": [
+   "Google ou Apple",
+   "identifiants AWS temporaires",
+   "aucun utilisateur IAM"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un groupe d'identités délivre des identifiants AWS temporaires aux utilisateurs authentifiés par un fournisseur externe, selon le rôle IAM associé.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Un groupe d'identités délivre des identifiants AWS temporaires aux utilisateurs authentifiés par un fournisseur externe, selon le rôle IAM associé."
+    },
+    "1": {
+     "pourquoi_fausse": "Un groupe d'utilisateurs authentifie et délivre des jetons, mais S3 n'accepte pas ces jetons comme identifiants AWS.",
+     "serait_bonne_si": "Les jetons servaient à appeler une API protégée par un autorisateur Cognito."
+    },
+    "2": {
+     "pourquoi_fausse": "N'importe qui pourrait écrire dans le compartiment : aucun contrôle par utilisateur.",
+     "serait_bonne_si": "Les fichiers étaient anonymes et sans importance."
+    },
+    "3": {
+     "pourquoi_fausse": "L'énoncé interdit la création d'utilisateurs IAM, et des clés durables dans une application sont dangereuses.",
+     "serait_bonne_si": "L'application était réservée à quelques administrateurs."
+    }
+   },
+   "piege": "Le groupe d'utilisateurs authentifie ; le groupe d'identités donne l'accès AWS.",
+   "pour_retenir": "Utilisateurs d'application avec accès direct à AWS : groupe d'identités Cognito.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Groupe d'identités",
+     "diff": "Identifiants AWS temporaires."
+    },
+    {
+     "service": "Groupe d'utilisateurs",
+     "diff": "Annuaire et jetons."
+    }
+   ],
+   "mots_cles": [
+    "Google ou Apple",
+    "identifiants AWS temporaires",
+    "aucun utilisateur IAM"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-06",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS KMS"
+  ],
+  "scenario": "Une équipe crée une clé KMS dont la politique ne nomme qu'un seul utilisateur IAM comme administrateur, sans instruction pour le compte lui-même. Plus tard, cet utilisateur est supprimé. Plus personne dans le compte ne peut gérer la clé, ni modifier sa politique.",
+  "question": "Quelle conséquence documentée faut-il retenir ?",
+  "choix": [
+   "Le compte racine retrouve automatiquement l'accès, car il est propriétaire de toutes les clés",
+   "La clé est supprimée automatiquement après sept jours, avec perte définitive des données chiffrées",
+   "La clé devient ingérable et il faut contacter AWS Support pour retrouver l'accès",
+   "La clé reste administrable par tout utilisateur IAM ayant la politique AdministratorAccess"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le compte racine n'a accès à la clé que si la politique le prévoit ; sans instruction, il n'a aucun droit sur elle.",
+   "Aucune suppression automatique : la clé subsiste mais ne peut plus être administrée.",
+   "Une politique de clé ne donne rien au compte par défaut ; si le seul principal autorisé est supprimé, la clé n'est plus gérable sans l'aide du support AWS.",
+   "Une politique IAM est sans effet si la politique de clé n'autorise pas le compte à l'utiliser."
+  ],
+  "motsCles": [
+   "un seul utilisateur",
+   "sans instruction pour le compte",
+   "supprimé"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une politique de clé ne donne rien au compte par défaut ; si le seul principal autorisé est supprimé, la clé n'est plus gérable sans l'aide du support AWS.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le compte racine n'a accès à la clé que si la politique le prévoit ; sans instruction, il n'a aucun droit sur elle.",
+     "serait_bonne_si": "La politique contenait l'instruction du compte racine."
+    },
+    "1": {
+     "pourquoi_fausse": "Aucune suppression automatique : la clé subsiste mais ne peut plus être administrée.",
+     "serait_bonne_si": "Une suppression de clé avait été planifiée par l'administrateur."
+    },
+    "2": {
+     "pourquoi_vraie": "Une politique de clé ne donne rien au compte par défaut ; si le seul principal autorisé est supprimé, la clé n'est plus gérable sans l'aide du support AWS."
+    },
+    "3": {
+     "pourquoi_fausse": "Une politique IAM est sans effet si la politique de clé n'autorise pas le compte à l'utiliser.",
+     "serait_bonne_si": "La politique de clé déléguait l'accès aux politiques IAM du compte."
+    }
+   },
+   "piege": "Garder dans la politique de clé l'instruction du compte pour éviter une clé ingérable.",
+   "pour_retenir": "Politique de clé trop restrictive : risque de clé ingérable, contact du support.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instruction du compte",
+     "diff": "Évite le verrouillage de la clé."
+    },
+    {
+     "service": "Administrateur unique",
+     "diff": "Point de défaillance."
+    }
+   ],
+   "mots_cles": [
+    "un seul utilisateur",
+    "sans instruction pour le compte",
+    "supprimé"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-07",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "Object Ownership"
+  ],
+  "scenario": "Un partenaire, dans un autre compte AWS, dépose des fichiers dans un compartiment Amazon S3 de l'entreprise. Les objets restent la propriété du compte du partenaire, et l'équipe ne peut ni les lire ni les supprimer malgré la politique du compartiment. Elle veut que le propriétaire du compartiment possède tous les objets, sans gérer d'ACL objet par objet.",
+  "question": "Quel réglage appliquer ?",
+  "choix": [
+   "Propriété des objets réglée sur « Object writer », avec une ACL accordée à l'équipe sur chaque objet",
+   "Activer la réplication entre Régions vers un second compartiment du partenaire",
+   "Propriété des objets réglée sur « Bucket owner enforced », qui désactive les ACL",
+   "Activer le versionnement du compartiment pour que l'équipe récupère les objets du partenaire"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le compte qui écrit reste propriétaire et les ACL doivent être gérées objet par objet, ce que l'énoncé refuse.",
+   "La réplication copie des objets mais ne règle pas la propriété dans le compartiment d'origine.",
+   "Avec ce réglage, le propriétaire du compartiment possède chaque objet et l'accès se gère par politiques, sans ACL.",
+   "Le versionnement ne change pas le propriétaire des objets."
+  ],
+  "motsCles": [
+   "propriétaire du compartiment",
+   "sans gérer d'ACL",
+   "autre compte"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Avec ce réglage, le propriétaire du compartiment possède chaque objet et l'accès se gère par politiques, sans ACL.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le compte qui écrit reste propriétaire et les ACL doivent être gérées objet par objet, ce que l'énoncé refuse.",
+     "serait_bonne_si": "Le partenaire devait rester propriétaire de ses objets."
+    },
+    "1": {
+     "pourquoi_fausse": "La réplication copie des objets mais ne règle pas la propriété dans le compartiment d'origine.",
+     "serait_bonne_si": "Le besoin portait sur une copie de secours dans une autre Région."
+    },
+    "2": {
+     "pourquoi_vraie": "Avec ce réglage, le propriétaire du compartiment possède chaque objet et l'accès se gère par politiques, sans ACL."
+    },
+    "3": {
+     "pourquoi_fausse": "Le versionnement ne change pas le propriétaire des objets.",
+     "serait_bonne_si": "Le problème portait sur des objets écrasés par erreur."
+    }
+   },
+   "piege": "Bucket owner enforced est le réglage par défaut des nouveaux compartiments ; il peut aussi s'appliquer à un compartiment existant.",
+   "pour_retenir": "Objets écrits par un autre compte et ACL inutiles : Bucket owner enforced.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Bucket owner enforced",
+     "diff": "ACL désactivées, propriétaire unique."
+    },
+    {
+     "service": "Object writer",
+     "diff": "Le compte qui écrit possède l'objet."
+    }
+   ],
+   "mots_cles": [
+    "propriétaire du compartiment",
+    "sans gérer d'ACL",
+    "autre compte"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-08",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Lambda",
+   "Amazon S3",
+   "IAM"
+  ],
+  "scenario": "Une fonction AWS Lambda du compte A doit être invoquée par les événements d'un compartiment Amazon S3 du même compte. Le rôle d'exécution de la fonction est correct, mais les notifications S3 ne déclenchent jamais la fonction. L'équipe veut accorder le droit d'invocation au service S3, uniquement pour ce compartiment.",
+  "question": "Quelle correction appliquer ?",
+  "choix": [
+   "Placer la fonction dans un VPC avec un point de terminaison de passerelle S3",
+   "Ajouter lambda:InvokeFunction au rôle d'exécution de la fonction pour s3.amazonaws.com",
+   "Ajouter à la politique basée sur les ressources de la fonction une autorisation pour s3.amazonaws.com, limitée à l'ARN du compartiment",
+   "Ajouter une politique au compartiment qui autorise le rôle d'exécution de la fonction à lire les objets"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le réseau ne détermine pas qui a le droit d'invoquer la fonction.",
+   "Le rôle d'exécution définit ce que la fonction peut faire, pas qui peut l'invoquer.",
+   "Pour qu'un service invoque une fonction, c'est la politique de ressources de la fonction qui doit l'autoriser, avec une condition sur la source.",
+   "Cela concerne la lecture des objets par la fonction, pas le droit de S3 d'invoquer la fonction."
+  ],
+  "motsCles": [
+   "notifications S3",
+   "politique basée sur les ressources",
+   "uniquement pour ce compartiment"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Pour qu'un service invoque une fonction, c'est la politique de ressources de la fonction qui doit l'autoriser, avec une condition sur la source.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le réseau ne détermine pas qui a le droit d'invoquer la fonction.",
+     "serait_bonne_si": "La fonction ne parvenait pas à joindre S3 depuis son VPC."
+    },
+    "1": {
+     "pourquoi_fausse": "Le rôle d'exécution définit ce que la fonction peut faire, pas qui peut l'invoquer.",
+     "serait_bonne_si": "La fonction devait appeler elle-même d'autres fonctions."
+    },
+    "2": {
+     "pourquoi_vraie": "Pour qu'un service invoque une fonction, c'est la politique de ressources de la fonction qui doit l'autoriser, avec une condition sur la source."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela concerne la lecture des objets par la fonction, pas le droit de S3 d'invoquer la fonction.",
+     "serait_bonne_si": "La fonction n'arrivait pas à lire les objets déjà notifiés."
+    }
+   },
+   "piege": "Le rôle d'exécution dit ce que la fonction fait ; la politique de ressources dit qui l'invoque.",
+   "pour_retenir": "Service qui doit invoquer Lambda : politique de ressources de la fonction.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Politique de ressources",
+     "diff": "Qui peut invoquer la fonction."
+    },
+    {
+     "service": "Rôle d'exécution",
+     "diff": "Ce que la fonction peut faire."
+    }
+   ],
+   "mots_cles": [
+    "notifications S3",
+    "politique basée sur les ressources",
+    "uniquement pour ce compartiment"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-09",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "AWS Organizations"
+  ],
+  "scenario": "Une entreprise partage un compartiment Amazon S3 avec les 80 comptes de son organisation AWS. De nouveaux comptes sont créés chaque semaine et doivent obtenir la lecture automatiquement. Aucun accès ne doit être possible depuis des comptes extérieurs à l'organisation. L'équipe réécrit la politique du compartiment.",
+  "question": "Quelle condition de politique utiliser ?",
+  "choix": [
+   "aws:SourceAccount avec la liste des 80 numéros de compte",
+   "aws:SourceVpce avec l'identifiant d'un point de terminaison de passerelle",
+   "aws:PrincipalTag avec une étiquette Organisation sur tous les rôles",
+   "aws:PrincipalOrgID avec l'identifiant de l'organisation"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cette liste doit être mise à jour à chaque nouveau compte, ce qui contredit l'accès automatique.",
+   "Cette condition limite l'accès à un point de terminaison, pas à une organisation.",
+   "Chaque rôle devrait être étiqueté à la main, et rien ne garantit l'appartenance à l'organisation.",
+   "La clé compare l'organisation du principal appelant : les comptes ajoutés à l'organisation sont couverts sans modifier la politique."
+  ],
+  "motsCles": [
+   "nouveaux comptes chaque semaine",
+   "comptes extérieurs",
+   "organisation"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La clé compare l'organisation du principal appelant : les comptes ajoutés à l'organisation sont couverts sans modifier la politique.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cette liste doit être mise à jour à chaque nouveau compte, ce qui contredit l'accès automatique.",
+     "serait_bonne_si": "L'organisation était figée, sans nouveaux comptes."
+    },
+    "1": {
+     "pourquoi_fausse": "Cette condition limite l'accès à un point de terminaison, pas à une organisation.",
+     "serait_bonne_si": "Tous les accès passaient par un seul point de terminaison de VPC."
+    },
+    "2": {
+     "pourquoi_fausse": "Chaque rôle devrait être étiqueté à la main, et rien ne garantit l'appartenance à l'organisation.",
+     "serait_bonne_si": "Les étiquettes étaient imposées par une SCP et vérifiées."
+    },
+    "3": {
+     "pourquoi_vraie": "La clé compare l'organisation du principal appelant : les comptes ajoutés à l'organisation sont couverts sans modifier la politique."
+    }
+   },
+   "piege": "aws:PrincipalOrgID remplace une liste de comptes qu'il faudrait tenir à jour.",
+   "pour_retenir": "Accès pour toute une organisation, y compris futurs comptes : aws:PrincipalOrgID.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "aws:PrincipalOrgID",
+     "diff": "Tous les comptes de l'organisation."
+    },
+    {
+     "service": "aws:SourceAccount",
+     "diff": "Comptes listés un à un."
+    }
+   ],
+   "mots_cles": [
+    "nouveaux comptes chaque semaine",
+    "comptes extérieurs",
+    "organisation"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ },
+ {
+  "id": "M1.1-S2-10",
+  "lesson_id": "1.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon API Gateway",
+   "Amazon Cognito"
+  ],
+  "scenario": "Une application web appelle une API REST Amazon API Gateway. Les utilisateurs se connectent à un groupe d'utilisateurs Amazon Cognito. Seuls les utilisateurs authentifiés doivent pouvoir appeler l'API, et l'équipe veut éviter d'écrire du code de vérification de jeton.",
+  "question": "Quelle option choisir ?",
+  "choix": [
+   "Un autorisateur Lambda qui valide le jeton avec du code écrit par l'équipe",
+   "Un autorisateur de type groupes d'utilisateurs Cognito sur les méthodes de l'API",
+   "Une clé d'API intégrée au code JavaScript de l'application web",
+   "Un groupe d'identités Cognito avec l'autorisation AWS_IAM sur les méthodes, sans jeton de groupe d'utilisateurs"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Cela fonctionne mais impose du code à écrire et à maintenir, ce que l'énoncé veut éviter.",
+   "API Gateway valide lui-même le jeton du groupe d'utilisateurs transmis dans l'en-tête Authorization, sans code personnalisé.",
+   "Une clé d'API n'authentifie pas les utilisateurs et serait visible par tous dans le code client.",
+   "L'autorisation AWS_IAM exige des appels signés avec des identifiants AWS temporaires, ce qui complique le scénario."
+  ],
+  "motsCles": [
+   "groupe d'utilisateurs Cognito",
+   "utilisateurs authentifiés",
+   "sans code"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "API Gateway valide lui-même le jeton du groupe d'utilisateurs transmis dans l'en-tête Authorization, sans code personnalisé.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela fonctionne mais impose du code à écrire et à maintenir, ce que l'énoncé veut éviter.",
+     "serait_bonne_si": "La validation devait appliquer des règles métier spécifiques."
+    },
+    "1": {
+     "pourquoi_vraie": "API Gateway valide lui-même le jeton du groupe d'utilisateurs transmis dans l'en-tête Authorization, sans code personnalisé."
+    },
+    "2": {
+     "pourquoi_fausse": "Une clé d'API n'authentifie pas les utilisateurs et serait visible par tous dans le code client.",
+     "serait_bonne_si": "L'API servait seulement à mesurer l'usage par client."
+    },
+    "3": {
+     "pourquoi_fausse": "L'autorisation AWS_IAM exige des appels signés avec des identifiants AWS temporaires, ce qui complique le scénario.",
+     "serait_bonne_si": "Les clients devaient signer leurs requêtes avec des identifiants AWS."
+    }
+   },
+   "piege": "Les clés d'API servent à mesurer et limiter, pas à authentifier des utilisateurs.",
+   "pour_retenir": "API REST + groupe d'utilisateurs Cognito : autorisateur COGNITO_USER_POOLS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Autorisateur Cognito",
+     "diff": "Jeton validé par API Gateway."
+    },
+    {
+     "service": "Autorisateur Lambda",
+     "diff": "Validation par du code personnalisé."
+    }
+   ],
+   "mots_cles": [
+    "groupe d'utilisateurs Cognito",
+    "utilisateurs authentifiés",
+    "sans code"
+   ],
+   "lesson_id": "1.1",
+   "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
+  },
+  "serie": 2,
+  "module": "1.1"
+ }
+]

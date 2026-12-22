@@ -1,0 +1,1557 @@
+[
+ {
+  "id": "M2.1-S1-01",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon SQS",
+   "AWS Lambda"
+  ],
+  "scenario": "Une fonction AWS Lambda de 120 secondes de délai maximal traite des messages d'une file Amazon SQS standard dont le délai de visibilité est resté à 30 secondes. Certains messages sont traités deux fois en parallèle, car ils redeviennent visibles avant la fin du traitement. L'équipe veut suivre la recommandation AWS pour ce type de déclencheur.",
+  "question": "Quelle modification corrige le problème ?",
+  "choix": [
+   "Fixer le délai de visibilité de la file à 90 secondes, soit moins que le délai maximal de la fonction",
+   "Réduire la durée de rétention des messages de la file à 60 secondes",
+   "Fixer le délai de visibilité de la file à 720 secondes, soit six fois le délai maximal de la fonction",
+   "Activer le sondage long avec une attente de 20 secondes sur la réception des messages"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Un délai de visibilité inférieur au délai de la fonction laisse les messages redevenir visibles pendant le traitement, donc les doublons continuent.",
+   "La rétention fixe la durée de conservation d'un message dans la file ; la réduire fait perdre des messages sans empêcher les doublons.",
+   "AWS recommande un délai de visibilité d'au moins six fois le délai de la fonction : le message reste invisible pendant le traitement et les nouvelles tentatives en cas de limitation.",
+   "Le sondage long réduit les réceptions vides ; il ne prolonge pas l'invisibilité d'un message en cours de traitement."
+  ],
+  "motsCles": [
+   "six fois",
+   "délai de visibilité",
+   "traités deux fois"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "AWS recommande un délai de visibilité d'au moins six fois le délai de la fonction : le message reste invisible pendant le traitement et les nouvelles tentatives en cas de limitation.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un délai de visibilité inférieur au délai de la fonction laisse les messages redevenir visibles pendant le traitement, donc les doublons continuent.",
+     "serait_bonne_si": "Le délai maximal de la fonction était de 60 secondes et la limitation n'était pas un sujet."
+    },
+    "1": {
+     "pourquoi_fausse": "La rétention fixe la durée de conservation d'un message dans la file ; la réduire fait perdre des messages sans empêcher les doublons.",
+     "serait_bonne_si": "Les messages devaient être supprimés s'ils n'étaient pas traités dans la minute."
+    },
+    "2": {
+     "pourquoi_vraie": "AWS recommande un délai de visibilité d'au moins six fois le délai de la fonction : le message reste invisible pendant le traitement et les nouvelles tentatives en cas de limitation."
+    },
+    "3": {
+     "pourquoi_fausse": "Le sondage long réduit les réceptions vides ; il ne prolonge pas l'invisibilité d'un message en cours de traitement.",
+     "serait_bonne_si": "Le problème portait sur le coût des requêtes vides et non sur les doublons."
+    }
+   },
+   "piege": "Le sondage long semble proche mais ne règle pas l'invisibilité des messages en cours de traitement.",
+   "pour_retenir": "Lambda + SQS : délai de visibilité de la file ≥ 6 × délai de la fonction.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Délai de visibilité",
+     "diff": "Durée pendant laquelle un message reçu est masqué."
+    },
+    {
+     "service": "Rétention",
+     "diff": "Durée de conservation d'un message dans la file."
+    }
+   ],
+   "mots_cles": [
+    "six fois",
+    "délai de visibilité",
+    "traités deux fois"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-02",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Lambda",
+   "Amazon SQS",
+   "Amazon RDS"
+  ],
+  "scenario": "Une fonction AWS Lambda est déclenchée par une file Amazon SQS standard et écrit chaque message dans une base Amazon RDS qui accepte au plus 40 connexions simultanées. Lors d'un pic, des centaines de messages arrivent et la fonction monte en puissance, ce qui sature la base. Aucun message ne doit être perdu ni envoyé dans la file de rebut à cause de la limitation.",
+  "question": "Quel réglage protège la base ?",
+  "choix": [
+   "Fixer une simultanéité réservée de 20 sur la fonction elle-même",
+   "Fixer une simultanéité maximale de 20 sur le mappage de source d'événements SQS de la fonction",
+   "Réduire la taille de lot du mappage de source d'événements à un message par invocation",
+   "Fixer une simultanéité provisionnée de 20 sur la fonction"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les invocations excédentaires sont limitées après la lecture : les messages retournent dans la file, se voient réessayés et peuvent atteindre la file de rebut.",
+   "Lambda cesse alors de lire plus de messages que la limite autorise : les messages restent dans la file au lieu d'être refusés et retentés.",
+   "Cela multiplie les invocations et les connexions simultanées possibles ; la simultanéité n'est pas plafonnée.",
+   "La simultanéité provisionnée préinitialise des environnements et ne plafonne pas le nombre d'exécutions parallèles."
+  ],
+  "motsCles": [
+   "sans perdre",
+   "à cause de la limitation",
+   "40 connexions"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Lambda cesse alors de lire plus de messages que la limite autorise : les messages restent dans la file au lieu d'être refusés et retentés.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les invocations excédentaires sont limitées après la lecture : les messages retournent dans la file, se voient réessayés et peuvent atteindre la file de rebut.",
+     "serait_bonne_si": "Le déclencheur était une invocation synchrone depuis un équilibreur de charge."
+    },
+    "1": {
+     "pourquoi_vraie": "Lambda cesse alors de lire plus de messages que la limite autorise : les messages restent dans la file au lieu d'être refusés et retentés."
+    },
+    "2": {
+     "pourquoi_fausse": "Cela multiplie les invocations et les connexions simultanées possibles ; la simultanéité n'est pas plafonnée.",
+     "serait_bonne_si": "Le problème venait d'un lot trop long à traiter."
+    },
+    "3": {
+     "pourquoi_fausse": "La simultanéité provisionnée préinitialise des environnements et ne plafonne pas le nombre d'exécutions parallèles.",
+     "serait_bonne_si": "Le besoin était de réduire les démarrages à froid."
+    }
+   },
+   "piege": "La simultanéité réservée limite la fonction mais fait réessayer les messages limités, avec risque de rebut.",
+   "pour_retenir": "Plafonner Lambda sur SQS sans rebut : simultanéité maximale du mappage de source d'événements.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Simultanéité maximale (mappage)",
+     "diff": "Limite la lecture des messages."
+    },
+    {
+     "service": "Simultanéité réservée",
+     "diff": "Limite la fonction, messages limités réessayés."
+    }
+   ],
+   "mots_cles": [
+    "sans perdre",
+    "à cause de la limitation",
+    "40 connexions"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-03",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon SQS FIFO"
+  ],
+  "scenario": "Un service de facturation lit une file Amazon SQS. Lorsqu'un délai d'attente réseau survient, le producteur renvoie la même commande, parfois deux minutes plus tard, et la commande est facturée deux fois. Le débit est modeste et l'ordre des messages n'a pas d'importance. L'équipe veut empêcher les doublons dans la file elle-même.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Une file standard dont le délai de visibilité est porté à douze heures",
+   "Une file FIFO où l'identifiant de déduplication du message est l'horodatage d'envoi, unique à chaque tentative",
+   "Une file standard avec un délai de livraison de quinze minutes sur chaque message",
+   "Une file FIFO où l'identifiant de déduplication du message est le numéro de commande"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le délai de visibilité masque un message reçu ; il n'empêche pas l'arrivée d'un second message identique dans la file.",
+   "Chaque renvoi porte un horodatage différent : Amazon SQS le considère comme un nouveau message et le doublon passe.",
+   "Un délai de livraison retarde l'apparition des messages mais ne supprime aucun doublon.",
+   "Une file FIFO ignore tout message renvoyé avec le même identifiant de déduplication pendant l'intervalle de cinq minutes, ce qui couvre un renvoi après deux minutes."
+  ],
+  "motsCles": [
+   "deux minutes plus tard",
+   "dans la file elle-même"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une file FIFO ignore tout message renvoyé avec le même identifiant de déduplication pendant l'intervalle de cinq minutes, ce qui couvre un renvoi après deux minutes.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le délai de visibilité masque un message reçu ; il n'empêche pas l'arrivée d'un second message identique dans la file.",
+     "serait_bonne_si": "Le doublon venait d'un consommateur qui retraitait un même message."
+    },
+    "1": {
+     "pourquoi_fausse": "Chaque renvoi porte un horodatage différent : Amazon SQS le considère comme un nouveau message et le doublon passe.",
+     "serait_bonne_si": "Les renvois reprenaient exactement le même horodatage d'origine."
+    },
+    "2": {
+     "pourquoi_fausse": "Un délai de livraison retarde l'apparition des messages mais ne supprime aucun doublon.",
+     "serait_bonne_si": "Le traitement devait seulement attendre quinze minutes avant de démarrer."
+    },
+    "3": {
+     "pourquoi_vraie": "Une file FIFO ignore tout message renvoyé avec le même identifiant de déduplication pendant l'intervalle de cinq minutes, ce qui couvre un renvoi après deux minutes."
+    }
+   },
+   "piege": "La déduplication FIFO n'agit que si l'identifiant est identique d'une tentative à l'autre.",
+   "pour_retenir": "Doublons à l'envoi : file FIFO + identifiant de déduplication stable (fenêtre de 5 minutes).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Déduplication FIFO",
+     "diff": "Évite d'ajouter un doublon dans la file pendant 5 minutes."
+    },
+    {
+     "service": "Délai de visibilité",
+     "diff": "Masque un message déjà reçu."
+    }
+   ],
+   "mots_cles": [
+    "deux minutes plus tard",
+    "dans la file elle-même"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-04",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB"
+  ],
+  "scenario": "Une nouvelle application de jeu concours stocke des scores dans une table Amazon DynamoDB. Le trafic est nul la plupart du temps, puis atteint plusieurs milliers de requêtes par seconde pendant quelques minutes lors des émissions télévisées, à des moments que l'équipe ne connaît pas à l'avance. L'équipe veut un minimum d'administration de capacité.",
+  "question": "Quel mode de capacité choisir ?",
+  "choix": [
+   "Le mode provisionné avec des unités de capacité réservée sur un an",
+   "Le mode provisionné avec dimensionnement automatique, bornes minimale et maximale configurées",
+   "Le mode à la demande, facturé par requête de lecture et d'écriture",
+   "Le mode provisionné avec une capacité fixe égale au pic estimé"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Une réservation s'engage sur un débit de base constant et prévisible, ce qui ne correspond pas à un trafic souvent nul.",
+   "Le dimensionnement automatique réagit avec un délai et exige de régler des seuils ; il peut limiter les requêtes lors d'un pic soudain.",
+   "Le mode à la demande s'adapte automatiquement au trafic imprévisible, sans planification de capacité, et ne facture aucun débit quand le trafic est nul.",
+   "La capacité fixe est facturée en permanence, même quand le trafic est nul, et reste à ajuster si le pic dépasse l'estimation."
+  ],
+  "motsCles": [
+   "à des moments que l'équipe ne connaît pas",
+   "minimum d'administration"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le mode à la demande s'adapte automatiquement au trafic imprévisible, sans planification de capacité, et ne facture aucun débit quand le trafic est nul.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une réservation s'engage sur un débit de base constant et prévisible, ce qui ne correspond pas à un trafic souvent nul.",
+     "serait_bonne_si": "La table avait un trafic de base stable et connu sur plusieurs années."
+    },
+    "1": {
+     "pourquoi_fausse": "Le dimensionnement automatique réagit avec un délai et exige de régler des seuils ; il peut limiter les requêtes lors d'un pic soudain.",
+     "serait_bonne_si": "Le trafic augmentait progressivement et de façon prévisible."
+    },
+    "2": {
+     "pourquoi_vraie": "Le mode à la demande s'adapte automatiquement au trafic imprévisible, sans planification de capacité, et ne facture aucun débit quand le trafic est nul."
+    },
+    "3": {
+     "pourquoi_fausse": "La capacité fixe est facturée en permanence, même quand le trafic est nul, et reste à ajuster si le pic dépasse l'estimation.",
+     "serait_bonne_si": "Le trafic était constant et proche du pic toute la journée."
+    }
+   },
+   "piege": "Le dimensionnement automatique en mode provisionné réagit avec un retard lors d'un pic brutal.",
+   "pour_retenir": "Trafic imprévisible ou souvent nul : DynamoDB en mode à la demande.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "À la demande",
+     "diff": "Facturation par requête, aucune capacité à gérer."
+    },
+    {
+     "service": "Provisionné",
+     "diff": "Capacité fixée en avance, même avec auto scaling."
+    }
+   ],
+   "mots_cles": [
+    "à des moments que l'équipe ne connaît pas",
+    "minimum d'administration"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-05",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Step Functions",
+   "Amazon SNS"
+  ],
+  "scenario": "Un processus d'approbation de dépenses envoie une demande à un responsable par notification, puis attend sa réponse. La réponse peut arriver en quelques minutes ou après trois jours, et le flux doit reprendre dès qu'elle arrive. Chaque exécution doit survivre à cette attente sans maintenir de serveur ni interroger régulièrement un système.",
+  "question": "Quelle conception choisir ?",
+  "choix": [
+   "Un workflow Express Step Functions avec une tâche SNS en mode « .waitForTaskToken »",
+   "Un workflow Standard Step Functions avec une tâche SNS en mode « .waitForTaskToken »",
+   "Un workflow Express synchrone appelé depuis Amazon API Gateway",
+   "Un workflow Standard avec un état Wait de trois jours avant de continuer"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Les workflows Express ne prennent pas en charge le motif de rappel « .waitForTaskToken » et sont limités à cinq minutes.",
+   "Un workflow Standard peut attendre jusqu'à un an qu'un système renvoie le jeton de tâche, puis reprend immédiatement à sa réception.",
+   "Un workflow Express est limité à cinq minutes d'exécution : il ne peut pas attendre une réponse de trois jours.",
+   "Un état Wait attend une durée fixe : il retarde les approbations arrivées en quelques minutes jusqu'à trois jours."
+  ],
+  "motsCles": [
+   "trois jours",
+   "dès qu'elle arrive",
+   "sans interroger"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un workflow Standard peut attendre jusqu'à un an qu'un système renvoie le jeton de tâche, puis reprend immédiatement à sa réception.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les workflows Express ne prennent pas en charge le motif de rappel « .waitForTaskToken » et sont limités à cinq minutes.",
+     "serait_bonne_si": "L'approbation arrivait toujours en moins de cinq minutes et sans jeton de tâche."
+    },
+    "1": {
+     "pourquoi_vraie": "Un workflow Standard peut attendre jusqu'à un an qu'un système renvoie le jeton de tâche, puis reprend immédiatement à sa réception."
+    },
+    "2": {
+     "pourquoi_fausse": "Un workflow Express est limité à cinq minutes d'exécution : il ne peut pas attendre une réponse de trois jours.",
+     "serait_bonne_si": "Le workflow devait répondre à une requête HTTP en quelques secondes."
+    },
+    "3": {
+     "pourquoi_fausse": "Un état Wait attend une durée fixe : il retarde les approbations arrivées en quelques minutes jusqu'à trois jours.",
+     "serait_bonne_si": "L'approbation n'avait lieu qu'après un délai réglementaire fixe de trois jours."
+    }
+   },
+   "piege": "Le workflow Express ne supporte ni le motif de rappel ni les attentes longues.",
+   "pour_retenir": "Attente d'un événement externe : Standard + .waitForTaskToken.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Standard",
+     "diff": "Jusqu'à un an, tous les motifs d'intégration."
+    },
+    {
+     "service": "Express",
+     "diff": "Jusqu'à 5 minutes, pas de rappel."
+    }
+   ],
+   "mots_cles": [
+    "trois jours",
+    "dès qu'elle arrive",
+    "sans interroger"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-06",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EC2 Auto Scaling",
+   "Amazon SQS",
+   "Amazon CloudWatch"
+  ],
+  "scenario": "Des instances Amazon EC2 d'un groupe Auto Scaling traitent des images déposées dans une file Amazon SQS. Le volume de messages varie fortement dans la journée et chaque instance traite environ dix messages par seconde. L'équipe veut que le nombre d'instances suive la quantité de travail en attente par instance, avec une latence maximale acceptable fixée.",
+  "question": "Quelle politique de dimensionnement choisir ?",
+  "choix": [
+   "Une action planifiée qui ajoute dix instances chaque matin à 8 heures",
+   "Un suivi de cible sur le nombre de messages visibles divisé par le nombre d'instances en service",
+   "Un suivi de cible sur le nombre total de messages visibles dans la file, sans tenir compte du nombre d'instances",
+   "Un suivi de cible sur l'utilisation moyenne du processeur du groupe à 50 %"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Une action planifiée ne s'adapte pas aux variations réelles du volume de messages dans la journée.",
+   "Le retard par instance relie directement le travail en attente à la capacité en place, avec une cible calculée à partir de la latence acceptable et du temps de traitement.",
+   "Cette métrique ignore la capacité en place : la politique peut ajouter plus d'instances que nécessaire pendant que la file se vide.",
+   "Les instances qui attendent des messages ou des E/S n'ont pas une charge processeur liée au retard de la file, donc la cible ne reflète pas la latence voulue."
+  ],
+  "motsCles": [
+   "suive la quantité de travail en attente par instance",
+   "latence maximale"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le retard par instance relie directement le travail en attente à la capacité en place, avec une cible calculée à partir de la latence acceptable et du temps de traitement.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une action planifiée ne s'adapte pas aux variations réelles du volume de messages dans la journée.",
+     "serait_bonne_si": "Le volume de messages était fixe et connu à l'heure près."
+    },
+    "1": {
+     "pourquoi_vraie": "Le retard par instance relie directement le travail en attente à la capacité en place, avec une cible calculée à partir de la latence acceptable et du temps de traitement."
+    },
+    "2": {
+     "pourquoi_fausse": "Cette métrique ignore la capacité en place : la politique peut ajouter plus d'instances que nécessaire pendant que la file se vide.",
+     "serait_bonne_si": "Le groupe ne comptait qu'une seule instance fixe."
+    },
+    "3": {
+     "pourquoi_fausse": "Les instances qui attendent des messages ou des E/S n'ont pas une charge processeur liée au retard de la file, donc la cible ne reflète pas la latence voulue.",
+     "serait_bonne_si": "Le traitement saturait uniquement le processeur et le retard suivait cette charge."
+    }
+   },
+   "piege": "Le nombre total de messages seul ne tient pas compte du nombre d'instances qui travaillent.",
+   "pour_retenir": "Travailleurs sur SQS : métrique « retard par instance » + suivi de cible.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Suivi de cible",
+     "diff": "Maintient une métrique proche d'une valeur cible."
+    },
+    {
+     "service": "Action planifiée",
+     "diff": "Change la capacité à une heure fixe."
+    }
+   ],
+   "mots_cles": [
+    "suive la quantité de travail en attente par instance",
+    "latence maximale"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-07",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EC2 Auto Scaling"
+  ],
+  "scenario": "Une application démarre en huit minutes, car chaque instance Amazon EC2 charge un jeu de données volumineux sur son volume Amazon EBS. Lors des montées de charge imprévisibles, les utilisateurs subissent des lenteurs pendant le démarrage des nouvelles instances. L'équipe ne veut pas payer des instances inactives en fonctionnement.",
+  "question": "Quelle solution est la PLUS économique pour réduire le délai de montée en charge ?",
+  "choix": [
+   "Un pool d'instances préinitialisées (warm pool) dont les instances sont à l'état arrêté",
+   "Un pool d'instances préinitialisées (warm pool) dont les instances restent à l'état en cours d'exécution",
+   "Une politique de dimensionnement prédictif qui lance les instances à l'avance selon l'historique",
+   "Une capacité minimale du groupe fixée au maximum de la charge attendue"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Les instances arrêtées sont déjà initialisées et ne coûtent que leurs volumes EBS ; elles rejoignent le groupe bien plus vite qu'un démarrage complet.",
+   "Des instances en cours d'exécution sont facturées en continu : c'est précisément le coût d'instances inactives à éviter.",
+   "Le dimensionnement prédictif suppose des motifs récurrents ; face à des pics imprévisibles, il ne lance pas la capacité au bon moment.",
+   "Les instances restent en service en permanence et sont facturées, ce qui annule l'économie recherchée."
+  ],
+  "motsCles": [
+   "imprévisibles",
+   "inactives en fonctionnement",
+   "PLUS économique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les instances arrêtées sont déjà initialisées et ne coûtent que leurs volumes EBS ; elles rejoignent le groupe bien plus vite qu'un démarrage complet.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Les instances arrêtées sont déjà initialisées et ne coûtent que leurs volumes EBS ; elles rejoignent le groupe bien plus vite qu'un démarrage complet."
+    },
+    "1": {
+     "pourquoi_fausse": "Des instances en cours d'exécution sont facturées en continu : c'est précisément le coût d'instances inactives à éviter.",
+     "serait_bonne_si": "La charge était connue et le coût des instances inactives sans importance."
+    },
+    "2": {
+     "pourquoi_fausse": "Le dimensionnement prédictif suppose des motifs récurrents ; face à des pics imprévisibles, il ne lance pas la capacité au bon moment.",
+     "serait_bonne_si": "Le trafic suivait un cycle quotidien régulier."
+    },
+    "3": {
+     "pourquoi_fausse": "Les instances restent en service en permanence et sont facturées, ce qui annule l'économie recherchée.",
+     "serait_bonne_si": "Le budget autorisait de payer en permanence la capacité maximale."
+    }
+   },
+   "piege": "Un warm pool à l'état Running supprime le délai mais paie des instances inactives.",
+   "pour_retenir": "Démarrage long + pics imprévisibles + coût minimal : warm pool à l'état Stopped.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Warm pool arrêté",
+     "diff": "Instances prêtes, coût des volumes seulement."
+    },
+    {
+     "service": "Dimensionnement prédictif",
+     "diff": "Anticipe des motifs récurrents."
+    }
+   ],
+   "mots_cles": [
+    "imprévisibles",
+    "inactives en fonctionnement",
+    "PLUS économique"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-08",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Lambda"
+  ],
+  "scenario": "Une API interactive est implémentée avec une fonction AWS Lambda en Java dont l'initialisation prend trois secondes. Au début de chaque journée de travail, les premiers utilisateurs subissent ce délai à chaque nouvel environnement d'exécution. L'équipe veut une latence stable dès la première requête, sans modifier le code.",
+  "question": "Quelle configuration appliquer à la fonction ?",
+  "choix": [
+   "Une mémoire augmentée à 3 072 Mo sans autre changement",
+   "Un délai d'expiration de la fonction porté à quinze minutes",
+   "Une simultanéité réservée égale au nombre d'utilisateurs attendus",
+   "Une simultanéité provisionnée sur une version ou un alias de la fonction"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Plus de mémoire accélère un peu l'initialisation, mais chaque nouvel environnement doit toujours s'initialiser : la latence n'est pas stable.",
+   "Le délai maximal n'a aucun effet sur le temps d'initialisation d'un nouvel environnement.",
+   "La simultanéité réservée garantit et plafonne la capacité mais n'initialise pas les environnements à l'avance : les démarrages à froid subsistent.",
+   "Elle maintient des environnements d'exécution déjà initialisés, prêts à répondre immédiatement, ce qui supprime les démarrages à froid pour ce nombre d'environnements."
+  ],
+  "motsCles": [
+   "trois secondes",
+   "dès la première requête",
+   "sans modifier le code"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle maintient des environnements d'exécution déjà initialisés, prêts à répondre immédiatement, ce qui supprime les démarrages à froid pour ce nombre d'environnements.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Plus de mémoire accélère un peu l'initialisation, mais chaque nouvel environnement doit toujours s'initialiser : la latence n'est pas stable.",
+     "serait_bonne_si": "L'initialisation était limitée uniquement par le processeur et le délai restait toléré."
+    },
+    "1": {
+     "pourquoi_fausse": "Le délai maximal n'a aucun effet sur le temps d'initialisation d'un nouvel environnement.",
+     "serait_bonne_si": "Les exécutions échouaient parce qu'elles dépassaient le délai maximal."
+    },
+    "2": {
+     "pourquoi_fausse": "La simultanéité réservée garantit et plafonne la capacité mais n'initialise pas les environnements à l'avance : les démarrages à froid subsistent.",
+     "serait_bonne_si": "Le besoin était de garantir de la capacité à une fonction critique."
+    },
+    "3": {
+     "pourquoi_vraie": "Elle maintient des environnements d'exécution déjà initialisés, prêts à répondre immédiatement, ce qui supprime les démarrages à froid pour ce nombre d'environnements."
+    }
+   },
+   "piege": "La simultanéité réservée garantit de la capacité mais ne préchauffe aucun environnement.",
+   "pour_retenir": "Démarrages à froid sur une API interactive : simultanéité provisionnée.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Provisionnée",
+     "diff": "Environnements préinitialisés, payante."
+    },
+    {
+     "service": "Réservée",
+     "diff": "Capacité garantie et plafonnée, gratuite."
+    }
+   ],
+   "mots_cles": [
+    "trois secondes",
+    "dès la première requête",
+    "sans modifier le code"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-09",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Aurora"
+  ],
+  "scenario": "Une application interne utilise un cluster Amazon Aurora PostgreSQL dont l'activité de lecture est multipliée par dix pendant deux jours à chaque fin de mois. Le reste du mois, la charge est faible. L'équipe veut payer uniquement la capacité de lecture utilisée, sans interruption lors des changements de capacité et sans changer le point de terminaison de l'application.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Ajouter des instances Aurora Serverless v2 comme instances de lecture du cluster existant",
+   "Une instance de secours Multi-AZ RDS en mode lecture pendant les pics",
+   "Redimensionner chaque mois l'instance de lecture vers une classe d'instance plus grande, puis la réduire",
+   "Une base de données globale Aurora avec un cluster secondaire provisionné dans une autre Région"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Aurora Serverless v2 ajuste la capacité en unités ACU, par paliers de 0,5, sans interruption notable, et facture à la seconde la capacité consommée.",
+   "Dans un déploiement Multi-AZ avec instance de secours, le secours ne sert pas les lectures : il ne répond pas au besoin de capacité.",
+   "Changer la classe d'une instance provisionnée est une opération manuelle qui interrompt l'instance et se répète à chaque cycle.",
+   "La base globale vise la reprise après sinistre et la lecture locale entre Régions ; un cluster secondaire provisionné est facturé en permanence."
+  ],
+  "motsCles": [
+   "multipliée par dix pendant deux jours",
+   "sans interruption"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Aurora Serverless v2 ajuste la capacité en unités ACU, par paliers de 0,5, sans interruption notable, et facture à la seconde la capacité consommée.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Aurora Serverless v2 ajuste la capacité en unités ACU, par paliers de 0,5, sans interruption notable, et facture à la seconde la capacité consommée."
+    },
+    "1": {
+     "pourquoi_fausse": "Dans un déploiement Multi-AZ avec instance de secours, le secours ne sert pas les lectures : il ne répond pas au besoin de capacité.",
+     "serait_bonne_si": "Le besoin portait uniquement sur la haute disponibilité de l'écriture."
+    },
+    "2": {
+     "pourquoi_fausse": "Changer la classe d'une instance provisionnée est une opération manuelle qui interrompt l'instance et se répète à chaque cycle.",
+     "serait_bonne_si": "L'équipe acceptait une courte interruption et une opération manuelle mensuelle."
+    },
+    "3": {
+     "pourquoi_fausse": "La base globale vise la reprise après sinistre et la lecture locale entre Régions ; un cluster secondaire provisionné est facturé en permanence.",
+     "serait_bonne_si": "Les utilisateurs étaient répartis dans plusieurs Régions et demandaient une faible latence de lecture."
+    }
+   },
+   "piege": "Un secours Multi-AZ classique ne sert pas de capacité de lecture supplémentaire.",
+   "pour_retenir": "Charge variable sur Aurora, facturation à l'usage : Aurora Serverless v2.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Serverless v2",
+     "diff": "Capacité ajustée en ACU, par paliers de 0,5."
+    },
+    {
+     "service": "Multi-AZ",
+     "diff": "Résilience, pas de capacité de lecture en plus."
+    }
+   ],
+   "mots_cles": [
+    "multipliée par dix pendant deux jours",
+    "sans interruption"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S1-10",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Application Load Balancer"
+  ],
+  "scenario": "Une API derrière un Application Load Balancer reçoit des requêtes de durées très inégales : certaines prennent 100 ms, d'autres plus de 20 secondes. Avec la configuration par défaut, certaines instances accumulent des requêtes longues pendant que d'autres restent presque inactives. Les clients n'ont pas besoin de rester sur la même instance.",
+  "question": "Quel réglage du groupe cible corrige le déséquilibre ?",
+  "choix": [
+   "Choisir l'algorithme de routage « least outstanding requests » du groupe cible",
+   "Définir un démarrage lent de 300 secondes sur le groupe cible",
+   "Activer les sessions persistantes avec un cookie d'une durée d'un jour",
+   "Désactiver l'équilibrage entre zones de disponibilité sur le groupe cible"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le load balancer envoie chaque requête à la cible qui a le moins de requêtes en cours, ce qui compense les durées de traitement inégales.",
+   "Le démarrage lent n'augmente progressivement que la part de trafic des cibles nouvellement enregistrées, pas la répartition entre instances installées.",
+   "Les sessions persistantes lient un client à une instance et aggravent plutôt le déséquilibre.",
+   "Cela limite chaque nœud à ses cibles de zone et peut renforcer les écarts ; cela ne tient pas compte du nombre de requêtes en cours."
+  ],
+  "motsCles": [
+   "durées très inégales",
+   "ne ... pas besoin de rester sur la même instance"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le load balancer envoie chaque requête à la cible qui a le moins de requêtes en cours, ce qui compense les durées de traitement inégales.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le load balancer envoie chaque requête à la cible qui a le moins de requêtes en cours, ce qui compense les durées de traitement inégales."
+    },
+    "1": {
+     "pourquoi_fausse": "Le démarrage lent n'augmente progressivement que la part de trafic des cibles nouvellement enregistrées, pas la répartition entre instances installées.",
+     "serait_bonne_si": "Le problème apparaissait seulement à l'ajout de nouvelles instances."
+    },
+    "2": {
+     "pourquoi_fausse": "Les sessions persistantes lient un client à une instance et aggravent plutôt le déséquilibre.",
+     "serait_bonne_si": "Les clients devaient absolument retrouver la même instance à chaque requête."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela limite chaque nœud à ses cibles de zone et peut renforcer les écarts ; cela ne tient pas compte du nombre de requêtes en cours.",
+     "serait_bonne_si": "Le trafic inter-zones devait être évité pour des raisons de coût."
+    }
+   },
+   "piege": "Le démarrage lent concerne uniquement les nouvelles cibles, pas la répartition courante.",
+   "pour_retenir": "Requêtes de durées inégales : algorithme least outstanding requests.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Round robin",
+     "diff": "Répartition à tour de rôle, sans tenir compte de la charge."
+    },
+    {
+     "service": "Least outstanding requests",
+     "diff": "Cible avec le moins de requêtes en cours."
+    }
+   ],
+   "mots_cles": [
+    "durées très inégales",
+    "ne ... pas besoin de rester sur la même instance"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html"
+  },
+  "serie": 1,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-01",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Step Functions",
+   "Amazon DynamoDB"
+  ],
+  "scenario": "Une plateforme d'ingestion lance un très grand nombre de petits workflows de transformation, chacun d'une trentaine de secondes. Chaque exécution écrit des éléments dans Amazon DynamoDB avec une opération idempotente. Aucune exécution n'a besoin d'attendre un rappel externe. L'équipe veut réduire au maximum le coût du service d'orchestration.",
+  "question": "Quel type de workflow Step Functions choisir ?",
+  "choix": [
+   "Un workflow Express avec le motif « .waitForTaskToken »",
+   "Un workflow Standard, facturé par transition d'état traversée",
+   "Un workflow Express lancé de façon asynchrone par événement",
+   "Un workflow Standard avec une Distributed Map pour chaque lot"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Les workflows Express ne prennent pas en charge le motif de rappel avec jeton de tâche.",
+   "Il est facturé par transition d'état et convient aux flux longs ou non idempotents ; à très fort volume, il est bien plus coûteux.",
+   "Les workflows Express sont adaptés aux traitements à fort volume, jusqu'à cinq minutes, facturés par exécution et durée ; l'idempotence est compatible avec leur modèle au moins une fois.",
+   "La Distributed Map est réservée aux workflows Standard et ajoute des transitions facturées ; elle ne réduit pas le coût."
+  ],
+  "motsCles": [
+   "très grand nombre",
+   "idempotente",
+   "coût"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les workflows Express sont adaptés aux traitements à fort volume, jusqu'à cinq minutes, facturés par exécution et durée ; l'idempotence est compatible avec leur modèle au moins une fois.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les workflows Express ne prennent pas en charge le motif de rappel avec jeton de tâche.",
+     "serait_bonne_si": "Chaque exécution attendait une réponse d'un système externe."
+    },
+    "1": {
+     "pourquoi_fausse": "Il est facturé par transition d'état et convient aux flux longs ou non idempotents ; à très fort volume, il est bien plus coûteux.",
+     "serait_bonne_si": "Les exécutions duraient plusieurs jours ou ne devaient jamais s'exécuter deux fois."
+    },
+    "2": {
+     "pourquoi_vraie": "Les workflows Express sont adaptés aux traitements à fort volume, jusqu'à cinq minutes, facturés par exécution et durée ; l'idempotence est compatible avec leur modèle au moins une fois."
+    },
+    "3": {
+     "pourquoi_fausse": "La Distributed Map est réservée aux workflows Standard et ajoute des transitions facturées ; elle ne réduit pas le coût.",
+     "serait_bonne_si": "Chaque exécution devait traiter des millions d'objets dans Amazon S3."
+    }
+   },
+   "piege": "Un workflow Standard est plus simple à raisonner mais facture chaque transition d'état.",
+   "pour_retenir": "Volume élevé, court, idempotent : Express ; long ou non idempotent : Standard.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Express",
+     "diff": "≤ 5 min, au moins une fois, facturé à la durée."
+    },
+    {
+     "service": "Standard",
+     "diff": "≤ 1 an, exactement une fois, facturé aux transitions."
+    }
+   ],
+   "mots_cles": [
+    "très grand nombre",
+    "idempotente",
+    "coût"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-02",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon EC2 Auto Scaling"
+  ],
+  "scenario": "Une application de réservation connaît chaque semaine un pic à 8 heures, mais l'amplitude du pic augmente de semaine en semaine et l'équipe n'a pas le temps de régler des horaires. Les nouvelles instances mettent dix minutes à être prêtes, et la capacité n'arrive qu'après que les utilisateurs ont déjà subi des lenteurs. L'historique de charge couvre plusieurs semaines.",
+  "question": "Quelle politique ajouter au groupe Auto Scaling ?",
+  "choix": [
+   "Une politique de dimensionnement prédictif qui prévoit la charge à partir de l'historique",
+   "Une mise à l'échelle par paliers avec une alarme à 40 % d'utilisation du processeur",
+   "Des actions planifiées qui ajoutent des instances à 7 h 45 avec une capacité fixée à la main",
+   "Un suivi de cible sur l'utilisation du processeur avec une cible abaissée à 30 %"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Elle analyse les motifs quotidiens et hebdomadaires pour lancer la capacité avant le pic, sans horaires à maintenir à la main.",
+   "Les paliers sont aussi réactifs et ne devancent pas le pic ; les utilisateurs subissent les lenteurs avant l'arrivée des instances.",
+   "Une capacité fixée à la main ne suit pas l'augmentation du pic et doit être corrigée chaque semaine.",
+   "Le suivi de cible reste réactif : il démarre les instances après la hausse de charge, donc avec les dix minutes de retard."
+  ],
+  "motsCles": [
+   "dix minutes",
+   "pas le temps de régler des horaires",
+   "pic augmente"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle analyse les motifs quotidiens et hebdomadaires pour lancer la capacité avant le pic, sans horaires à maintenir à la main.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Elle analyse les motifs quotidiens et hebdomadaires pour lancer la capacité avant le pic, sans horaires à maintenir à la main."
+    },
+    "1": {
+     "pourquoi_fausse": "Les paliers sont aussi réactifs et ne devancent pas le pic ; les utilisateurs subissent les lenteurs avant l'arrivée des instances.",
+     "serait_bonne_si": "Le pic était progressif et laissait dix minutes de marge."
+    },
+    "2": {
+     "pourquoi_fausse": "Une capacité fixée à la main ne suit pas l'augmentation du pic et doit être corrigée chaque semaine.",
+     "serait_bonne_si": "L'amplitude du pic restait stable d'une semaine à l'autre."
+    },
+    "3": {
+     "pourquoi_fausse": "Le suivi de cible reste réactif : il démarre les instances après la hausse de charge, donc avec les dix minutes de retard.",
+     "serait_bonne_si": "Le démarrage des instances prenait quelques secondes."
+    }
+   },
+   "piege": "Réduire la cible d'un suivi de cible le rend plus sensible mais pas anticipatif.",
+   "pour_retenir": "Motifs récurrents + démarrage long : dimensionnement prédictif.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Prédictif",
+     "diff": "Anticipe à partir de l'historique."
+    },
+    {
+     "service": "Planifié",
+     "diff": "Horaires et capacités fixés par l'équipe."
+    }
+   ],
+   "mots_cles": [
+    "dix minutes",
+    "pas le temps de régler des horaires",
+    "pic augmente"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-03",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon EC2 Auto Scaling",
+   "Amazon SQS"
+  ],
+  "scenario": "Des instances Amazon EC2 d'un groupe Auto Scaling traitent des tâches de 30 minutes lues dans une file Amazon SQS. Quand le groupe réduit sa capacité, des instances en cours de tâche sont arrêtées et le travail recommence à zéro. L'équipe veut éviter qu'une instance qui traite une tâche soit choisie pour l'arrêt, sans changer la file ni la politique de dimensionnement.",
+  "question": "Quelle fonctionnalité utiliser ?",
+  "choix": [
+   "Une politique de résiliation qui arrête d'abord l'instance la plus ancienne",
+   "Une rétention de la file portée à quatorze jours",
+   "Un délai de refroidissement du groupe porté à 1 800 secondes",
+   "La protection contre la réduction de capacité, activée par chaque instance pendant sa tâche"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cette politique choisit l'instance selon son âge, sans savoir si elle traite une tâche.",
+   "La rétention décide de la durée de conservation des messages ; elle n'évite pas l'arrêt d'une instance occupée.",
+   "Le refroidissement espace les actions de dimensionnement ; il n'empêche pas de choisir une instance occupée quand la réduction a lieu.",
+   "Une instance protégée n'est pas choisie lors d'une réduction de capacité ; elle active la protection avant la tâche et la retire à la fin."
+  ],
+  "motsCles": [
+   "30 minutes",
+   "recommence à zéro",
+   "sans changer la file"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une instance protégée n'est pas choisie lors d'une réduction de capacité ; elle active la protection avant la tâche et la retire à la fin.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cette politique choisit l'instance selon son âge, sans savoir si elle traite une tâche.",
+     "serait_bonne_si": "Les instances les plus anciennes étaient toujours inactives."
+    },
+    "1": {
+     "pourquoi_fausse": "La rétention décide de la durée de conservation des messages ; elle n'évite pas l'arrêt d'une instance occupée.",
+     "serait_bonne_si": "Les tâches non traitées expiraient avant d'être lues."
+    },
+    "2": {
+     "pourquoi_fausse": "Le refroidissement espace les actions de dimensionnement ; il n'empêche pas de choisir une instance occupée quand la réduction a lieu.",
+     "serait_bonne_si": "Les instances étaient arrêtées trop souvent par des oscillations de charge."
+    },
+    "3": {
+     "pourquoi_vraie": "Une instance protégée n'est pas choisie lors d'une réduction de capacité ; elle active la protection avant la tâche et la retire à la fin."
+    }
+   },
+   "piege": "Un délai de refroidissement ne dit rien sur l'état occupé d'une instance.",
+   "pour_retenir": "Travailleurs longs sur SQS : protection contre la réduction de capacité.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Protection de réduction",
+     "diff": "Exclut l'instance du choix d'arrêt."
+    },
+    {
+     "service": "Refroidissement",
+     "diff": "Espace les actions de dimensionnement."
+    }
+   ],
+   "mots_cles": [
+    "30 minutes",
+    "recommence à zéro",
+    "sans changer la file"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-04",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon SNS",
+   "Amazon SQS FIFO"
+  ],
+  "scenario": "Une application publie les changements de prix de produits. Deux services, un pour la vente en gros et un autre pour le détail, doivent recevoir chaque changement dans l'ordre exact où il a été publié. Un troisième service d'analyse n'a pas besoin de l'ordre. Les services consomment chacun à leur rythme.",
+  "question": "Quelle architecture de distribution choisir ?",
+  "choix": [
+   "Un bus Amazon EventBridge avec une règle par service vers une file standard",
+   "Une rubrique Amazon SNS standard avec une file Amazon SQS FIFO par service ordonné",
+   "Une rubrique Amazon SNS FIFO avec une file Amazon SQS FIFO par service ordonné",
+   "Une rubrique Amazon SNS standard avec des files standard et un numéro de séquence dans chaque message"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Un bus d'événements ne garantit pas l'ordre de livraison des événements aux cibles.",
+   "Une file FIFO ne peut pas s'abonner à une rubrique standard : l'ordre n'est pas garanti de bout en bout.",
+   "Une rubrique FIFO avec des files FIFO préserve l'ordre et évite les doublons ; le service d'analyse peut s'abonner avec une file standard.",
+   "Chaque consommateur doit retrier les messages lui-même, ce qui ajoute du code et du risque, sans garantie d'ordre à la livraison."
+  ],
+  "motsCles": [
+   "dans l'ordre exact",
+   "n'a pas besoin de l'ordre"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une rubrique FIFO avec des files FIFO préserve l'ordre et évite les doublons ; le service d'analyse peut s'abonner avec une file standard.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un bus d'événements ne garantit pas l'ordre de livraison des événements aux cibles.",
+     "serait_bonne_si": "Les services devaient filtrer les événements par contenu sans contrainte d'ordre."
+    },
+    "1": {
+     "pourquoi_fausse": "Une file FIFO ne peut pas s'abonner à une rubrique standard : l'ordre n'est pas garanti de bout en bout.",
+     "serait_bonne_si": "Aucun service n'exigeait l'ordre des messages."
+    },
+    "2": {
+     "pourquoi_vraie": "Une rubrique FIFO avec des files FIFO préserve l'ordre et évite les doublons ; le service d'analyse peut s'abonner avec une file standard."
+    },
+    "3": {
+     "pourquoi_fausse": "Chaque consommateur doit retrier les messages lui-même, ce qui ajoute du code et du risque, sans garantie d'ordre à la livraison.",
+     "serait_bonne_si": "Les consommateurs pouvaient traiter les messages dans n'importe quel ordre."
+    }
+   },
+   "piege": "Une file FIFO ne peut pas s'abonner à une rubrique SNS standard.",
+   "pour_retenir": "Diffusion ordonnée à plusieurs consommateurs : SNS FIFO + SQS FIFO.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SNS FIFO",
+     "diff": "Rubrique ordonnée, abonnés SQS FIFO ou standard."
+    },
+    {
+     "service": "SNS standard",
+     "diff": "Meilleur effort pour l'ordre."
+    }
+   ],
+   "mots_cles": [
+    "dans l'ordre exact",
+    "n'a pas besoin de l'ordre"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/sns/latest/dg/fifo-example-use-case.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-05",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Application Load Balancer",
+   "Amazon ECS"
+  ],
+  "scenario": "Une application web découpée en deux microservices, orders et users, tourne sur des tâches Amazon ECS. Les clients accèdent à un seul nom de domaine en HTTPS. Les requêtes dont le chemin commence par /orders doivent aller vers le service orders, celles qui commencent par /users vers le service users.",
+  "question": "Quel composant de répartition de charge utiliser ?",
+  "choix": [
+   "Un enregistrement DNS Amazon Route 53 simple par chemin vers chaque service",
+   "Un Network Load Balancer avec un écouteur TCP sur le port 443 et un groupe cible par service",
+   "Un Application Load Balancer avec une règle d'écouteur par chemin vers un groupe cible par service",
+   "Un Application Load Balancer par service, avec une politique de routage pondéré Amazon Route 53"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le DNS résout des noms de domaine, pas des chemins d'URL ; un enregistrement ne peut pas distinguer /orders de /users.",
+   "Un Network Load Balancer travaille au niveau TCP et ne voit pas le chemin de la requête HTTP : il ne peut pas séparer /orders de /users.",
+   "Un Application Load Balancer analyse le chemin de la requête HTTP et la dirige vers le groupe cible correspondant, derrière un seul nom de domaine.",
+   "Route 53 répartit selon des poids de DNS et ne voit pas le chemin de la requête ; la même requête peut atteindre le mauvais service."
+  ],
+  "motsCles": [
+   "chemin commence par",
+   "un seul nom de domaine"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un Application Load Balancer analyse le chemin de la requête HTTP et la dirige vers le groupe cible correspondant, derrière un seul nom de domaine.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le DNS résout des noms de domaine, pas des chemins d'URL ; un enregistrement ne peut pas distinguer /orders de /users.",
+     "serait_bonne_si": "Chaque service avait son propre sous-domaine."
+    },
+    "1": {
+     "pourquoi_fausse": "Un Network Load Balancer travaille au niveau TCP et ne voit pas le chemin de la requête HTTP : il ne peut pas séparer /orders de /users.",
+     "serait_bonne_si": "Les services étaient séparés par des numéros de port différents."
+    },
+    "2": {
+     "pourquoi_vraie": "Un Application Load Balancer analyse le chemin de la requête HTTP et la dirige vers le groupe cible correspondant, derrière un seul nom de domaine."
+    },
+    "3": {
+     "pourquoi_fausse": "Route 53 répartit selon des poids de DNS et ne voit pas le chemin de la requête ; la même requête peut atteindre le mauvais service.",
+     "serait_bonne_si": "Les deux services étaient des copies identiques à répartir au hasard."
+    }
+   },
+   "piege": "Le DNS et le niveau TCP ne voient pas le chemin d'URL.",
+   "pour_retenir": "Routage par chemin HTTP : Application Load Balancer + règles d'écouteur.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "ALB",
+     "diff": "Niveau 7, règles par chemin ou en-tête."
+    },
+    {
+     "service": "NLB",
+     "diff": "Niveau 4, TCP ou UDP."
+    }
+   ],
+   "mots_cles": [
+    "chemin commence par",
+    "un seul nom de domaine"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-listeners.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-06",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon EventBridge Pipes",
+   "AWS Step Functions",
+   "Amazon SQS"
+  ],
+  "scenario": "Chaque commande déposée dans une file Amazon SQS doit être enrichie avec les coordonnées du client, obtenues auprès d'une API HTTP externe, avant de démarrer une machine à états AWS Step Functions. L'équipe ne veut écrire aucun code d'intégration à maintenir ni gérer de serveur.",
+  "question": "Quelle solution a le MOINS d'effort opérationnel ?",
+  "choix": [
+   "Un tuyau EventBridge Pipes avec la file comme source, une destination d'API en enrichissement et Step Functions en cible",
+   "Une règle sur un bus EventBridge avec la file comme source et Step Functions comme cible",
+   "Une fonction AWS Lambda qui lit la file, appelle l'API externe puis démarre la machine à états",
+   "Une rubrique Amazon SNS abonnée à la file, qui appelle l'API externe puis Step Functions"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Un tuyau relie la source à la cible point à point, avec un enrichissement par destination d'API, sans code ni serveur.",
+   "Une règle de bus ne sait pas lire une file SQS comme source ni enrichir l'événement avec un appel d'API.",
+   "Cela fonctionne mais impose d'écrire et de maintenir du code d'intégration, que l'équipe veut éviter.",
+   "SNS distribue des messages mais n'appelle pas une API pour enrichir une donnée et ne lit pas une file SQS."
+  ],
+  "motsCles": [
+   "aucun code",
+   "MOINS d'effort opérationnel"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un tuyau relie la source à la cible point à point, avec un enrichissement par destination d'API, sans code ni serveur.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Un tuyau relie la source à la cible point à point, avec un enrichissement par destination d'API, sans code ni serveur."
+    },
+    "1": {
+     "pourquoi_fausse": "Une règle de bus ne sait pas lire une file SQS comme source ni enrichir l'événement avec un appel d'API.",
+     "serait_bonne_si": "Les événements arrivaient directement sur le bus depuis une application."
+    },
+    "2": {
+     "pourquoi_fausse": "Cela fonctionne mais impose d'écrire et de maintenir du code d'intégration, que l'équipe veut éviter.",
+     "serait_bonne_si": "L'enrichissement nécessitait une logique métier complexe impossible à configurer."
+    },
+    "3": {
+     "pourquoi_fausse": "SNS distribue des messages mais n'appelle pas une API pour enrichir une donnée et ne lit pas une file SQS.",
+     "serait_bonne_si": "Plusieurs services devaient recevoir la même commande en parallèle."
+    }
+   },
+   "piege": "Une fonction Lambda convient techniquement mais crée du code à maintenir.",
+   "pour_retenir": "SQS vers cible avec enrichissement sans code : EventBridge Pipes.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Pipes",
+     "diff": "Point à point, avec filtre et enrichissement."
+    },
+    {
+     "service": "Bus",
+     "diff": "Routage many-to-many par règles."
+    }
+   ],
+   "mots_cles": [
+    "aucun code",
+    "MOINS d'effort opérationnel"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-07",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon ElastiCache"
+  ],
+  "scenario": "Une application de vente de billets lit surtout des fiches d'événements stockées dans une base relationnelle. Seule une petite part des fiches est lue, et les lectures peuvent tolérer une donnée vieille de dix minutes. Si un nœud du cache est remplacé par un nœud vide, l'application doit continuer à fonctionner et ne pas stocker des fiches jamais lues.",
+  "question": "Quelle stratégie de cache choisir avec Amazon ElastiCache ?",
+  "choix": [
+   "L'écriture synchrone (write-through) avec un TTL de 600 secondes sur les entrées",
+   "Le chargement différé (lazy loading) avec un TTL de 600 secondes sur les entrées",
+   "L'écriture synchrone (write-through) sans TTL sur les entrées",
+   "Le chargement différé (lazy loading) sans TTL sur les entrées"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le TTL borne l'obsolescence, mais la stratégie charge dans le cache toute fiche écrite, même si elle n'est jamais lue.",
+   "Seules les données demandées sont mises en cache, un nœud vide ne provoque que des échecs de cache, et le TTL limite l'obsolescence à dix minutes.",
+   "Chaque écriture alimente le cache, y compris les fiches jamais lues, et un nœud vide manque de données jusqu'à leur prochaine mise à jour.",
+   "Sans expiration, une entrée reste en cache même après modification en base : l'obsolescence n'est pas bornée à dix minutes."
+  ],
+  "motsCles": [
+   "petite part des fiches",
+   "dix minutes",
+   "nœud vide"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Seules les données demandées sont mises en cache, un nœud vide ne provoque que des échecs de cache, et le TTL limite l'obsolescence à dix minutes.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le TTL borne l'obsolescence, mais la stratégie charge dans le cache toute fiche écrite, même si elle n'est jamais lue.",
+     "serait_bonne_si": "Toutes les fiches écrites étaient lues peu après."
+    },
+    "1": {
+     "pourquoi_vraie": "Seules les données demandées sont mises en cache, un nœud vide ne provoque que des échecs de cache, et le TTL limite l'obsolescence à dix minutes."
+    },
+    "2": {
+     "pourquoi_fausse": "Chaque écriture alimente le cache, y compris les fiches jamais lues, et un nœud vide manque de données jusqu'à leur prochaine mise à jour.",
+     "serait_bonne_si": "Les données devaient être toujours à jour et toutes lues fréquemment."
+    },
+    "3": {
+     "pourquoi_fausse": "Sans expiration, une entrée reste en cache même après modification en base : l'obsolescence n'est pas bornée à dix minutes.",
+     "serait_bonne_si": "Les fiches ne changeaient jamais après leur création."
+    }
+   },
+   "piege": "Le TTL seul ne suffit pas : l'écriture synchrone remplit encore le cache de fiches inutiles.",
+   "pour_retenir": "Cache économe tolérant l'obsolescence : lazy loading + TTL.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Lazy loading",
+     "diff": "Charge à la demande, pénalité à chaque échec de cache."
+    },
+    {
+     "service": "Write-through",
+     "diff": "Met à jour le cache à chaque écriture."
+    }
+   ],
+   "mots_cles": [
+    "petite part des fiches",
+    "dix minutes",
+    "nœud vide"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-08",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon API Gateway"
+  ],
+  "scenario": "Une API REST publiée sur Amazon API Gateway expose un catalogue de produits en GET. Le catalogue ne change qu'une fois par heure, mais le service d'arrière-plan est surchargé par des millions de requêtes identiques. Les clients acceptent des données vieilles de cinq minutes au maximum.",
+  "question": "Quelle configuration réduit le plus les appels à l'arrière-plan ?",
+  "choix": [
+   "Appliquer une limitation à 100 requêtes par seconde sur l'étape",
+   "Activer le cache de l'étape avec un TTL de 7 200 secondes",
+   "Activer le cache de l'étape avec un TTL de 0 seconde",
+   "Activer le cache de l'étape avec un TTL de 300 secondes"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La limitation rejette les requêtes en excès avec une erreur ; elle ne les sert pas à partir d'une réponse déjà connue.",
+   "Le TTL maximal d'un cache API Gateway est de 3 600 secondes ; la valeur est refusée et dépasse aussi la fraîcheur voulue.",
+   "Un TTL de 0 désactive la mise en cache : toutes les requêtes atteignent l'arrière-plan.",
+   "Le cache de l'étape sert la réponse sans appeler l'arrière-plan pendant le TTL ; 300 secondes respecte la fraîcheur maximale de cinq minutes."
+  ],
+  "motsCles": [
+   "cinq minutes au maximum",
+   "réduit le plus"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le cache de l'étape sert la réponse sans appeler l'arrière-plan pendant le TTL ; 300 secondes respecte la fraîcheur maximale de cinq minutes.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La limitation rejette les requêtes en excès avec une erreur ; elle ne les sert pas à partir d'une réponse déjà connue.",
+     "serait_bonne_si": "L'objectif était de protéger l'arrière-plan en acceptant le rejet de requêtes."
+    },
+    "1": {
+     "pourquoi_fausse": "Le TTL maximal d'un cache API Gateway est de 3 600 secondes ; la valeur est refusée et dépasse aussi la fraîcheur voulue.",
+     "serait_bonne_si": "Le TTL maximal autorisé était de deux heures et les clients toléraient deux heures de retard."
+    },
+    "2": {
+     "pourquoi_fausse": "Un TTL de 0 désactive la mise en cache : toutes les requêtes atteignent l'arrière-plan.",
+     "serait_bonne_si": "Les données devaient toujours être lues directement à la source."
+    },
+    "3": {
+     "pourquoi_vraie": "Le cache de l'étape sert la réponse sans appeler l'arrière-plan pendant le TTL ; 300 secondes respecte la fraîcheur maximale de cinq minutes."
+    }
+   },
+   "piege": "Un TTL de 0 paraît « activer le cache » mais le désactive en réalité.",
+   "pour_retenir": "Cache API Gateway : TTL par défaut 300 s, maximum 3 600 s, 0 = désactivé.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Cache de l'étape",
+     "diff": "Réponses gardées pendant le TTL."
+    },
+    {
+     "service": "Limitation",
+     "diff": "Rejette les requêtes en excès."
+    }
+   ],
+   "mots_cles": [
+    "cinq minutes au maximum",
+    "réduit le plus"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-09",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon SQS",
+   "Amazon S3"
+  ],
+  "scenario": "Une application doit transmettre à un service de traitement des documents PDF de 5 Mo, un par message, via Amazon SQS. L'envoi direct échoue, car la charge dépasse la taille maximale d'un message. Le code utilise déjà un kit de développement AWS en Java, et l'équipe veut conserver la file comme canal de découplage.",
+  "question": "Quelle solution adopter ?",
+  "choix": [
+   "Une augmentation de la taille maximale des messages de la file à 10 Mo dans les attributs de la file",
+   "La bibliothèque cliente étendue d'Amazon SQS, qui stocke le document dans Amazon S3 et envoie une référence",
+   "Une file FIFO à la place de la file standard, avec un groupe de messages par document",
+   "L'envoi du document encodé dans un attribut de message plutôt que dans le corps"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La taille maximale d'un message SQS est de 1 Mio et ne peut pas être portée à 10 Mo.",
+   "La taille maximale d'un message est de 1 Mio ; la bibliothèque étendue envoie dans la file une référence vers une charge stockée dans S3, jusqu'à 2 Go.",
+   "Les files FIFO ont la même limite de taille de message que les files standard.",
+   "La taille des attributs compte dans la taille totale du message : la limite est dépassée de la même façon."
+  ],
+  "motsCles": [
+   "5 Mo",
+   "taille maximale",
+   "canal de découplage"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La taille maximale d'un message est de 1 Mio ; la bibliothèque étendue envoie dans la file une référence vers une charge stockée dans S3, jusqu'à 2 Go.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La taille maximale d'un message SQS est de 1 Mio et ne peut pas être portée à 10 Mo.",
+     "serait_bonne_si": "Les documents faisaient moins de 1 Mio."
+    },
+    "1": {
+     "pourquoi_vraie": "La taille maximale d'un message est de 1 Mio ; la bibliothèque étendue envoie dans la file une référence vers une charge stockée dans S3, jusqu'à 2 Go."
+    },
+    "2": {
+     "pourquoi_fausse": "Les files FIFO ont la même limite de taille de message que les files standard.",
+     "serait_bonne_si": "Le besoin portait sur l'ordre de traitement des documents."
+    },
+    "3": {
+     "pourquoi_fausse": "La taille des attributs compte dans la taille totale du message : la limite est dépassée de la même façon.",
+     "serait_bonne_si": "Le document tenait dans la limite de taille avec ses attributs."
+    }
+   },
+   "piege": "Une file FIFO ne change rien à la limite de taille du message.",
+   "pour_retenir": "Charge utile > 1 Mio : bibliothèque étendue SQS + Amazon S3 (jusqu'à 2 Go).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Bibliothèque étendue",
+     "diff": "Charge dans S3, référence dans la file."
+    },
+    {
+     "service": "Attributs",
+     "diff": "Comptés dans la taille du message."
+    }
+   ],
+   "mots_cles": [
+    "5 Mo",
+    "taille maximale",
+    "canal de découplage"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ },
+ {
+  "id": "M2.1-S2-10",
+  "lesson_id": "2.1",
+  "section_id": null,
+  "points": [],
+  "domaine": 2,
+  "domain": "Résilience",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon SQS"
+  ],
+  "scenario": "Une file Amazon SQS standard a une rétention de quatre jours. Les messages y passent en moyenne trois jours avant d'être déplacés vers sa file de rebut, également à quatre jours de rétention. Un correctif logiciel demandera encore trois jours avant que l'équipe puisse rejouer les messages de la file de rebut. Aucun message ne doit être perdu.",
+  "question": "Quelle modification est nécessaire ?",
+  "choix": [
+   "Porter le délai de livraison de la file de rebut à quinze minutes",
+   "Porter la rétention de la file de rebut à quatorze jours",
+   "Porter le délai de visibilité de la file de rebut à douze heures",
+   "Porter la rétention de la file source à quatorze jours"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Un délai de livraison retarde l'apparition d'un message, mais l'échéance de rétention continue de courir.",
+   "Dans une file standard, l'expiration se calcule depuis l'horodatage d'origine du message : la file de rebut doit donc avoir une rétention plus longue que la file source.",
+   "Le délai de visibilité masque un message pendant sa lecture et n'empêche pas son expiration.",
+   "Cela concerne les messages qui restent dans la file source ; ceux déjà dans la file de rebut gardent leur échéance calculée depuis leur mise en file d'origine."
+  ],
+  "motsCles": [
+   "trois jours",
+   "quatre jours",
+   "aucun message ne doit être perdu"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Dans une file standard, l'expiration se calcule depuis l'horodatage d'origine du message : la file de rebut doit donc avoir une rétention plus longue que la file source.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un délai de livraison retarde l'apparition d'un message, mais l'échéance de rétention continue de courir.",
+     "serait_bonne_si": "Les messages ne devaient pas être rejoués avant un certain délai."
+    },
+    "1": {
+     "pourquoi_vraie": "Dans une file standard, l'expiration se calcule depuis l'horodatage d'origine du message : la file de rebut doit donc avoir une rétention plus longue que la file source."
+    },
+    "2": {
+     "pourquoi_fausse": "Le délai de visibilité masque un message pendant sa lecture et n'empêche pas son expiration.",
+     "serait_bonne_si": "Les consommateurs de la file de rebut lisaient les messages en double."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela concerne les messages qui restent dans la file source ; ceux déjà dans la file de rebut gardent leur échéance calculée depuis leur mise en file d'origine.",
+     "serait_bonne_si": "Les messages devaient rester plus longtemps avant d'être traités par les consommateurs."
+    }
+   },
+   "piege": "Dans une file standard, le décompte de la rétention part de la mise en file d'origine, pas du déplacement.",
+   "pour_retenir": "File de rebut : rétention plus longue que celle de la file source.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Rétention",
+     "diff": "Durée avant suppression, depuis l'horodatage d'origine."
+    },
+    {
+     "service": "Délai de visibilité",
+     "diff": "Masque un message pendant son traitement."
+    }
+   ],
+   "mots_cles": [
+    "trois jours",
+    "quatre jours",
+    "aucun message ne doit être perdu"
+   ],
+   "lesson_id": "2.1",
+   "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+  },
+  "serie": 2,
+  "module": "2.1"
+ }
+]

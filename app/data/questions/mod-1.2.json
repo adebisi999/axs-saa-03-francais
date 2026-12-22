@@ -1,0 +1,1580 @@
+[
+ {
+  "id": "M1.2-S1-01",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB",
+   "VPC endpoint"
+  ],
+  "scenario": "Des instances EC2 situées dans un sous-réseau privé, sans passerelle NAT ni accès à Internet, écrivent dans une table Amazon DynamoDB de la même Région. La sécurité exige que le trafic ne quitte jamais le réseau AWS et que seule cette table soit joignable depuis ces instances.",
+  "question": "Quelle solution répond à ces exigences ?",
+  "choix": [
+   "Un point de terminaison de passerelle pour DynamoDB sans politique personnalisée, ajouté à la table de routage du sous-réseau",
+   "Une passerelle Internet avec une règle de groupe de sécurité limitée au point de terminaison DynamoDB public",
+   "Un peering VPC vers le VPC géré par DynamoDB avec un routage vers la table concernée",
+   "Un point de terminaison de passerelle pour DynamoDB avec une politique d'accès limitée à la table, ajouté à la table de routage du sous-réseau"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La politique par défaut autorise toutes les tables : la restriction à une seule table n'est pas respectée.",
+   "Le trafic passerait par Internet et le sous-réseau deviendrait public, contre l'exigence.",
+   "DynamoDB n'est pas hébergé dans un VPC du client avec lequel on peut établir un peering.",
+   "Le point de terminaison de passerelle garde le trafic sur le réseau AWS et sa politique restreint les ressources accessibles."
+  ],
+  "motsCles": [
+   "jamais le réseau AWS",
+   "seule cette table",
+   "sans NAT"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le point de terminaison de passerelle garde le trafic sur le réseau AWS et sa politique restreint les ressources accessibles.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La politique par défaut autorise toutes les tables : la restriction à une seule table n'est pas respectée.",
+     "serait_bonne_si": "Toutes les tables du compte étaient accessibles."
+    },
+    "1": {
+     "pourquoi_fausse": "Le trafic passerait par Internet et le sous-réseau deviendrait public, contre l'exigence.",
+     "serait_bonne_si": "Le trafic public vers Internet était accepté."
+    },
+    "2": {
+     "pourquoi_fausse": "DynamoDB n'est pas hébergé dans un VPC du client avec lequel on peut établir un peering.",
+     "serait_bonne_si": "La base tournait sur des instances EC2 du client."
+    },
+    "3": {
+     "pourquoi_vraie": "Le point de terminaison de passerelle garde le trafic sur le réseau AWS et sa politique restreint les ressources accessibles."
+    }
+   },
+   "piege": "Sans politique de point de terminaison, toutes les tables restent accessibles.",
+   "pour_retenir": "DynamoDB depuis un sous-réseau privé : point de terminaison de passerelle + politique.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Point de terminaison de passerelle",
+     "diff": "S3 et DynamoDB, gratuit."
+    },
+    {
+     "service": "Passerelle Internet",
+     "diff": "Accès public."
+    }
+   ],
+   "mots_cles": [
+    "jamais le réseau AWS",
+    "seule cette table",
+    "sans NAT"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-02",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon CloudFront",
+   "Amazon S3"
+  ],
+  "scenario": "Une plateforme de formation diffuse via Amazon CloudFront des centaines de fichiers vidéo segmentés (HLS) à ses abonnés payants. Les URL des fichiers ne doivent pas être modifiées, car les lecteurs construisent eux-mêmes les adresses des segments. Seuls les abonnés connectés doivent y avoir accès, pendant leur session.",
+  "question": "Quelle méthode de restriction choisir ?",
+  "choix": [
+   "Un compartiment S3 public avec une règle de pare-feu sur la distribution",
+   "Une URL signée CloudFront générée pour chaque segment vidéo diffusé",
+   "Des cookies signés CloudFront émis à l'ouverture de session pour les abonnés",
+   "Une restriction géographique CloudFront limitée aux pays des abonnés"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Un compartiment public expose les objets à tous, sans lien avec l'abonnement.",
+   "Chaque URL change et porte une signature : il faudrait réécrire les adresses que les lecteurs construisent.",
+   "Un cookie signé donne accès à plusieurs fichiers sans changer leurs URL, ce qui convient aux segments HLS.",
+   "Elle filtre par pays, pas par abonné : un non-abonné situé dans ces pays accéderait aux vidéos."
+  ],
+  "motsCles": [
+   "URL non modifiées",
+   "plusieurs fichiers",
+   "abonnés"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un cookie signé donne accès à plusieurs fichiers sans changer leurs URL, ce qui convient aux segments HLS.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un compartiment public expose les objets à tous, sans lien avec l'abonnement.",
+     "serait_bonne_si": "Les vidéos étaient gratuites pour tout le monde."
+    },
+    "1": {
+     "pourquoi_fausse": "Chaque URL change et porte une signature : il faudrait réécrire les adresses que les lecteurs construisent.",
+     "serait_bonne_si": "Il s'agissait d'un unique fichier à télécharger."
+    },
+    "2": {
+     "pourquoi_vraie": "Un cookie signé donne accès à plusieurs fichiers sans changer leurs URL, ce qui convient aux segments HLS."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle filtre par pays, pas par abonné : un non-abonné situé dans ces pays accéderait aux vidéos.",
+     "serait_bonne_si": "Le contenu n'était réservé qu'à des pays précis sans notion d'abonnement."
+    }
+   },
+   "piege": "URL signée = un fichier ou client sans cookies ; cookie signé = plusieurs fichiers, URL inchangées.",
+   "pour_retenir": "Nombreux fichiers privés sans changer les URL : cookies signés.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Cookies signés",
+     "diff": "Plusieurs fichiers, URL identiques."
+    },
+    {
+     "service": "URL signées",
+     "diff": "Un fichier à la fois."
+    }
+   ],
+   "mots_cles": [
+    "URL non modifiées",
+    "plusieurs fichiers",
+    "abonnés"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-03",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Application Load Balancer",
+   "Amazon Cognito"
+  ],
+  "scenario": "Une application web interne tourne derrière un Application Load Balancer. Les employés doivent se connecter avec leurs comptes d'entreprise fédérés dans un groupe d'utilisateurs Amazon Cognito. L'équipe ne souhaite pas ajouter de code d'authentification dans l'application elle-même.",
+  "question": "Quelle configuration faut-il appliquer ?",
+  "choix": [
+   "Un écouteur HTTPS avec une action d'authentification Cognito dans la règle qui précède la redirection vers le groupe cible",
+   "Un écouteur HTTPS avec une règle de redirection fixe vers la page de connexion de l'application",
+   "Un écouteur HTTP avec une action d'authentification Cognito dans la règle qui précède la redirection vers le groupe cible",
+   "Un écouteur HTTPS avec une règle de réponse fixe 403 pour les requêtes sans en-tête d'autorisation"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "L'ALB peut déléguer l'authentification à un groupe d'utilisateurs Cognito sur un écouteur HTTPS, avant de transmettre la requête.",
+   "Une redirection fixe n'authentifie personne : l'application devrait alors vérifier elle-même les identités.",
+   "Les actions d'authentification ne sont prises en charge que sur des écouteurs HTTPS.",
+   "Cela refuse les requêtes sans jamais offrir de connexion aux utilisateurs légitimes."
+  ],
+  "motsCles": [
+   "écouteur",
+   "sans code d'authentification",
+   "groupe d'utilisateurs"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'ALB peut déléguer l'authentification à un groupe d'utilisateurs Cognito sur un écouteur HTTPS, avant de transmettre la requête.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "L'ALB peut déléguer l'authentification à un groupe d'utilisateurs Cognito sur un écouteur HTTPS, avant de transmettre la requête."
+    },
+    "1": {
+     "pourquoi_fausse": "Une redirection fixe n'authentifie personne : l'application devrait alors vérifier elle-même les identités.",
+     "serait_bonne_si": "L'application possédait son propre code d'authentification."
+    },
+    "2": {
+     "pourquoi_fausse": "Les actions d'authentification ne sont prises en charge que sur des écouteurs HTTPS.",
+     "serait_bonne_si": "L'écouteur était configuré en HTTPS."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela refuse les requêtes sans jamais offrir de connexion aux utilisateurs légitimes.",
+     "serait_bonne_si": "Seuls des clients techniques envoyant déjà un jeton étaient concernés."
+    }
+   },
+   "piege": "L'action authenticate-cognito exige un écouteur HTTPS.",
+   "pour_retenir": "Authentification déléguée à l'ALB : action Cognito sur écouteur HTTPS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "ALB authenticate-cognito",
+     "diff": "Authentifie avant d'atteindre les cibles."
+    },
+    {
+     "service": "Règle fixe",
+     "diff": "Réponse ou redirection statique."
+    }
+   ],
+   "mots_cles": [
+    "écouteur",
+    "sans code d'authentification",
+    "groupe d'utilisateurs"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-04",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon EC2",
+   "IMDSv2"
+  ],
+  "scenario": "Une application web hébergée sur EC2 accepte des URL fournies par les utilisateurs et les télécharge côté serveur. Un audit craint qu'une vulnérabilité de type SSRF permette de lire les identifiants du rôle IAM de l'instance depuis le service de métadonnées. Les logiciels de l'instance utilisent un kit de développement récent.",
+  "question": "Quelle mesure réduit le plus ce risque ?",
+  "choix": [
+   "Placer l'instance derrière un Application Load Balancer avec une règle de groupe de sécurité limitée",
+   "Laisser l'option de jeton de métadonnées sur facultatif, avec IMDSv1 et IMDSv2 tous deux acceptés",
+   "Remplacer le rôle IAM par des clés d'accès stockées dans un fichier de l'instance",
+   "Exiger IMDSv2 sur l'instance, en définissant l'option de jeton de métadonnées sur obligatoire"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Cela filtre le trafic entrant mais n'empêche pas l'application de contacter le service de métadonnées local.",
+   "IMDSv1 reste exploitable par une simple requête GET relayée par l'application.",
+   "Des clés durables dans un fichier sont plus dangereuses que des identifiants temporaires du rôle.",
+   "IMDSv2 exige un jeton de session obtenu par une requête PUT, ce que la plupart des SSRF ne peuvent pas produire."
+  ],
+  "motsCles": [
+   "SSRF",
+   "identifiants du rôle",
+   "jeton obligatoire"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "IMDSv2 exige un jeton de session obtenu par une requête PUT, ce que la plupart des SSRF ne peuvent pas produire.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela filtre le trafic entrant mais n'empêche pas l'application de contacter le service de métadonnées local.",
+     "serait_bonne_si": "Le risque venait de requêtes entrantes non filtrées."
+    },
+    "1": {
+     "pourquoi_fausse": "IMDSv1 reste exploitable par une simple requête GET relayée par l'application.",
+     "serait_bonne_si": "Une ancienne application exigeait IMDSv1."
+    },
+    "2": {
+     "pourquoi_fausse": "Des clés durables dans un fichier sont plus dangereuses que des identifiants temporaires du rôle.",
+     "serait_bonne_si": "Aucun rôle IAM n'était disponible pour l'application."
+    },
+    "3": {
+     "pourquoi_vraie": "IMDSv2 exige un jeton de session obtenu par une requête PUT, ce que la plupart des SSRF ne peuvent pas produire."
+    }
+   },
+   "piege": "Le filtrage entrant ne protège pas contre un appel sortant local vers 169.254.169.254.",
+   "pour_retenir": "SSRF et métadonnées EC2 : IMDSv2 obligatoire.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "IMDSv2",
+     "diff": "Session par jeton, protège du SSRF."
+    },
+    {
+     "service": "IMDSv1",
+     "diff": "Requête simple, exploitable."
+    }
+   ],
+   "mots_cles": [
+    "SSRF",
+    "identifiants du rôle",
+    "jeton obligatoire"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-05",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "EC2 Instance Connect Endpoint",
+   "Amazon EC2"
+  ],
+  "scenario": "Des administrateurs doivent se connecter en SSH à des instances EC2 d'un sous-réseau privé sans adresse IP publique. L'entreprise refuse d'exposer des instances à Internet, de maintenir un hôte bastion et d'ouvrir le port 22 depuis Internet. L'accès doit être contrôlé par des permissions IAM.",
+  "question": "Quelle solution convient ?",
+  "choix": [
+   "Un point de terminaison EC2 Instance Connect dans le VPC, avec un groupe de sécurité qui autorise le SSH depuis ce point de terminaison",
+   "Une passerelle NAT dans un sous-réseau public, avec un groupe de sécurité qui autorise le SSH depuis les adresses des administrateurs",
+   "Une adresse IP élastique par instance, avec un groupe de sécurité qui autorise le SSH depuis les adresses des administrateurs",
+   "Une instance bastion dans un sous-réseau public, avec un groupe de sécurité qui autorise le SSH depuis les adresses des administrateurs"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Il ouvre un tunnel privé vers des instances sans IP publique, contrôlé par IAM, sans bastion.",
+   "Une passerelle NAT gère le trafic sortant ; elle ne permet pas de se connecter à une instance depuis l'extérieur.",
+   "Cela expose les instances à Internet, contre la contrainte.",
+   "Un bastion est un hôte à maintenir et à exposer, ce que l'entreprise refuse."
+  ],
+  "motsCles": [
+   "sans adresse IP publique",
+   "pas de bastion",
+   "permissions IAM"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Il ouvre un tunnel privé vers des instances sans IP publique, contrôlé par IAM, sans bastion.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Il ouvre un tunnel privé vers des instances sans IP publique, contrôlé par IAM, sans bastion."
+    },
+    "1": {
+     "pourquoi_fausse": "Une passerelle NAT gère le trafic sortant ; elle ne permet pas de se connecter à une instance depuis l'extérieur.",
+     "serait_bonne_si": "Il s'agissait de donner un accès sortant aux instances."
+    },
+    "2": {
+     "pourquoi_fausse": "Cela expose les instances à Internet, contre la contrainte.",
+     "serait_bonne_si": "Les instances pouvaient être publiques."
+    },
+    "3": {
+     "pourquoi_fausse": "Un bastion est un hôte à maintenir et à exposer, ce que l'entreprise refuse.",
+     "serait_bonne_si": "Un hôte bastion était accepté."
+    }
+   },
+   "piege": "La passerelle NAT sert pour le sortant, jamais pour établir une session entrante.",
+   "pour_retenir": "SSH sur instances privées sans bastion : EC2 Instance Connect Endpoint.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Instance Connect Endpoint",
+     "diff": "Tunnel privé contrôlé par IAM."
+    },
+    {
+     "service": "Bastion",
+     "diff": "Hôte exposé à maintenir."
+    }
+   ],
+   "mots_cles": [
+    "sans adresse IP publique",
+    "pas de bastion",
+    "permissions IAM"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-06",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon VPC",
+   "Internet gateway"
+  ],
+  "scenario": "Une application IPv6 uniquement tourne sur des instances EC2 d'un sous-réseau privé d'un VPC dual-stack. Les instances doivent télécharger des mises à jour sur Internet, mais aucune connexion initiée depuis Internet ne doit les atteindre. L'équipe veut éviter les coûts de traitement d'une passerelle NAT.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Une passerelle NAT publique, avec une route ::/0 dans la table de routage du sous-réseau",
+   "Une passerelle Internet de sortie uniquement, avec une route ::/0 dans la table de routage du sous-réseau",
+   "Un point de terminaison de passerelle S3, avec une route ::/0 dans la table de routage du sous-réseau",
+   "Une passerelle Internet classique, avec une route ::/0 dans la table de routage du sous-réseau"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Une passerelle NAT IPv4 ne traduit pas le trafic IPv6 de cette façon et ajoute des coûts de traitement.",
+   "Elle autorise les connexions sortantes IPv6 et empêche Internet d'en initier, sans frais de traitement.",
+   "Il ne donne accès qu'à S3 et ne remplace pas une sortie générale vers Internet.",
+   "Une passerelle Internet autorise aussi les connexions entrantes initiées depuis Internet vers les adresses IPv6 publiques."
+  ],
+  "motsCles": [
+   "IPv6",
+   "aucune connexion initiée depuis Internet",
+   "coûts"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Elle autorise les connexions sortantes IPv6 et empêche Internet d'en initier, sans frais de traitement.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une passerelle NAT IPv4 ne traduit pas le trafic IPv6 de cette façon et ajoute des coûts de traitement.",
+     "serait_bonne_si": "Le trafic était en IPv4 et non en IPv6."
+    },
+    "1": {
+     "pourquoi_vraie": "Elle autorise les connexions sortantes IPv6 et empêche Internet d'en initier, sans frais de traitement."
+    },
+    "2": {
+     "pourquoi_fausse": "Il ne donne accès qu'à S3 et ne remplace pas une sortie générale vers Internet.",
+     "serait_bonne_si": "Les mises à jour étaient hébergées uniquement dans S3."
+    },
+    "3": {
+     "pourquoi_fausse": "Une passerelle Internet autorise aussi les connexions entrantes initiées depuis Internet vers les adresses IPv6 publiques.",
+     "serait_bonne_si": "Les instances devaient être joignables depuis Internet."
+    }
+   },
+   "piege": "Les adresses IPv6 sont publiques par défaut : seule la passerelle de sortie bloque l'entrant.",
+   "pour_retenir": "Sortie IPv6 uniquement : passerelle Internet de sortie uniquement.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Egress-only",
+     "diff": "IPv6 sortant, gratuit."
+    },
+    {
+     "service": "NAT gateway",
+     "diff": "IPv4 sortant, payante."
+    }
+   ],
+   "mots_cles": [
+    "IPv6",
+    "aucune connexion initiée depuis Internet",
+    "coûts"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-07",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Secrets Manager",
+   "Amazon RDS"
+  ],
+  "scenario": "Une application web sur EC2 se connecte à une base Amazon RDS for MySQL avec un mot de passe stocké en clair dans un fichier de configuration. La politique de sécurité impose maintenant un changement automatique du mot de passe tous les 30 jours, sans modifier le code de l'application à chaque rotation ni gérer de fonction de rotation personnalisée.",
+  "question": "Quelle solution demande le MOINS d'effort opérationnel ?",
+  "choix": [
+   "Stocker les identifiants dans un paramètre SecureString de Systems Manager Parameter Store et planifier une rotation",
+   "Chiffrer le fichier de configuration avec une clé KMS et le placer dans un compartiment S3 privé",
+   "Stocker les identifiants dans les variables d'environnement de l'instance et redémarrer l'application chaque mois",
+   "Stocker les identifiants dans AWS Secrets Manager et activer la rotation automatique native pour RDS tous les 30 jours"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Parameter Store chiffre la valeur mais n'offre pas de rotation automatique intégrée : il faudrait écrire et planifier son propre code.",
+   "Le chiffrement protège le fichier au repos mais ne change jamais le mot de passe de la base.",
+   "Rien ne modifie le mot de passe côté base, et il faut une intervention manuelle chaque mois.",
+   "Secrets Manager sait faire tourner nativement les mots de passe RDS ; l'application lit toujours la dernière valeur du secret."
+  ],
+  "motsCles": [
+   "rotation automatique",
+   "30 jours",
+   "sans fonction personnalisée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Secrets Manager sait faire tourner nativement les mots de passe RDS ; l'application lit toujours la dernière valeur du secret.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Parameter Store chiffre la valeur mais n'offre pas de rotation automatique intégrée : il faudrait écrire et planifier son propre code.",
+     "serait_bonne_si": "Le besoin se limitait à stocker la valeur chiffrée sans rotation."
+    },
+    "1": {
+     "pourquoi_fausse": "Le chiffrement protège le fichier au repos mais ne change jamais le mot de passe de la base.",
+     "serait_bonne_si": "Le besoin était uniquement le chiffrement au repos des identifiants."
+    },
+    "2": {
+     "pourquoi_fausse": "Rien ne modifie le mot de passe côté base, et il faut une intervention manuelle chaque mois.",
+     "serait_bonne_si": "La base acceptait un mot de passe fixe pour toujours."
+    },
+    "3": {
+     "pourquoi_vraie": "Secrets Manager sait faire tourner nativement les mots de passe RDS ; l'application lit toujours la dernière valeur du secret."
+    }
+   },
+   "piege": "Parameter Store stocke et chiffre, mais seul Secrets Manager fait tourner nativement les secrets de bases.",
+   "pour_retenir": "Rotation automatique de mots de passe de base : Secrets Manager.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Secrets Manager",
+     "diff": "Secrets avec rotation native."
+    },
+    {
+     "service": "Parameter Store",
+     "diff": "Configuration et secrets sans rotation intégrée."
+    }
+   ],
+   "mots_cles": [
+    "rotation automatique",
+    "30 jours",
+    "sans fonction personnalisée"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-08",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon CloudFront"
+  ],
+  "scenario": "Un site marchand reçoit des numéros de carte bancaire dans un formulaire HTTPS servi par Amazon CloudFront. Seul le service de paiement, situé derrière plusieurs couches applicatives, doit pouvoir lire ces numéros. Les serveurs web et les journaux intermédiaires ne doivent jamais voir la valeur en clair, alors que les autres champs du formulaire doivent rester lisibles.",
+  "question": "Quelle solution répond à cette exigence ?",
+  "choix": [
+   "Un chiffrement SSE-KMS sur le compartiment S3 qui reçoit les journaux d'accès de la distribution",
+   "Une règle AWS WAF qui masque les champs de carte dans les en-têtes de chaque requête",
+   "Le chiffrement au niveau des champs CloudFront avec une clé publique RSA, la clé privée n'étant détenue que par le service de paiement",
+   "Une politique de protocole de visionneuse CloudFront limitée à HTTPS uniquement, avec TLS 1.2 minimum exigé"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Cela chiffre les journaux au repos mais pas les champs en transit dans les couches applicatives.",
+   "WAF inspecte et bloque les requêtes, il ne chiffre pas sélectivement un champ de formulaire pour un destinataire précis.",
+   "Les champs désignés sont chiffrés à la périphérie et restent chiffrés dans toute la pile ; seule la clé privée les déchiffre.",
+   "TLS protège le transport, mais les serveurs intermédiaires qui terminent la connexion voient les valeurs en clair."
+  ],
+  "motsCles": [
+   "seul le service de paiement",
+   "jamais en clair",
+   "champs"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les champs désignés sont chiffrés à la périphérie et restent chiffrés dans toute la pile ; seule la clé privée les déchiffre.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela chiffre les journaux au repos mais pas les champs en transit dans les couches applicatives.",
+     "serait_bonne_si": "Seule la confidentialité des journaux stockés posait problème."
+    },
+    "1": {
+     "pourquoi_fausse": "WAF inspecte et bloque les requêtes, il ne chiffre pas sélectivement un champ de formulaire pour un destinataire précis.",
+     "serait_bonne_si": "Il s'agissait de bloquer des requêtes malveillantes."
+    },
+    "2": {
+     "pourquoi_vraie": "Les champs désignés sont chiffrés à la périphérie et restent chiffrés dans toute la pile ; seule la clé privée les déchiffre."
+    },
+    "3": {
+     "pourquoi_fausse": "TLS protège le transport, mais les serveurs intermédiaires qui terminent la connexion voient les valeurs en clair.",
+     "serait_bonne_si": "Seul l'espionnage du réseau public était à craindre."
+    }
+   },
+   "piege": "HTTPS protège le transport, pas le contenu au-delà du point de terminaison TLS.",
+   "pour_retenir": "Champ sensible lisible par un seul composant : chiffrement au niveau des champs.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Chiffrement des champs",
+     "diff": "Asymétrique, de bout en bout."
+    },
+    {
+     "service": "HTTPS",
+     "diff": "Chiffre le transport seulement."
+    }
+   ],
+   "mots_cles": [
+    "seul le service de paiement",
+    "jamais en clair",
+    "champs"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/field-level-encryption.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-09",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon API Gateway",
+   "AWS IAM"
+  ],
+  "scenario": "Plusieurs microservices internes, exécutés dans des fonctions Lambda de comptes de l'organisation, appellent une API REST Amazon API Gateway. Seuls des services identifiés par leur rôle IAM peuvent l'appeler. L'équipe veut éviter de gérer des clés ou jetons personnalisés.",
+  "question": "Quelle méthode d'autorisation faut-il activer sur l'API ?",
+  "choix": [
+   "Un groupe d'utilisateurs Cognito qui émet un jeton pour chaque fonction Lambda appelante",
+   "Un autorisateur Lambda qui valide un jeton partagé stocké dans chaque service appelant",
+   "L'autorisation IAM, les appelants signant leurs requêtes avec les identifiants temporaires de leur rôle",
+   "Des clés d'API associées à un plan d'utilisation distribué aux équipes de développement"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Cognito authentifie des utilisateurs d'application, pas des services identifiés par rôle IAM.",
+   "Cela impose de gérer un jeton et du code d'autorisation, ce que l'équipe veut éviter.",
+   "Les requêtes signées SigV4 sont évaluées par IAM : seuls les rôles autorisés peuvent invoquer l'API, sans clé à gérer.",
+   "Les clés d'API servent à la limitation et au suivi d'usage, pas à l'authentification forte des appelants."
+  ],
+  "motsCles": [
+   "rôle IAM",
+   "sans clés ni jetons personnalisés"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les requêtes signées SigV4 sont évaluées par IAM : seuls les rôles autorisés peuvent invoquer l'API, sans clé à gérer.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cognito authentifie des utilisateurs d'application, pas des services identifiés par rôle IAM.",
+     "serait_bonne_si": "Les appelants étaient des utilisateurs humains d'une application."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela impose de gérer un jeton et du code d'autorisation, ce que l'équipe veut éviter.",
+     "serait_bonne_si": "Les appelants étaient des clients externes avec un jeton propre."
+    },
+    "2": {
+     "pourquoi_vraie": "Les requêtes signées SigV4 sont évaluées par IAM : seuls les rôles autorisés peuvent invoquer l'API, sans clé à gérer."
+    },
+    "3": {
+     "pourquoi_fausse": "Les clés d'API servent à la limitation et au suivi d'usage, pas à l'authentification forte des appelants.",
+     "serait_bonne_si": "Le but était de limiter le débit de clients externes."
+    }
+   },
+   "piege": "Les clés d'API ne sont pas un mécanisme d'authentification.",
+   "pour_retenir": "Service à service dans AWS : autorisation IAM (SigV4).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Autorisation IAM",
+     "diff": "Requêtes signées par un rôle."
+    },
+    {
+     "service": "Clé d'API",
+     "diff": "Limitation d'usage."
+    }
+   ],
+   "mots_cles": [
+    "rôle IAM",
+    "sans clés ni jetons personnalisés"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/permissions.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S1-10",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Inspector",
+   "Amazon ECR"
+  ],
+  "scenario": "Une équipe publie des images de conteneurs dans Amazon ECR et exécute aussi des instances EC2. La conformité exige de détecter en continu les vulnérabilités logicielles connues (CVE) dans les paquets installés, y compris celles publiées après le déploiement, avec un minimum de configuration manuelle.",
+  "question": "Quel service faut-il activer ?",
+  "choix": [
+   "Amazon Macie, qui analyse les données sensibles des images et des instances",
+   "Amazon Inspector, qui analyse en continu les images ECR et les instances EC2",
+   "Amazon GuardDuty, qui analyse les images et les instances à la recherche de CVE",
+   "AWS Config, qui évalue les images et les instances avec une règle de conformité"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Macie détecte des données sensibles dans S3, pas des vulnérabilités logicielles de paquets.",
+   "Inspector recherche automatiquement les vulnérabilités logicielles et se relance quand une nouvelle CVE est publiée.",
+   "GuardDuty détecte des menaces et comportements anormaux, il ne produit pas d'inventaire de CVE de paquets.",
+   "Config évalue la configuration des ressources, pas les vulnérabilités des paquets installés."
+  ],
+  "motsCles": [
+   "vulnérabilités logicielles",
+   "en continu",
+   "après le déploiement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Inspector recherche automatiquement les vulnérabilités logicielles et se relance quand une nouvelle CVE est publiée.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Macie détecte des données sensibles dans S3, pas des vulnérabilités logicielles de paquets.",
+     "serait_bonne_si": "L'objectif était de trouver des données personnelles dans des compartiments S3."
+    },
+    "1": {
+     "pourquoi_vraie": "Inspector recherche automatiquement les vulnérabilités logicielles et se relance quand une nouvelle CVE est publiée."
+    },
+    "2": {
+     "pourquoi_fausse": "GuardDuty détecte des menaces et comportements anormaux, il ne produit pas d'inventaire de CVE de paquets.",
+     "serait_bonne_si": "L'objectif était de détecter des activités malveillantes en cours."
+    },
+    "3": {
+     "pourquoi_fausse": "Config évalue la configuration des ressources, pas les vulnérabilités des paquets installés.",
+     "serait_bonne_si": "L'objectif était de contrôler la configuration des ressources."
+    }
+   },
+   "piege": "Inspector = vulnérabilités ; GuardDuty = menaces ; Macie = données sensibles.",
+   "pour_retenir": "CVE sur EC2, ECR et Lambda : Amazon Inspector.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Inspector",
+     "diff": "Vulnérabilités des charges de travail."
+    },
+    {
+     "service": "GuardDuty",
+     "diff": "Détection de menaces."
+    }
+   ],
+   "mots_cles": [
+    "vulnérabilités logicielles",
+    "en continu",
+    "après le déploiement"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
+  },
+  "serie": 1,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-01",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Cognito",
+   "Amazon API Gateway"
+  ],
+  "scenario": "Une application mobile appelle une API Amazon API Gateway. Les utilisateurs s'inscrivent eux-mêmes avec une adresse e-mail et un mot de passe, et l'API doit rejeter toute requête sans jeton valide émis lors de la connexion. L'équipe ne veut pas écrire de code d'autorisation.",
+  "question": "Quelle configuration faut-il adopter ?",
+  "choix": [
+   "Un groupe d'utilisateurs Cognito, avec un autorisateur Cognito configuré sur les méthodes de l'API",
+   "Un utilisateur IAM par personne, avec l'autorisation IAM configurée sur les méthodes de l'API",
+   "Un groupe d'identités Cognito seul, avec un autorisateur Cognito configuré sur les méthodes de l'API",
+   "Un groupe d'utilisateurs Cognito, avec un autorisateur Lambda qui valide les jetons dans le code"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "L'autorisateur valide directement les jetons du groupe d'utilisateurs, sans code personnalisé.",
+   "Cela crée des utilisateurs IAM pour le public et oblige à signer les requêtes avec des clés durables.",
+   "Le groupe d'identités délivre des identifiants AWS, il n'est pas un annuaire d'utilisateurs ni un émetteur de jetons pour l'autorisateur.",
+   "Cela fonctionne mais impose d'écrire et d'entretenir du code d'autorisation, ce que l'équipe veut éviter."
+  ],
+  "motsCles": [
+   "inscrivent eux-mêmes",
+   "jeton valide",
+   "sans code d'autorisation"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'autorisateur valide directement les jetons du groupe d'utilisateurs, sans code personnalisé.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "L'autorisateur valide directement les jetons du groupe d'utilisateurs, sans code personnalisé."
+    },
+    "1": {
+     "pourquoi_fausse": "Cela crée des utilisateurs IAM pour le public et oblige à signer les requêtes avec des clés durables.",
+     "serait_bonne_si": "Les appelants étaient des administrateurs internes."
+    },
+    "2": {
+     "pourquoi_fausse": "Le groupe d'identités délivre des identifiants AWS, il n'est pas un annuaire d'utilisateurs ni un émetteur de jetons pour l'autorisateur.",
+     "serait_bonne_si": "Les utilisateurs devaient accéder directement à des services AWS."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela fonctionne mais impose d'écrire et d'entretenir du code d'autorisation, ce que l'équipe veut éviter.",
+     "serait_bonne_si": "Les jetons provenaient d'un fournisseur non pris en charge."
+    }
+   },
+   "piege": "Groupe d'utilisateurs = jetons de connexion ; groupe d'identités = identifiants AWS.",
+   "pour_retenir": "API protégée par des utilisateurs d'application : groupe d'utilisateurs + autorisateur Cognito.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Autorisateur Cognito",
+     "diff": "Validation native des jetons."
+    },
+    {
+     "service": "Autorisateur Lambda",
+     "diff": "Code personnalisé."
+    }
+   ],
+   "mots_cles": [
+    "inscrivent eux-mêmes",
+    "jeton valide",
+    "sans code d'autorisation"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-02",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon S3",
+   "Politique de compartiment"
+  ],
+  "scenario": "Une application envoie des fichiers confidentiels vers un compartiment Amazon S3. Un audit exige que toute requête non chiffrée en transit vers ce compartiment soit refusée, quel que soit l'identifiant utilisé, y compris par les administrateurs du compte. L'équipe veut une règle unique et durable.",
+  "question": "Quelle configuration appliquer ?",
+  "choix": [
+   "Une politique de compartiment avec un refus (Deny) lorsque la condition aws:SecureTransport vaut false",
+   "Une politique de compartiment avec une autorisation (Allow) uniquement lorsque aws:SecureTransport vaut true",
+   "Le chiffrement par défaut SSE-S3 activé sur le compartiment, pour tous les nouveaux objets",
+   "Une politique IAM attachée aux utilisateurs, avec un refus lorsque aws:SecureTransport vaut false"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Un refus explicite sur aws:SecureTransport bloque toute requête HTTP, et un refus explicite l'emporte sur toute autorisation.",
+   "Une autorisation n'empêche pas d'autres politiques d'accorder l'accès en HTTP à une autre identité.",
+   "Il chiffre les objets au repos, il n'oblige pas à utiliser HTTPS pendant le transfert.",
+   "Elle ne couvre que les identités concernées, pas les autres principals ni les requêtes anonymes."
+  ],
+  "motsCles": [
+   "en transit",
+   "y compris les administrateurs",
+   "règle unique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un refus explicite sur aws:SecureTransport bloque toute requête HTTP, et un refus explicite l'emporte sur toute autorisation.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Un refus explicite sur aws:SecureTransport bloque toute requête HTTP, et un refus explicite l'emporte sur toute autorisation."
+    },
+    "1": {
+     "pourquoi_fausse": "Une autorisation n'empêche pas d'autres politiques d'accorder l'accès en HTTP à une autre identité.",
+     "serait_bonne_si": "Aucune autre politique n'accordait d'accès au compartiment."
+    },
+    "2": {
+     "pourquoi_fausse": "Il chiffre les objets au repos, il n'oblige pas à utiliser HTTPS pendant le transfert.",
+     "serait_bonne_si": "Le besoin ne concernait que le chiffrement au repos."
+    },
+    "3": {
+     "pourquoi_fausse": "Elle ne couvre que les identités concernées, pas les autres principals ni les requêtes anonymes.",
+     "serait_bonne_si": "Tous les accès provenaient d'un seul groupe IAM contrôlé."
+    }
+   },
+   "piege": "Un Deny explicite l'emporte ; un Allow conditionnel n'interdit rien.",
+   "pour_retenir": "Forcer HTTPS sur S3 : Deny sur aws:SecureTransport = false.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "SecureTransport",
+     "diff": "Condition de transport chiffré."
+    },
+    {
+     "service": "SSE-S3",
+     "diff": "Chiffrement au repos."
+    }
+   ],
+   "mots_cles": [
+    "en transit",
+    "y compris les administrateurs",
+    "règle unique"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-03",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Gateway Load Balancer",
+   "Amazon VPC"
+  ],
+  "scenario": "Une entreprise doit inspecter tout le trafic sortant de plusieurs VPC avec un appareil de sécurité virtuel d'un éditeur tiers, déployé sur des instances EC2. L'appareil doit passer à l'échelle, rester disponible en cas de panne d'une instance, et le trafic doit lui être envoyé de façon transparente, sans modifier les applications.",
+  "question": "Quelle architecture faut-il choisir ?",
+  "choix": [
+   "Un Gateway Load Balancer devant les appareils, avec des points de terminaison de Gateway Load Balancer dans les VPC et des routes vers eux",
+   "Une seule instance d'appareil de sécurité, avec une table de routage qui envoie le trafic sortant vers elle",
+   "Un Network Load Balancer devant les appareils, avec des points de terminaison d'interface dans les VPC et des routes vers eux",
+   "Un Application Load Balancer devant les appareils, avec une action de redirection dans chaque VPC et des routes vers lui"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Le GWLB répartit le trafic vers des appareils virtuels de façon transparente et assure leur disponibilité.",
+   "Une seule instance est un point de défaillance unique et ne passe pas à l'échelle.",
+   "Un NLB ne place pas l'appareil en coupure transparente du trafic IP et ne gère pas l'encapsulation GENEVE.",
+   "Un ALB termine les connexions HTTP/HTTPS ; il ne se place pas en coupure transparente de tout trafic IP."
+  ],
+  "motsCles": [
+   "appareil tiers",
+   "transparente",
+   "passer à l'échelle"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le GWLB répartit le trafic vers des appareils virtuels de façon transparente et assure leur disponibilité.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Le GWLB répartit le trafic vers des appareils virtuels de façon transparente et assure leur disponibilité."
+    },
+    "1": {
+     "pourquoi_fausse": "Une seule instance est un point de défaillance unique et ne passe pas à l'échelle.",
+     "serait_bonne_si": "La charge était faible et une interruption était acceptable."
+    },
+    "2": {
+     "pourquoi_fausse": "Un NLB ne place pas l'appareil en coupure transparente du trafic IP et ne gère pas l'encapsulation GENEVE.",
+     "serait_bonne_si": "Il s'agissait d'exposer un service TCP à d'autres VPC."
+    },
+    "3": {
+     "pourquoi_fausse": "Un ALB termine les connexions HTTP/HTTPS ; il ne se place pas en coupure transparente de tout trafic IP.",
+     "serait_bonne_si": "Seul du trafic HTTP devait être redirigé vers une application web."
+    }
+   },
+   "piege": "NLB et ALB ne sont pas des insertions d'appliance transparentes : c'est le rôle du GWLB.",
+   "pour_retenir": "Inspection par appliance tierce : Gateway Load Balancer.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "GWLB",
+     "diff": "Appliances en coupure, GENEVE."
+    },
+    {
+     "service": "NLB",
+     "diff": "TCP/UDP haute performance."
+    }
+   ],
+   "mots_cles": [
+    "appareil tiers",
+    "transparente",
+    "passer à l'échelle"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-04",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Client VPN",
+   "Amazon VPC"
+  ],
+  "scenario": "Une trentaine de consultants travaillent à distance depuis leur ordinateur portable. Ils doivent accéder à des applications hébergées sur des instances EC2 dans des sous-réseaux privés, sans adresse IP publique. L'authentification doit passer par l'annuaire d'entreprise et le trafic doit être chiffré.",
+  "question": "Quelle solution convient le mieux ?",
+  "choix": [
+   "Une passerelle Internet avec des adresses IP publiques et des groupes de sécurité ouverts aux consultants",
+   "Une connexion AWS Site-to-Site VPN entre le VPC et chaque ordinateur portable des consultants",
+   "Un point de terminaison AWS Client VPN associé au VPC, avec authentification par l'annuaire",
+   "Une liaison AWS Direct Connect dédiée entre le VPC et chaque ordinateur portable des consultants"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Cela expose les applications à Internet et abandonne l'authentification par annuaire.",
+   "Site-to-Site VPN relie un réseau ou un routeur d'entreprise, pas chaque poste d'utilisateur.",
+   "Client VPN offre un accès OpenVPN managé et chiffré pour des utilisateurs distants vers un VPC.",
+   "Direct Connect est une liaison physique vers un site, pas un accès pour des utilisateurs nomades."
+  ],
+  "motsCles": [
+   "à distance",
+   "utilisateurs",
+   "chiffré"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Client VPN offre un accès OpenVPN managé et chiffré pour des utilisateurs distants vers un VPC.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Cela expose les applications à Internet et abandonne l'authentification par annuaire.",
+     "serait_bonne_si": "Les applications devaient être publiques."
+    },
+    "1": {
+     "pourquoi_fausse": "Site-to-Site VPN relie un réseau ou un routeur d'entreprise, pas chaque poste d'utilisateur.",
+     "serait_bonne_si": "Il s'agissait de relier un bureau complet au VPC."
+    },
+    "2": {
+     "pourquoi_vraie": "Client VPN offre un accès OpenVPN managé et chiffré pour des utilisateurs distants vers un VPC."
+    },
+    "3": {
+     "pourquoi_fausse": "Direct Connect est une liaison physique vers un site, pas un accès pour des utilisateurs nomades.",
+     "serait_bonne_si": "Il s'agissait d'un bureau avec un débit élevé et constant."
+    }
+   },
+   "piege": "Site-to-Site VPN relie des réseaux ; Client VPN connecte des utilisateurs.",
+   "pour_retenir": "Utilisateurs nomades vers un VPC : Client VPN.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Client VPN",
+     "diff": "Utilisateurs individuels."
+    },
+    {
+     "service": "Site-to-Site VPN",
+     "diff": "Réseau à réseau."
+    }
+   ],
+   "mots_cles": [
+    "à distance",
+    "utilisateurs",
+    "chiffré"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-05",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS Lambda",
+   "Amazon RDS",
+   "IAM"
+  ],
+  "scenario": "Une fonction Lambda interroge une base Amazon RDS for PostgreSQL. La politique interdit tout mot de passe stocké dans le code, les variables d'environnement ou un secret. La fonction doit s'authentifier auprès de la base avec une identité IAM, par un jeton temporaire.",
+  "question": "Quelle configuration faut-il mettre en place ?",
+  "choix": [
+   "Activer la rotation de mot de passe sur l'instance RDS, et donner au rôle de la fonction la permission secretsmanager:GetSecretValue",
+   "Activer l'authentification Kerberos sur l'instance RDS, et donner au rôle de la fonction la permission rds-db:connect",
+   "Activer le chiffrement KMS sur l'instance RDS, et donner au rôle de la fonction la permission kms:Decrypt",
+   "Activer l'authentification de base de données IAM sur l'instance RDS, et donner au rôle de la fonction la permission rds-db:connect"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le mot de passe existe toujours dans un secret, ce que la politique interdit.",
+   "Kerberos authentifie via un annuaire Active Directory, pas via des jetons générés par un rôle IAM.",
+   "Le chiffrement protège les données au repos, mais ne remplace pas le mot de passe de connexion.",
+   "La fonction génère un jeton d'authentification valable 15 minutes, utilisé comme mot de passe."
+  ],
+  "motsCles": [
+   "identité IAM",
+   "jeton temporaire",
+   "aucun mot de passe stocké"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La fonction génère un jeton d'authentification valable 15 minutes, utilisé comme mot de passe.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le mot de passe existe toujours dans un secret, ce que la politique interdit.",
+     "serait_bonne_si": "Un secret géré était accepté pour les mots de passe."
+    },
+    "1": {
+     "pourquoi_fausse": "Kerberos authentifie via un annuaire Active Directory, pas via des jetons générés par un rôle IAM.",
+     "serait_bonne_si": "Les utilisateurs de la base étaient gérés dans Active Directory."
+    },
+    "2": {
+     "pourquoi_fausse": "Le chiffrement protège les données au repos, mais ne remplace pas le mot de passe de connexion.",
+     "serait_bonne_si": "Le besoin ne concernait que le chiffrement au repos."
+    },
+    "3": {
+     "pourquoi_vraie": "La fonction génère un jeton d'authentification valable 15 minutes, utilisé comme mot de passe."
+    }
+   },
+   "piege": "Le jeton IAM de base de données expire en 15 minutes ; la permission est rds-db:connect.",
+   "pour_retenir": "Connexion sans mot de passe stocké à RDS : authentification de base IAM.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Auth IAM RDS",
+     "diff": "Jeton de 15 minutes."
+    },
+    {
+     "service": "Secrets Manager",
+     "diff": "Secret stocké et tournant."
+    }
+   ],
+   "mots_cles": [
+    "identité IAM",
+    "jeton temporaire",
+    "aucun mot de passe stocké"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-06",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Route 53 Resolver DNS Firewall",
+   "Amazon VPC"
+  ],
+  "scenario": "Une équipe sécurité craint qu'une instance compromise dans un VPC envoie des données volées vers un domaine contrôlé par un attaquant, en les encodant dans des requêtes DNS. Les instances n'ont pas besoin de résoudre des domaines hors d'une liste approuvée. Aucune modification des applications n'est possible.",
+  "question": "Quelle solution faut-il mettre en place ?",
+  "choix": [
+   "Un groupe de règles AWS WAF associé au VPC, qui bloque tous les domaines sauf ceux de la liste approuvée",
+   "Un groupe de règles Route 53 Resolver DNS Firewall associé au VPC, qui bloque tous les domaines sauf ceux de la liste approuvée",
+   "Une liste de contrôle d'accès réseau qui refuse le trafic sortant vers le port 53 pour tous les domaines",
+   "Un groupe de sécurité qui n'autorise le trafic sortant que vers le résolveur du VPC"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "WAF protège des applications web (ALB, CloudFront, API Gateway), il ne filtre pas les requêtes DNS d'un VPC.",
+   "DNS Firewall filtre les requêtes DNS sortantes du VPC et aide à empêcher l'exfiltration par DNS.",
+   "Les listes ACL filtrent par adresse et port, pas par nom de domaine, et casseraient toute résolution.",
+   "Le trafic vers le résolveur reste permis : les requêtes encodées passeraient toujours."
+  ],
+  "motsCles": [
+   "exfiltration",
+   "requêtes DNS",
+   "liste approuvée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "DNS Firewall filtre les requêtes DNS sortantes du VPC et aide à empêcher l'exfiltration par DNS.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "WAF protège des applications web (ALB, CloudFront, API Gateway), il ne filtre pas les requêtes DNS d'un VPC.",
+     "serait_bonne_si": "Il fallait protéger une application web exposée."
+    },
+    "1": {
+     "pourquoi_vraie": "DNS Firewall filtre les requêtes DNS sortantes du VPC et aide à empêcher l'exfiltration par DNS."
+    },
+    "2": {
+     "pourquoi_fausse": "Les listes ACL filtrent par adresse et port, pas par nom de domaine, et casseraient toute résolution.",
+     "serait_bonne_si": "Aucune résolution DNS n'était nécessaire."
+    },
+    "3": {
+     "pourquoi_fausse": "Le trafic vers le résolveur reste permis : les requêtes encodées passeraient toujours.",
+     "serait_bonne_si": "Le risque ne concernait pas le DNS."
+    }
+   },
+   "piege": "Les groupes de sécurité et les ACL ne connaissent pas les noms de domaine.",
+   "pour_retenir": "Filtrer les domaines résolus par un VPC : DNS Firewall.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "DNS Firewall",
+     "diff": "Filtre les requêtes DNS sortantes."
+    },
+    {
+     "service": "Network Firewall",
+     "diff": "Filtre le trafic réseau et applicatif."
+    }
+   ],
+   "mots_cles": [
+    "exfiltration",
+    "requêtes DNS",
+    "liste approuvée"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-07",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "AWS WAF",
+   "Amazon CloudFront"
+  ],
+  "scenario": "Une page de connexion exposée derrière une distribution Amazon CloudFront subit des milliers de tentatives de mots de passe par minute, venant de nombreuses adresses IP, chacune dépassant largement le rythme d'un utilisateur normal. Le reste du site ne doit pas être limité et les utilisateurs légitimes ne doivent pas être bloqués.",
+  "question": "Quelle règle faut-il ajouter pour répondre au MIEUX à ce besoin ?",
+  "choix": [
+   "Une règle AWS WAF basée sur le débit, appliquée à tout le site, qui bloque les adresses IP dépassant le seuil défini",
+   "Une configuration AWS Shield Standard ciblée sur les tentatives de la page de connexion",
+   "Une règle AWS WAF de restriction géographique qui bloque les pays à l'origine des tentatives observées",
+   "Une règle AWS WAF basée sur le débit, limitée au chemin /login, qui bloque les adresses IP dépassant le seuil défini"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Elle limiterait aussi les pages légitimes à fort trafic, alors que le reste du site ne doit pas être limité.",
+   "Shield Standard protège automatiquement contre des attaques réseau et transport, sans règle ciblant un chemin applicatif.",
+   "Les tentatives viennent de nombreuses adresses, et des utilisateurs légitimes pourraient se trouver dans ces pays.",
+   "Une règle de débit compte les requêtes par IP sur une fenêtre et bloque les excès, ciblée sur un chemin."
+  ],
+  "motsCles": [
+   "milliers de tentatives",
+   "par adresse IP",
+   "chemin /login"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une règle de débit compte les requêtes par IP sur une fenêtre et bloque les excès, ciblée sur un chemin.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Elle limiterait aussi les pages légitimes à fort trafic, alors que le reste du site ne doit pas être limité.",
+     "serait_bonne_si": "Tout le site devait subir la même limite."
+    },
+    "1": {
+     "pourquoi_fausse": "Shield Standard protège automatiquement contre des attaques réseau et transport, sans règle ciblant un chemin applicatif.",
+     "serait_bonne_si": "L'attaque était un déni de service volumétrique sur le réseau."
+    },
+    "2": {
+     "pourquoi_fausse": "Les tentatives viennent de nombreuses adresses, et des utilisateurs légitimes pourraient se trouver dans ces pays.",
+     "serait_bonne_si": "Les attaques provenaient d'un seul pays sans utilisateur légitime."
+    },
+    "3": {
+     "pourquoi_vraie": "Une règle de débit compte les requêtes par IP sur une fenêtre et bloque les excès, ciblée sur un chemin."
+    }
+   },
+   "piege": "La règle de débit peut être restreinte par une instruction de portée (chemin).",
+   "pour_retenir": "Brute force sur un chemin précis : règle WAF basée sur le débit avec portée.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Règle de débit",
+     "diff": "Limite par IP."
+    },
+    {
+     "service": "Restriction géographique",
+     "diff": "Bloque par pays."
+    }
+   ],
+   "mots_cles": [
+    "milliers de tentatives",
+    "par adresse IP",
+    "chemin /login"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-08",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "AWS Certificate Manager",
+   "Application Load Balancer"
+  ],
+  "scenario": "Une application publique sur un Application Load Balancer doit être servie en HTTPS sous le domaine de l'entreprise, enregistré dans Amazon Route 53. L'équipe veut un certificat public renouvelé automatiquement, sans manipuler de fichiers de clés ni payer de frais de certificat.",
+  "question": "Quelle solution faut-il choisir ?",
+  "choix": [
+   "Générer un certificat auto-signé sur une instance et l'importer dans AWS Certificate Manager",
+   "Demander un certificat public dans AWS Certificate Manager (ACM) avec validation DNS, puis l'associer à l'écouteur HTTPS",
+   "Acheter un certificat auprès d'une autorité externe et l'importer dans AWS Certificate Manager",
+   "Installer un certificat sur chaque instance cible et laisser l'écouteur en HTTP"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Un certificat auto-signé n'est pas approuvé par les navigateurs et n'est pas renouvelé automatiquement.",
+   "ACM fournit des certificats publics gratuits pour les services intégrés et les renouvelle automatiquement.",
+   "Un certificat importé n'est pas renouvelé automatiquement par ACM et implique des frais.",
+   "L'écouteur reste en HTTP, donc le trafic des clients n'est pas chiffré, et les renouvellements sont manuels."
+  ],
+  "motsCles": [
+   "public",
+   "renouvelé automatiquement",
+   "sans frais"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "ACM fournit des certificats publics gratuits pour les services intégrés et les renouvelle automatiquement.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un certificat auto-signé n'est pas approuvé par les navigateurs et n'est pas renouvelé automatiquement.",
+     "serait_bonne_si": "L'application était réservée à des tests internes."
+    },
+    "1": {
+     "pourquoi_vraie": "ACM fournit des certificats publics gratuits pour les services intégrés et les renouvelle automatiquement."
+    },
+    "2": {
+     "pourquoi_fausse": "Un certificat importé n'est pas renouvelé automatiquement par ACM et implique des frais.",
+     "serait_bonne_si": "Une autorité précise était imposée par un contrat."
+    },
+    "3": {
+     "pourquoi_fausse": "L'écouteur reste en HTTP, donc le trafic des clients n'est pas chiffré, et les renouvellements sont manuels.",
+     "serait_bonne_si": "Seul le trafic entre l'ALB et les instances devait être chiffré."
+    }
+   },
+   "piege": "Un certificat importé dans ACM n'est pas renouvelé automatiquement.",
+   "pour_retenir": "HTTPS public sur ALB/CloudFront : certificat public ACM.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Certificat ACM",
+     "diff": "Public, gratuit, renouvelé."
+    },
+    {
+     "service": "Certificat importé",
+     "diff": "Renouvellement manuel."
+    }
+   ],
+   "mots_cles": [
+    "public",
+    "renouvelé automatiquement",
+    "sans frais"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-09",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "AWS Security Hub",
+   "AWS Organizations"
+  ],
+  "scenario": "Une entreprise de 60 comptes utilise GuardDuty, Inspector et Macie. L'équipe sécurité veut consulter, depuis un seul compte, les résultats de tous ces services pour l'ensemble des comptes, les prioriser et vérifier la conformité à des référentiels de bonnes pratiques.",
+  "question": "Quel service faut-il activer comme point central ?",
+  "choix": [
+   "AWS Config avec un compte administrateur délégué dans AWS Organizations",
+   "AWS Trusted Advisor avec un compte administrateur délégué dans AWS Organizations",
+   "Amazon Detective avec un compte administrateur délégué dans AWS Organizations",
+   "AWS Security Hub avec un compte administrateur délégué dans AWS Organizations"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Config enregistre la configuration des ressources mais n'agrège pas les résultats de GuardDuty, Inspector et Macie.",
+   "Trusted Advisor donne des recommandations générales, sans centraliser les résultats des services de sécurité.",
+   "Detective sert à enquêter sur un incident via des graphes, pas à agréger les résultats et contrôler la conformité.",
+   "Security Hub agrège et priorise les résultats de plusieurs services et exécute des contrôles de conformité."
+  ],
+  "motsCles": [
+   "tous ces services",
+   "un seul compte",
+   "référentiels"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Security Hub agrège et priorise les résultats de plusieurs services et exécute des contrôles de conformité.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Config enregistre la configuration des ressources mais n'agrège pas les résultats de GuardDuty, Inspector et Macie.",
+     "serait_bonne_si": "Il s'agissait uniquement de suivre les changements de configuration."
+    },
+    "1": {
+     "pourquoi_fausse": "Trusted Advisor donne des recommandations générales, sans centraliser les résultats des services de sécurité.",
+     "serait_bonne_si": "Il s'agissait de recevoir des recommandations de coût et de limites."
+    },
+    "2": {
+     "pourquoi_fausse": "Detective sert à enquêter sur un incident via des graphes, pas à agréger les résultats et contrôler la conformité.",
+     "serait_bonne_si": "Il s'agissait d'analyser la cause d'un incident précis."
+    },
+    "3": {
+     "pourquoi_vraie": "Security Hub agrège et priorise les résultats de plusieurs services et exécute des contrôles de conformité."
+    }
+   },
+   "piege": "Detective enquête ; Security Hub agrège et mesure la conformité.",
+   "pour_retenir": "Vue centrale des résultats de sécurité : Security Hub.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Security Hub",
+     "diff": "Agrégation et conformité."
+    },
+    {
+     "service": "Detective",
+     "diff": "Investigation d'incidents."
+    }
+   ],
+   "mots_cles": [
+    "tous ces services",
+    "un seul compte",
+    "référentiels"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ },
+ {
+  "id": "M1.2-S2-10",
+  "lesson_id": "1.2",
+  "section_id": null,
+  "points": [],
+  "domaine": 1,
+  "domain": "Sécurité",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon ECS",
+   "AWS IAM"
+  ],
+  "scenario": "Plusieurs services s'exécutent comme tâches Amazon ECS sur un même cluster d'instances EC2. Le service de facturation doit lire une table DynamoDB, le service d'images doit écrire dans S3. Chaque service ne doit disposer que des droits de sa propre fonction, même s'il tourne sur la même instance que les autres.",
+  "question": "Quelle configuration respecte le moindre privilège ?",
+  "choix": [
+   "Un rôle IAM d'instance unique attaché aux instances, avec la somme des permissions de tous les services",
+   "Un rôle IAM d'exécution de tâche distinct par service, avec les permissions de lecture ou d'écriture voulues",
+   "Un rôle IAM de tâche distinct par définition de tâche, avec les permissions minimales de chaque service",
+   "Un utilisateur IAM par service, dont les clés sont placées dans les variables d'environnement"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Toutes les tâches de l'instance héritent de toutes les permissions, ce qui viole le moindre privilège.",
+   "Le rôle d'exécution sert à tirer l'image et envoyer les journaux, pas à donner les droits applicatifs au code.",
+   "Le rôle de tâche donne des identifiants propres à chaque tâche, même sur une instance partagée.",
+   "Des clés durables dans des variables d'environnement sont difficiles à protéger et à faire tourner."
+  ],
+  "motsCles": [
+   "même instance",
+   "droits de sa propre fonction",
+   "moindre privilège"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le rôle de tâche donne des identifiants propres à chaque tâche, même sur une instance partagée.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Toutes les tâches de l'instance héritent de toutes les permissions, ce qui viole le moindre privilège.",
+     "serait_bonne_si": "Un seul service s'exécutait sur le cluster."
+    },
+    "1": {
+     "pourquoi_fausse": "Le rôle d'exécution sert à tirer l'image et envoyer les journaux, pas à donner les droits applicatifs au code.",
+     "serait_bonne_si": "Il s'agissait de permettre à ECS de récupérer l'image."
+    },
+    "2": {
+     "pourquoi_vraie": "Le rôle de tâche donne des identifiants propres à chaque tâche, même sur une instance partagée."
+    },
+    "3": {
+     "pourquoi_fausse": "Des clés durables dans des variables d'environnement sont difficiles à protéger et à faire tourner.",
+     "serait_bonne_si": "Les tâches ne pouvaient pas utiliser de rôle IAM."
+    }
+   },
+   "piege": "Rôle de tâche (code) ≠ rôle d'exécution de tâche (ECS) ≠ rôle d'instance.",
+   "pour_retenir": "Permissions par conteneur sur hôte partagé : rôle de tâche ECS.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Rôle de tâche",
+     "diff": "Droits du code de la tâche."
+    },
+    {
+     "service": "Rôle d'exécution",
+     "diff": "Droits d'ECS pour lancer la tâche."
+    }
+   ],
+   "mots_cles": [
+    "même instance",
+    "droits de sa propre fonction",
+    "moindre privilège"
+   ],
+   "lesson_id": "1.2",
+   "doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html"
+  },
+  "serie": 2,
+  "module": "1.2"
+ }
+]

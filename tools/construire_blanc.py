@@ -12,6 +12,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 RACINE = Path(__file__).resolve().parent.parent
 SRC = RACINE / "tools" / "blanc_src"
+ANCIEN = RACINE / "tools" / "blanc_src_ancien"  # premiers examens (retirés du site) : les nouvelles questions doivent s'en écarter
 LETTRES = "ABCDE"
 DOMS = {1: "Sécurité", 2: "Résilience", 3: "Performance", 4: "Coûts"}
 CIBLE_DOM = {1: 19, 2: 17, 3: 16, 4: 13}
@@ -59,6 +60,7 @@ def structure(q, i):
     if nb == 1 and re.search(r"DEUX", q["enonce"]): e.append("« DEUX » dans une question à réponse unique")
     if len(q["mots"]) < 2: e.append("mots-clés < 2")
     if len(q["confondre"]) != 2 or any(len(c) != 2 for c in q["confondre"]): e.append("a_ne_pas_confondre : 2 paires attendues")
+    if not re.fullmatch(r"https://docs\.aws\.amazon\.com/\S+", q["doc"].strip()): e.append("doc : lien https://docs.aws.amazon.com/… attendu")
     for ch in ("piege", "retenir", "doc"):
         if not q[ch].strip(): e.append(f"{ch} vide")
     if q["conf"] not in ("h", "v"): e.append("confiance h/v")
@@ -207,6 +209,10 @@ def main():
         return 0
     err, stats = controle(res, n)
     autres = banque()
+    for f in sorted(ANCIEN.glob("b*_*.py")):
+        spec = importlib.util.spec_from_file_location("anc_" + f.stem, f); m = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(ANCIEN)); spec.loader.exec_module(m)
+        autres += [(f"ancien:{f.stem}", q["enonce"] + " " + " ".join(o[0] for o in q["options"])) for q in m.QS]
     if n == 2 and (RACINE / "app/data/examen_blanc_1.json").exists():
         autres += [(q["id"], q["enonce"] + " " + " ".join(o["texte"] for o in q["options"])) for q in json.load(open(RACINE / "app/data/examen_blanc_1.json", encoding="utf-8"))["questions"]]
     if n == 1 and (RACINE / "app/data/examen_blanc_2.json").exists():

@@ -1,0 +1,1581 @@
+[
+ {
+  "id": "M4.3-S1-01",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "Extended Support"
+  ],
+  "scenario": "Une base Amazon RDS for MySQL en version 5.7 a dépassé la fin du support standard, et la facture comporte des frais mensuels de prise en charge étendue. Une mise à niveau majeure vers MySQL 8.0 est prévue, mais l'équipe applicative doit d'abord valider la compatibilité sur une copie de test. Elle veut supprimer ces frais sans mise à niveau non validée.",
+  "question": "Quelle approche suivre ?",
+  "choix": [
+   "Acheter une instance réservée de trois ans pour l'instance de production",
+   "Valider l'application sur une copie de la base en MySQL 8.0, puis planifier la mise à niveau majeure de la production",
+   "Désactiver immédiatement l'inscription au support étendu sur l'instance de production",
+   "Passer l'instance en Multi-AZ pour rester sur la version 5.7 avec moins de risques"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "L'instance réservée réduit le tarif horaire de l'instance, pas les frais de prise en charge étendue liés à la version du moteur.",
+   "La mise à niveau vers une version prise en charge supprime la cause des frais ; la validation préalable respecte la contrainte de test.",
+   "Une instance déjà au-delà de la fin du support standard est alors mise à niveau automatiquement vers une version majeure prise en charge, parfois tout de suite, sans validation.",
+   "Le Multi-AZ n'a aucun effet sur le support de la version : les frais continuent, et le coût de l'instance de secours s'y ajoute."
+  ],
+  "motsCles": [
+   "frais mensuels",
+   "valider",
+   "mise à niveau non validée"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La mise à niveau vers une version prise en charge supprime la cause des frais ; la validation préalable respecte la contrainte de test.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "L'instance réservée réduit le tarif horaire de l'instance, pas les frais de prise en charge étendue liés à la version du moteur.",
+     "serait_bonne_si": "Le besoin était de réduire le tarif des heures d'instance."
+    },
+    "1": {
+     "pourquoi_vraie": "La mise à niveau vers une version prise en charge supprime la cause des frais ; la validation préalable respecte la contrainte de test."
+    },
+    "2": {
+     "pourquoi_fausse": "Une instance déjà au-delà de la fin du support standard est alors mise à niveau automatiquement vers une version majeure prise en charge, parfois tout de suite, sans validation.",
+     "serait_bonne_si": "L'application était déjà validée sur la version cible."
+    },
+    "3": {
+     "pourquoi_fausse": "Le Multi-AZ n'a aucun effet sur le support de la version : les frais continuent, et le coût de l'instance de secours s'y ajoute.",
+     "serait_bonne_si": "Le besoin était la haute disponibilité et non la réduction des frais."
+    }
+   },
+   "piege": "Le support étendu est payant et temporaire (3 ans maximum) ; désactiver l'inscription force la mise à niveau.",
+   "pour_retenir": "Frais de support étendu RDS : mettre à niveau vers une version majeure prise en charge.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Support étendu",
+     "diff": "Payant, pour gagner du temps."
+    },
+    {
+     "service": "Mise à niveau majeure",
+     "diff": "Supprime les frais."
+    }
+   ],
+   "mots_cles": [
+    "frais mensuels",
+    "valider",
+    "mise à niveau non validée"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-02",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon ElastiCache",
+   "Amazon RDS"
+  ],
+  "scenario": "Une application de catalogue lit des fiches produit dans une base Amazon RDS for MySQL. La base contient 4 millions de fiches, mais seules quelques milliers sont consultées régulièrement, et leur contenu change rarement. L'équipe place un cache Amazon ElastiCache devant la base et veut limiter la mémoire consommée donc le coût du cache.",
+  "question": "Quelle stratégie de cache adopter ?",
+  "choix": [
+   "Le préchargement complet des 4 millions de fiches au démarrage, avec un cache dimensionné en conséquence",
+   "L'écriture synchrone, où chaque écriture en base met aussi à jour le cache, sans durée de vie",
+   "Le chargement différé, avec une durée de vie nulle pour que chaque lecture soit rechargée depuis la base",
+   "Le chargement différé, où l'application ne place une fiche dans le cache que lorsqu'elle est demandée"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Le cache contiendrait des millions de fiches jamais consultées, d'où un cache surdimensionné et plus coûteux.",
+   "Avec l'écriture synchrone, la plupart des données écrites ne sont jamais lues, ce qui remplit le cache de données inutiles.",
+   "Sans conservation en cache, chaque lecture retourne à la base : le cache n'apporte aucun gain.",
+   "Seules les données réellement demandées sont mises en cache : la mémoire n'est pas gaspillée sur des fiches jamais lues."
+  ],
+  "motsCles": [
+   "quelques milliers",
+   "limiter la mémoire",
+   "change rarement"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Seules les données réellement demandées sont mises en cache : la mémoire n'est pas gaspillée sur des fiches jamais lues.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le cache contiendrait des millions de fiches jamais consultées, d'où un cache surdimensionné et plus coûteux.",
+     "serait_bonne_si": "Toutes les fiches étaient lues régulièrement."
+    },
+    "1": {
+     "pourquoi_fausse": "Avec l'écriture synchrone, la plupart des données écrites ne sont jamais lues, ce qui remplit le cache de données inutiles.",
+     "serait_bonne_si": "Les données devaient toujours être parfaitement à jour dans le cache après chaque écriture."
+    },
+    "2": {
+     "pourquoi_fausse": "Sans conservation en cache, chaque lecture retourne à la base : le cache n'apporte aucun gain.",
+     "serait_bonne_si": "Les données devaient être relues à chaque requête."
+    },
+    "3": {
+     "pourquoi_vraie": "Seules les données réellement demandées sont mises en cache : la mémoire n'est pas gaspillée sur des fiches jamais lues."
+    }
+   },
+   "piege": "Le chargement différé ne met en cache que ce qui est demandé ; l'écriture synchrone remplit le cache de données jamais lues.",
+   "pour_retenir": "Peu de données chaudes parmi beaucoup : chargement différé (lazy loading).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Lazy loading",
+     "diff": "Cache rempli à la demande."
+    },
+    {
+     "service": "Write-through",
+     "diff": "Cache mis à jour à chaque écriture."
+    }
+   ],
+   "mots_cles": [
+    "quelques milliers",
+    "limiter la mémoire",
+    "change rarement"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-03",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon Redshift"
+  ],
+  "scenario": "Une équipe finance utilise un cluster Amazon Redshift provisionné pour des rapports générés uniquement pendant les heures ouvrées, du lundi au vendredi. Le cluster est facturé en continu. L'équipe veut conserver ce même cluster et ses données, sans migrer vers une autre offre, mais ne plus payer le calcul pendant les nuits et les week-ends.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Redimensionner chaque soir le cluster à un seul nœud de taille minimale, puis l'agrandir le matin",
+   "Acheter des nœuds réservés sur trois ans pour l'ensemble du cluster",
+   "Planifier des actions de mise en pause et de reprise du cluster, en conservant les instantanés automatiques activés",
+   "Planifier des actions de mise en pause et de reprise du cluster, après avoir désactivé les instantanés automatiques"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Le calcul continue d'être facturé sur le nœud restant, et la redistribution des données à chaque redimensionnement est lente.",
+   "Une réservation s'applique à l'usage horaire à tout moment : elle ne supprime pas la facturation du calcul la nuit.",
+   "Un cluster en pause ne facture plus le calcul, seulement le stockage ; la pause exige que les instantanés automatiques restent activés.",
+   "Un cluster dont les instantanés automatiques sont désactivés ne peut pas être mis en pause."
+  ],
+  "motsCles": [
+   "même cluster",
+   "calcul",
+   "nuits et week-ends"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Un cluster en pause ne facture plus le calcul, seulement le stockage ; la pause exige que les instantanés automatiques restent activés.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le calcul continue d'être facturé sur le nœud restant, et la redistribution des données à chaque redimensionnement est lente.",
+     "serait_bonne_si": "Le besoin était seulement de réduire la puissance la nuit, sans la supprimer."
+    },
+    "1": {
+     "pourquoi_fausse": "Une réservation s'applique à l'usage horaire à tout moment : elle ne supprime pas la facturation du calcul la nuit.",
+     "serait_bonne_si": "Le cluster fonctionnait sans interruption, 24 heures sur 24."
+    },
+    "2": {
+     "pourquoi_vraie": "Un cluster en pause ne facture plus le calcul, seulement le stockage ; la pause exige que les instantanés automatiques restent activés."
+    },
+    "3": {
+     "pourquoi_fausse": "Un cluster dont les instantanés automatiques sont désactivés ne peut pas être mis en pause.",
+     "serait_bonne_si": "Le cluster n'avait pas besoin d'être mis en pause."
+    }
+   },
+   "piege": "La pause est impossible si les instantanés automatiques sont désactivés ; pendant la pause, seul le stockage est facturé.",
+   "pour_retenir": "Redshift provisionné utilisé par intermittence : pause et reprise planifiées.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Pause",
+     "diff": "Plus de facturation du calcul."
+    },
+    {
+     "service": "Redimensionnement",
+     "diff": "Calcul toujours facturé."
+    }
+   ],
+   "mots_cles": [
+    "même cluster",
+    "calcul",
+    "nuits et week-ends"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/redshift/latest/mgmt/rs-mgmt-pause-resume-cluster.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-04",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon DynamoDB",
+   "TTL"
+  ],
+  "scenario": "Une application stocke des sessions utilisateur dans une table Amazon DynamoDB. Chaque session doit disparaître 24 heures après sa création. Aujourd'hui, une tâche planifiée parcourt la table et supprime les éléments expirés, ce qui consomme beaucoup de capacité d'écriture. L'équipe veut supprimer ces éléments sans consommer de capacité d'écriture.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Conserver la tâche planifiée, mais lui faire envoyer les suppressions par lots avec l'opération BatchWriteItem",
+   "Activer la durée de vie (TTL) sur un attribut de type chaîne contenant la date d'expiration au format ISO 8601",
+   "Activer la durée de vie (TTL) sur un attribut numérique contenant l'heure d'expiration en secondes depuis l'epoch Unix",
+   "Activer la durée de vie (TTL) sur un attribut numérique contenant l'heure d'expiration en millisecondes depuis l'epoch Unix"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Chaque suppression, même en lot, consomme de la capacité d'écriture sur la taille de l'élément : le problème n'est pas résolu.",
+   "Un attribut TTL qui n'est pas de type Number est ignoré par le processus de suppression : rien ne serait supprimé.",
+   "DynamoDB supprime automatiquement les éléments expirés, en général sous quelques jours, sans consommer de débit d'écriture. L'attribut doit être de type Number en secondes.",
+   "Le TTL attend des secondes : une valeur en millisecondes correspond à une date très lointaine et les éléments n'expireraient pratiquement jamais."
+  ],
+  "motsCles": [
+   "sans consommer de capacité d'écriture",
+   "secondes",
+   "attribut numérique"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "DynamoDB supprime automatiquement les éléments expirés, en général sous quelques jours, sans consommer de débit d'écriture. L'attribut doit être de type Number en secondes.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Chaque suppression, même en lot, consomme de la capacité d'écriture sur la taille de l'élément : le problème n'est pas résolu.",
+     "serait_bonne_si": "La suppression sans consommation de capacité n'était pas exigée."
+    },
+    "1": {
+     "pourquoi_fausse": "Un attribut TTL qui n'est pas de type Number est ignoré par le processus de suppression : rien ne serait supprimé.",
+     "serait_bonne_si": "La date était stockée dans un attribut de type Number en secondes."
+    },
+    "2": {
+     "pourquoi_vraie": "DynamoDB supprime automatiquement les éléments expirés, en général sous quelques jours, sans consommer de débit d'écriture. L'attribut doit être de type Number en secondes."
+    },
+    "3": {
+     "pourquoi_fausse": "Le TTL attend des secondes : une valeur en millisecondes correspond à une date très lointaine et les éléments n'expireraient pratiquement jamais.",
+     "serait_bonne_si": "L'attribut contenait des secondes et non des millisecondes."
+    }
+   },
+   "piege": "Le TTL ignore tout attribut qui n'est pas de type Number, et il compte en secondes : millisecondes et chaînes ne fonctionnent pas.",
+   "pour_retenir": "Expiration automatique et gratuite en écriture : TTL, Number, epoch en secondes.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "TTL",
+     "diff": "Suppression en arrière-plan, sans WCU."
+    },
+    {
+     "service": "BatchWriteItem",
+     "diff": "Suppression active qui consomme des WCU."
+    }
+   ],
+   "mots_cles": [
+    "sans consommer de capacité d'écriture",
+    "secondes",
+    "attribut numérique"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-05",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB",
+   "Capacity modes"
+  ],
+  "scenario": "Une table Amazon DynamoDB sert un tableau de bord interne. Son trafic est stable et prévisible : il augmente régulièrement de quelques pour cent chaque mois, sans pics soudains. L'équipe sait prévoir précisément la capacité de lecture et d'écriture nécessaire et veut le coût le plus bas.",
+  "question": "Quel mode de capacité choisir ?",
+  "choix": [
+   "Le mode provisionné, avec une mise à l'échelle automatique qui suit la croissance",
+   "Le mode à la demande, avec une capacité réservée achetée pour un an",
+   "Le mode à la demande, avec paiement à chaque requête",
+   "Le mode provisionné, avec une capacité fixe réglée sur le pic annuel prévu et sans mise à l'échelle"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Pour un trafic stable et prévisible, la capacité provisionnée est facturée à l'heure à un coût inférieur à l'équivalent à la demande, et la mise à l'échelle suit la croissance.",
+   "La capacité réservée s'applique au mode provisionné ; elle ne réduit pas le coût d'une table en mode à la demande.",
+   "Le mode à la demande est conçu pour les charges imprévisibles ; pour une charge stable il coûte plus cher que la capacité provisionnée bien dimensionnée.",
+   "La capacité provisionnée est facturée qu'elle soit utilisée ou non : réglée sur le pic annuel, elle gaspille de l'argent tous les mois."
+  ],
+  "motsCles": [
+   "stable et prévisible",
+   "le coût le plus bas",
+   "croissance"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Pour un trafic stable et prévisible, la capacité provisionnée est facturée à l'heure à un coût inférieur à l'équivalent à la demande, et la mise à l'échelle suit la croissance.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Pour un trafic stable et prévisible, la capacité provisionnée est facturée à l'heure à un coût inférieur à l'équivalent à la demande, et la mise à l'échelle suit la croissance."
+    },
+    "1": {
+     "pourquoi_fausse": "La capacité réservée s'applique au mode provisionné ; elle ne réduit pas le coût d'une table en mode à la demande.",
+     "serait_bonne_si": "La table était en mode provisionné."
+    },
+    "2": {
+     "pourquoi_fausse": "Le mode à la demande est conçu pour les charges imprévisibles ; pour une charge stable il coûte plus cher que la capacité provisionnée bien dimensionnée.",
+     "serait_bonne_si": "Le trafic était imprévisible, avec de longues périodes inactives."
+    },
+    "3": {
+     "pourquoi_fausse": "La capacité provisionnée est facturée qu'elle soit utilisée ou non : réglée sur le pic annuel, elle gaspille de l'argent tous les mois.",
+     "serait_bonne_si": "Le trafic atteignait constamment le pic annuel."
+    }
+   },
+   "piege": "Mode provisionné pour un trafic prévisible, à la demande pour un trafic imprévisible.",
+   "pour_retenir": "Charge stable et prévisible : provisionné + Application Auto Scaling.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Provisionné",
+     "diff": "Facturé à la capacité réglée."
+    },
+    {
+     "service": "À la demande",
+     "diff": "Facturé à la requête."
+    }
+   ],
+   "mots_cles": [
+    "stable et prévisible",
+    "le coût le plus bas",
+    "croissance"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadWriteCapacityMode.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-06",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon RDS",
+   "Amazon EBS"
+  ],
+  "scenario": "Une base de test Amazon RDS for MySQL de 200 Gio utilise du stockage Provisioned IOPS (io1) avec 3 000 IOPS provisionnés. L'analyse montre que la charge n'a jamais dépassé 3 000 IOPS ni 125 Mio/s. L'équipe veut réduire le coût du stockage sans réduire les performances disponibles.",
+  "question": "Quelle modification choisir ?",
+  "choix": [
+   "Passer au stockage gp3 et provisionner 3 000 IOPS supplémentaires par précaution",
+   "Passer au stockage General Purpose SSD gp2",
+   "Passer au stockage General Purpose SSD gp3, sans provisionner d'IOPS ni de débit supplémentaires",
+   "Passer au stockage Provisioned IOPS io2 Block Express avec 3 000 IOPS"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Pour un volume de moins de 400 Gio, les IOPS supplémentaires ne sont pas disponibles, et la base de 3 000 IOPS est déjà incluse.",
+   "Avec le gp2, la base de performance dépend de la taille : 200 Gio donnent environ 600 IOPS de base, au-delà desquels on dépend des crédits de rafale.",
+   "Le gp3 fournit une base de 3 000 IOPS et 125 Mio/s incluse dans le prix du stockage, ce qui couvre la charge à moindre coût.",
+   "L'io2 reste du stockage à IOPS provisionnés, facturé pour les IOPS réservés, et il est conçu pour les charges critiques à latence inférieure à la milliseconde."
+  ],
+  "motsCles": [
+   "200 Gio",
+   "3 000 IOPS",
+   "125 Mio/s"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le gp3 fournit une base de 3 000 IOPS et 125 Mio/s incluse dans le prix du stockage, ce qui couvre la charge à moindre coût.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Pour un volume de moins de 400 Gio, les IOPS supplémentaires ne sont pas disponibles, et la base de 3 000 IOPS est déjà incluse.",
+     "serait_bonne_si": "Le volume dépassait 400 Gio et la charge exigeait plus de 12 000 IOPS."
+    },
+    "1": {
+     "pourquoi_fausse": "Avec le gp2, la base de performance dépend de la taille : 200 Gio donnent environ 600 IOPS de base, au-delà desquels on dépend des crédits de rafale.",
+     "serait_bonne_si": "La charge était légère et irrégulière, avec des pointes brèves."
+    },
+    "2": {
+     "pourquoi_vraie": "Le gp3 fournit une base de 3 000 IOPS et 125 Mio/s incluse dans le prix du stockage, ce qui couvre la charge à moindre coût."
+    },
+    "3": {
+     "pourquoi_fausse": "L'io2 reste du stockage à IOPS provisionnés, facturé pour les IOPS réservés, et il est conçu pour les charges critiques à latence inférieure à la milliseconde.",
+     "serait_bonne_si": "La charge exigeait une latence inférieure à la milliseconde."
+    }
+   },
+   "piege": "Le gp3 inclut 3 000 IOPS et 125 Mio/s ; au-dessous de 400 Gio, on ne peut pas en provisionner davantage.",
+   "pour_retenir": "Besoin modéré d'IOPS sur RDS : gp3 plutôt que io1 pour les environnements de test.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "gp3",
+     "diff": "Base 3 000 IOPS incluse."
+    },
+    {
+     "service": "gp2",
+     "diff": "Performance liée à la taille du volume."
+    }
+   ],
+   "mots_cles": [
+    "200 Gio",
+    "3 000 IOPS",
+    "125 Mio/s"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-07",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS"
+  ],
+  "scenario": "Une équipe de développement utilise une base Amazon RDS for PostgreSQL Single-AZ, sans réplica de lecture. Les développeurs ne s'en servent que du lundi au vendredi, de 8 h à 19 h. L'instance tourne pourtant jour et nuit. Les données et la configuration de l'instance doivent être conservées telles quelles, et aucune recréation manuelle n'est souhaitée.",
+  "question": "Quelle approche réduit le plus la facture de calcul ?",
+  "choix": [
+   "Convertir l'instance en déploiement Multi-AZ pour que le système gère l'économie d'énergie la nuit",
+   "Arrêter temporairement l'instance chaque soir et chaque week-end, avec une planification automatique de démarrage et d'arrêt",
+   "Réduire chaque soir la classe de l'instance à la plus petite taille disponible, puis la rétablir le matin",
+   "Supprimer l'instance chaque soir sans instantané final et la recréer chaque matin à partir d'un script de déploiement"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Le Multi-AZ ajoute une instance de secours donc augmente le coût, et il ne suspend aucune facturation.",
+   "Pendant l'arrêt, les heures d'instance ne sont plus facturées ; le stockage et les sauvegardes restent, et la configuration et l'endpoint sont conservés.",
+   "L'instance reste en fonctionnement : les heures d'instance sont toujours facturées, à un tarif seulement plus bas, et chaque changement provoque une interruption.",
+   "Les données de la base seraient perdues à chaque suppression, ce qui viole la contrainte de conservation."
+  ],
+  "motsCles": [
+   "jour et nuit",
+   "conservées",
+   "calcul"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Pendant l'arrêt, les heures d'instance ne sont plus facturées ; le stockage et les sauvegardes restent, et la configuration et l'endpoint sont conservés.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Le Multi-AZ ajoute une instance de secours donc augmente le coût, et il ne suspend aucune facturation.",
+     "serait_bonne_si": "Le besoin portait sur la haute disponibilité de la production."
+    },
+    "1": {
+     "pourquoi_vraie": "Pendant l'arrêt, les heures d'instance ne sont plus facturées ; le stockage et les sauvegardes restent, et la configuration et l'endpoint sont conservés."
+    },
+    "2": {
+     "pourquoi_fausse": "L'instance reste en fonctionnement : les heures d'instance sont toujours facturées, à un tarif seulement plus bas, et chaque changement provoque une interruption.",
+     "serait_bonne_si": "L'instance devait rester accessible la nuit pour des traitements légers."
+    },
+    "3": {
+     "pourquoi_fausse": "Les données de la base seraient perdues à chaque suppression, ce qui viole la contrainte de conservation.",
+     "serait_bonne_si": "Les données de test étaient régénérées automatiquement chaque matin."
+    }
+   },
+   "piege": "Une instance arrêtée ne facture plus les heures d'instance, mais le stockage et les sauvegardes restent facturés ; elle redémarre seule après 7 jours.",
+   "pour_retenir": "Base de développement utilisée par intermittence : arrêt temporaire (jusqu'à 7 jours consécutifs).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Arrêt temporaire",
+     "diff": "Plus d'heures d'instance, stockage conservé."
+    },
+    {
+     "service": "Réduction de classe",
+     "diff": "L'instance tourne toujours."
+    }
+   ],
+   "mots_cles": [
+    "jour et nuit",
+    "conservées",
+    "calcul"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-08",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB",
+   "Global Secondary Index"
+  ],
+  "scenario": "Une table Amazon DynamoDB en mode provisionné contient des commandes de 3 Ko, mises à jour très souvent. Un index secondaire global sert une page qui affiche seulement l'identifiant client, le statut et la date de chaque commande. L'index projette tous les attributs, et ses coûts de stockage et d'écriture sont élevés. L'équipe veut les réduire.",
+  "question": "Quelle projection choisir pour l'index ?",
+  "choix": [
+   "KEYS_ONLY, avec uniquement les clés de la table et de l'index",
+   "INCLUDE, avec en plus tous les attributs sauf un champ de 10 octets",
+   "ALL, avec tous les attributs de la table",
+   "INCLUDE, avec uniquement le statut et la date en plus des clés"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "La page a besoin du statut et de la date, absents d'un index KEYS_ONLY : il faudrait lire la table pour chaque élément, ce qui coûte des lectures supplémentaires.",
+   "L'index resterait presque aussi gros qu'avec ALL et conserverait un coût d'écriture élevé.",
+   "Tous les attributs étant copiés, l'index est aussi gros que possible : c'est le choix qui coûte le plus en stockage et en écriture.",
+   "Seuls les attributs utiles sont copiés dans l'index : la taille de l'index et le coût d'écriture diminuent, et la page est servie sans lecture de la table."
+  ],
+  "motsCles": [
+   "seulement",
+   "stockage et d'écriture",
+   "3 Ko"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Seuls les attributs utiles sont copiés dans l'index : la taille de l'index et le coût d'écriture diminuent, et la page est servie sans lecture de la table.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La page a besoin du statut et de la date, absents d'un index KEYS_ONLY : il faudrait lire la table pour chaque élément, ce qui coûte des lectures supplémentaires.",
+     "serait_bonne_si": "La page n'affichait que les clés."
+    },
+    "1": {
+     "pourquoi_fausse": "L'index resterait presque aussi gros qu'avec ALL et conserverait un coût d'écriture élevé.",
+     "serait_bonne_si": "La page affichait presque tous les attributs de la commande."
+    },
+    "2": {
+     "pourquoi_fausse": "Tous les attributs étant copiés, l'index est aussi gros que possible : c'est le choix qui coûte le plus en stockage et en écriture.",
+     "serait_bonne_si": "La page affichait presque tous les attributs de la commande."
+    },
+    "3": {
+     "pourquoi_vraie": "Seuls les attributs utiles sont copiés dans l'index : la taille de l'index et le coût d'écriture diminuent, et la page est servie sans lecture de la table."
+    }
+   },
+   "piege": "Chaque attribut projeté est stocké une seconde fois et réécrit à chaque mise à jour : ne projeter que ce que les requêtes retournent.",
+   "pour_retenir": "Index secondaire global : projeter uniquement les attributs lus par la requête.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "INCLUDE",
+     "diff": "Clés plus attributs choisis."
+    },
+    {
+     "service": "KEYS_ONLY",
+     "diff": "Clés seules, lecture de la table ensuite."
+    }
+   ],
+   "mots_cles": [
+    "seulement",
+    "stockage et d'écriture",
+    "3 Ko"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-09",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Aurora",
+   "Aurora cloning"
+  ],
+  "scenario": "Une entreprise veut créer chaque semaine un environnement de test à partir d'un cluster Amazon Aurora de production de 3 To. L'environnement doit être disponible en quelques minutes, avec le moins de stockage supplémentaire possible au départ, et sans impact sur les performances de la production. Il sera supprimé après les tests.",
+  "question": "Quelle méthode utiliser ?",
+  "choix": [
+   "Restaurer un instantané du cluster de production dans un nouveau cluster Aurora",
+   "Cloner le cluster Aurora avec le protocole de copie sur écriture",
+   "Créer un réplica Aurora supplémentaire dans le cluster de production et l'utiliser comme environnement de test",
+   "Exporter les données avec un utilitaire de sauvegarde logique, puis les importer dans un nouveau cluster"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "La restauration crée un volume complet distinct, avec un stockage facturé en entier et un délai plus long.",
+   "Le clone partage au départ les mêmes pages de données que la source : il est rapide et ne consomme du stockage que pour les pages modifiées ensuite.",
+   "Un réplica partage le volume de production et reçoit les mêmes données : les tests y interagiraient avec la production, et le réplica est en lecture seule.",
+   "L'export et l'import de 3 To prennent des heures, imposent une charge sur la production et dupliquent entièrement le stockage."
+  ],
+  "motsCles": [
+   "quelques minutes",
+   "le moins de stockage supplémentaire",
+   "3 To"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le clone partage au départ les mêmes pages de données que la source : il est rapide et ne consomme du stockage que pour les pages modifiées ensuite.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "La restauration crée un volume complet distinct, avec un stockage facturé en entier et un délai plus long.",
+     "serait_bonne_si": "L'environnement devait être totalement indépendant, sans partage de pages, pour un audit."
+    },
+    "1": {
+     "pourquoi_vraie": "Le clone partage au départ les mêmes pages de données que la source : il est rapide et ne consomme du stockage que pour les pages modifiées ensuite."
+    },
+    "2": {
+     "pourquoi_fausse": "Un réplica partage le volume de production et reçoit les mêmes données : les tests y interagiraient avec la production, et le réplica est en lecture seule.",
+     "serait_bonne_si": "L'environnement n'avait besoin que de lectures sans modification."
+    },
+    "3": {
+     "pourquoi_fausse": "L'export et l'import de 3 To prennent des heures, imposent une charge sur la production et dupliquent entièrement le stockage.",
+     "serait_bonne_si": "La base faisait quelques mégaoctets et le délai importait peu."
+    }
+   },
+   "piege": "Un clone Aurora ne copie pas les données : il pointe vers les mêmes pages tant qu'elles ne sont pas modifiées.",
+   "pour_retenir": "Copie rapide et peu coûteuse d'un cluster pour tester : clonage Aurora.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Clone",
+     "diff": "Copie sur écriture, stockage partagé."
+    },
+    {
+     "service": "Restauration d'instantané",
+     "diff": "Volume complet recréé."
+    }
+   ],
+   "mots_cles": [
+    "quelques minutes",
+    "le moins de stockage supplémentaire",
+    "3 To"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S1-10",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "Reserved Instances"
+  ],
+  "scenario": "Une entreprise exécute en Région Europe (Paris) une base Amazon RDS for PostgreSQL Single-AZ sur une classe db.r6g.xlarge. Elle prévoit de réduire la taille de l'instance à db.r6g.large dans quelques mois, tout en restant sur PostgreSQL, dans la même Région. Elle veut acheter une instance réservée d'un an qui continue de s'appliquer après ce changement.",
+  "question": "Quel achat choisir ?",
+  "choix": [
+   "Une instance réservée RDS for PostgreSQL de la famille db.r6g, dans la Région Europe (Paris)",
+   "Une instance réservée RDS for PostgreSQL de la famille db.r6gd, dans la Région Europe (Paris)",
+   "Une instance réservée RDS for PostgreSQL de la famille db.r6g, dans la Région Europe (Irlande)",
+   "Une instance réservée RDS for MySQL de la famille db.r6g, dans la Région Europe (Paris)"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "Les instances réservées RDS pour PostgreSQL sont flexibles en taille au sein d'une même famille, moteur et Région : la remise suit le passage à db.r6g.large.",
+   "La famille db.r6gd est différente de db.r6g : la flexibilité de taille ne s'applique pas d'une famille à l'autre.",
+   "La remise est liée à la Région : une réservation achetée en Irlande ne s'applique pas à une instance de Paris.",
+   "Le moteur doit correspondre : une réservation MySQL ne s'applique pas à une instance PostgreSQL."
+  ],
+  "motsCles": [
+   "PostgreSQL",
+   "même Région",
+   "continue de s'appliquer"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Les instances réservées RDS pour PostgreSQL sont flexibles en taille au sein d'une même famille, moteur et Région : la remise suit le passage à db.r6g.large.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "Les instances réservées RDS pour PostgreSQL sont flexibles en taille au sein d'une même famille, moteur et Région : la remise suit le passage à db.r6g.large."
+    },
+    "1": {
+     "pourquoi_fausse": "La famille db.r6gd est différente de db.r6g : la flexibilité de taille ne s'applique pas d'une famille à l'autre.",
+     "serait_bonne_si": "L'instance utilisait la famille db.r6gd."
+    },
+    "2": {
+     "pourquoi_fausse": "La remise est liée à la Région : une réservation achetée en Irlande ne s'applique pas à une instance de Paris.",
+     "serait_bonne_si": "L'instance fonctionnait en Région Europe (Irlande)."
+    },
+    "3": {
+     "pourquoi_fausse": "Le moteur doit correspondre : une réservation MySQL ne s'applique pas à une instance PostgreSQL.",
+     "serait_bonne_si": "L'instance utilisait le moteur MySQL."
+    }
+   },
+   "piege": "La flexibilité de taille ne couvre que la même famille, le même moteur et la même Région.",
+   "pour_retenir": "Réservation RDS : moteur, Région et famille fixes, taille flexible.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Flexibilité de taille",
+     "diff": "Même famille, moteur et Région."
+    },
+    {
+     "service": "Changement de famille",
+     "diff": "Perd la remise."
+    }
+   ],
+   "mots_cles": [
+    "PostgreSQL",
+    "même Région",
+    "continue de s'appliquer"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+  },
+  "serie": 1,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-01",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS Proxy",
+   "AWS Lambda"
+  ],
+  "scenario": "Une application serverless exécute des centaines de fonctions AWS Lambda qui ouvrent chacune une connexion à une base Amazon RDS for MySQL. Aux heures de pointe, le nombre de connexions sature la mémoire et le processeur de la base. L'équipe envisage de doubler la taille de l'instance, ce qui doublerait aussi le coût.",
+  "question": "Quelle solution résout le problème au coût le plus bas ?",
+  "choix": [
+   "Placer Amazon RDS Proxy devant la base pour mutualiser les connexions",
+   "Augmenter le paramètre du nombre maximal de connexions du groupe de paramètres",
+   "Ajouter un réplica de lecture et envoyer les connexions de lecture vers lui",
+   "Doubler la taille de l'instance de base de données"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "RDS Proxy conserve un pool de connexions réutilisées, évitant la surcharge de mémoire et de processeur d'une nouvelle connexion à chaque appel.",
+   "Autoriser davantage de connexions consomme encore plus de mémoire sur une base déjà saturée.",
+   "Le réplica ne réduit pas les connexions d'écriture sur l'instance principale et ajoute le coût d'une instance entière.",
+   "Cela absorbe la charge mais double le coût, ce que l'équipe veut éviter ; les connexions restent mal gérées."
+  ],
+  "motsCles": [
+   "centaines de fonctions",
+   "mémoire et le processeur",
+   "coût le plus bas"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "RDS Proxy conserve un pool de connexions réutilisées, évitant la surcharge de mémoire et de processeur d'une nouvelle connexion à chaque appel.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "RDS Proxy conserve un pool de connexions réutilisées, évitant la surcharge de mémoire et de processeur d'une nouvelle connexion à chaque appel."
+    },
+    "1": {
+     "pourquoi_fausse": "Autoriser davantage de connexions consomme encore plus de mémoire sur une base déjà saturée.",
+     "serait_bonne_si": "La base avait de la mémoire disponible et refusait des connexions à tort."
+    },
+    "2": {
+     "pourquoi_fausse": "Le réplica ne réduit pas les connexions d'écriture sur l'instance principale et ajoute le coût d'une instance entière.",
+     "serait_bonne_si": "La saturation venait uniquement de requêtes de lecture."
+    },
+    "3": {
+     "pourquoi_fausse": "Cela absorbe la charge mais double le coût, ce que l'équipe veut éviter ; les connexions restent mal gérées.",
+     "serait_bonne_si": "La base était saturée par des requêtes lourdes et non par des connexions."
+    }
+   },
+   "piege": "Le goulot vient de la création de connexions, pas de la taille de l'instance : un pool de connexions suffit.",
+   "pour_retenir": "Trop de connexions (Lambda, pics) : RDS Proxy.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "RDS Proxy",
+     "diff": "Pool de connexions."
+    },
+    {
+     "service": "Instance plus grande",
+     "diff": "Augmente le coût sans régler la cause."
+    }
+   ],
+   "mots_cles": [
+    "centaines de fonctions",
+    "mémoire et le processeur",
+    "coût le plus bas"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-02",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon Aurora",
+   "Aurora Auto Scaling"
+  ],
+  "scenario": "Un cluster Amazon Aurora PostgreSQL alimente un site de billetterie. La charge en lecture est très faible la nuit, mais les ventes ouvrent chaque matin avec un pic de lectures. Aujourd'hui cinq Aurora Replicas fonctionnent en permanence. Il existe déjà un réplica en lecture permanent. L'équipe veut payer seulement les réplicas nécessaires.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Une politique de mise à l'échelle Aurora Auto Scaling appliquée à l'instance d'écriture pour suivre le pic du matin",
+   "Une politique de mise à l'échelle Aurora Auto Scaling de suivi de cible sur l'utilisation du processeur des lecteurs, avec un minimum de 1 et un maximum de 5 réplicas",
+   "Une politique de mise à l'échelle Aurora Auto Scaling avec un minimum de 0 et un maximum de 5 réplicas, sans aucun lecteur existant",
+   "Maintenir les cinq réplicas, mais les arrêter la nuit avec une fonction planifiée"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "L'Aurora Auto Scaling ne s'applique pas à la charge de l'instance d'écriture, uniquement aux lecteurs.",
+   "La mise à l'échelle des réplicas ajoute ou retire des lecteurs selon la charge ; le minimum de 1 garantit le lecteur nécessaire au fonctionnement de la politique.",
+   "Aurora Auto Scaling a besoin d'au moins un lecteur pour fonctionner : sans lecteur, la métrique n'est pas calculée et la politique reste inactive.",
+   "Les Aurora Replicas ne peuvent pas être arrêtés individuellement : on ne peut que les supprimer et les recréer, ce qui est lourd."
+  ],
+  "motsCles": [
+   "cinq Aurora Replicas",
+   "payer seulement",
+   "réplicas nécessaires"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La mise à l'échelle des réplicas ajoute ou retire des lecteurs selon la charge ; le minimum de 1 garantit le lecteur nécessaire au fonctionnement de la politique.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "L'Aurora Auto Scaling ne s'applique pas à la charge de l'instance d'écriture, uniquement aux lecteurs.",
+     "serait_bonne_si": "Le pic du matin concernait les écritures."
+    },
+    "1": {
+     "pourquoi_vraie": "La mise à l'échelle des réplicas ajoute ou retire des lecteurs selon la charge ; le minimum de 1 garantit le lecteur nécessaire au fonctionnement de la politique."
+    },
+    "2": {
+     "pourquoi_fausse": "Aurora Auto Scaling a besoin d'au moins un lecteur pour fonctionner : sans lecteur, la métrique n'est pas calculée et la politique reste inactive.",
+     "serait_bonne_si": "Un lecteur permanent existait déjà dans le cluster."
+    },
+    "3": {
+     "pourquoi_fausse": "Les Aurora Replicas ne peuvent pas être arrêtés individuellement : on ne peut que les supprimer et les recréer, ce qui est lourd.",
+     "serait_bonne_si": "La charge était constante toute la journée."
+    }
+   },
+   "piege": "Il faut au moins un lecteur ; la mise à l'échelle ne concerne jamais le writer.",
+   "pour_retenir": "Lectures variables sur Aurora : Aurora Auto Scaling des réplicas (0 à 15, minimum 1 en pratique).",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Auto Scaling des réplicas",
+     "diff": "Ajoute ou retire des lecteurs."
+    },
+    {
+     "service": "Writer",
+     "diff": "Hors du périmètre."
+    }
+   ],
+   "mots_cles": [
+    "cinq Aurora Replicas",
+    "payer seulement",
+    "réplicas nécessaires"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-03",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon DynamoDB",
+   "Write capacity"
+  ],
+  "scenario": "Une application écrit un million d'éléments par jour dans une table Amazon DynamoDB en mode provisionné. Chaque élément fait environ 1,1 Ko à cause d'un long champ de texte, et chaque écriture consomme donc 2 unités d'écriture. Une compression du champ ramènerait chaque élément sous 1 Ko. L'équipe cherche à réduire le coût des écritures.",
+  "question": "Quelle solution choisir ?",
+  "choix": [
+   "Regrouper les écritures avec BatchWriteItem",
+   "Doubler la capacité d'écriture provisionnée de la table",
+   "Remplacer les écritures par des écritures transactionnelles avec TransactWriteItems",
+   "Compresser le champ de texte avant l'écriture pour que chaque élément fasse moins de 1 Ko"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Chaque élément d'un lot est calculé individuellement et arrondi au Ko supérieur : il n'y a aucune économie de capacité.",
+   "Augmenter la capacité provisionnée évite la limitation mais augmente le coût, sans réduire les unités consommées par écriture.",
+   "Une écriture transactionnelle consomme le double d'unités d'écriture, soit un coût plus élevé.",
+   "La taille d'écriture est arrondie au Ko supérieur : un élément de 1 Ko ou moins consomme une seule unité au lieu de deux."
+  ],
+  "motsCles": [
+   "1,1 Ko",
+   "2 unités d'écriture",
+   "moins de 1 Ko"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "La taille d'écriture est arrondie au Ko supérieur : un élément de 1 Ko ou moins consomme une seule unité au lieu de deux.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Chaque élément d'un lot est calculé individuellement et arrondi au Ko supérieur : il n'y a aucune économie de capacité.",
+     "serait_bonne_si": "Le besoin était de réduire le nombre d'appels réseau."
+    },
+    "1": {
+     "pourquoi_fausse": "Augmenter la capacité provisionnée évite la limitation mais augmente le coût, sans réduire les unités consommées par écriture.",
+     "serait_bonne_si": "La table était limitée par manque de capacité d'écriture."
+    },
+    "2": {
+     "pourquoi_fausse": "Une écriture transactionnelle consomme le double d'unités d'écriture, soit un coût plus élevé.",
+     "serait_bonne_si": "L'application exigeait des écritures atomiques sur plusieurs éléments."
+    },
+    "3": {
+     "pourquoi_vraie": "La taille d'écriture est arrondie au Ko supérieur : un élément de 1 Ko ou moins consomme une seule unité au lieu de deux."
+    }
+   },
+   "piege": "Les écritures sont arrondies au Ko supérieur ; BatchWriteItem n'y change rien.",
+   "pour_retenir": "Réduire le coût d'écriture DynamoDB : réduire la taille de l'élément sous le palier de 1 Ko.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Palier de 1 Ko",
+     "diff": "Arrondi au Ko supérieur."
+    },
+    {
+     "service": "BatchWriteItem",
+     "diff": "Calcul élément par élément."
+    }
+   ],
+   "mots_cles": [
+    "1,1 Ko",
+    "2 unités d'écriture",
+    "moins de 1 Ko"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-04",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "Reserved Instances"
+  ],
+  "scenario": "Une entreprise veut réserver une base Amazon RDS for PostgreSQL de production pour réduire ses coûts. Elle veut le rabais maximal possible, mais sa trésorerie ne lui permet pas de paiement initial, ni pour la réservation, ni sous une autre forme. Elle accepte une durée de réservation plus courte pour respecter cette contrainte.",
+  "question": "Quelle option choisir ?",
+  "choix": [
+   "Une réservation d'un an sans paiement initial (No Upfront)",
+   "Une réservation de trois ans avec paiement initial partiel (Partial Upfront)",
+   "Une réservation de trois ans sans paiement initial, achetée depuis la console",
+   "Une réservation de trois ans avec paiement initial total (All Upfront)"
+  ],
+  "bonnes": [
+   0
+  ],
+  "explications": [
+   "L'option No Upfront est offerte uniquement pour un an et facture un tarif horaire réduit sans paiement initial.",
+   "Une partie de la réservation doit être payée dès le début, ce qui viole la contrainte d'absence de paiement initial.",
+   "L'option sans paiement initial n'est proposée que pour une durée d'un an : cette offre n'existe pas.",
+   "Le paiement total est effectué dès le début : c'est le contraire de la contrainte, même si le rabais est le plus élevé."
+  ],
+  "motsCles": [
+   "sans paiement initial",
+   "durée plus courte",
+   "rabais maximal"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'option No Upfront est offerte uniquement pour un an et facture un tarif horaire réduit sans paiement initial.",
+   "options": {
+    "0": {
+     "pourquoi_vraie": "L'option No Upfront est offerte uniquement pour un an et facture un tarif horaire réduit sans paiement initial."
+    },
+    "1": {
+     "pourquoi_fausse": "Une partie de la réservation doit être payée dès le début, ce qui viole la contrainte d'absence de paiement initial.",
+     "serait_bonne_si": "Un paiement initial partiel était acceptable."
+    },
+    "2": {
+     "pourquoi_fausse": "L'option sans paiement initial n'est proposée que pour une durée d'un an : cette offre n'existe pas.",
+     "serait_bonne_si": "L'option No Upfront existait aussi pour trois ans."
+    },
+    "3": {
+     "pourquoi_fausse": "Le paiement total est effectué dès le début : c'est le contraire de la contrainte, même si le rabais est le plus élevé.",
+     "serait_bonne_si": "L'entreprise voulait le rabais le plus élevé et disposait de la trésorerie."
+    }
+   },
+   "piege": "No Upfront n'existe que pour un an ; Partial et All Upfront demandent un paiement au départ.",
+   "pour_retenir": "Réservation RDS sans avance : No Upfront, un an.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "No Upfront",
+     "diff": "Un an, sans paiement initial."
+    },
+    {
+     "service": "All Upfront",
+     "diff": "Paiement total au départ."
+    }
+   ],
+   "mots_cles": [
+    "sans paiement initial",
+    "durée plus courte",
+    "rabais maximal"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-05",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 2,
+  "services": [
+   "Amazon RDS",
+   "Amazon S3",
+   "Amazon Athena"
+  ],
+  "scenario": "Une entreprise doit conserver pendant sept ans des historiques de transactions d'une base Amazon RDS for PostgreSQL. Des auditeurs les interrogent environ une fois par an, en SQL. Les instantanés manuels s'accumulent et coûtent cher en stockage. La rétention automatique des sauvegardes de RDS ne dépasse pas 35 jours.",
+  "question": "Quelle solution est la PLUS économique ?",
+  "choix": [
+   "Conserver tous les instantanés manuels RDS pendant sept ans, sans export",
+   "Porter la rétention des sauvegardes automatisées à 35 jours et la renouveler chaque mois",
+   "Copier les instantanés vers une autre Région pour les conserver plus longtemps",
+   "Exporter les instantanés vers S3 en Parquet, archiver par cycle de vie, interroger avec Athena"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Les instantanés restent facturés au tarif de sauvegarde RDS pendant toute la durée, plus cher qu'un archivage S3.",
+   "La rétention automatique est limitée à 35 jours : elle ne peut pas couvrir sept ans.",
+   "Une copie d'instantané n'allonge pas la durée de vie et ajoute des frais de transfert et de stockage dans la deuxième Région.",
+   "L'export produit des fichiers Parquet interrogeables par Athena ; le stockage S3 d'archive est bien moins cher que des instantanés conservés sept ans."
+  ],
+  "motsCles": [
+   "sept ans",
+   "une fois par an",
+   "35 jours"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "L'export produit des fichiers Parquet interrogeables par Athena ; le stockage S3 d'archive est bien moins cher que des instantanés conservés sept ans.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Les instantanés restent facturés au tarif de sauvegarde RDS pendant toute la durée, plus cher qu'un archivage S3.",
+     "serait_bonne_si": "Les auditeurs devaient restaurer rapidement une instance complète."
+    },
+    "1": {
+     "pourquoi_fausse": "La rétention automatique est limitée à 35 jours : elle ne peut pas couvrir sept ans.",
+     "serait_bonne_si": "L'exigence de conservation était de 30 jours."
+    },
+    "2": {
+     "pourquoi_fausse": "Une copie d'instantané n'allonge pas la durée de vie et ajoute des frais de transfert et de stockage dans la deuxième Région.",
+     "serait_bonne_si": "Le besoin était une reprise après sinistre dans une autre Région."
+    },
+    "3": {
+     "pourquoi_vraie": "L'export produit des fichiers Parquet interrogeables par Athena ; le stockage S3 d'archive est bien moins cher que des instantanés conservés sept ans."
+    }
+   },
+   "piege": "Les données exportées au format Parquet peuvent être interrogées avec Athena, mais ne peuvent pas être restaurées dans RDS.",
+   "pour_retenir": "Archivage de données RDS rarement lues : export vers S3 (Parquet) + Athena.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Export vers S3",
+     "diff": "Archivage interrogeable, non restaurable."
+    },
+    {
+     "service": "Instantané",
+     "diff": "Restauration complète, plus cher."
+    }
+   ],
+   "mots_cles": [
+    "sept ans",
+    "une fois par an",
+    "35 jours"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ExportSnapshot.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-06",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon DynamoDB"
+  ],
+  "scenario": "Une application de reporting lit chaque minute des profils d'environ 3 Ko dans une table Amazon DynamoDB en mode provisionné. Les rapports tolèrent des données vieilles de quelques secondes. L'application utilise aujourd'hui des lectures fortement cohérentes. L'équipe veut réduire la capacité de lecture consommée sans modifier la table.",
+  "question": "Quelle modification apporter ?",
+  "choix": [
+   "Utiliser des lectures transactionnelles",
+   "Remplacer chaque lecture par une requête Scan avec un filtre sur la clé",
+   "Utiliser des lectures à cohérence éventuelle",
+   "Conserver les lectures fortement cohérentes et demander seulement un sous-ensemble d'attributs"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Une lecture transactionnelle consomme deux unités de lecture pour un élément jusqu'à 4 Ko : elle coûte plus cher.",
+   "Un Scan lit tous les éléments évalués et consomme bien davantage de capacité qu'une lecture directe par clé.",
+   "Une lecture à cohérence éventuelle consomme une demi-unité de lecture pour un élément jusqu'à 4 Ko, contre une unité pour une lecture fortement cohérente.",
+   "Demander un sous-ensemble d'attributs ne change pas le calcul de la taille de l'élément : la consommation reste identique."
+  ],
+  "motsCles": [
+   "quelques secondes",
+   "capacité de lecture",
+   "fortement cohérentes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Une lecture à cohérence éventuelle consomme une demi-unité de lecture pour un élément jusqu'à 4 Ko, contre une unité pour une lecture fortement cohérente.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Une lecture transactionnelle consomme deux unités de lecture pour un élément jusqu'à 4 Ko : elle coûte plus cher.",
+     "serait_bonne_si": "L'application avait besoin d'une lecture atomique de plusieurs éléments."
+    },
+    "1": {
+     "pourquoi_fausse": "Un Scan lit tous les éléments évalués et consomme bien davantage de capacité qu'une lecture directe par clé.",
+     "serait_bonne_si": "L'application n'avait pas la clé de l'élément à lire."
+    },
+    "2": {
+     "pourquoi_vraie": "Une lecture à cohérence éventuelle consomme une demi-unité de lecture pour un élément jusqu'à 4 Ko, contre une unité pour une lecture fortement cohérente."
+    },
+    "3": {
+     "pourquoi_fausse": "Demander un sous-ensemble d'attributs ne change pas le calcul de la taille de l'élément : la consommation reste identique.",
+     "serait_bonne_si": "La réduction visait la bande passante réseau et non la capacité."
+    }
+   },
+   "piege": "Fortement cohérente = 1 unité, éventuelle = 0,5, transactionnelle = 2 (pour 4 Ko).",
+   "pour_retenir": "Données légèrement périmées acceptables : cohérence éventuelle, moitié moins cher.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Éventuelle",
+     "diff": "0,5 unité par 4 Ko."
+    },
+    {
+     "service": "Transactionnelle",
+     "diff": "2 unités par 4 Ko."
+    }
+   ],
+   "mots_cles": [
+    "quelques secondes",
+    "capacité de lecture",
+    "fortement cohérentes"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-07",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon ElastiCache",
+   "Valkey"
+  ],
+  "scenario": "Un petit service interne utilise un cache de seulement 50 Mo de données, avec un trafic très faible, surtout pendant les heures de bureau. L'équipe ne veut pas gérer de nœuds ni de capacité et préfère payer à l'usage. Le moteur doit rester compatible avec les clients Redis OSS existants, et le coût mensuel doit être le plus bas possible.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Un cache ElastiCache sans serveur avec le moteur Redis OSS",
+   "Un cluster ElastiCache basé sur des nœuds Valkey, avec trois fragments et deux réplicas par fragment",
+   "Un cache ElastiCache sans serveur avec le moteur Valkey",
+   "Un cache ElastiCache sans serveur avec le moteur Memcached"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Redis OSS en mode sans serveur est facturé pour un minimum de 1 Go de données stockées, bien supérieur au besoin de 50 Mo.",
+   "Neuf nœuds facturés en permanence représentent un coût très supérieur à un trafic faible, et exigent de gérer la capacité.",
+   "Le cache sans serveur facture le stockage et le calcul consommés ; pour Valkey, le minimum facturé est de 100 Mo de données stockées, contre 1 Go pour Redis OSS et Memcached.",
+   "Memcached en mode sans serveur est facturé pour un minimum de 1 Go et n'est pas compatible avec les clients Redis OSS."
+  ],
+  "motsCles": [
+   "50 Mo",
+   "payer à l'usage",
+   "le plus bas possible"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le cache sans serveur facture le stockage et le calcul consommés ; pour Valkey, le minimum facturé est de 100 Mo de données stockées, contre 1 Go pour Redis OSS et Memcached.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Redis OSS en mode sans serveur est facturé pour un minimum de 1 Go de données stockées, bien supérieur au besoin de 50 Mo.",
+     "serait_bonne_si": "Le service avait besoin d'une version précise de Redis OSS non offerte par Valkey."
+    },
+    "1": {
+     "pourquoi_fausse": "Neuf nœuds facturés en permanence représentent un coût très supérieur à un trafic faible, et exigent de gérer la capacité.",
+     "serait_bonne_si": "Le service avait besoin de milliers de requêtes par seconde en continu."
+    },
+    "2": {
+     "pourquoi_vraie": "Le cache sans serveur facture le stockage et le calcul consommés ; pour Valkey, le minimum facturé est de 100 Mo de données stockées, contre 1 Go pour Redis OSS et Memcached."
+    },
+    "3": {
+     "pourquoi_fausse": "Memcached en mode sans serveur est facturé pour un minimum de 1 Go et n'est pas compatible avec les clients Redis OSS.",
+     "serait_bonne_si": "Le service n'utilisait que de simples paires clé-valeur compatibles Memcached."
+    }
+   },
+   "piege": "En mode sans serveur, le minimum de stockage facturé est de 100 Mo pour Valkey contre 1 Go pour Redis OSS et Memcached.",
+   "pour_retenir": "Petit cache à usage irrégulier : ElastiCache sans serveur, avec Valkey pour le minimum le plus bas.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Sans serveur",
+     "diff": "Paiement au stockage et au calcul utilisés."
+    },
+    {
+     "service": "Basé sur des nœuds",
+     "diff": "Paiement horaire par nœud."
+    }
+   ],
+   "mots_cles": [
+    "50 Mo",
+    "payer à l'usage",
+    "le plus bas possible"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-08",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon DynamoDB",
+   "DAX"
+  ],
+  "scenario": "Une application lit en boucle les mêmes quelques milliers d'éléments d'une table Amazon DynamoDB, avec des lectures fortement cohérentes demandées par défaut dans le code. L'équipe a ajouté un cluster DAX, mais la consommation de capacité de lecture de la table n'a presque pas baissé. Les données acceptent un léger retard de quelques secondes.",
+  "question": "Quelle modification réduit la capacité de lecture consommée ?",
+  "choix": [
+   "Ajouter des nœuds de réplica au cluster DAX",
+   "Augmenter la durée de vie du cache d'éléments de DAX à une heure",
+   "Passer les lectures de l'application en cohérence éventuelle",
+   "Remplacer le cluster DAX par un cluster de nœuds plus grands"
+  ],
+  "bonnes": [
+   2
+  ],
+  "explications": [
+   "Davantage de nœuds augmentent la capacité de DAX, mais les lectures fortement cohérentes continuent de traverser DAX vers la table.",
+   "La durée de vie ne concerne que les éléments mis en cache, or les lectures fortement cohérentes ne sont pas mises en cache.",
+   "DAX ne sert depuis son cache que les lectures à cohérence éventuelle : les lectures fortement cohérentes sont transmises à DynamoDB sans être mises en cache.",
+   "Des nœuds plus grands ne changent pas le fait que les lectures fortement cohérentes sont transmises à la table."
+  ],
+  "motsCles": [
+   "fortement cohérentes",
+   "n'a presque pas baissé",
+   "quelques secondes"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "DAX ne sert depuis son cache que les lectures à cohérence éventuelle : les lectures fortement cohérentes sont transmises à DynamoDB sans être mises en cache.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Davantage de nœuds augmentent la capacité de DAX, mais les lectures fortement cohérentes continuent de traverser DAX vers la table.",
+     "serait_bonne_si": "DAX était saturé et retournait des erreurs de limitation."
+    },
+    "1": {
+     "pourquoi_fausse": "La durée de vie ne concerne que les éléments mis en cache, or les lectures fortement cohérentes ne sont pas mises en cache.",
+     "serait_bonne_si": "Les lectures étaient à cohérence éventuelle et les éléments expiraient trop vite."
+    },
+    "2": {
+     "pourquoi_vraie": "DAX ne sert depuis son cache que les lectures à cohérence éventuelle : les lectures fortement cohérentes sont transmises à DynamoDB sans être mises en cache."
+    },
+    "3": {
+     "pourquoi_fausse": "Des nœuds plus grands ne changent pas le fait que les lectures fortement cohérentes sont transmises à la table.",
+     "serait_bonne_si": "Le cache manquait de mémoire et évinçait trop d'éléments."
+    }
+   },
+   "piege": "DAX transmet les lectures fortement cohérentes à DynamoDB sans les mettre en cache.",
+   "pour_retenir": "DAX n'économise de la capacité que sur les lectures à cohérence éventuelle.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "DAX",
+     "diff": "Cache pour lectures éventuelles."
+    },
+    {
+     "service": "Lecture forte",
+     "diff": "Toujours transmise à la table."
+    }
+   ],
+   "mots_cles": [
+    "fortement cohérentes",
+    "n'a presque pas baissé",
+    "quelques secondes"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.concepts.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-09",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 3,
+  "services": [
+   "Amazon DynamoDB",
+   "Query",
+   "Scan"
+  ],
+  "scenario": "Une table Amazon DynamoDB de 80 Go contient des commandes. Un traitement exécute chaque heure une opération Scan avec une expression de filtre pour trouver les commandes dont le statut est « EN_ATTENTE », qui représentent moins de 1 % des éléments. La facture de capacité de lecture est très élevée. L'équipe veut la réduire fortement.",
+  "question": "Quelle modification est la PLUS efficace ?",
+  "choix": [
+   "Conserver le Scan et demander seulement le nombre d'éléments avec l'option COUNT",
+   "Créer un index secondaire global dont la clé de partition est le statut, puis interroger cet index avec Query",
+   "Conserver le Scan et ajouter une expression de projection pour ne retourner que l'identifiant",
+   "Conserver le Scan et rendre l'expression de filtre plus stricte"
+  ],
+  "bonnes": [
+   1
+  ],
+  "explications": [
+   "Compter les éléments utilise autant de capacité, car DynamoDB doit lire chaque élément.",
+   "Query sur l'index ne lit que les éléments du statut demandé, alors que le Scan lit toute la table.",
+   "Choisir les attributs retournés ne change pas le calcul de la taille de l'élément : toute la table est toujours lue et facturée.",
+   "Le filtre est appliqué après la lecture : la capacité consommée dépend des éléments évalués, pas de ceux retournés."
+  ],
+  "motsCles": [
+   "Scan",
+   "moins de 1 %",
+   "capacité de lecture"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Query sur l'index ne lit que les éléments du statut demandé, alors que le Scan lit toute la table.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Compter les éléments utilise autant de capacité, car DynamoDB doit lire chaque élément.",
+     "serait_bonne_si": "Le traitement n'avait pas besoin de lire la table entière."
+    },
+    "1": {
+     "pourquoi_vraie": "Query sur l'index ne lit que les éléments du statut demandé, alors que le Scan lit toute la table."
+    },
+    "2": {
+     "pourquoi_fausse": "Choisir les attributs retournés ne change pas le calcul de la taille de l'élément : toute la table est toujours lue et facturée.",
+     "serait_bonne_si": "La réduction visait le volume de données renvoyé au client."
+    },
+    "3": {
+     "pourquoi_fausse": "Le filtre est appliqué après la lecture : la capacité consommée dépend des éléments évalués, pas de ceux retournés.",
+     "serait_bonne_si": "Le filtre portait sur la clé de tri avec une condition de clé."
+    }
+   },
+   "piege": "Le Scan facture les éléments évalués, pas les éléments retournés ; filtre, projection et COUNT n'y changent rien.",
+   "pour_retenir": "Recherche sur un attribut non clé : index secondaire global + Query, jamais Scan avec filtre.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Query sur GSI",
+     "diff": "Lit uniquement les éléments voulus."
+    },
+    {
+     "service": "Scan avec filtre",
+     "diff": "Lit tout puis filtre."
+    }
+   ],
+   "mots_cles": [
+    "Scan",
+    "moins de 1 %",
+    "capacité de lecture"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ },
+ {
+  "id": "M4.3-S2-10",
+  "lesson_id": "4.3",
+  "section_id": null,
+  "points": [],
+  "domaine": 4,
+  "domain": "Coûts",
+  "genre": "module",
+  "type": "unique",
+  "nbReponses": 1,
+  "difficulte": 1,
+  "services": [
+   "Amazon RDS",
+   "Storage autoscaling"
+  ],
+  "scenario": "Une start-up lance une application dont la base Amazon RDS for PostgreSQL contient 100 Gio au départ. La croissance est incertaine : elle pourrait atteindre 800 Gio en un an, ou rester faible. L'équipe sait qu'elle ne pourra pas réduire le stockage alloué plus tard. Elle veut éviter de payer du stockage inutilisé tout en évitant une saturation du disque.",
+  "question": "Quelle configuration choisir ?",
+  "choix": [
+   "Allouer 150 Gio et activer la mise à l'échelle automatique avec un seuil maximal égal à 150 Gio",
+   "Allouer 150 Gio et prévoir un agrandissement manuel après chaque alerte du disque",
+   "Allouer d'emblée 1 000 Gio pour couvrir la croissance maximale",
+   "Allouer 150 Gio et activer la mise à l'échelle automatique du stockage avec un seuil maximal de 1 000 Gio"
+  ],
+  "bonnes": [
+   3
+  ],
+  "explications": [
+   "Un seuil maximal égal au stockage alloué équivaut à désactiver la mise à l'échelle automatique : le disque pourrait se saturer.",
+   "L'agrandissement manuel dépend d'une intervention humaine et expose à une saturation avant que l'agrandissement soit fait.",
+   "Les 1 000 Gio sont facturés dès le début, et une fois alloués, ils ne peuvent plus être réduits.",
+   "Le stockage n'augmente que lorsque l'espace libre devient faible, sans interruption : on ne paie que ce qui est nécessaire."
+  ],
+  "motsCles": [
+   "incertaine",
+   "ne pourra pas réduire",
+   "stockage inutilisé"
+  ],
+  "enrichi": {
+   "pourquoi_bonne": "Le stockage n'augmente que lorsque l'espace libre devient faible, sans interruption : on ne paie que ce qui est nécessaire.",
+   "options": {
+    "0": {
+     "pourquoi_fausse": "Un seuil maximal égal au stockage alloué équivaut à désactiver la mise à l'échelle automatique : le disque pourrait se saturer.",
+     "serait_bonne_si": "La croissance était nulle."
+    },
+    "1": {
+     "pourquoi_fausse": "L'agrandissement manuel dépend d'une intervention humaine et expose à une saturation avant que l'agrandissement soit fait.",
+     "serait_bonne_si": "L'équipe disposait d'une astreinte fiable 24 heures sur 24."
+    },
+    "2": {
+     "pourquoi_fausse": "Les 1 000 Gio sont facturés dès le début, et une fois alloués, ils ne peuvent plus être réduits.",
+     "serait_bonne_si": "La base devait atteindre 1 000 Gio dès le premier mois."
+    },
+    "3": {
+     "pourquoi_vraie": "Le stockage n'augmente que lorsque l'espace libre devient faible, sans interruption : on ne paie que ce qui est nécessaire."
+    }
+   },
+   "piege": "La mise à l'échelle automatique ne fait qu'augmenter le stockage, jamais le réduire.",
+   "pour_retenir": "Croissance incertaine sur RDS : stockage de départ modeste + mise à l'échelle automatique avec seuil maximal.",
+   "a_ne_pas_confondre": [
+    {
+     "service": "Seuil maximal",
+     "diff": "Plafond de la mise à l'échelle."
+    },
+    {
+     "service": "Allocation initiale",
+     "diff": "Facturée immédiatement."
+    }
+   ],
+   "mots_cles": [
+    "incertaine",
+    "ne pourra pas réduire",
+    "stockage inutilisé"
+   ],
+   "lesson_id": "4.3",
+   "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+  },
+  "serie": 2,
+  "module": "4.3"
+ }
+]

@@ -1,29 +1,31 @@
 "use strict";
-/* Jeux : « Le bon service », « Mot-clé éclair », « Construis l'architecture ».
+/* Jeux : « Le bon service », « Mot-clé éclair », « Répare l'architecture ».
    Progression dans etat.jeux (elle suit donc l'export et l'import du site). */
 const JEUX_CFG = { temps: 15, tailles: [5, 10, 15, 20], delais: [1, 3, 7], points: 10 };
 const NOMS_JEUX = {
   A: { nom: "Le bon service", icone: "🎯", detail: "Un besoin, des services proches, 15 secondes", unite: "carte" },
   B: { nom: "Mot-clé éclair", icone: "⚡", detail: "Repère les 2 mots-clés, puis le service", unite: "carte" },
-  C: { nom: "Construis l'architecture", icone: "🧱", detail: "Assemble les briques dans le bon ordre", unite: "scénario" },
+  C: { nom: "Répare l'architecture", icone: "🔧", detail: "Trouve le maillon fautif, puis la bonne correction", unite: "scénario" },
 };
 let JEUX = {};          // domaine -> { principes, A, B, C }
 let CARTES_JEU = {};    // id -> carte, avec jeu et domaine
 let partie = null;      // session en cours
-let jeuDomaine = 2;     // 0 = domaines mélangés
+let jeuMode = "service"; // "service" | "domaine" | "tous"
+let jeuDomaine = 1;
+let jeuService = "";
 let jeuMinuteur = null;
 
 async function chargerJeux() {
   try {
     const index = await lireJson("data/jeux/index.json");
-    const fichiers = await Promise.all(index.fichiers.map((f) => lireJson("data/jeux/" + f)));
+    const fichiers = (await Promise.all(index.fichiers.map((f) => lireJson("data/jeux/" + f).catch(() => null)))).filter(Boolean);
     JEUX = Object.fromEntries(fichiers.map((f) => [f.domaine, f]));
   } catch {
     JEUX = {}; // le reste du site fonctionne sans les jeux
   }
   CARTES_JEU = {};
   for (const f of Object.values(JEUX)) {
-    for (const jeu of ["A", "B", "C"]) for (const c of f[jeu]) CARTES_JEU[c.id] = Object.assign(c, { jeu, domaine: f.domaine });
+    for (const jeu of ["A", "B", "C"]) for (const c of f[jeu] || []) CARTES_JEU[c.id] = Object.assign(c, { jeu, domaine: f.domaine });
   }
 }
 
@@ -34,6 +36,7 @@ function progresJeux() {
   j.historique ||= [];
   j.points ||= 0;
   j.record ||= 0;
+  j.services ||= {}; // sujet -> { ok, n } : sert aux points faibles
   if (!JEUX_CFG.tailles.includes(j.taille)) j.taille = 10;
   return j;
 }
@@ -55,8 +58,14 @@ function noterCarte(id, ok) {
   if (r.serie >= JEUX_CFG.delais.length) { r.sortie = true; delete r.due; }
   else r.due = isoJour(auj + JEUX_CFG.delais[r.serie]);
 }
-const cartesDe = (jeu, d) => Object.values(CARTES_JEU).filter((c) => c.jeu === jeu && (!d || c.domaine === d));
-function paquet(jeu, d) {
+const filtreActuel = () => (jeuMode === "service" ? { service: jeuService } : jeuMode === "domaine" ? { d: jeuDomaine } : {});
+const cartesDe = (jeu, f = {}) => Object.values(CARTES_JEU).filter((c) => c.jeu === jeu && (!f.d || c.domaine === f.d) && (!f.service || c.service === f.service));
+function servicesPresents() {
+  const m = {};
+  for (const c of Object.values(CARTES_JEU)) if (c.service) m[c.service] = (m[c.service] || 0) + 1;
+  return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], "fr"));
+}
+function paquet(jeu, d) { // d : filtre {d, service}
   const j = progresJeux(), p = { dues: [], nouvelles: [], attente: [], sorties: [] };
   for (const c of cartesDe(jeu, d)) {
     const r = j.cartes[c.id];
@@ -81,27 +90,49 @@ function bandeauPrincipes(d, actifs = []) {
   if (!f) return "";
   return `<div class="principes" aria-label="Principes du domaine ${d}">${f.principes.map((p) => `<span class="principe ${actifs.includes(p.id) ? "actif" : ""}">${esc(p.nom)}</span>`).join("")}</div>`;
 }
+function pointsFaibles(stats, max = 3) {
+  return Object.entries(stats).filter(([, x]) => x.n - x.ok > 0).map(([nom, x]) => ({ nom, ...x }))
+    .sort((a, b) => (a.ok / a.n) - (b.ok / b.n) || b.n - a.n).slice(0, max);
+}
+const htmlFaibles = (l) => l.map((x) => `<div class="barre-domaine"><div class="ligne"><span>${esc(x.nom)}</span><span>${x.n - x.ok} raté${x.n - x.ok > 1 ? "s" : ""} / ${x.n}</span></div>${jauge(pct(x.ok, x.n))}</div>`).join("");
 function rendreJeux() {
   arreterJeu();
   partie = null;
   const j = progresJeux();
   if (!Object.keys(JEUX).length) return afficher(`<header class="entete"><h1>Jeux</h1></header><p class="vide">Les jeux n'ont pas pu être chargés.</p>`);
-  const choix = [1, 2, 3, 4, 0].map((d) => `<button class="puce-jeu ${jeuDomaine === d ? "actif" : ""}" data-action="jeu-domaine" data-d="${d}">${d ? `D${d}` : "Mélangés"}</button>`).join("");
+  const services = servicesPresents();
+  if (!services.some(([n]) => n === jeuService)) jeuService = services[0]?.[0] || "";
+  if (jeuMode === "service" && !services.length) jeuMode = "domaine";
+  const doms = Object.keys(JEUX).map(Number).sort();
+  if (!doms.includes(jeuDomaine)) jeuDomaine = doms[0];
+  const modes = [["service", "Par service"], ["domaine", "Par domaine"], ["tous", "Mélangé"]].map(([m, n]) => `<button class="puce-jeu ${jeuMode === m ? "actif" : ""}" data-action="jeu-mode" data-m="${m}">${n}</button>`).join("");
+  let choix = "", titre = "";
+  if (jeuMode === "service") {
+    choix = `<div class="puces-service">${services.map(([n, k]) => `<button class="puce-jeu ${jeuService === n ? "actif" : ""}" data-action="jeu-service" data-s="${esc(n)}">${esc(n)} <small>${k}</small></button>`).join("")}</div>`;
+    titre = `Service : ${esc(jeuService)}`;
+  } else if (jeuMode === "domaine") {
+    choix = `<div class="puces-jeu">${doms.map((d) => `<button class="puce-jeu ${jeuDomaine === d ? "actif" : ""}" data-action="jeu-domaine" data-d="${d}">D${d}</button>`).join("")}</div>`;
+    titre = esc(DOMAINES?.[jeuDomaine]?.nom || `Domaine ${jeuDomaine}`);
+  } else titre = "Tous les services et domaines mélangés";
+  const f = filtreActuel();
   const jeux = ["A", "B", "C"].map((k) => {
-    const p = paquet(k, jeuDomaine), total = cartesDe(k, jeuDomaine).length;
-    return `<button class="mode" data-action="jeu-lancer" data-jeu="${k}">
+    const p = paquet(k, f), total = cartesDe(k, f).length;
+    return `<button class="mode" data-action="jeu-lancer" data-jeu="${k}" ${total ? "" : "disabled"}>
       <span class="mode-icone" aria-hidden="true">${NOMS_JEUX[k].icone}</span>
       <span class="mode-texte"><strong>${NOMS_JEUX[k].nom}</strong><span>${NOMS_JEUX[k].detail}</span>
         <span>${p.dues.length} à revoir · ${p.nouvelles.length} nouveaux · ${p.sorties.length}/${total} acquis</span></span>
       <span class="mode-fleche" aria-hidden="true">›</span></button>`;
   }).join("");
+  const faibles = pointsFaibles(j.services, 4);
   afficher(`
     <header class="entete"><div><h1>Jeux</h1>
       <p class="sous-titre">🔥 ${pluriel(serieJours(), "jour")} d'affilée · ${j.points} points · meilleur enchaînement ${j.record}</p></div></header>
-    <div class="puces-jeu">${choix}</div>
-    <p class="note" style="text-align:left">${jeuDomaine ? esc(DOMAINES[jeuDomaine].nom) : "Les 4 domaines mélangés, pour la semaine des examens blancs"}</p>
-    ${jeuDomaine ? bandeauPrincipes(jeuDomaine) : ""}
+    <div class="puces-jeu">${modes}</div>
+    ${choix}
+    <p class="note" style="text-align:left">${titre}</p>
+    ${jeuMode === "domaine" ? bandeauPrincipes(jeuDomaine) : ""}
     ${jeux}
+    ${faibles.length ? `<h2 class="section-titre">Points faibles</h2><div class="carte">${htmlFaibles(faibles)}</div>` : ""}
     <h2 class="section-titre">Cartes par session</h2>
     <div class="puces-jeu">${JEUX_CFG.tailles.map((t) => `<button class="puce-jeu ${j.taille === t ? "actif" : ""}" data-action="jeu-taille" data-t="${t}">${t}</button>`).join("")}</div>
     <h2 class="section-titre">Sauvegarde</h2>
@@ -110,10 +141,25 @@ function rendreJeux() {
 }
 
 /* ---------- Session ---------- */
-function lancerJeu(jeu, ids = tirer(jeu, jeuDomaine)) {
+function lancerJeu(jeu, ids = tirer(jeu, filtreActuel())) {
   if (!ids.length) return;
-  partie = { jeu, ids, i: 0, res: [], combo: 0, points: 0 };
+  partie = { jeu, ids, i: 0, res: [], combo: 0, points: 0, filtre: filtreActuel() };
   preparerCarte();
+}
+// Étape « Jeu » du planning : un des 3 jeux sur les modules du jour (+ sujets faibles), 8 cartes.
+function lancerJeuPlan(p) {
+  const mods = String(p.m || "").split(",").filter((x) => /^\d\.\d$/.test(x));
+  const faibles = typeof faiblesTaches === "function" && (p.faibles || p.top) ? faiblesTaches(+p.top || 0).map((x) => x.t) : [];
+  const cibles = p.top && !mods.length ? faibles : [...new Set([...mods, ...faibles])];
+  const jeu = ["A", "B", "C"].includes(p.jeu) ? p.jeu : "A";
+  let cartes = cartesDe(jeu).filter((c) => cibles.includes(String(c.lesson_id)));
+  if (cartes.length < 4) cartes = cartesDe(jeu).filter((c) => cibles.some((m) => String(m)[0] === String(c.lesson_id)[0]));
+  const j = progresJeux();
+  const rang = (c) => (j.cartes[c.id]?.sortie ? 3 : !j.cartes[c.id] ? 1 : j.cartes[c.id].due <= dateLocale() ? 0 : 2) + (faibles.includes(String(c.lesson_id)) ? -0.5 : 0);
+  const ids = melanger(cartes).sort((a, b) => rang(a) - rang(b)).slice(0, 8).map((c) => c.id);
+  if (!ids.length) { rendreJeux(); return; }
+  lancerJeu(jeu, melanger(ids));
+  partie.plan = { step: p.step || null, jour: p.jour || null };
 }
 function preparerCarte() {
   arreterJeu();
@@ -121,7 +167,7 @@ function preparerCarte() {
   partie.rep = null;
   if (c.jeu === "A") { partie.reste = JEUX_CFG.temps * 1000; rendreCarte(); demarrerTemps(); return; }
   if (c.jeu === "B") Object.assign(partie, { etape: 1, version: "court", sel: [] });
-  if (c.jeu === "C") Object.assign(partie, { posees: [], fautes: 0, refus: null, abandon: false });
+  if (c.jeu === "C") Object.assign(partie, { etape: 1, essais: 0, fautes: 0, mauvais: [], noeudOk: false, ordre: melanger(c.corrections.map((_, k) => k)), choix: null, abandon: false });
   rendreCarte();
 }
 function enregistrerCarte(c, ok) {
@@ -133,6 +179,7 @@ function enregistrerCarte(c, ok) {
   j.points += gain;
   j.record = Math.max(j.record, partie.combo);
   partie.res.push({ id: c.id, ok });
+  if (c.service) { const x = (j.services[c.service] ||= { ok: 0, n: 0 }); x.n++; if (ok) x.ok++; }
   partie.rep = { ...(partie.rep || {}), ok };
   const auj = dateLocale();
   if (!etat.jours.includes(auj)) etat.jours.push(auj);
@@ -147,15 +194,15 @@ function retourPrevu(id) {
 function enteteJeu(c) {
   return `<div class="quiz-haut jeu-haut">
       <button class="btn-icone" data-action="jeu-quitter" aria-label="Quitter">✕</button>
-      <span>${c.jeu === "C" ? "Scénario" : "Carte"} ${partie.i + 1} / ${partie.ids.length}</span>
+      <span>${c.service ? esc(c.service) + " · " : ""}${c.jeu === "C" ? "Scénario" : "Carte"} ${partie.i + 1} / ${partie.ids.length}</span>
       <span>🔥 ${partie.combo} · ${partie.points} pts</span>
     </div>
-    ${bandeauPrincipes(c.domaine, c.principes)}`;
+    ${c.principes ? bandeauPrincipes(c.domaine, c.principes) : ""}`;
 }
 function piedCorrection(c) {
-  const noms = c.principes.map((p) => JEUX[c.domaine].principes.find((x) => x.id === p)?.nom).filter(Boolean);
-  const s = SECTION_LECON[c.section_id];
-  return `<p class="note" style="text-align:left;margin-top:8px">Principe : <strong>${esc(noms.join(", "))}</strong> · ${retourPrevu(c.id)}</p>
+  const noms = (c.principes || []).map((p) => JEUX[c.domaine].principes.find((x) => x.id === p)?.nom).filter(Boolean);
+  const s = typeof SECTION_LECON !== "undefined" && c.section_id ? SECTION_LECON[c.section_id] : null;
+  return `<p class="note" style="text-align:left;margin-top:8px">${noms.length ? `Principe : <strong>${esc(noms.join(", "))}</strong> · ` : ""}${retourPrevu(c.id)}</p>
     ${s ? `<p><button class="lien" data-action="revoir-section" data-id="${esc(c.section_id)}">📘 Revoir : leçon ${esc(c.lesson_id)}, section ${s.numero} « ${esc(s.section.titre)} »</button></p>` : ""}`;
 }
 const boutonSuivant = () => `<button class="btn btn-principal btn-bloc" data-action="jeu-suivant">${partie.i + 1 < partie.ids.length ? "Suivant" : "Voir le bilan"}</button>`;
@@ -189,7 +236,7 @@ function vueA(c) {
   }).join("");
   const piege = rep && c.choix[rep.k != null && rep.k !== c.bonne ? rep.k : c.piege];
   return `${rep ? "" : `<div class="temps-ligne"><div class="temps"><i style="width:${(100 * partie.reste) / (JEUX_CFG.temps * 1000)}%"></i></div><span class="temps-sec">${Math.ceil(partie.reste / 1000)} s</span></div>`}
-    <div class="carte jeu-besoin"><p class="note" style="text-align:left;margin:0 0 6px">D${c.domaine} · ${esc(c.groupe)}</p><p class="besoin">${esc(c.besoin)}</p></div>
+    <div class="carte jeu-besoin"><p class="note" style="text-align:left;margin:0 0 6px">D${c.domaine} · ${esc(c.groupe || c.service || "")}</p><p class="besoin">${esc(c.besoin)}</p></div>
     ${rep ? "" : `<p class="note">Touche le service, ou fais-le glisser sur le besoin.</p>`}
     <div class="jeu-opts">${options}</div>
     ${rep ? `<div class="carte correction ${rep.ok ? "ok" : "ko"}" role="status">
@@ -245,49 +292,58 @@ function repondreB(k) {
   rendreCarte(true);
 }
 
-/* ---------- Jeu C ---------- */
-function vueC(c) {
-  const p = partie, n = c.solution.length, fini = !!p.rep;
-  const cases = Array.from({ length: n }, (_, k) => {
-    const b = p.posees[k] != null ? c.briques[p.posees[k]] : null;
-    return `<div class="fleche-case" aria-hidden="true">↓</div><div class="case-jeu ${b ? "posee" : ""}">${k + 1} · ${b ? esc(b.nom) : k === p.posees.length ? "touche la brique suivante" : ""}</div>`;
+/* ---------- Jeu C : répare l'architecture ---------- */
+function schemaC(c) {
+  const p = partie, fin = p.etape === 3;
+  const noeuds = c.noeuds.map((n, k) => {
+    const faute = n.id === c.defaut;
+    const cls = fin && faute ? (p.corrige ? "bon" : "faute") : p.noeudOk && faute ? "faute" : p.mauvais.includes(n.id) ? "faux" : "";
+    const dis = p.etape !== 1;
+    return `${k ? `<span class="nd-fl" aria-hidden="true">↓</span>` : ""}<button class="nd ${cls}" data-action="jeu-noeud" data-id="${esc(n.id)}" ${dis ? "disabled" : ""}>${esc(n.nom)}</button>`;
   }).join("");
-  const haut = `<div class="carte jeu-besoin"><p class="note" style="text-align:left;margin:0 0 6px">D${c.domaine} · ${esc(c.titre)}</p><p class="besoin">${esc(c.besoin)}</p></div>`;
-  if (fini) {
-    return `${haut}
-      <div class="carte correction ${p.rep.ok ? "ok" : "ko"}" role="status"><p><strong>${p.rep.ok ? "Architecture réussie sans erreur." : p.abandon ? "Voici la solution." : `Architecture terminée, avec ${p.fautes} refus.`}</strong></p>${piedCorrection(c)}</div>
-      ${dessinerSchema(c.schema)}
-      <ol class="roles">${c.solution.map((k) => `<li><strong>${esc(c.briques[k].nom)}</strong> : ${esc(c.briques[k].texte)}</li>`).join("")}</ol>
-      ${boutonSuivant()}`;
-  }
-  return `${haut}
-    <div class="case-jeu posee depart">Départ · ${esc(c.depart)}</div>${cases}
-    ${p.refus ? `<div class="carte correction ko" role="alert"><p><strong>${esc(p.refus.titre)}</strong> ${esc(p.refus.texte)}</p></div>` : ""}
-    <div class="briques">${c.briques.map((b, k) => `<button class="brique" data-action="jeu-brique" data-k="${k}" ${p.posees.includes(k) ? "disabled" : ""}>${esc(b.nom)}</button>`).join("")}</div>
-    <p style="text-align:center"><button class="lien" data-action="jeu-solution">Voir la solution</button></p>`;
+  return `<div class="schema-c" role="group" aria-label="Schéma de l'architecture">${noeuds}</div>`;
 }
-function poserBrique(k) {
-  if (!partie || partie.rep) return;
-  const c = CARTES_JEU[partie.ids[partie.i]], b = c.briques[k];
-  if (c.solution[partie.posees.length] === k) {
-    partie.posees.push(k);
-    partie.refus = null;
-    if (partie.posees.length === c.solution.length) enregistrerCarte(c, partie.fautes === 0);
-  } else if (c.solution.includes(k)) {
-    partie.refus = { titre: `${b.nom} : pas encore.`, texte: "Cette brique sert, mais une autre doit venir avant elle." };
-  } else {
-    partie.fautes++;
-    partie.refus = { titre: `${b.nom} : refusée.`, texte: b.texte };
+function vueC(c) {
+  const p = partie;
+  const haut = `<div class="carte jeu-besoin"><p class="note" style="text-align:left;margin:0 0 6px">D${c.domaine} · ${esc(c.titre)}</p><p class="besoin">${esc(c.besoin)}</p></div>`;
+  if (p.etape === 1) {
+    return `${haut}<p class="note">Touche le maillon <strong>fautif</strong> du schéma · essai ${Math.min(p.essais + 1, 2)} / 2</p>${schemaC(c)}
+      ${p.msg ? `<div class="carte correction ko" role="alert"><p><strong>Ce maillon n'est pas le défaut.</strong> ${esc(p.msg)}</p></div>` : ""}`;
+  }
+  const nd = c.noeuds.find((n) => n.id === c.defaut);
+  const defaut = `<div class="carte correction ko" role="status"><p><strong>${p.noeudOk ? "Bien vu : " : "Le défaut était : "}${esc(nd.nom)}.</strong> ${esc(c.defaut_pourquoi)}</p></div>`;
+  const bonne = c.corrections.findIndex((x) => x.bonne);
+  if (p.etape === 2) {
+    const opts = c.corrections.length ? p.ordre.map((k) => `<button class="jeu-opt" data-action="jeu-corr" data-k="${k}"><span>${esc(c.corrections[k].texte)}</span></button>`).join("") : "";
+    return `${haut}${schemaC(c)}${defaut}<p class="note">Quelle correction répare ce maillon ?</p><div class="jeu-opts">${opts}</div>`;
+  }
+  const opts = c.corrections.map((x, k) => `<div class="jeu-opt ${x.bonne ? "ok" : k === p.choix ? "ko" : ""} jeu-expl"><span><strong>${x.bonne ? "✓ Ça marche" : "✗ Ça échoue"}${k === p.choix ? " (ton choix)" : ""} :</strong> ${esc(x.texte)}<br><small>${esc(x.pourquoi)}</small></span></div>`).join("");
+  const ok = p.rep.ok;
+  return `${haut}${schemaC(c)}
+    <div class="carte correction ${ok ? "ok" : "ko"}" role="status"><p><strong>${ok ? "Architecture réparée sans erreur." : p.abandon ? "Voici la solution." : `Réparée, avec ${p.fautes} faute${p.fautes > 1 ? "s" : ""}.`}</strong></p><p>${esc(nd.nom)} : ${esc(c.defaut_pourquoi)}</p>${piedCorrection(c)}</div>
+    <div class="jeu-opts">${opts}</div>${boutonSuivant()}`;
+}
+function toucherNoeud(id) {
+  if (!partie || partie.etape !== 1) return;
+  const c = CARTES_JEU[partie.ids[partie.i]];
+  if (id === c.defaut) { partie.noeudOk = true; partie.msg = ""; partie.etape = 2; }
+  else {
+    const n = c.noeuds.find((x) => x.id === id);
+    partie.fautes++; partie.essais++; partie.mauvais.push(id);
+    partie.msg = `« ${n ? n.nom : id} » fonctionne correctement ici.`;
+    if (partie.essais >= 2) { partie.msg = ""; partie.etape = 2; }
   }
   rendreCarte(true);
 }
-function voirSolution() {
-  if (!partie || partie.rep) return;
+function choisirCorrection(k) {
+  if (!partie || partie.etape !== 2) return;
   const c = CARTES_JEU[partie.ids[partie.i]];
-  partie.abandon = true;
-  partie.posees = [...c.solution];
-  enregistrerCarte(c, false);
-  rendreCarte();
+  partie.choix = k;
+  partie.corrige = !!c.corrections[k].bonne;
+  if (!partie.corrige) partie.fautes++;
+  partie.etape = 3;
+  enregistrerCarte(c, partie.fautes === 0);
+  rendreCarte(true);
 }
 
 /* ---------- Bilan ---------- */
@@ -297,13 +353,28 @@ function rendreBilanJeu() {
   const parPrincipe = {};
   for (const r of p.res) {
     const c = CARTES_JEU[r.id];
-    for (const id of c.principes) {
-      const x = (parPrincipe[`${c.domaine}:${id}`] ||= { d: c.domaine, nom: JEUX[c.domaine].principes.find((q) => q.id === id).nom, ok: 0, n: 0 });
+    for (const id of c.principes || []) {
+      const nom = JEUX[c.domaine].principes.find((q) => q.id === id)?.nom;
+      if (!nom) continue;
+      const x = (parPrincipe[`${c.domaine}:${id}`] ||= { d: c.domaine, nom, ok: 0, n: 0 });
       x.n++;
       if (r.ok) x.ok++;
     }
   }
   const rates = p.res.filter((r) => !r.ok).map((r) => CARTES_JEU[r.id]);
+  const parService = {};
+  for (const r of p.res) {
+    const c = CARTES_JEU[r.id];
+    if (!c.service) continue;
+    const x = (parService[c.service] ||= { ok: 0, n: 0 });
+    x.n++; if (r.ok) x.ok++;
+  }
+  const faibles = pointsFaibles(parService, 3);
+  if (p.plan?.step && !p.planFait) {
+    p.planFait = true;
+    majEtape(p.plan.step, { etat: "fait", bons, n: p.res.length, pct: pct(bons, p.res.length) ?? 0, note: `${bons}/${p.res.length}` });
+    if (typeof majStatsPlan === "function") majStatsPlan();
+  }
   if (!p.enregistre) {
     const j = progresJeux();
     j.historique = [...j.historique, { t: Date.now(), jeu: p.jeu, bons, total: p.res.length, points: p.points }].slice(-50);
@@ -313,17 +384,21 @@ function rendreBilanJeu() {
   afficher(`
     <header class="entete"><div><h1>Bilan</h1><p class="sous-titre">${NOMS_JEUX[p.jeu].nom}</p></div></header>
     <div class="carte"><p class="besoin">${bons} / ${p.res.length} réussis · ${p.points} points</p></div>
-    <h2 class="section-titre">Score par principe</h2>
+    ${Object.keys(parPrincipe).length ? `<h2 class="section-titre">Score par principe</h2>
     <div class="carte">${Object.values(parPrincipe).sort((a, b) => a.ok / a.n - b.ok / b.n).map((x) => `
-      <div class="barre-domaine"><div class="ligne"><span>D${x.d} · ${esc(x.nom)}</span><span>${x.ok}/${x.n}</span></div>${jauge(pct(x.ok, x.n))}</div>`).join("")}</div>
+      <div class="barre-domaine"><div class="ligne"><span>D${x.d} · ${esc(x.nom)}</span><span>${x.ok}/${x.n}</span></div>${jauge(pct(x.ok, x.n))}</div>`).join("")}</div>` : ""}
+    ${faibles.length ? `<h2 class="section-titre">Points faibles</h2><div class="carte">${htmlFaibles(faibles)}</div>` : Object.keys(parService).length ? `<p class="note">Aucun point faible : tout est juste. 🎉</p>` : ""}
     ${rates.length ? `<h2 class="section-titre">À revoir</h2>${rates.map((c) => `
-      <button class="sujet" data-action="revoir-section" data-id="${esc(c.section_id)}"><span>${esc(c.besoin || c.titre || c.resume)}</span><span class="note" style="margin:0">leçon ${esc(c.lesson_id)}</span></button>`).join("")}` : ""}
-    <button class="btn btn-principal btn-bloc" style="margin-top:12px" data-action="jeu-lancer" data-jeu="${p.jeu}">Nouvelle session</button>
+      <div class="sujet"><span>${esc(c.besoin || c.titre || c.resume)}</span><span class="note" style="margin:0">${esc(c.service || "")}</span></div>`).join("")}` : ""}
+    ${p.plan?.step ? `<a class="btn btn-principal btn-bloc" style="margin-top:12px;text-decoration:none" href="${lienPlanning(p.plan.jour)}">Retour au planning</a>` : ""}
+    <button class="btn ${p.plan?.step ? "" : "btn-principal"} btn-bloc" style="margin-top:12px" data-action="jeu-lancer" data-jeu="${p.jeu}">Nouvelle session</button>
     <button class="btn btn-bloc" style="margin-top:8px" data-action="jeu-accueil">Retour aux jeux</button>
   `);
 }
 
 const ACTIONS_JEUX = {
+  "jeu-mode": (d) => { jeuMode = d.m; rendreJeux(); },
+  "jeu-service": (d) => { jeuService = d.s; rendreJeux(); },
   "jeu-domaine": (d) => { jeuDomaine = +d.d; rendreJeux(); },
   "jeu-taille": (d) => { progresJeux().taille = +d.t; sauver(); rendreJeux(); },
   "jeu-lancer": (d) => lancerJeu(d.jeu),
@@ -336,8 +411,8 @@ const ACTIONS_JEUX = {
   "jeu-mots-ok": () => { if (partie.sel.length === 2) { partie.etape = 2; rendreCarte(true); } },
   "jeu-version": (d) => { partie.version = d.v; rendreCarte(true); },
   "jeu-b": (d) => repondreB(+d.k),
-  "jeu-brique": (d) => poserBrique(+d.k),
-  "jeu-solution": () => voirSolution(),
+  "jeu-noeud": (d) => toucherNoeud(d.id),
+  "jeu-corr": (d) => choisirCorrection(+d.k),
   "jeu-suivant": () => { if (++partie.i < partie.ids.length) preparerCarte(); else rendreBilanJeu(); },
   "jeu-quitter": () => allerOnglet("jeux"),
   "jeu-accueil": () => allerOnglet("jeux"),

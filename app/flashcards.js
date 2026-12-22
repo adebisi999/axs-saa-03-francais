@@ -113,7 +113,7 @@ function noterFc(c, g) {
 // Les cartes Bonus (c.p) n'entrent que dans leur paquet : jamais dans « Toutes les cartes » ni dans un domaine.
 // Filtres du planning : f.ds (plusieurs domaines), f.taches (tâches « 1.1 »), f.rates (déjà ratées), f.sans (pas de nouvelles).
 const dansPaquet = (c, f) => (f.p ? c.p === f.p : !c.p) && (f.d == null || c.d === f.d) && (f.cat == null || c.cat === f.cat)
-  && (!f.ds || f.ds.includes(c.d)) && (!f.taches || f.taches.includes(c.t));
+  && (!f.ds || f.ds.includes(c.d)) && (!f.taches || f.plus || f.taches.includes(c.t));
 const selonFiltreFc = (s, f) => !f.rates || (s && s.lapses >= 1);
 // Nouvelles cartes encore permises aujourd'hui (réglage du site, ou réglage Bonus pour un paquet Bonus).
 function quotaFc(f) {
@@ -127,6 +127,7 @@ function compterFc(f) {
     if (!dansPaquet(c, f)) continue;
     const s = p.cartes[c.id];
     if (!selonFiltreFc(s, f)) continue;
+    if (!s && f.plus && f.taches && !f.taches.includes(c.t)) continue; // « plus » : les cartes jamais vues restent celles des modules ciblés
     if (!s) { if (!f.sans) n++; }
     else if (enApprentissage(s)) l++;
     else if (s.due < fin) r++;
@@ -140,6 +141,7 @@ function suivanteFc(f) {
     if (!dansPaquet(c, f)) continue;
     const s = p.cartes[c.id];
     if (!selonFiltreFc(s, f)) continue;
+    if (!s && f.plus && f.taches && !f.taches.includes(c.t)) continue;
     if (!s) { if (!f.sans) nouv.push(c); }
     else if (enApprentissage(s)) { if (s.due <= now) appr.push(c); }
     else if (s.due < fin) rev.push(c);
@@ -157,8 +159,23 @@ function prochaineFc(f) {
 }
 
 /* ---------- Rendu ---------- */
-// Le texte des cartes n'utilise que <b>, <i>, <br> et <code> : tout le reste est échappé.
-const texteFc = (t) => esc(t).replace(/&lt;(\/?b|\/?i|br|\/?code)&gt;/g, "<$1>");
+// Le texte des cartes accepte un HTML sûr (liste blanche) : b, i, br, code, table, SVG simple. Scripts, styles et événements sont retirés.
+const FC_TAGS = new Set("b i br code strong em ul ol li p div span table thead tbody tr th td svg g rect circle line path polygon polyline ellipse text tspan".split(" "));
+const FC_ATTRS = new Set("viewbox width height x y cx cy r rx ry x1 y1 x2 y2 points d fill stroke stroke-width fill-opacity stroke-dasharray stroke-linecap stroke-linejoin text-anchor font-size font-weight transform role aria-label colspan rowspan".split(" "));
+function nettoyerFc(noeud) {
+  for (const n of [...noeud.childNodes]) {
+    if (n.nodeType === 3) continue;
+    if (n.nodeType !== 1 || !FC_TAGS.has(n.localName.toLowerCase())) { n.remove(); continue; }
+    for (const a of [...n.attributes]) if (!FC_ATTRS.has(a.name.toLowerCase())) n.removeAttribute(a.name);
+    nettoyerFc(n);
+  }
+}
+function texteFc(t) {
+  const m = document.createElement("template");
+  m.innerHTML = String(t);
+  nettoyerFc(m.content);
+  return m.innerHTML;
+}
 // Cartes saisies par moi : aucune balise n'est interprétée, seuls les retours à la ligne sont gardés.
 const texteSur = (t) => esc(t).replace(/\r?\n/g, "<br>");
 const dosFc = (c) => (c.perso ? texteSur(c.b) : texteFc(c.b));

@@ -41,6 +41,54 @@ function tirerPlan(pool, n) {
   const rate = (q) => etat.reponses[q.id]?.dernier === false;
   return [...melanger(pool.filter((q) => !vu(q))), ...melanger(pool.filter((q) => vu(q) && rate(q))), ...melanger(pool.filter((q) => vu(q) && !rate(q)))].slice(0, n);
 }
+/* ---------- Modules (1.1 à 4.4), séries 1 / 2 / 3 et sujets faibles ---------- */
+const SEUIL_FAIBLE = 72;
+const modulesPlan = (p) => String(p?.m || "").split(",").filter((x) => /^\d\.\d$/.test(x));
+const poolModules = () => poolEtude().filter((q) => q.genre === "module");
+// Réussite par tâche (module) d'après toutes les réponses données aux questions des modules.
+function statsTaches() {
+  const t = {};
+  for (const [id, r] of Object.entries(etat.reponses)) {
+    const q = PAR_ID[id];
+    if (!q || q.genre !== "module") continue;
+    const x = (t[q.lesson_id] ||= { ok: 0, n: 0 });
+    x.ok += r.ok; x.n += r.n;
+  }
+  return t;
+}
+// Sujets faibles : sous 72 %, avec au moins 3 réponses. Avec « top », on complète par les plus bas.
+function faiblesTaches(top = 0) {
+  const l = Object.entries(statsTaches()).filter(([, x]) => x.n > 0).map(([t, x]) => ({ t, ...x, p: pct(x.ok, x.n) })).sort((a, b) => a.p - b.p || b.n - a.n);
+  const faibles = l.filter((x) => x.n >= 3 && x.p < SEUIL_FAIBLE);
+  return top ? (faibles.length >= top ? faibles : [...faibles, ...l.filter((x) => !faibles.includes(x))]).slice(0, top) : faibles;
+}
+function majStatsPlan() {
+  try {
+    const dom = { 1: { ok: 0, n: 0 }, 2: { ok: 0, n: 0 }, 3: { ok: 0, n: 0 }, 4: { ok: 0, n: 0 } };
+    for (const [id, r] of Object.entries(etat.reponses)) { const q = PAR_ID[id]; if (q && dom[q.domaine]) { dom[q.domaine].ok += r.ok; dom[q.domaine].n += r.n; } }
+    const p = lirePlan();
+    p.stats = { dom, taches: statsTaches(), faibles: faiblesTaches().map((x) => x.t), t: Date.now() };
+    localStorage.setItem(CLE_PLAN, JSON.stringify(p));
+  } catch { /* le tableau de bord n'aura pas les derniers chiffres */ }
+}
+function questionsModules(p, n) {
+  const mods = modulesPlan(p), pool = poolModules();
+  if (p.serie === "1" || p.serie === "2") return tirerPlan(pool.filter((q) => mods.includes(q.lesson_id) && String(q.serie) === p.serie), n);
+  const aRevoir = new Set(idsCarnet("tout"));
+  const choisies = [];
+  const ajouter = (l) => { for (const q of l) if (choisies.length < n && !choisies.includes(q)) choisies.push(q); };
+  if (p.serie === "faibles") { // les N sujets les plus faibles : erreurs d'abord, puis questions ratées ou jamais vues
+    const cibles = faiblesTaches(+p.top || 3).map((x) => x.t), sur = pool.filter((q) => cibles.includes(q.lesson_id));
+    ajouter(melanger(sur.filter((q) => aRevoir.has(q.id)))); ajouter(tirerPlan(sur, n));
+    return melanger(choisies);
+  }
+  // Série 3 : mes erreurs et sujets faibles ; au début (rien de faible), mélange des modules du jour.
+  const faibles = faiblesTaches().map((x) => x.t);
+  ajouter(melanger(pool.filter((q) => aRevoir.has(q.id) && (mods.includes(q.lesson_id) || faibles.includes(q.lesson_id)))));
+  ajouter(tirerPlan(pool.filter((q) => faibles.includes(q.lesson_id)), Math.ceil(n / 2)));
+  ajouter(tirerPlan(pool.filter((q) => mods.includes(q.lesson_id)), n));
+  return melanger(choisies);
+}
 function questionsPlan(ds, n) {
   const pool = poolEtude().filter((q) => ds.includes(q.domaine));
   if (ds.length === 1) return tirerPlan(pool, n);
@@ -55,9 +103,13 @@ const nomsDomaines = (ds) => (ds.length === 4 ? "mélange" : ds.map((d) => `D${d
 let planEnAttente = null;
 function paramsPlan() {
   const u = new URLSearchParams(location.search);
-  const p = Object.fromEntries(["type", "step", "jour", "d", "n", "chrono", "min", "scope", "filtre", "nouv", "carnet"].map((k) => [k, u.get(k)]));
+  const p = Object.fromEntries(["type", "step", "jour", "d", "n", "chrono", "min", "scope", "filtre", "nouv", "carnet", "m", "serie", "top", "faibles", "jeu", "plus"].map((k) => [k, u.get(k)]));
   if (p.step && !/^[\w-]{1,40}$/.test(p.step)) p.step = null;
   if (p.jour && !/^\d{1,2}$/.test(p.jour)) p.jour = null;
+  if (p.m && !/^\d\.\d(,\d\.\d)*$/.test(p.m)) p.m = null;
+  if (p.serie && !/^(1|2|3|faibles)$/.test(p.serie)) p.serie = null;
+  if (p.jeu && !/^[ABC]$/.test(p.jeu)) p.jeu = null;
+  if (p.top && !/^\d$/.test(p.top)) p.top = null;
   return p;
 }
 function lancerDepuisUrl() {
@@ -73,6 +125,7 @@ function lancerEtape(p) {
   if (p.type === "anki") return lancerAnkiPlan(p);
   if (p.type === "qcm") return lancerQcmPlan(p);
   if (p.type === "refaire") return lancerRefairePlan(p);
+  if (p.type === "jeu") return lancerJeuPlan(p);
   if (p.type === "correction") return rendreCarnet({ vue: "correction", scope: p.scope || "derniere", step: p.step, jour: p.jour });
   if (p.type === "blanc") return lancerBlancPlan(p);
   allerOnglet("etude");
@@ -80,14 +133,15 @@ function lancerEtape(p) {
 function lancerQcmPlan(p) {
   const serie = serieSauvee();
   if (serie?.origine?.mode === "plan" && serie.origine.p.step === p.step) return reprendreSerie(); // même étape déjà commencée
-  const ds = domainesPlan(p.d), n = Math.max(1, +p.n || 10);
-  const ids = questionsPlan(ds, n).map((q) => q.id);
+  const parModule = p.serie || modulesPlan(p).length;
+  const ds = parModule ? [...new Set((modulesPlan(p).length ? modulesPlan(p) : ["1.1", "2.1", "3.1", "4.1"]).map((m) => +m[0]))] : domainesPlan(p.d), n = Math.max(1, +p.n || 10);
+  const ids = (parModule ? questionsModules(p, n) : questionsPlan(ds, n)).map((q) => q.id);
   const manque = Math.max(0, n - ids.length);
   if (!ids.length) {
     ouvrirFeuille(`${entete("Pas de question")}<p>Aucune question disponible pour ${esc(nomsDomaines(ds))}.</p><div class="boutons-fin"><button class="btn" data-action="plan-accueil">Retour</button></div>`);
     return;
   }
-  const titre = `Planning · ${n} questions ${nomsDomaines(ds)}`;
+  const titre = parModule ? `Planning · ${p.serie === "faibles" ? "mes sujets les plus faibles" : `série ${p.serie || ""} ${modulesPlan(p).join(" + ")}`}` : `Planning · ${n} questions ${nomsDomaines(ds)}`;
   if (manque) {
     planEnAttente = { ids, p, titre, manque };
     ouvrirFeuille(`${entete("Pas assez de questions")}
@@ -125,6 +179,7 @@ function lancerBlancPlan(p) {
 function lancerAnkiPlan(p) {
   const f = { d: null, cat: null, p: null, sans: p.nouv !== "1", plan: { step: p.step, jour: p.jour } };
   if (p.d && p.d !== "0") f.ds = String(p.d).split(",").map(Number).filter((k) => DOMAINES[k]);
+  if (modulesPlan(p).length) { f.taches = modulesPlan(p); f.plus = p.plus === "1"; f.sans = false; } // cartes des modules + (plus) toutes les cartes dues
   if (p.filtre === "ratees") f.rates = true;
   if (p.filtre === "blanc") {
     f.taches = [...new Set(Object.values(etat.carnet).filter((e) => e.src === "examen" && e.statut !== "maitrisee" && e.t).map((e) => e.t))];
@@ -240,9 +295,10 @@ function blocTaches(ids, estOk) {
   return l.length ? `<h2 class="section-titre">Où tu as perdu des points</h2><div class="carte"><span class="tags">${l.map(([k, v]) => `<span class="tag faible">${esc(/^\d/.test(k) ? "Tâche " + k : k)} · ${v}</span>`).join("")}</span></div>` : "";
 }
 function messageBlanc(p) {
-  return p >= SEUILS_PLAN.vert ? "Tu gardes la date." : p >= SEUILS_PLAN.orange ? "Cible tes points faibles vendredi et samedi." : "Dis-le à Claude vendredi et décidez ensemble s'il faut décaler.";
+  return p >= SEUILS_PLAN.vert ? "Objectif des 80 % atteint." : "Sous 80 % : les séries 3 des prochains jours ciblent tes sujets faibles.";
 }
 function validerSeriePlan(s, a) {
+  majStatsPlan();
   const o = s.origine;
   if (o?.mode !== "plan" || !o.p?.step) return;
   const p = pct(a.bons, a.total) ?? 0;
@@ -297,3 +353,5 @@ const ACTIONS_PLAN = {
   "plan-anki-fini": () => { validerAnkiPlan(fcFiltre); location.href = lienPlanning(fcFiltre?.plan?.jour); },
   "plan-retour": (d) => { location.href = lienPlanning(d.jour); },
 };
+
+// Anki du planning terminé : on rafraîchit aussi les chiffres du tableau de bord.

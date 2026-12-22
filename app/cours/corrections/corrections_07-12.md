@@ -1,0 +1,13 @@
+# Corrections apportées aux guides 07 à 12
+
+Vérification faite d'après la documentation officielle AWS (connaissance de la documentation ; aucune page n'a été rechargée en direct pendant ce travail — à revérifier si besoin avant publication).
+
+1. **Guide 08 (CloudFront)** — Phrase d'origine : « 400+ edge locations ». Correction : plus de 700 edge locations (le réseau a grandi). Lien : https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html
+2. **Guide 09 (RDS)** — Phrase d'origine : Multi-AZ = « 1 standby », « ZÉRO lecture sur le standby » ; Read Replicas « jusqu'à 15 ». Correction : vrai pour « Multi-AZ DB instance » ; l'option **Multi-AZ DB cluster** (MySQL/PostgreSQL) a 2 standbys lisibles, failover ~35 s. Les 15 replicas valent pour MySQL/MariaDB/PostgreSQL (5 pour Oracle/SQL Server). Lien : https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html
+3. **Guide 09 (Aurora)** — Phrase d'origine : « Storage auto-grows to 128 TB ». Correction : 128 TiB historiquement, jusqu'à 256 TiB sur les versions Aurora récentes. Lien : https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html
+4. **Guide 10 (DynamoDB TTL)** — Phrase d'origine : « Deletion happens within ~48 hours of expiry ». Correction : la suppression a lieu typiquement sous quelques jours après l'expiration (délai non garanti) ; les items expirés peuvent rester visibles dans l'intervalle. Lien : https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
+5. **Guide 11 (ElastiCache)** — Phrase d'origine : « runs one of two open-source engines — Redis or Memcached ». Correction : ElastiCache supporte aussi **Valkey** (en plus de Redis OSS et Memcached) et propose une offre Serverless. Lien : https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html
+6. **Guide 12 (QLDB)** — Phrase d'origine : « QLDB — Ledger… ». Correction : Amazon QLDB a atteint sa fin de support le 31 juillet 2025 ; migration recommandée vers Aurora PostgreSQL. Lien : (lien de documentation indisponible : page QLDB retirée par AWS ; à revérifier)
+7. **Guide 12 (Timestream)** — Phrase d'origine : « Timestream — Time-series database ». Correction : Timestream for LiveAnalytics n'est plus ouvert aux nouveaux clients (juin 2025) ; alternative : Timestream for InfluxDB. Lien : https://docs.aws.amazon.com/timestream/latest/developerguide/what-is-timestream.html
+
+Aucune correction nécessaire pour le guide 07 (Route 53) : les faits vérifiés (Alias à l'apex, jusqu'à 8 réponses Multi-Value, 256 health checks enfants, health checks via alarme CloudWatch) sont exacts. Lien : https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html

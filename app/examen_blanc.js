@@ -329,7 +329,7 @@ function blocQuestion(q, res) {
       <div class="bloc piege"><h4>⚠️ Piège</h4><p>${esc(q.piege)}</p></div>
       <div class="bloc retenir"><h4>🧠 Pour retenir</h4><p>${esc(q.pour_retenir)}</p></div>
       <div class="bloc"><h4>À ne pas confondre</h4>${conf}</div>
-      <p class="note" style="margin-top:12px">Documentation : ${esc(q.doc_ref)} · Carte Anki liée : ${esc(q.tag_anki)}</p>
+      <p class="note" style="margin-top:12px">Documentation : ${/^https:\/\/docs\.aws\.amazon\.com\//.test(q.doc_ref) ? `<a href="${esc(q.doc_ref)}" target="_blank" rel="noopener">${esc(q.doc_ref.replace(/^https:\/\/docs\.aws\.amazon\.com\//, ""))}</a>` : esc(q.doc_ref)} · Carte Anki liée : ${esc(q.tag_anki)}</p>
       ${q.confiance === "a_verifier" ? `<p class="verifier">Cette question est marquée « à vérifier » : confirme le point avec la documentation AWS avant de t'y fier.</p>` : ""}
     </div></details>`;
 }

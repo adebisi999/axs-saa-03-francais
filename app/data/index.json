@@ -1,27 +1,18 @@
 {
-  "lots": [
-    "questions/lot-000.json",
-    "questions/lot-001.json",
-    "questions/lot-002.json",
-    "questions/lot-003.json",
-    "questions/lot-004.json",
-    "questions/lot-005.json",
-    "questions/lot-006.json",
-    "questions/lot-007.json",
-    "questions/lot-008.json",
-    "questions/lot-009.json",
-    "questions/lot-010.json",
-    "questions/lot-011.json",
-    "questions/lot-012.json",
-    "questions/lot-013.json",
-    "questions/lot-014.json",
-    "questions/lot-015.json",
-    "questions/lot-016.json",
-    "questions/lot-017.json",
-    "questions/lot-018.json",
-    "questions/lot-019.json",
-    "questions/lot-020.json",
-    "questions/lot-021.json",
-    "questions/lot-022.json"
-  ]
+ "lots": [
+  "questions/mod-1.1.json",
+  "questions/mod-1.2.json",
+  "questions/mod-1.3.json",
+  "questions/mod-2.1.json",
+  "questions/mod-2.2.json",
+  "questions/mod-3.1.json",
+  "questions/mod-3.2.json",
+  "questions/mod-3.3.json",
+  "questions/mod-3.4.json",
+  "questions/mod-3.5.json",
+  "questions/mod-4.1.json",
+  "questions/mod-4.2.json",
+  "questions/mod-4.3.json",
+  "questions/mod-4.4.json"
+ ]
 }

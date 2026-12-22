@@ -6,6 +6,7 @@
    ========================================================= */
 
 const CLE_STOCKAGE = "qcmSaa.v1";
+const CONTENU = 2; // 2 : refonte du site (anciennes questions, scores et carnet retirés)
 const LETTRES = "ABCDE";
 const NOMBRES = { 2: "DEUX", 3: "TROIS" };
 const TAILLES = [5, 10, 15, 20];
@@ -60,7 +61,9 @@ function etatVide() {
     carnet: {},            // id de question -> { date, d, t, ma, mot, svc, note, statut, suite, src, maj } (carnet d'erreurs)
     carnetDernier: [],     // ids ratés de la dernière série (étape « Correction » du planning)
     flashcards: {},        // { cartes: id -> { ph, step, ivl, ease, due, lapses }, limite, jour, nouvelles, faites }
-    reglages: { dateExamen: "2026-12-17" },
+    blancs: {},            // résultats des examens blancs
+    reglages: { dateExamen: "2027-01-17" },
+    contenu: CONTENU,      // version du contenu : change quand les questions sont refaites (remise à zéro des scores)
   };
 }
 function chargerEtat() {
@@ -68,8 +71,12 @@ function chargerEtat() {
   try {
     const brut = localStorage.getItem(CLE_STOCKAGE);
     if (!brut) return vide;
-    const e = JSON.parse(brut);
-    if (e.reglages?.dateExamen === "2026-12-15") e.reglages.dateExamen = vide.reglages.dateExamen; // ancienne valeur par défaut
+    let e = JSON.parse(brut);
+    if (e.contenu !== CONTENU) { // anciennes questions retirées : scores, carnet, cartes et jeux repartent de zéro
+      const reglages = e.reglages;
+      e = { ...vide, reglages: { ...vide.reglages, ...(reglages || {}) } };
+    }
+    if (["2026-12-15", "2026-12-17", "2026-12-21"].includes(e.reglages?.dateExamen)) e.reglages.dateExamen = vide.reglages.dateExamen; // anciennes valeurs par défaut
     return { ...vide, ...e, reglages: { ...vide.reglages, ...(e.reglages || {}) } };
   } catch {
     return vide;
@@ -181,6 +188,7 @@ function enregistrer(q, ok, sel = [], src = "serie") {
   const auj = dateLocale();
   if (!etat.jours.includes(auj)) etat.jours.push(auj);
   sauver();
+  if (typeof majStatsPlan === "function") majStatsPlan();
 }
 function statsGlobales() {
   let n = 0, ok = 0, vues = 0;
@@ -421,8 +429,8 @@ function rendreAccueil() {
     </div>
 
     <h2 class="section-titre">Modes d'étude</h2>
+    <a class="mode" href="planning.html"><span class="mode-icone" aria-hidden="true">📅</span><span class="mode-texte"><strong>Planning examen</strong><span>Du 3 au 17 janvier : activités du jour, scores, sujets faibles</span></span><span class="mode-fleche" aria-hidden="true">›</span></a>
     <button class="mode" data-action="carnet"><span class="mode-icone" aria-hidden="true">📓</span><span class="mode-texte"><strong>Carnet d'erreurs</strong><span>${nbCarnetARevoir() ? pluriel(nbCarnetARevoir(), "erreur") + " à revoir" : "Aucune erreur à revoir"}</span></span><span class="mode-fleche" aria-hidden="true">›</span></button>
-    <a class="mode" href="planning.html"><span class="mode-icone" aria-hidden="true">📅</span><span class="mode-texte"><strong>Planning examen</strong><span>Day training du 13 au 21 décembre</span></span><span class="mode-fleche" aria-hidden="true">›</span></a>
     ${mode("cours", "📘", "Cours", `${sp.validees} / ${sp.total} leçons validées${sp.prochaine ? ` · suite : ${esc(sp.prochaine.titre)}` : ""}`)}
     ${mode("revision", "🗓️", "Révision du jour", dues ? `${pluriel(dues, "question")} à revoir aujourd'hui` : revisionsAVenir() ? "Rien aujourd'hui, reviens demain" : "Les questions ratées reviennent à J+1, J+3 et J+7", !dues)}
     ${mode("jour", "☀️", "Question du jour", qj ? (qj.ok ? "Réussie aujourd'hui ✓" : "Faite aujourd'hui · à revoir") : "Une nouvelle question chaque jour")}
@@ -452,6 +460,7 @@ function rendreReglages(message = "") {
       ${message ? `<p class="message-ok" role="status">${esc(message)}</p>` : ""}
     </div>
     <p class="note" style="margin-top:20px">Ta progression est enregistrée sur ce téléphone, dans ce navigateur.</p>
+    <p class="note"><a href="credits.html">Crédits et licences</a></p>
   `);
 }
 
@@ -1383,6 +1392,10 @@ function rendreParcours() {
   afficher(`
     <header class="entete"><div><h1>Cours</h1>
       <p class="sous-titre">${sp.validees} / ${sp.total} leçons validées · lire, faire le quiz, revoir ses erreurs</p></div></header>
+    <a class="mode" href="guides.html" style="text-decoration:none;color:inherit">
+      <span class="mode-icone" aria-hidden="true">📚</span>
+      <span class="mode-texte"><strong>Guides par service</strong><span>37 guides traduits en français, avec schémas et pièges d'examen</span></span>
+      <span class="mode-fleche" aria-hidden="true">›</span></a>
     ${suite ? `<button class="mode" data-action="${suite.action}" data-id="${esc(suite.id)}">
         <span class="mode-icone" aria-hidden="true">▶️</span>
         <span class="mode-texte"><strong>Continuer</strong><span>${esc(suite.texte)}</span></span>

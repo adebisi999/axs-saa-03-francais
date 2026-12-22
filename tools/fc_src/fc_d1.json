@@ -1,0 +1,604 @@
+{
+ "cartes": [
+  {
+   "id": "d1-1.1-n01",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Rôle IAM vs utilisateur",
+   "type": "notion",
+   "q": "Quelle est la différence clé entre un rôle IAM et un utilisateur IAM ?",
+   "b": "<b>Un rôle n'a pas d'identifiants permanents</b> : il est assumé (AWS STS) et fournit des identifiants temporaires. Un utilisateur a un mot de passe ou des clés d'accès durables."
+  },
+  {
+   "id": "d1-1.1-n02",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Ordre d'évaluation des politiques",
+   "type": "notion",
+   "q": "Dans quel ordre IAM décide-t-il d'autoriser ou de refuser une requête ?",
+   "b": "Par défaut : <b>refus implicite</b>. Un <b>Deny explicite</b> l'emporte toujours. Sinon il faut au moins un <b>Allow</b>, et aucune limite (SCP, permissions boundary) ne doit le bloquer."
+  },
+  {
+   "id": "d1-1.1-n03",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "SCP et permissions",
+   "type": "notion",
+   "q": "Une SCP qui autorise <code>s3:*</code> donne-t-elle l'accès à S3 aux utilisateurs du compte ?",
+   "b": "<b>Non.</b> Une SCP ne donne aucune permission : elle fixe un plafond. Il faut aussi une politique IAM (ou de ressource) qui autorise l'action. Elle ne s'applique pas au compte de gestion de l'organisation."
+  },
+  {
+   "id": "d1-1.1-n04",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Permissions boundary",
+   "type": "notion",
+   "q": "À quoi sert une permissions boundary ?",
+   "b": "À fixer le <b>maximum de permissions</b> qu'un utilisateur ou rôle IAM peut avoir. Permissions effectives = intersection de la boundary et des politiques d'identité. Utile pour déléguer la création de rôles sans escalade de privilèges."
+  },
+  {
+   "id": "d1-1.1-n05",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Politique d'identité vs de ressource",
+   "type": "notion",
+   "q": "Quelle différence entre une politique basée sur l'identité et une politique basée sur la ressource ?",
+   "b": "<table><tr><td>Identité</td><td>attachée à un utilisateur, groupe ou rôle</td></tr><tr><td>Ressource</td><td>attachée à la ressource (bucket S3, file SQS, clé KMS…) avec un <code>Principal</code></td></tr></table>Seule la politique de ressource permet un accès cross-account sans assumer de rôle."
+  },
+  {
+   "id": "d1-1.1-n06",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Accès cross-account",
+   "type": "notion",
+   "q": "Pour qu'un utilisateur du compte A accède à un bucket du compte B, que faut-il ?",
+   "b": "Soit un <b>rôle dans B</b> que A assume (trust policy + permission <code>sts:AssumeRole</code> côté A), soit une <b>bucket policy</b> dans B qui nomme le principal de A <i>et</i> une politique IAM côté A qui l'autorise."
+  },
+  {
+   "id": "d1-1.1-n07",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "IAM Identity Center",
+   "type": "notion",
+   "q": "Quel service centralise l'accès SSO des employés à plusieurs comptes AWS et applications ?",
+   "b": "<b>IAM Identity Center</b> (ex-AWS SSO) : identités internes ou fédérées (Active Directory, IdP SAML/SCIM), avec des <b>permission sets</b> affectés à des comptes d'une organisation AWS Organizations."
+  },
+  {
+   "id": "d1-1.1-n08",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Cognito : user pool ou identity pool",
+   "type": "notion",
+   "q": "Quelle différence entre un user pool et un identity pool Cognito ?",
+   "b": "<table><tr><td>User pool</td><td><b>Authentifie</b> (inscription, connexion, JWT, fédération sociale/SAML)</td></tr><tr><td>Identity pool</td><td><b>Autorise</b> : échange un jeton contre des identifiants AWS temporaires (STS)</td></tr></table>"
+  },
+  {
+   "id": "d1-1.1-n09",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "AWS Organizations et OU",
+   "type": "notion",
+   "q": "Quels sont les avantages d'AWS Organizations pour la sécurité ?",
+   "b": "Comptes regroupés en <b>OU</b>, <b>SCP</b> héritées, facturation consolidée, et services partagés (CloudTrail d'organisation, Config, GuardDuty administrateur délégué). Un compte = une frontière d'isolation forte."
+  },
+  {
+   "id": "d1-1.1-n10",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "MFA sur le root",
+   "type": "notion",
+   "q": "Quelles bonnes pratiques pour l'utilisateur root d'un compte ?",
+   "b": "Activer le <b>MFA</b>, ne créer aucune clé d'accès, ne l'utiliser que pour les rares tâches qui l'exigent (ex. fermer le compte, changer le plan de support), et utiliser des utilisateurs/rôles pour le quotidien."
+  },
+  {
+   "id": "d1-1.1-n11",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "IAM Access Analyzer",
+   "type": "notion",
+   "q": "Que détecte IAM Access Analyzer ?",
+   "b": "Les ressources (S3, rôles IAM, clés KMS, files SQS…) <b>partagées avec une entité externe</b> à votre compte ou organisation. Il peut aussi générer une politique au moindre privilège à partir de l'activité CloudTrail."
+  },
+  {
+   "id": "d1-1.1-n12",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Conditions IAM",
+   "type": "notion",
+   "q": "Comment restreindre un accès à une région précise ou à un MFA actif dans une politique ?",
+   "b": "Avec l'élément <code>Condition</code> : <code>aws:RequestedRegion</code> pour la région, <code>aws:MultiFactorAuthPresent</code> pour le MFA, <code>aws:SourceIp</code> pour l'IP, <code>aws:PrincipalOrgID</code> pour l'organisation."
+  },
+  {
+   "id": "d1-1.1-n13",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Rôle d'instance EC2",
+   "type": "notion",
+   "q": "Comment une application sur EC2 obtient-elle ses identifiants AWS sans clé stockée ?",
+   "b": "Via un <b>instance profile</b> (conteneur du rôle IAM) : le SDK lit les identifiants temporaires dans le service de métadonnées de l'instance, renouvelés automatiquement."
+  },
+  {
+   "id": "d1-1.1-n14",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "ABAC avec les tags",
+   "type": "notion",
+   "q": "Qu'est-ce que l'ABAC dans IAM ?",
+   "b": "Contrôle d'accès par <b>attributs (tags)</b> : une seule politique autorise p. ex. <code>aws:PrincipalTag/projet = aws:ResourceTag/projet</code>. Évite de multiplier les politiques à chaque nouveau projet."
+  },
+  {
+   "id": "d1-1.1-n15",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Fédération SAML 2.0",
+   "type": "notion",
+   "q": "Les employés se connectent via l'Active Directory d'entreprise. Quel mécanisme évite de créer des utilisateurs IAM ?",
+   "b": "<b>Fédération</b> : un fournisseur d'identité SAML 2.0 (ou IAM Identity Center) ; l'utilisateur obtient via <code>AssumeRoleWithSAML</code> des identifiants temporaires pour un rôle. Aucun utilisateur IAM à gérer."
+  },
+  {
+   "id": "d1-1.1-p01",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Clés d'accès dans l'application",
+   "type": "probleme",
+   "q": "Une application sur EC2 lit un bucket S3 avec des clés d'accès écrites dans un fichier de config. Ces clés ont fuité sur un dépôt Git.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">+ clés en dur</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Clés durables = risque</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">+ rôle IAM</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Identifiants temporaires</text></svg><br><b>Un rôle IAM</b> via instance profile : identifiants temporaires, rotation automatique, rien à voler dans le code.<br>Échec : <i>chiffrer le fichier de config</i> garde des clés durables ; <i>un utilisateur IAM dédié</i> a les mêmes clés permanentes."
+  },
+  {
+   "id": "d1-1.1-p02",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Administrateur qui coupe CloudTrail",
+   "type": "probleme",
+   "q": "Les administrateurs d'un compte membre peuvent arrêter CloudTrail. L'entreprise veut l'interdire pour tous les comptes d'une OU.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Admin du</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">compte</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">CloudTrail</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">StopLogging</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Personne ne peut l'empêcher</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Admin</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SCP</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Deny</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">CloudTrail</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SCP sur l'OU</text></svg><br><b>Une SCP</b> avec Deny sur <code>cloudtrail:StopLogging</code> attachée à l'OU : elle plafonne même les administrateurs du compte.<br>Échec : <i>une politique IAM</i> est modifiable par ces mêmes administrateurs ; <i>une permissions boundary</i> ne couvre que les identités qui la portent."
+  },
+  {
+   "id": "d1-1.1-p03",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Partenaire externe et confused deputy",
+   "type": "probleme",
+   "q": "Un fournisseur SaaS doit assumer un rôle de votre compte. Un autre client du SaaS pourrait tromper le fournisseur pour accéder à votre compte.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SaaS</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Rôle</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">sans ExternalId</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Votre</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">compte</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Confused deputy</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SaaS</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Rôle +</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">ExternalId</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Votre</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">compte</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Condition sur sts:ExternalId</text></svg><br><b>Une condition <code>sts:ExternalId</code></b> dans la trust policy : seul le fournisseur qui présente votre identifiant unique peut assumer le rôle.<br>Échec : <i>restreindre par IP</i> ne distingue pas les clients du SaaS ; <i>partager des clés IAM</i> est durable et risqué."
+  },
+  {
+   "id": "d1-1.1-p04",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Développeurs qui créent des rôles",
+   "type": "probleme",
+   "q": "Les développeurs doivent pouvoir créer des rôles IAM pour leurs applications, sans jamais obtenir plus de droits qu'eux-mêmes.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Dev:</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">iam:CreateRole</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Rôle</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">AdminAccess</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Escalade de privilèges</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Dev</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Boundary</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">imposée</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Rôle</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">plafonné</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Création exigeant la boundary</text></svg><br><b>Une permissions boundary</b> exigée à la création (condition <code>iam:PermissionsBoundary</code>) : tout rôle créé reste plafonné.<br>Échec : <i>interdire iam:CreateRole</i> bloque le besoin ; <i>une SCP</i> est trop globale pour ce niveau de délégation."
+  },
+  {
+   "id": "d1-1.1-p05",
+   "d": 1,
+   "cat": "1",
+   "t": "1.1",
+   "ti": "Mille utilisateurs d'application mobile",
+   "type": "probleme",
+   "q": "Une application mobile doit laisser des milliers d'utilisateurs finaux s'inscrire puis téléverser des photos dans S3 avec leurs propres droits.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Mobile</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Utilisateurs</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">IAM ×1000</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Ingérable, non scalable</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Mobile</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Cognito</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">user+identity</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Identifiants temporaires</text></svg><br><b>Cognito</b> : le user pool authentifie, l'identity pool donne des identifiants AWS temporaires limités à leur préfixe S3.<br>Échec : <i>un utilisateur IAM par personne</i> dépasse les quotas ; <i>une clé partagée dans l'app</i> est extractible par n'importe qui."
+  },
+  {
+   "id": "d1-1.2-n01",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Security group vs NACL",
+   "type": "notion",
+   "q": "Quelles différences entre un security group et une network ACL ?",
+   "b": "<table><tr><th></th><th>Security group</th><th>NACL</th></tr><tr><td>Niveau</td><td>instance (ENI)</td><td>sous-réseau</td></tr><tr><td>État</td><td><b>stateful</b></td><td><b>stateless</b></td></tr><tr><td>Règles</td><td>Allow uniquement</td><td>Allow et Deny</td></tr><tr><td>Évaluation</td><td>toutes les règles</td><td>par numéro croissant</td></tr></table>"
+  },
+  {
+   "id": "d1-1.2-n02",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Bloquer une IP précise",
+   "type": "notion",
+   "q": "Comment bloquer l'adresse IP d'un attaquant au niveau du VPC ?",
+   "b": "Avec une <b>règle Deny dans la NACL</b> du sous-réseau. Un security group ne sait pas refuser : il n'a que des règles Allow."
+  },
+  {
+   "id": "d1-1.2-n03",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "AWS WAF",
+   "type": "notion",
+   "q": "Contre quelles attaques AWS WAF protège-t-il et où se place-t-il ?",
+   "b": "Attaques applicatives de couche 7 (<b>injection SQL, XSS</b>, limitation de débit, filtrage géographique ou par IP). Se rattache à <b>CloudFront, ALB, API Gateway, AppSync, Cognito</b> — pas directement à une instance EC2."
+  },
+  {
+   "id": "d1-1.2-n04",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Shield Standard vs Advanced",
+   "type": "notion",
+   "q": "Qu'apporte Shield Advanced par rapport à Shield Standard ?",
+   "b": "<table><tr><td>Standard</td><td>gratuit, automatique, couches 3/4</td></tr><tr><td>Advanced</td><td>payant, protection élargie (CloudFront, ALB, Route 53, EIP…), <b>équipe SRT 24/7</b>, protection des coûts liés à une attaque</td></tr></table>"
+  },
+  {
+   "id": "d1-1.2-n05",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Firewall Manager",
+   "type": "notion",
+   "q": "À quoi sert AWS Firewall Manager ?",
+   "b": "À <b>administrer de façon centralisée</b> les règles WAF, Shield Advanced, security groups et Network Firewall sur tous les comptes d'une organisation. Nécessite AWS Organizations."
+  },
+  {
+   "id": "d1-1.2-n06",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Network Firewall",
+   "type": "notion",
+   "q": "Quand préférer AWS Network Firewall à un security group ?",
+   "b": "Pour une <b>inspection approfondie du trafic VPC</b> : filtrage par domaine, règles Suricata, prévention d'intrusion (IPS), trafic entrant, sortant et inter-VPC."
+  },
+  {
+   "id": "d1-1.2-n07",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Endpoints de passerelle et d'interface",
+   "type": "notion",
+   "q": "Quels services utilisent un gateway endpoint ?",
+   "b": "<table><tr><td>Gateway endpoint</td><td><b>S3 et DynamoDB</b>, gratuit, route dans la table de routage</td></tr><tr><td>Interface endpoint</td><td><b>PrivateLink</b> : ENI avec IP privée, la plupart des autres services, payant</td></tr></table>"
+  },
+  {
+   "id": "d1-1.2-n08",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Accès privé à S3",
+   "type": "notion",
+   "q": "Une instance en sous-réseau privé accède à S3 sans passer par Internet. Quelle solution la moins chère ?",
+   "b": "Un <b>gateway endpoint S3</b> (gratuit) plutôt qu'une NAT gateway, payante à l'heure et au Go traité."
+  },
+  {
+   "id": "d1-1.2-n09",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Secrets Manager vs Parameter Store",
+   "type": "notion",
+   "q": "Quand choisir Secrets Manager plutôt que Systems Manager Parameter Store ?",
+   "b": "Quand il faut la <b>rotation automatique</b> des secrets (RDS, Redshift, DocumentDB, via Lambda) et le partage cross-account. Parameter Store convient aux configurations simples et moins coûteuses."
+  },
+  {
+   "id": "d1-1.2-n10",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "GuardDuty",
+   "type": "notion",
+   "q": "Que fait Amazon GuardDuty ?",
+   "b": "<b>Détection de menaces</b> par analyse des journaux CloudTrail, VPC Flow Logs et DNS (et d'autres sources) : instance compromise, exfiltration, appels API inhabituels. Sans agent à déployer."
+  },
+  {
+   "id": "d1-1.2-n11",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Inspector",
+   "type": "notion",
+   "q": "Que scanne Amazon Inspector ?",
+   "b": "Les <b>vulnérabilités logicielles (CVE)</b> et l'exposition réseau des instances EC2, des images ECR et des fonctions Lambda, en continu."
+  },
+  {
+   "id": "d1-1.2-n12",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Détecter des données sensibles",
+   "type": "notion",
+   "q": "Quel service trouve des données personnelles (PII) dans S3 ?",
+   "b": "<b>Amazon Macie</b> : apprentissage automatique et détecteurs pour repérer PII et identifiants dans les buckets S3, avec alertes via EventBridge."
+  },
+  {
+   "id": "d1-1.2-n13",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Security Hub",
+   "type": "notion",
+   "q": "Quel est le rôle de AWS Security Hub ?",
+   "b": "<b>Agréger et prioriser</b> les alertes de GuardDuty, Inspector, Macie, Firewall Manager… dans un format commun, et vérifier la conformité à des standards (CIS, PCI DSS)."
+  },
+  {
+   "id": "d1-1.2-n14",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "CloudFront et S3 privé",
+   "type": "notion",
+   "q": "Comment servir un bucket S3 via CloudFront sans l'exposer publiquement ?",
+   "b": "Avec <b>Origin Access Control (OAC)</b> : le bucket n'autorise que CloudFront (bucket policy), l'accès direct à S3 est bloqué."
+  },
+  {
+   "id": "d1-1.2-n15",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Remplacer le bastion",
+   "type": "notion",
+   "q": "Comment administrer des instances privées sans bastion ni port SSH ouvert ?",
+   "b": "<b>Systems Manager Session Manager</b> : session via l'agent SSM et un rôle IAM, sans ouvrir le port 22, avec journalisation CloudTrail/S3/CloudWatch."
+  },
+  {
+   "id": "d1-1.2-p01",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Attaque par injection SQL",
+   "type": "probleme",
+   "q": "Une application web derrière un ALB subit des requêtes malveillantes contenant des injections SQL. Les security groups autorisent déjà uniquement le port 443.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Internet</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">ALB</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Application</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SQLi passe sur 443</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Internet</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">ALB +</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">WAF</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Application</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">WAF filtre la couche 7</text></svg><br><b>AWS WAF</b> associé à l'ALB avec les règles gérées SQLi : il inspecte le contenu HTTP.<br>Échec : <i>les security groups</i> ne voient que ports et IP ; <i>Shield Standard</i> traite les attaques réseau, pas le contenu applicatif."
+  },
+  {
+   "id": "d1-1.2-p02",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "S3 via Internet depuis un sous-réseau privé",
+   "type": "probleme",
+   "q": "Des instances en sous-réseau privé envoient des téraoctets vers S3 par une NAT gateway : la facture explose et le trafic quitte le VPC.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">privée</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">NAT</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">gateway</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Coût au Go traité</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">privée</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Gateway</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">endpoint</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Route privée gratuite</text></svg><br><b>Un gateway endpoint S3</b> : route dans la table de routage, gratuit, trafic sur le réseau AWS.<br>Échec : <i>un interface endpoint</i> est payant et inutile ici ; <i>plus de NAT</i> n'enlève pas le coût au Go."
+  },
+  {
+   "id": "d1-1.2-p03",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Mot de passe de base de données",
+   "type": "probleme",
+   "q": "Le mot de passe d'une base RDS est stocké dans une variable d'environnement et n'est jamais changé. La conformité exige une rotation tous les 30 jours.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Lambda</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Mot de passe</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">en clair</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">RDS</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Statique et visible</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Lambda</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Secrets</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Manager</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">RDS</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Rotation automatique</text></svg><br><b>Secrets Manager</b> avec rotation planifiée gérée pour RDS, l'application lit le secret par API.<br>Échec : <i>Parameter Store standard</i> n'effectue pas la rotation seul ; <i>chiffrer la variable</i> ne la renouvelle pas."
+  },
+  {
+   "id": "d1-1.2-p04",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "Site d'actualité attaqué par DDoS",
+   "type": "probleme",
+   "q": "Un site public sur ALB et EC2 subit des attaques DDoS volumétriques. L'entreprise veut une protection étendue, avec assistance experte et remboursement des surcoûts.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Internet</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">ALB</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">exposé</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Pics de trafic</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"64\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"38\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Internet</text><line x1=\"72\" y1=\"62\" x2=\"79\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"84,62 78,58 78,66\" fill=\"#888\"/><rect x=\"87\" y=\"38\" width=\"64\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"119\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Shield</text><text x=\"119\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Advanced</text><line x1=\"153\" y1=\"62\" x2=\"161\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"166,62 160,58 160,66\" fill=\"#888\"/><rect x=\"169\" y=\"38\" width=\"64\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"201\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">ALB</text><line x1=\"235\" y1=\"62\" x2=\"242\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"247,62 241,58 241,66\" fill=\"#888\"/><rect x=\"250\" y=\"38\" width=\"64\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"282\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Protection + SRT</text></svg><br><b>Shield Advanced</b> : détection avancée, équipe SRT et protection des coûts.<br>Échec : <i>Shield Standard</i> n'offre ni SRT ni remboursement ; <i>une NACL</i> ne gère pas une attaque distribuée à grande échelle."
+  },
+  {
+   "id": "d1-1.2-p05",
+   "d": 1,
+   "cat": "1",
+   "t": "1.2",
+   "ti": "SSH ouvert sur Internet",
+   "type": "probleme",
+   "q": "Pour administrer des serveurs privés, l'équipe ouvre le port 22 à 0.0.0.0/0 sur un bastion. Les auditeurs exigent aucun port entrant et des traces des sessions.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Admin</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Port 22</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">ouvert</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Surface d'attaque</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Admin</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Session</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Manager</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">EC2</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Aucun port entrant</text></svg><br><b>Session Manager</b> : connexion par l'agent SSM et IAM, aucune règle entrante, sessions journalisées.<br>Échec : <i>limiter 22 à une IP</i> garde un port ouvert et peu de traces ; <i>un VPN</i> ne fournit pas l'historique par session."
+  },
+  {
+   "id": "d1-1.3-n01",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Clé gérée par AWS ou par le client",
+   "type": "notion",
+   "q": "Quelle différence entre une clé KMS « AWS managed » et une « customer managed » ?",
+   "b": "<table><tr><td>AWS managed</td><td>créée par le service, rotation annuelle automatique, politique non modifiable</td></tr><tr><td>Customer managed</td><td>vous contrôlez la <b>key policy</b>, la rotation, la désactivation, le partage cross-account</td></tr></table>"
+  },
+  {
+   "id": "d1-1.3-n02",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Chiffrement d'enveloppe",
+   "type": "notion",
+   "q": "Comment fonctionne le chiffrement d'enveloppe de KMS ?",
+   "b": "KMS génère une <b>clé de données</b> (<code>GenerateDataKey</code>) : le service chiffre les données avec elle, puis stocke la clé de données <b>chiffrée par la clé KMS</b>. Cela évite d'envoyer de gros volumes à KMS (limite de 4 Ko par appel <code>Encrypt</code>)."
+  },
+  {
+   "id": "d1-1.3-n03",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Key policy",
+   "type": "notion",
+   "q": "Que se passe-t-il si une clé KMS n'autorise pas IAM dans sa key policy ?",
+   "b": "La <b>key policy est la source d'autorité</b> : les politiques IAM ne suffisent que si la key policy délègue à IAM (principal racine du compte). Sans cela, l'accès est refusé même avec <code>kms:*</code> en IAM."
+  },
+  {
+   "id": "d1-1.3-n04",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Rotation des clés KMS",
+   "type": "notion",
+   "q": "Comment fonctionne la rotation d'une clé KMS ?",
+   "b": "La rotation automatique renouvelle le <b>matériel cryptographique</b> (annuelle par défaut pour les clés customer managed), l'<b>ARN et l'ID restent identiques</b>. Les anciennes versions déchiffrent les données existantes."
+  },
+  {
+   "id": "d1-1.3-n05",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "SSE-S3, SSE-KMS, SSE-C",
+   "type": "notion",
+   "q": "Quelles sont les trois options de chiffrement côté serveur de S3 ?",
+   "b": "<table><tr><td>SSE-S3</td><td>clés gérées par S3 (par défaut)</td></tr><tr><td>SSE-KMS</td><td>clé KMS : journalisation CloudTrail, contrôle d'accès à la clé</td></tr><tr><td>SSE-C</td><td>clé fournie par le client à chaque requête (HTTPS obligatoire)</td></tr></table>"
+  },
+  {
+   "id": "d1-1.3-n06",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Chiffrement S3 par défaut",
+   "type": "notion",
+   "q": "Depuis quand S3 chiffre-t-il tous les nouveaux objets ?",
+   "b": "Depuis janvier 2023, tous les nouveaux objets sont chiffrés au repos avec <b>SSE-S3</b> par défaut. Pour auditer l'usage de la clé, choisir SSE-KMS."
+  },
+  {
+   "id": "d1-1.3-n07",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Forcer le TLS sur S3",
+   "type": "notion",
+   "q": "Comment interdire l'accès HTTP non chiffré à un bucket S3 ?",
+   "b": "Une <b>bucket policy Deny</b> avec la condition <code>aws:SecureTransport = false</code>."
+  },
+  {
+   "id": "d1-1.3-n08",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "S3 Object Lock",
+   "type": "notion",
+   "q": "Que garantit S3 Object Lock ?",
+   "b": "Le modèle <b>WORM</b> (écriture unique, lecture multiple) : mode <b>Governance</b> (contournable avec permission spéciale) ou <b>Compliance</b> (personne, même le root, ne peut supprimer pendant la rétention). Nécessite le versioning."
+  },
+  {
+   "id": "d1-1.3-n09",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Glacier Vault Lock",
+   "type": "notion",
+   "q": "Comment imposer une conservation légale sur des archives Glacier ?",
+   "b": "Avec <b>Vault Lock</b> : une politique de conformité verrouillable (irréversible une fois confirmée) qui empêche la suppression ou la modification des règles de rétention."
+  },
+  {
+   "id": "d1-1.3-n10",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "ACM",
+   "type": "notion",
+   "q": "À quoi sert AWS Certificate Manager ?",
+   "b": "Provisionner et renouveler automatiquement des <b>certificats TLS publics</b> (gratuits) pour ALB, CloudFront, API Gateway."
+  },
+  {
+   "id": "d1-1.3-n11",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "CloudHSM vs KMS",
+   "type": "notion",
+   "q": "Quand choisir CloudHSM plutôt que KMS ?",
+   "b": "Quand l'exigence est un <b>HSM dédié à locataire unique, FIPS 140-2 niveau 3</b>, où vous gérez seul les clés (AWS n'y a pas accès). KMS est un service géré, multi-locataire."
+  },
+  {
+   "id": "d1-1.3-n12",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Chiffrer EBS et RDS",
+   "type": "notion",
+   "q": "Peut-on chiffrer une base RDS ou un volume EBS existant non chiffré ?",
+   "b": "Pas directement : on <b>crée un snapshot, on le copie en le chiffrant</b>, puis on restaure. Alternative : activer le chiffrement EBS par défaut dans la région."
+  },
+  {
+   "id": "d1-1.3-n13",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Clés multi-Region",
+   "type": "notion",
+   "q": "Pourquoi utiliser une clé KMS multi-Region ?",
+   "b": "Pour <b>chiffrer dans une région et déchiffrer dans une autre</b> sans rechiffrer : même ID et même matériel de clé répliqués. Utile pour DynamoDB global tables ou reprise après sinistre."
+  },
+  {
+   "id": "d1-1.3-n14",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "CloudTrail et événements de données",
+   "type": "notion",
+   "q": "Comment tracer les accès aux objets S3 individuels ?",
+   "b": "Activer les <b>data events</b> CloudTrail pour S3 (désactivés par défaut), les événements de gestion étant déjà journalisés. Livraison vers S3 avec validation d'intégrité des journaux."
+  },
+  {
+   "id": "d1-1.3-n15",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "AWS Backup",
+   "type": "notion",
+   "q": "Quel service centralise sauvegardes et conservation sur plusieurs services ?",
+   "b": "<b>AWS Backup</b> : plans de sauvegarde, copie cross-Region et cross-account, <b>Vault Lock</b> pour l'immuabilité, pour EBS, RDS, DynamoDB, EFS, FSx, etc."
+  },
+  {
+   "id": "d1-1.3-p01",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Preuve d'accès à la clé",
+   "type": "probleme",
+   "q": "Un bucket contient des données réglementées. L'auditeur veut savoir qui a utilisé la clé de chiffrement et pouvoir la désactiver à tout moment.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Objets</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SSE-S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Pas de contrôle sur la clé</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Objets</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">SSE-KMS</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">customer key</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">CloudTrail</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Traçable, désactivable</text></svg><br><b>SSE-KMS avec une clé customer managed</b> : chaque usage est tracé dans CloudTrail et la clé peut être désactivée.<br>Échec : <i>SSE-S3</i> n'offre ni journal d'usage de clé ni contrôle ; <i>SSE-C</i> impose de gérer vous-même les clés à chaque requête."
+  },
+  {
+   "id": "d1-1.3-p02",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Données interdites de suppression",
+   "type": "probleme",
+   "q": "Pour la conformité, des documents doivent être conservés 7 ans sans pouvoir être supprimés, même par un administrateur ou le root.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Admin</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Bucket</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">versioning</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Suppression possible</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Admin</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Object Lock</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Compliance</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Rétention 7 ans</text></svg><br><b>S3 Object Lock en mode Compliance</b> avec une rétention de 7 ans.<br>Échec : <i>mode Governance</i> reste contournable avec une permission spéciale ; <i>le versioning seul</i> permet de supprimer des versions."
+  },
+  {
+   "id": "d1-1.3-p03",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "HTTP non chiffré sur le bucket",
+   "type": "probleme",
+   "q": "Une politique de sécurité impose que tous les transferts vers un bucket soient chiffrés en transit, mais des clients utilisent encore HTTP.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Client</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"160\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">HTTP</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Trafic en clair accepté</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Client</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Deny HTTP</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">bucket policy</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">S3</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">aws:SecureTransport</text></svg><br><b>Une bucket policy Deny</b> si <code>aws:SecureTransport</code> vaut false : les requêtes HTTP sont rejetées.<br>Échec : <i>SSE-KMS</i> protège au repos, pas en transit ; <i>un security group</i> n'existe pas pour S3."
+  },
+  {
+   "id": "d1-1.3-p04",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Base RDS non chiffrée",
+   "type": "probleme",
+   "q": "Une base RDS en production n'est pas chiffrée. Un audit demande le chiffrement au repos avec une interruption minimale.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">RDS</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">non chiffrée</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"274\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Snapshot</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Chiffrement impossible directement</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"66\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Snapshot</text><line x1=\"88\" y1=\"62\" x2=\"112\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"117,62 111,58 111,66\" fill=\"#888\"/><rect x=\"120\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"160\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Copie</text><text x=\"160\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">chiffrée KMS</text><line x1=\"202\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">RDS</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">restaurée</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Restauration chiffrée</text></svg><br><b>Snapshot, copie chiffrée (KMS), restauration</b> puis bascule de l'application.<br>Échec : <i>activer le chiffrement sur l'instance existante</i> n'est pas possible ; <i>chiffrer les colonnes dans l'application</i> change le code et n'est pas du chiffrement au repos du stockage."
+  },
+  {
+   "id": "d1-1.3-p05",
+   "d": 1,
+   "cat": "1",
+   "t": "1.3",
+   "ti": "Données dans deux régions",
+   "type": "probleme",
+   "q": "Une application déchiffre dans eu-west-1 des données chiffrées dans eu-central-1 lors d'un basculement, sans rechiffrer les volumes.<br><svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#888\" fill-opacity=\"0\" stroke=\"#888\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Clé</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">eu-central-1</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#e5484d\" fill-opacity=\"0.18\" stroke=\"#e5484d\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Clé distincte</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">eu-west-1</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Ne déchiffre pas</text></svg>",
+   "b": "<svg viewBox=\"0 0 320 130\" width=\"100%\" role=\"img\" aria-label=\"Schéma\"><rect x=\"6\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"46\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Clé</text><text x=\"46\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">multi-Region</text><line x1=\"88\" y1=\"62\" x2=\"226\" y2=\"62\" stroke=\"#888\" stroke-width=\"2\"/><polygon points=\"231,62 225,58 225,66\" fill=\"#888\"/><rect x=\"234\" y=\"38\" width=\"80\" height=\"48\" rx=\"6\" fill=\"#30a46c\" fill-opacity=\"0.18\" stroke=\"#30a46c\" stroke-width=\"2\"/><text x=\"274\" y=\"60\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Réplique</text><text x=\"274\" y=\"72\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">eu-west-1</text><text x=\"160\" y=\"112\" font-size=\"10\" text-anchor=\"middle\" fill=\"currentColor\">Même matériel de clé</text></svg><br><b>Une clé KMS multi-Region</b> : la réplique déchiffre ce que la clé primaire a chiffré.<br>Échec : <i>deux clés ordinaires</i> ont des matériels différents ; <i>exporter la clé</i> est impossible avec KMS."
+  }
+ ]
+}

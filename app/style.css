@@ -610,3 +610,18 @@ a.mode { text-decoration: none; color: inherit; }
 .bloc-enr p + p { margin-top: 6px; }
 .bloc-enr.bon { border-color: var(--vert); } .bloc-enr.piege { border-color: var(--accent); } .bloc-enr.retenir { border-color: var(--bleu); }
 .enrichi .rate-detail { margin-top: 10px; }
+
+/* ---------- Jeux : regroupement par service, jeu C ---------- */
+.puces-service { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.puces-service .puce-jeu { flex: 0 0 auto; padding: 0 12px; }
+.puces-service small { color: var(--texte-2); font-weight: 400; margin-left: 4px; }
+.schema-c { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin: 8px 0 12px; }
+.nd { min-height: 48px; padding: 8px 12px; border-radius: var(--rayon); border: 2px solid var(--bleu); background: var(--carte); color: var(--texte); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.nd:disabled { cursor: default; opacity: 1; }
+.nd.faute { border-color: var(--rouge); background: rgba(255, 107, 122, .18); }
+.nd.bon { border-color: var(--vert); background: rgba(61, 220, 151, .18); }
+.nd.faux { border-style: dashed; border-color: var(--texte-2); }
+.nd-fl { text-align: center; color: var(--texte-2); line-height: 1.1; }
+.jeu-expl { align-items: flex-start; }
+.jeu-expl small { font-weight: 400; color: var(--texte-2); }
+@media (min-width: 640px) { .schema-c { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; } .nd-fl { transform: rotate(-90deg); } .nd { min-width: 120px; } }

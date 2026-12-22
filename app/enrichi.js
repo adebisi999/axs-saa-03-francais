@@ -26,6 +26,8 @@ function blocEnrichi(q, ordre = null) {
     <div class="bloc-enr bon"><h4>Pourquoi c'est la bonne réponse</h4><p>${esc(e.pourquoi_bonne)}</p></div>
     <div class="bloc-enr piege"><h4>⚠️ Piège</h4><p>${esc(e.piege)}</p></div>
     <div class="bloc-enr retenir"><h4>🧠 Pour retenir</h4><p>${esc(e.pour_retenir)}</p></div>
+    ${Array.isArray(e.mots_cles) && e.mots_cles.length ? `<div class="bloc-enr"><h4>🔑 Mots décisifs</h4><p>${e.mots_cles.map(esc).join(" · ")}</p></div>` : ""}
+    ${typeof e.doc === "string" && /^https:\/\/docs\.aws\.amazon\.com\//.test(e.doc) ? `<p class="note" style="text-align:left"><a href="${esc(e.doc)}" target="_blank" rel="noopener">📖 Documentation AWS</a></p>` : ""}
     <details class="rate-detail"><summary><span class="txt">Voir toutes les options</span></summary><div class="rate-corps">${toutes}</div></details>
     ${Array.isArray(e.a_ne_pas_confondre) && e.a_ne_pas_confondre.length ? `<div class="bloc-enr confondre"><h4>À ne pas confondre</h4>
       ${e.a_ne_pas_confondre.map((c) => `<p><strong>${esc(c.service)}</strong> : ${esc(c.diff)}</p>`).join("")}</div>` : ""}

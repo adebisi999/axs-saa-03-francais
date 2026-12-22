@@ -63,19 +63,23 @@ a.etape, .etape { color:inherit; text-decoration:none; }
 .etape.bloc[data-etat="fait"] .case { background:var(--vert); border-color:var(--vert); color:#06281a; }
 .etape.bloc[data-etat="en-cours"] .case { border-color:var(--accent); }
 .lien-carnet { display:block; margin-top:10px; text-align:center; text-decoration:none; color:inherit; line-height:48px; }
+.ligne-dom { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--bord); font-size:15px; }
+.pct.ok { color:var(--vert); font-weight:700; } .pct.mid { color:var(--accent); font-weight:700; } .pct.ko { color:#ff6b6b; font-weight:700; }
+.tag.faible { display:inline-block; margin:2px 4px 2px 0; padding:3px 9px; border-radius:99px; border:1px solid #ff6b6b; font-size:13px; }
 </style>
 </head>
 <body>
 <main>
   <a class="retour" href="./">‹ Retour au site</a>
   <header class="entete">
-    <h1>Planning examen</h1>
+    <h1>Planning · 3 au 17 janvier</h1>
     <p class="compte" id="compte"></p>
     <p class="note" id="global-txt"></p>
     <div class="barre" role="progressbar" aria-label="Progression globale" aria-valuemin="0" aria-valuemax="100" id="global"><i></i></div>
   </header>
   <nav class="bande" id="bande" aria-label="Jours"></nav>
   <a class="btn lien-carnet" href="./?carnet=1">📓 Carnet d'erreurs</a>
+  <section id="tableau"></section>
   <section id="blancs"></section>
   <section id="jour" aria-live="polite"></section>
   <h3>Sauvegarde</h3>
@@ -94,68 +98,52 @@ a.etape, .etape { color:inherit; text-decoration:none; }
      d : domaines "1,2" ; "0" = mélange ; "faible" = mon domaine le plus faible ; "perdus" = domaines où j'ai perdu des points
      n : nombre de questions ; chrono : secondes par question ; min : minutes en tout (blanc)
      scope : derniere | jour | tout (correction, refaire) ; filtre : ratees | blanc (anki) */
-const EXAMEN = "2026-12-21";
+const EXAMEN = "2027-01-17";
+const PREMIER = "2027-01-03";
 const BLANC_TOTAL = 65;
 const CHRONO = 120; // 2 minutes par question
 const e = (type, titre, duree, desc = "", p = {}) => ({ type, titre, duree, desc, p });
-const anki = (titre, duree, desc, p = {}) => e("anki", titre, duree, desc || "Révisions seulement, pas de nouvelles cartes.", p);
-const qcm = (titre, duree, p, desc = "Chrono : 2 min par question, il avertit sans bloquer.") => e("qcm", titre, duree, desc, { ...p, chrono: CHRONO });
-const correction = (titre, duree, scope = "derniere", desc = "") => e("correction", titre, duree, desc, { scope });
 const pause = (titre, duree, desc = "") => e("manuelle", titre, duree, desc);
-const jourType = (a, b) => [
-  anki(`Anki : domaines ${a} et ${b}`, "45 min", "", { d: `${a},${b}` }),
-  qcm(`QCM 1 : 30 questions du domaine ${a}`, "1 h 30", { d: String(a), n: 30 }),
-  correction("Correction du QCM 1", "45 min", "derniere", "Toutes les options, carnet d'erreurs."),
-  pause("Pause déjeuner", "1 h", "Une vraie coupure."),
-  qcm(`QCM 2 : 30 questions du domaine ${b}`, "1 h 30", { d: String(b), n: 30 }),
-  correction("Correction du QCM 2", "45 min", "derniere", "Mot-clé manqué, service confondu, carte Anki liée."),
-  e("refaire", "Refaire à froid les questions ratées du jour", "45 min", "Série des erreurs du jour, sans aide avant la réponse.", { scope: "jour" }),
-  pause("Relire la fiche", "30 min", "30 minutes puis stop."),
+const correction = (titre, duree, scope = "derniere", desc = "") => e("correction", titre, duree, desc, { scope });
+/* Un jour « 2 modules » : Anki (cartes dues + cartes des 2 modules), 3 séries de 10 QCM, 1 mini-jeu.
+   QCM 1 = module A, QCM 2 = module B (1er passage : séries 1 et 2 ; 2e passage : les autres séries, jamais vues),
+   QCM 3 = mes erreurs et sujets faibles (au début : mélange des 2 modules). */
+const jourModules = (a, b, i, passage = 1) => [
+  e("anki", `Anki : cartes dues + modules ${a} et ${b}`, "45 min", "Toutes les cartes à revoir, plus les cartes des 2 modules du jour.", { m: `${a},${b}`, plus: "1" }),
+  e("qcm", `QCM 1 : 10 questions du module ${a}`, "20 min", "Chrono : 2 min par question, il avertit sans bloquer.", { m: a, serie: passage === 1 ? "1" : "2", n: 10, chrono: CHRONO }),
+  e("qcm", `QCM 2 : 10 questions du module ${b}`, "20 min", "Chrono : 2 min par question, il avertit sans bloquer.", { m: b, serie: passage === 1 ? "2" : "1", n: 10, chrono: CHRONO }),
+  e("qcm", "QCM 3 : mes erreurs et mes sujets faibles", "20 min", "Erreurs et sujets sous 72 % ; au début, mélange des 2 modules.", { m: `${a},${b}`, serie: "3", n: 10, chrono: CHRONO }),
+  e("jeu", `Mini-jeu : ${["Le bon service", "Différence d'un mot", "Répare l'architecture"][i % 3]}`, "15 min", "Modules du jour + sujets faibles de la veille.", { m: `${a},${b}`, jeu: "ABC"[i % 3], faibles: "1" }),
 ];
-const JOURS = [
-  { date: "2026-12-13", court: "Dim", titre: "Reprise", etapes: [
-    anki("Anki : révisions en retard, tous les domaines", "45 min", "En 2 blocs. Révisions seulement."),
-    qcm("QCM : 30 questions mélangées", "1 h 30", { d: "0", n: 30 }),
-    correction("Correction : erreurs de la série", "45 min")] },
-  { date: "2026-12-14", court: "Lun", titre: "Domaines 1 et 2 (Sécurité, Résilience)", etapes: jourType(1, 2) },
-  { date: "2026-12-15", court: "Mar", titre: "Domaines 3 et 4 (Performance, Coûts)", etapes: jourType(3, 4) },
-  { date: "2026-12-16", court: "Mer", titre: "Mélange et points faibles", etapes: [
-    anki("Anki : uniquement les cartes ratées", "45 min", "Équivalent de prop:lapses>=1.", { filtre: "ratees" }),
-    qcm("QCM : 40 questions mélangées", "2 h", { d: "0", n: 40 }),
-    correction("Correction", "45 min"),
-    pause("Pause déjeuner", "1 h"),
-    qcm("QCM : 30 questions sur mon domaine le plus faible", "1 h 30", { d: "faible", n: 30 }, "Le domaine où ton score est le plus bas. Chrono : 2 min par question."),
-    correction("Correction de ce QCM", "45 min"),
-    e("refaire", "Refaire mes erreurs", "45 min", "Toutes les erreurs encore à revoir.", { scope: "tout" })] },
-  { date: "2026-12-17", court: "Jeu", titre: "EXAMEN BLANC", blanc: true, etapes: [
-    pause("Mini-jeux, rien d'autre avant", "10 min"),
-    e("blanc", "Examen blanc 1 : 65 questions en 130 minutes", "2 h 10", "Sans pause ni notes, un seul chrono. Explications à la fin seulement.", { n: BLANC_TOTAL, min: 130, exam: 1 }),
-    correction("Analyse approfondie des erreurs", "2 h", "derniere", "Erreurs de l'examen blanc.")] },
-  { date: "2026-12-18", court: "Ven", titre: "Analyse", etapes: [
-    anki("Anki : cartes liées aux erreurs du blanc", "45 min", "Révisions seulement, sur les tâches où tu as perdu des points.", { filtre: "blanc" }),
-    qcm("QCM : 30 questions sur les domaines où j'ai perdu des points", "1 h 30", { d: "perdus", n: 30 }, "Domaines sous 80 % au blanc. Chrono : 2 min par question."),
-    correction("Correction", "45 min"),
-    pause("Pause déjeuner", "1 h"),
-    qcm("QCM : 40 questions mélangées", "2 h", { d: "0", n: 40 }),
-    correction("Correction et carnet d'erreurs", "45 min")] },
-  { date: "2026-12-19", court: "Sam", titre: "Examen blanc 2", etapes: [
-    anki("Anki léger", "30 min max"),
-    e("blanc", "Examen blanc 2 : 65 questions en 130 minutes", "2 h 10", "Nouvelles questions, mêmes conditions que le blanc 1. Un seul chrono.", { n: BLANC_TOTAL, min: 130, exam: 2 }),
-    correction("Analyse et fiche", "1 h 30")] },
-  { date: "2026-12-20", court: "Dim", titre: "Repos", etapes: [
-    anki("Anki", "20 min"),
-    correction("Relire le carnet d'erreurs", "30 min", "tout", "Toutes les erreurs encore à revoir."),
-    pause("Préparer les papiers et le lieu de l'examen", ""),
-    pause("Se coucher tôt", "")] },
-  { date: "2026-12-21", court: "Lun", titre: "EXAMEN", etapes: [
-    pause("Petit-déjeuner et réveil tôt", ""),
-    pause("Aucune carte Anki : 10 minutes de mini-jeux au maximum", "10 min max"),
-    pause("Pendant l'examen : marquer les questions longues et y revenir à la fin", "")] },
-];
-JOURS.forEach((j, i) => j.etapes.forEach((s, k) => { s.id = `j${i + 1}-${k + 1}`; }));
-const TOUTES = JOURS.flatMap((j) => j.etapes);
-const TOTAL = TOUTES.length;
-const NOMS = { anki: "Anki", qcm: "QCM", correction: "Correction", refaire: "À froid", manuelle: "À faire", blanc: "Examen blanc" };
+const blanc = (n, desc) => e("blanc", `Examen blanc ${n} : 65 questions en 130 minutes`, "2 h 10", desc, { n: BLANC_TOTAL, min: 130, exam: n });
+const MODULES = [["1.1", "1.2"], ["1.3", "2.1"], ["2.2", "3.1"], ["3.2", "3.3"], ["3.4", "3.5"], ["4.1", "4.2"], ["4.3", "4.4"]];
+const SEMAINE = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+const JOURS_BASE = [];
+MODULES.forEach(([a, b], k) => JOURS_BASE.push({ titre: `Modules ${a} et ${b}`, etapes: jourModules(a, b, k, 1) }));
+MODULES.forEach(([a, b], k) => JOURS_BASE.push({ titre: `Modules ${a} et ${b} (2e passage)`, etapes: jourModules(a, b, k + 7, 2) }));
+// En plus : examens blancs, corrections, sujets faibles
+JOURS_BASE[7].titre += " · Examen blanc 1"; JOURS_BASE[7].blanc = true;
+JOURS_BASE[7].etapes.unshift(blanc(1, "Sans pause ni notes, un seul chrono. Explications à la fin seulement."));
+JOURS_BASE[8].titre += " · correction de l'examen 1";
+JOURS_BASE[8].etapes.unshift(correction("Correction des erreurs de l'examen blanc 1", "1 h 30", "derniere", "Toutes les options, mot décisif, carnet d'erreurs."));
+JOURS_BASE[11].titre += " · Examen blanc 2"; JOURS_BASE[11].blanc = true;
+JOURS_BASE[11].etapes.unshift(blanc(2, "Nouvelles questions, mêmes conditions que le blanc 1. Un seul chrono."));
+JOURS_BASE[12].titre += " · 3 sujets les plus faibles";
+JOURS_BASE[12].etapes.unshift(correction("Correction des erreurs de l'examen blanc 2", "1 h", "derniere", "Mot décisif, service confondu."));
+JOURS_BASE[12].etapes.push(
+  e("qcm", "QCM : 15 questions sur mes 3 sujets les plus faibles", "30 min", "Les 3 sujets (tâches) où ton score est le plus bas.", { serie: "faibles", top: 3, n: 15, chrono: CHRONO }),
+  e("jeu", "Mini-jeu sur mes 3 sujets les plus faibles", "15 min", "", { top: 3, faibles: "1", jeu: "B" }));
+JOURS_BASE[13].titre += " · fin tôt, pas d'examen blanc";
+JOURS_BASE.push({ titre: "JOUR DE L'EXAMEN", etapes: [
+  pause("Petit-déjeuner, réveil tôt, pièce d'identité prête", ""),
+  pause("Aucune révision lourde : 10 minutes de mini-jeux au maximum", "10 min max"),
+  pause("Pendant l'examen : lire la question finale d'abord, marquer les questions longues et y revenir à la fin", ""),
+  pause("Éliminer les options qui violent une contrainte (le mot décisif), puis choisir", "")] });
+JOURS_BASE.forEach((j, i) => { const d = new Date(Date.UTC(2027, 0, 3 + i)); j.date = d.toISOString().slice(0, 10); j.court = SEMAINE[d.getUTCDay()]; j.etapes.forEach((s, k) => { s.id = `j${i + 1}-${k + 1}`; }); });
+let JOURS = JOURS_BASE, TOUTES = [], TOTAL = 0;
+const recalculer = () => { TOUTES = JOURS.flatMap((j) => j.etapes); TOTAL = TOUTES.length; };
+recalculer();
+const NOMS = { anki: "Anki", qcm: "QCM", jeu: "Jeu", correction: "Correction", refaire: "À froid", manuelle: "À faire", blanc: "Examen blanc" };
 function lien(s, jour) {
   if (s.type === "manuelle") return null;
   if (s.type === "blanc" && s.p?.exam) return `examen_blanc.html?exam=${s.p.exam}&step=${encodeURIComponent(s.id)}&jour=${jour + 1}`;
@@ -166,7 +154,7 @@ function lien(s, jour) {
 /* ---------- Sauvegarde (localStorage, tout est protégé par try/catch) ---------- */
 const CLE = "saa_planning_v1";
 let memoire = null; // repli si le stockage est indisponible
-const vide = () => ({ steps: {}, score: null, notes: {} });
+const vide = () => ({ steps: {}, score: null, notes: {}, stats: null });
 function nettoyer(o) {
   const r = vide();
   if (!o || typeof o !== "object") return r;
@@ -178,6 +166,7 @@ function nettoyer(o) {
       bons: num(x.bons), n: num(x.n), pct: num(x.pct), t: num(x.t) };
   }
   if (Number.isInteger(o.score) && o.score >= 0 && o.score <= BLANC_TOTAL) r.score = o.score;
+  if (o.stats && typeof o.stats === "object" && o.stats.dom && o.stats.taches) r.stats = o.stats; // écrit par le site (plan.js)
   if (o.notes && typeof o.notes === "object") JOURS.forEach((j, i) => { const t = o.notes[i + 1]; if (typeof t === "string") r.notes[i + 1] = t.slice(0, 5000); });
   return r;
 }
@@ -204,6 +193,27 @@ function aujourdhui() {
 }
 const joursRestants = (auj = aujourdhui()) => Math.max(0, num(EXAMEN) - num(auj));
 const dateLongue = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+/* Jour manqué : ses séries de QCM et ses jeux non faits sont répartis sur les jours suivants (jamais sur un jour d'examen blanc,
+   et les examens blancs ne bougent pas). L'Anki ne se reporte pas : les cartes dues s'accumulent d'elles-mêmes. */
+function appliquerReports() {
+  const auj = aujourdhui(), n = JOURS_BASE.length;
+  JOURS = JOURS_BASE.map((j) => ({ ...j, etapes: [...j.etapes] }));
+  const iAuj = JOURS.findIndex((j) => j.date === auj);
+  if (iAuj <= 0) { recalculer(); return; }
+  const cibles = JOURS.map((j, i) => i).filter((i) => i >= iAuj && i <= n - 2 && !JOURS[i].blanc);
+  const manquees = [];
+  for (let i = 0; i < Math.min(iAuj, n - 1); i++) {
+    const j = JOURS[i];
+    j.etapes = j.etapes.filter((s) => {
+      if (!["qcm", "jeu"].includes(s.type) || etat.steps[s.id]?.etat === "fait") return true;
+      manquees.push({ ...s, report: j.date }); return false;
+    });
+  }
+  if (cibles.length) manquees.forEach((s, k) => JOURS[cibles[k % cibles.length]].etapes.push(s));
+  else manquees.forEach((s) => JOURS[iAuj].etapes.push(s));
+  recalculer();
+}
+appliquerReports();
 let courant = (() => {
   const j = parseInt(new URLSearchParams(location.search).get("jour"), 10);
   if (j >= 1 && j <= JOURS.length) return j - 1;
@@ -218,7 +228,7 @@ const complet = (j) => faites(j) === j.etapes.length;
 function messageScore() {
   if (etat.score === null) return "";
   const p = Math.round(etat.score / BLANC_TOTAL * 100);
-  const m = p >= 80 ? "Tu gardes la date." : p >= 70 ? "Cible tes points faibles vendredi et samedi." : "Dis-le à Claude vendredi et décidez ensemble s'il faut décaler.";
+  const m = p >= 80 ? "Objectif des 80 % atteint sur ce blanc." : "Sous 80 % : cible tes sujets faibles dans les séries 3 des jours suivants.";
   return `${p} % (${etat.score}/${BLANC_TOTAL}). ${m}`;
 }
 function barre(sel, n, t) {
@@ -228,7 +238,8 @@ function barre(sel, n, t) {
 }
 function entete() {
   const r = joursRestants();
-  $("#compte").textContent = r === 0 ? "C'est le jour J" : `J-${r} avant l'examen`;
+  const avant = num(PREMIER) - num(aujourdhui());
+  $("#compte").textContent = r === 0 ? "C'est le jour J" : avant > 0 ? `J-${r} · le planning commence dans ${avant} jour${avant > 1 ? "s" : ""}` : `J-${r} avant l'examen`;
   const n = TOUTES.filter(fait).length;
   $("#global-txt").textContent = `${n} / ${TOTAL} étapes validées · examen le ${dateLongue(EXAMEN)}`;
   barre("#global", n, TOTAL);
@@ -242,7 +253,7 @@ function ligneEtape(s, jour) {
   const lib = { fait: "Validée", "en-cours": "En cours", "a-faire": "À faire" }[st];
   const href = lien(s, jour);
   const corps = `<span class="case" aria-hidden="true">✓</span>
-    <span class="corps"><span class="titre"><span class="type">${NOMS[s.type]}</span>${esc(s.titre)}</span>${s.desc ? `<span class="desc">${esc(s.desc)}</span>` : ""}${s.duree ? `<span class="duree">${esc(s.duree)}</span>` : ""}</span>`;
+    <span class="corps"><span class="titre"><span class="type">${NOMS[s.type]}</span>${esc(s.titre)}${s.report ? ` <small>(reporté du ${esc(s.report.slice(8))}/${esc(s.report.slice(5, 7))})</small>` : ""}</span>${s.desc ? `<span class="desc">${esc(s.desc)}</span>` : ""}${s.duree ? `<span class="duree">${esc(s.duree)}</span>` : ""}</span>`;
   const entree = href
     ? `<a class="etape-ligne" href="${esc(href)}">${corps}</a>`
     : `<button class="etape-ligne" data-bascule="${s.id}" role="checkbox" aria-checked="${st === "fait"}">${corps}</button>`;
@@ -281,8 +292,27 @@ function blancs() {
       <span>${ok ? `${x.bons}/${x.total} · ${p} %` : "à passer"}</span></a>`;
   };
   $("#blancs").innerHTML = `<div class="carte"><h2 style="margin:0">Examens blancs</h2>
-    ${ligne(1, "jeudi 17")}${ligne(2, "samedi 19")}
+    ${ligne(1, "dimanche 10 janvier")}${ligne(2, "jeudi 14 janvier")}
     <p class="note" style="margin-top:8px">65 questions, 130 minutes, nouvelles questions. 720/1000 correspond à environ 72 % (estimation seulement).</p></div>`;
+  tableau();
+}
+function tableau() {
+  const st = etat.stats, r = resultatsBlancs(), el = $("#tableau");
+  const pc = (x) => (x && x.n ? Math.round(100 * x.ok / x.n) : null);
+  const cl = (p) => (p === null ? "" : p >= 80 ? "ok" : p >= 72 ? "mid" : "ko");
+  const dom = { 1: "Sécurité", 2: "Résilience", 3: "Performance", 4: "Coûts" };
+  const lignes = [1, 2, 3, 4].map((d) => { const x = st?.dom?.[d], p = pc(x); return `<div class="ligne-dom"><span>D${d} · ${dom[d]}</span><span class="pct ${cl(p)}">${p === null ? "pas encore de réponse" : `${p} % (${x.ok}/${x.n})`}</span></div>`; }).join("");
+  const faibles = (st?.faibles || []).map((t) => `<span class="tag faible">Tâche ${esc(t)} · ${pc(st.taches?.[t])} %</span>`).join(" ");
+  const b = [1, 2].map((n) => r["blanc" + n]).map((x) => (x && x.total ? Math.round(100 * x.bons / x.total) : null));
+  const verdict = b[0] !== null && b[1] !== null && b[0] >= 80 && b[1] >= 80
+    ? "En bonne voie : les deux examens blancs sont à 80 % ou plus. Ce n'est pas une garantie de réussite."
+    : b[0] === null || b[1] === null ? "Le verdict apparaît après les deux examens blancs (objectif : 80 % ou plus aux deux)." : "Pas encore en bonne voie : il faut 80 % ou plus aux deux examens blancs.";
+  el.innerHTML = `<div class="carte"><h2 style="margin:0">Tableau de bord</h2>
+    <p class="note" style="margin-top:6px">${joursRestants()} jour${joursRestants() > 1 ? "s" : ""} avant l'examen · score par domaine (toutes les séries)</p>
+    ${lignes}
+    <p class="note" style="margin-top:10px"><strong>Sujets faibles (sous 72 %)</strong></p>
+    <p>${faibles || '<span class="note">Aucun pour l\'instant (il faut au moins 3 réponses par sujet).</span>'}</p>
+    <p class="verdict" style="margin-top:8px">${esc(verdict)}</p></div>`;
 }
 function tout() { entete(); bande(); blancs(); jour(); }
 

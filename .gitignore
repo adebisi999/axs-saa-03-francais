@@ -12,3 +12,4 @@ publication/
 # Sauvegardes automatiques de la progression (écrites par tools/serveur.py)
 sauvegardes/
 
+sources/depot_*/
