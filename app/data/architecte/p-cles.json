@@ -1,0 +1,1077 @@
+[
+ {
+  "id": "cl-01",
+  "domaine": 1,
+  "tache": "1.1",
+  "titre": "Des clés d'accès oubliées sur le serveur",
+  "histoire": "« Notre appli lit et écrit des documents dans un bucket S3. Un stagiaire a collé des clés d'accès dans un fichier de config du serveur, et l'auditeur veut que ça cesse. Les documents doivent aussi être chiffrés avec une clé qu'on ne gère pas à la main. »",
+  "contraintes": [
+   "Aucune clé d'accès à long terme ne doit résider sur l'instance",
+   "Les identifiants utilisés par l'appli expirent et se renouvellent tout seuls",
+   "Les objets S3 sont chiffrés au repos avec une clé gérée, sans matériel à administrer",
+   "La rotation de la clé de chiffrement est automatique"
+  ],
+  "variantes": {
+   "iam-role": {
+    "nom": "Rôle IAM (profil d'instance)",
+    "parent": "aws-iam"
+   },
+   "iam-user": {
+    "nom": "Utilisateur IAM + clés d'accès",
+    "parent": "aws-iam"
+   },
+   "iam-root": {
+    "nom": "Clés d'accès de l'utilisateur root",
+    "parent": "aws-iam"
+   },
+   "sm-cles": {
+    "nom": "Clés d'accès rangées dans Secrets Manager",
+    "parent": "aws-secrets-manager"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "parent": "r",
+    "x": 0,
+    "z": 4.2,
+    "w": 8,
+    "d": 5
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "ec2",
+    "x": 0,
+    "z": 3,
+    "zone": "v",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "role",
+    "nom": "Identité de l'appli",
+    "x": 0,
+    "z": 5.2,
+    "zone": "v",
+    "accepte": [
+     "iam-role"
+    ]
+   },
+   {
+    "id": "s3",
+    "x": 0,
+    "z": 8,
+    "zone": "r",
+    "service": "amazon-s3"
+   },
+   {
+    "id": "cle",
+    "nom": "Clé de chiffrement",
+    "x": 0,
+    "z": 10.5,
+    "zone": "r",
+    "accepte": [
+     "aws-kms"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "ec2"
+   ],
+   [
+    "ec2",
+    "role"
+   ],
+   [
+    "role",
+    "s3"
+   ],
+   [
+    "s3",
+    "cle"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Lecture/écriture chiffrée",
+    "chemin": [
+     "u",
+     "ec2",
+     "role",
+     "s3",
+     "cle"
+    ]
+   }
+  ],
+  "palette": [
+   "iam-role",
+   "iam-user",
+   "iam-root",
+   "sm-cles",
+   "aws-kms",
+   "aws-cloudhsm",
+   "aws-certificate-manager"
+  ],
+  "pieges": {
+   "iam-user": "Un utilisateur IAM avec clés d'accès donne des identifiants permanents à copier et à faire tourner à la main ; il sert à une personne ou à un outil externe, pas à une appli qui tourne sur EC2.",
+   "iam-root": "L'utilisateur root a tous les pouvoirs sur le compte : ses clés ne doivent jamais exister, encore moins sur un serveur. Il sert aux rares tâches réservées au propriétaire du compte.",
+   "sm-cles": "Secrets Manager stocke et fait tourner des secrets (mots de passe, jetons), mais ranger des clés d'accès permanentes ne règle rien : l'appli doit toujours un premier identifiant pour aller les chercher. Le rôle supprime ce problème.",
+   "aws-cloudhsm": "CloudHSM donne des HSM dédiés dont vous gérez les utilisateurs et la haute disponibilité : utile pour une exigence réglementaire de contrôle exclusif, mais ici on veut une clé gérée sans matériel à administrer, ce que fait KMS.",
+   "aws-certificate-manager": "ACM émet et renouvelle des certificats TLS pour sécuriser les connexions ; il ne fournit pas de clé de chiffrement des données au repos dans S3."
+  },
+  "victoire": "Le rôle IAM fournit des identifiants temporaires à l'instance, et S3 chiffre les objets avec une clé AWS KMS gérée, dont la rotation est automatique.",
+  "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"
+ },
+ {
+  "id": "cl-02",
+  "domaine": 1,
+  "tache": "1.3",
+  "titre": "Le mot de passe de la base dort depuis trois ans",
+  "histoire": "« Une fonction Lambda interroge notre base PostgreSQL. Le mot de passe est dans une variable d'environnement et personne ne l'a changé depuis la mise en production. On veut qu'il tourne tout seul, sans redéployer. »",
+  "contraintes": [
+   "Aucun mot de passe en clair dans le code ni dans les variables d'environnement",
+   "Le mot de passe de la base change automatiquement tous les 30 jours",
+   "La fonction récupère le secret à l'exécution, sans redéploiement",
+   "La fonction n'agit qu'avec les droits strictement nécessaires, via une identité temporaire"
+  ],
+  "variantes": {
+   "ssm-param": {
+    "nom": "Parameter Store (SecureString)",
+    "parent": "aws-systems-manager"
+   },
+   "env-var": {
+    "nom": "Variables d'environnement Lambda",
+    "parent": "aws-lambda"
+   },
+   "iam-role-exec": {
+    "nom": "Rôle d'exécution IAM de la fonction",
+    "parent": "aws-iam"
+   },
+   "iam-user-keys": {
+    "nom": "Utilisateur IAM + clés dans le code",
+    "parent": "aws-iam"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "parent": "r",
+    "x": -2.5,
+    "z": 10,
+    "w": 4,
+    "d": 3
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "fn",
+    "x": 0,
+    "z": 2.5,
+    "zone": "r",
+    "service": "aws-lambda"
+   },
+   {
+    "id": "iam",
+    "nom": "Identité de la fonction",
+    "x": -2.5,
+    "z": 5,
+    "zone": "r",
+    "accepte": [
+     "iam-role-exec"
+    ]
+   },
+   {
+    "id": "sm",
+    "nom": "Coffre à secrets",
+    "x": 0,
+    "z": 7.5,
+    "zone": "r",
+    "accepte": [
+     "aws-secrets-manager"
+    ]
+   },
+   {
+    "id": "db",
+    "x": -2.5,
+    "z": 10,
+    "zone": "v",
+    "service": "amazon-rds"
+   },
+   {
+    "id": "kms",
+    "x": 2.5,
+    "z": 10,
+    "zone": "r",
+    "service": "aws-kms"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "fn"
+   ],
+   [
+    "fn",
+    "sm"
+   ],
+   [
+    "fn",
+    "iam"
+   ],
+   [
+    "iam",
+    "sm"
+   ],
+   [
+    "sm",
+    "db"
+   ],
+   [
+    "sm",
+    "kms"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Requête applicative",
+    "chemin": [
+     "u",
+     "fn",
+     "sm",
+     "db"
+    ]
+   },
+   {
+    "nom": "Autorisation de lecture",
+    "chemin": [
+     "fn",
+     "iam",
+     "sm"
+    ]
+   },
+   {
+    "nom": "Chiffrement du secret",
+    "chemin": [
+     "sm",
+     "kms"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-secrets-manager",
+   "ssm-param",
+   "env-var",
+   "amazon-cognito",
+   "iam-role-exec",
+   "iam-user-keys"
+  ],
+  "pieges": {
+   "ssm-param": "Parameter Store chiffre bien une valeur SecureString avec KMS, mais n'a pas de rotation intégrée pour une base : il faudrait écrire et planifier soi-même le code de rotation. Secrets Manager le fait nativement.",
+   "env-var": "Une variable d'environnement est figée dans la configuration de la fonction : la changer impose une mise à jour, et le secret reste visible à quiconque peut lire cette configuration.",
+   "amazon-cognito": "Cognito authentifie les utilisateurs d'une application web ou mobile ; il ne stocke pas ni ne fait tourner les identifiants d'une base de données.",
+   "iam-user-keys": "Des clés d'utilisateur IAM codées en dur sont permanentes et copiables ; une fonction Lambda reçoit au contraire des identifiants temporaires via son rôle d'exécution."
+  },
+  "victoire": "Secrets Manager garde le mot de passe, le chiffre avec une clé KMS et le fait tourner automatiquement ; la fonction le lit grâce à son rôle d'exécution IAM.",
+  "doc": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+ },
+ {
+  "id": "cl-03",
+  "domaine": 1,
+  "tache": "1.1",
+  "titre": "Chaque client ne doit voir que ses photos",
+  "histoire": "« Notre appli mobile laisse les clients créer un compte, puis envoyer leurs photos directement dans S3. Je ne veux ni créer un utilisateur AWS par client, ni mettre de clé dans l'appli. »",
+  "contraintes": [
+   "Inscription et connexion des clients avec e-mail ou compte Google",
+   "L'appli obtient des identifiants AWS temporaires après connexion",
+   "Chaque client n'accède qu'à son propre dossier S3",
+   "Aucune clé AWS permanente embarquée dans l'appli"
+  ],
+  "variantes": {
+   "cog-pool": {
+    "nom": "Cognito user pool",
+    "parent": "amazon-cognito"
+   },
+   "cog-id": {
+    "nom": "Cognito identity pool",
+    "parent": "amazon-cognito"
+   },
+   "iam-user-client": {
+    "nom": "Un utilisateur IAM par client",
+    "parent": "aws-iam"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "appareils"
+   },
+   {
+    "id": "pool",
+    "nom": "Qui est ce client ?",
+    "x": 0,
+    "z": 2.5,
+    "zone": "r",
+    "accepte": [
+     "cog-pool"
+    ]
+   },
+   {
+    "id": "idp",
+    "nom": "Quels droits AWS ?",
+    "x": 0,
+    "z": 5,
+    "zone": "r",
+    "accepte": [
+     "cog-id"
+    ]
+   },
+   {
+    "id": "iam",
+    "x": 0,
+    "z": 7.5,
+    "zone": "r",
+    "service": "aws-iam"
+   },
+   {
+    "id": "s3",
+    "x": 0,
+    "z": 10,
+    "zone": "r",
+    "service": "amazon-s3"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "pool"
+   ],
+   [
+    "pool",
+    "idp"
+   ],
+   [
+    "idp",
+    "iam"
+   ],
+   [
+    "iam",
+    "s3"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Connexion puis envoi de photo",
+    "chemin": [
+     "u",
+     "pool",
+     "idp",
+     "iam",
+     "s3"
+    ]
+   }
+  ],
+  "palette": [
+   "cog-pool",
+   "cog-id",
+   "aws-iam-identity-center",
+   "aws-directory-service",
+   "iam-user-client",
+   "aws-kms"
+  ],
+  "pieges": {
+   "aws-iam-identity-center": "IAM Identity Center donne à vos employés un accès unique aux comptes AWS et aux applications d'entreprise ; il n'est pas fait pour des millions de clients d'une appli grand public.",
+   "aws-directory-service": "Directory Service fournit un Active Directory pour des postes et serveurs Windows ; ce n'est pas un annuaire d'inscription pour clients mobiles.",
+   "iam-user-client": "Créer un utilisateur IAM par client ne passe pas à l'échelle, expose des clés permanentes et dépasse vite les quotas ; on échange plutôt un jeton contre des identifiants temporaires.",
+   "aws-kms": "KMS gère des clés de chiffrement ; il n'authentifie personne et ne délivre pas d'identifiants temporaires aux utilisateurs."
+  },
+  "victoire": "Le user pool authentifie le client, l'identity pool échange son jeton contre des identifiants temporaires liés à un rôle IAM limité à son dossier S3.",
+  "doc": "https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html"
+ },
+ {
+  "id": "cl-04",
+  "domaine": 2,
+  "tache": "2.2",
+  "titre": "Le lien avec le siège coupe l'authentification Windows",
+  "histoire": "« Nos serveurs Windows et notre base SQL Server tournent dans deux zones. Quand le lien vers le siège est tombé, plus personne ne pouvait s'authentifier. Je veux que ça marche même sans le siège. »",
+  "contraintes": [
+   "Authentification Windows (Kerberos) pour les serveurs et la base SQL Server",
+   "Annuaire disponible dans deux zones, même si le lien vers le siège est coupé",
+   "L'équipe ne gère pas elle-même les serveurs de domaine",
+   "La base SQL Server bascule seule si sa zone tombe"
+  ],
+  "variantes": {
+   "ad-managed": {
+    "nom": "AWS Managed Microsoft AD",
+    "parent": "aws-directory-service"
+   },
+   "ad-connector": {
+    "nom": "AD Connector",
+    "parent": "aws-directory-service"
+   },
+   "simple-ad": {
+    "nom": "Simple AD",
+    "parent": "aws-directory-service"
+   },
+   "rds-sql-multi": {
+    "nom": "RDS SQL Server Multi-AZ",
+    "parent": "amazon-rds"
+   },
+   "rds-sql-single": {
+    "nom": "RDS SQL Server Single-AZ",
+    "parent": "amazon-rds"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "parent": "r",
+    "x": 0,
+    "z": 6.5,
+    "w": 9,
+    "d": 10
+   },
+   {
+    "id": "a",
+    "nom": "Zone A",
+    "type": "az",
+    "parent": "v",
+    "x": -2.2,
+    "z": 8,
+    "w": 4,
+    "d": 6
+   },
+   {
+    "id": "b",
+    "nom": "Zone B",
+    "type": "az",
+    "parent": "v",
+    "x": 2.2,
+    "z": 8,
+    "w": 4,
+    "d": 6
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "lb",
+    "x": 0,
+    "z": 3.5,
+    "zone": "v",
+    "service": "elastic-load-balancing"
+   },
+   {
+    "id": "ca",
+    "x": -2.2,
+    "z": 6.5,
+    "zone": "a",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "cb",
+    "x": 2.2,
+    "z": 6.5,
+    "zone": "b",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "dir",
+    "nom": "Annuaire",
+    "x": 0,
+    "z": 8.7,
+    "zone": "v",
+    "accepte": [
+     "ad-managed"
+    ]
+   },
+   {
+    "id": "db",
+    "nom": "Base SQL Server",
+    "x": 0,
+    "z": 10.7,
+    "zone": "v",
+    "accepte": [
+     "rds-sql-multi"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "lb"
+   ],
+   [
+    "lb",
+    "ca"
+   ],
+   [
+    "lb",
+    "cb"
+   ],
+   [
+    "ca",
+    "dir"
+   ],
+   [
+    "cb",
+    "dir"
+   ],
+   [
+    "dir",
+    "db"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Via A",
+    "chemin": [
+     "u",
+     "lb",
+     "ca",
+     "dir",
+     "db"
+    ]
+   },
+   {
+    "nom": "Via B",
+    "chemin": [
+     "u",
+     "lb",
+     "cb",
+     "dir",
+     "db"
+    ]
+   }
+  ],
+  "palette": [
+   "ad-managed",
+   "ad-connector",
+   "simple-ad",
+   "amazon-cognito",
+   "aws-iam-identity-center",
+   "rds-sql-multi",
+   "rds-sql-single"
+  ],
+  "pieges": {
+   "ad-connector": "AD Connector n'est qu'un proxy qui renvoie les connexions vers les contrôleurs de domaine du siège : sans lien, plus d'authentification. Il n'est pas compatible avec RDS for SQL Server.",
+   "simple-ad": "Simple AD (basé sur Samba 4) est un annuaire léger et bon marché, sans approbation avec un AD externe ni compatibilité avec RDS for SQL Server : AWS recommande Managed Microsoft AD dans ce cas. Simple AD est de plus en maintenance et fermé aux nouveaux clients depuis le 30/07/2026.",
+   "amazon-cognito": "Cognito gère l'identité des clients d'une appli web ou mobile ; il ne fournit pas de domaine Active Directory ni de Kerberos pour des serveurs Windows.",
+   "aws-iam-identity-center": "IAM Identity Center sert à connecter des personnes aux comptes et applications AWS ; il ne remplace pas un annuaire de domaine pour des serveurs Windows ou une base SQL Server.",
+   "rds-sql-single": "En Single-AZ, la base disparaît avec sa zone et ne bascule pas ; Multi-AZ maintient un standby et bascule seul."
+  },
+  "victoire": "AWS Managed Microsoft AD déploie des contrôleurs de domaine dans deux zones et sert aussi RDS for SQL Server, sans dépendre du siège pour l'authentification courante.",
+  "doc": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html",
+  "panne": {
+   "zone": "a",
+   "texte": "Zone A en panne : l'ALB envoie tout vers la zone B ; l'annuaire garde un contrôleur de domaine dans l'autre zone et la base bascule.",
+   "flux": [
+    [
+     "u",
+     "lb",
+     "cb",
+     "dir",
+     "db"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "cl-05",
+  "domaine": 3,
+  "tache": "3.4",
+  "titre": "Le HTTPS ralentit la boutique à l'autre bout du monde",
+  "histoire": "« Nos clients lointains attendent trop pour charger les images, et notre équipe renouvelle les certificats HTTPS à la main, parfois trop tard. »",
+  "contraintes": [
+   "Mettre en cache le contenu statique au plus près des visiteurs",
+   "Les certificats HTTPS publics sont émis et renouvelés automatiquement, sans frais de certificat",
+   "Le chiffrement TLS est terminé avant les serveurs web pour les soulager",
+   "Le trafic HTTP est réparti selon l'URL entre plusieurs serveurs"
+  ],
+  "variantes": {
+   "alb": {
+    "nom": "Application Load Balancer",
+    "parent": "elastic-load-balancing"
+   },
+   "iam-cert": {
+    "nom": "Certificat importé à la main dans IAM",
+    "parent": "aws-iam"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "parent": "r",
+    "x": 0,
+    "z": 7.2,
+    "w": 8,
+    "d": 5
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "cdn",
+    "nom": "Cache mondial",
+    "x": 0,
+    "z": 2.5,
+    "zone": "r",
+    "accepte": [
+     "amazon-cloudfront"
+    ]
+   },
+   {
+    "id": "cert",
+    "nom": "Certificat HTTPS",
+    "x": 3.5,
+    "z": 4,
+    "zone": "r",
+    "accepte": [
+     "aws-certificate-manager"
+    ]
+   },
+   {
+    "id": "lb",
+    "nom": "Répartiteur HTTPS",
+    "x": 0,
+    "z": 5.5,
+    "zone": "v",
+    "accepte": [
+     "alb"
+    ]
+   },
+   {
+    "id": "ec2",
+    "x": 0,
+    "z": 8.5,
+    "zone": "v",
+    "service": "amazon-ec2-auto-scaling"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "cdn"
+   ],
+   [
+    "cdn",
+    "lb"
+   ],
+   [
+    "lb",
+    "ec2"
+   ],
+   [
+    "cert",
+    "lb"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Visite de la boutique",
+    "chemin": [
+     "u",
+     "cdn",
+     "lb",
+     "ec2"
+    ]
+   },
+   {
+    "nom": "Certificat de l'écouteur HTTPS",
+    "chemin": [
+     "cert",
+     "lb"
+    ]
+   }
+  ],
+  "palette": [
+   "amazon-cloudfront",
+   "aws-global-accelerator",
+   "alb",
+   "aws-certificate-manager",
+   "aws-cloudhsm",
+   "aws-kms",
+   "iam-cert"
+  ],
+  "pieges": {
+   "aws-global-accelerator": "Global Accelerator achemine le trafic TCP/UDP sur le réseau AWS vers des points d'entrée fixes, mais il ne met rien en cache : les images seraient toujours servies par l'origine.",
+   "aws-cloudhsm": "CloudHSM est un HSM dédié pour des clés que vous contrôlez seul ; il peut décharger du TLS mais coûte cher et demande de l'administration, alors qu'ACM fournit gratuitement des certificats publics renouvelés seuls.",
+   "aws-kms": "KMS gère des clés de chiffrement de données ; il n'émet ni ne renouvelle de certificats TLS pour un site web.",
+   "iam-cert": "Stocker un certificat tiers dans IAM est une méthode ancienne et manuelle : aucun renouvellement automatique, justement le problème de l'équipe. ACM est le choix prévu."
+  },
+  "victoire": "CloudFront met le contenu en cache près des visiteurs, l'ALB termine le TLS avec un certificat ACM gratuit et renouvelé tout seul (pour CloudFront, le certificat doit être demandé dans la région us-east-1).",
+  "doc": "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+ },
+ {
+  "id": "cl-06",
+  "domaine": 4,
+  "tache": "4.4",
+  "titre": "Une NAT gateway par compte, une facture par compte",
+  "histoire": "« Chaque équipe a son compte AWS, son VPC et ses propres NAT gateways. Les coûts fixes explosent alors que les applications se parlent déjà beaucoup. »",
+  "contraintes": [
+   "Deux comptes de l'organisation utilisent le même réseau, géré par une seule équipe",
+   "Pas de VPC dupliqué par compte",
+   "Une seule NAT gateway partagée pour la sortie internet",
+   "Chaque compte garde sa propre facturation et ses accès"
+  ],
+  "variantes": {
+   "iam-role-cross": {
+    "nom": "Rôle IAM inter-comptes",
+    "parent": "aws-iam"
+   },
+   "nat-partagee": {
+    "nom": "NAT gateway unique du VPC partagé",
+    "parent": "amazon-vpc"
+   },
+   "nat-par-compte": {
+    "nom": "Une NAT gateway par compte",
+    "parent": "amazon-vpc"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC partagé",
+    "type": "vpc",
+    "parent": "r",
+    "x": 0,
+    "z": 6,
+    "w": 8,
+    "d": 6
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "org",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "aws-organizations"
+   },
+   {
+    "id": "ram",
+    "nom": "Partage des sous-réseaux",
+    "x": 0,
+    "z": 2.2,
+    "zone": "r",
+    "accepte": [
+     "aws-ram"
+    ]
+   },
+   {
+    "id": "ea",
+    "nom": "Compte A",
+    "x": -2.2,
+    "z": 4.5,
+    "zone": "v",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "eb",
+    "nom": "Compte B",
+    "x": 2.2,
+    "z": 4.5,
+    "zone": "v",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "nat",
+    "nom": "Sortie internet",
+    "x": 0,
+    "z": 8,
+    "zone": "v",
+    "accepte": [
+     "nat-partagee"
+    ]
+   },
+   {
+    "id": "net",
+    "x": 0,
+    "z": 11,
+    "zone": "r",
+    "service": "internet"
+   }
+  ],
+  "liens": [
+   [
+    "org",
+    "ram"
+   ],
+   [
+    "ram",
+    "ea"
+   ],
+   [
+    "ram",
+    "eb"
+   ],
+   [
+    "ea",
+    "nat"
+   ],
+   [
+    "eb",
+    "nat"
+   ],
+   [
+    "nat",
+    "net"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Compte A",
+    "chemin": [
+     "org",
+     "ram",
+     "ea",
+     "nat",
+     "net"
+    ]
+   },
+   {
+    "nom": "Compte B",
+    "chemin": [
+     "org",
+     "ram",
+     "eb",
+     "nat",
+     "net"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-ram",
+   "aws-config",
+   "iam-role-cross",
+   "aws-control-tower",
+   "nat-partagee",
+   "nat-par-compte"
+  ],
+  "pieges": {
+   "aws-config": "AWS Config enregistre et évalue la configuration de vos ressources ; il ne partage aucune ressource entre comptes.",
+   "iam-role-cross": "Un rôle inter-comptes donne des droits d'appel d'API à une identité d'un autre compte ; il ne permet pas à un compte de lancer ses instances dans le sous-réseau d'un autre.",
+   "aws-control-tower": "Control Tower met en place une zone d'accueil multi-comptes avec des garde-fous ; il n'est pas l'outil qui partage un sous-réseau existant, c'est le rôle d'AWS RAM.",
+   "nat-par-compte": "Une NAT gateway par compte multiplie les frais horaires fixes ; dans un VPC partagé, seul le propriétaire gère la NAT gateway et tous les participants s'en servent."
+  },
+  "victoire": "Le compte réseau partage ses sous-réseaux avec AWS RAM : les comptes lancent leurs ressources dans un seul VPC et mutualisent une NAT gateway, tout en gardant leur facturation.",
+  "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html"
+ },
+ {
+  "id": "cl-07",
+  "domaine": 1,
+  "tache": "1.3",
+  "titre": "L'auditeur veut des preuves, pas des promesses",
+  "histoire": "« Avant la certification, l'auditeur demande les rapports de conformité d'AWS lui-même et des preuves continues que notre propre usage respecte les règles. En plus, on ne sait pas où traînent des données personnelles dans nos buckets. »",
+  "contraintes": [
+   "Télécharger à la demande les rapports de conformité de l'infrastructure AWS",
+   "Évaluer en continu la conformité de notre propre usage d'AWS (dont chiffrement et accès public des buckets) avec des packs de règles",
+   "Repérer les données personnelles dans les objets S3"
+  ],
+  "variantes": {},
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5.5,
+    "w": 10,
+    "d": 13
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "art",
+    "nom": "Rapports d'AWS",
+    "x": -3.5,
+    "z": 4.5,
+    "zone": "r",
+    "accepte": [
+     "aws-artifact"
+    ]
+   },
+   {
+    "id": "cfg",
+    "nom": "Conformité continue (packs)",
+    "x": 0,
+    "z": 4.5,
+    "zone": "r",
+    "accepte": [
+     "aws-config"
+    ]
+   },
+   {
+    "id": "s3",
+    "x": 0,
+    "z": 8,
+    "zone": "r",
+    "service": "amazon-s3"
+   },
+   {
+    "id": "mac",
+    "nom": "Données personnelles",
+    "x": 0,
+    "z": 10.5,
+    "zone": "r",
+    "accepte": [
+     "amazon-macie"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "art"
+   ],
+   [
+    "u",
+    "cfg"
+   ],
+   [
+    "cfg",
+    "s3"
+   ],
+   [
+    "s3",
+    "mac"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Rapports d'AWS",
+    "chemin": [
+     "u",
+     "art"
+    ]
+   },
+   {
+    "nom": "Conformité et analyse des données",
+    "chemin": [
+     "u",
+     "cfg",
+     "s3",
+     "mac"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-artifact",
+   "aws-audit-manager",
+   "aws-config",
+   "amazon-macie",
+   "amazon-guardduty",
+   "aws-cloudtrail",
+   "amazon-inspector"
+  ],
+  "pieges": {
+   "amazon-guardduty": "GuardDuty détecte des comportements suspects (accès inhabituels, instances compromises) à partir de journaux ; il ne cherche pas de données personnelles dans les objets S3, ce que fait Macie.",
+   "aws-cloudtrail": "CloudTrail journalise les appels d'API : une source de preuves précieuse, mais il ne vérifie pas la conformité des configurations ni ne compile des rapports d'audit.",
+   "amazon-inspector": "Inspector recherche des vulnérabilités logicielles et des expositions réseau sur EC2, conteneurs et fonctions Lambda ; il n'évalue ni les buckets S3 ni les données personnelles.",
+   "aws-audit-manager": "Audit Manager automatise la collecte de preuves d'audit, mais il est en mode maintenance et fermé aux nouveaux clients depuis le 30/04/2026 ; AWS recommande les conformance packs d'AWS Config pour la conformité continue, ce qui suffit ici."
+  },
+  "victoire": "Artifact fournit les rapports d'AWS ; AWS Config (règles et conformance packs) évalue en continu la configuration de votre usage (Audit Manager, fermé aux nouveaux clients, n'est plus la voie recommandée) ; Macie repère les données personnelles dans S3.",
+  "doc": "https://docs.aws.amazon.com/config/latest/developerguide/conformance-packs.html"
+ }
+]

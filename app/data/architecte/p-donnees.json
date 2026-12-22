@@ -1,0 +1,1769 @@
+[
+ {
+  "id": "dn-01",
+  "domaine": 2,
+  "tache": "2.2",
+  "titre": "Le serveur de paiement ne doit jamais s'arrêter",
+  "histoire": "« Quand la base de nos paiements a redémarré, la boutique est restée muette plusieurs minutes. Je veux une bascule rapide et des lectures réparties. »",
+  "contraintes": [
+   "Base relationnelle compatible PostgreSQL",
+   "Un lecteur dans une autre zone doit pouvoir être promu automatiquement en écrivain",
+   "Les requêtes de lecture sont réparties sur plusieurs lecteurs partageant le même stockage",
+   "Jusqu'à une quinzaine de lecteurs possibles"
+  ],
+  "variantes": {
+   "rds-multi": {
+    "nom": "RDS Multi-AZ (instance)",
+    "parent": "amazon-rds"
+   },
+   "rds-replica": {
+    "nom": "RDS réplica de lecture",
+    "parent": "amazon-rds"
+   },
+   "rds-single": {
+    "nom": "RDS Single-AZ",
+    "parent": "amazon-rds"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5,
+    "w": 10,
+    "d": 12
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 6,
+    "w": 9,
+    "d": 9,
+    "parent": "r"
+   },
+   {
+    "id": "a",
+    "nom": "Zone A",
+    "type": "az",
+    "x": -2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   },
+   {
+    "id": "b",
+    "nom": "Zone B",
+    "type": "az",
+    "x": 2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "lb",
+    "x": 0,
+    "z": 3.5,
+    "zone": "v",
+    "service": "elastic-load-balancing"
+   },
+   {
+    "id": "ea",
+    "x": -2.2,
+    "z": 6.5,
+    "zone": "a",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "eb",
+    "x": 2.2,
+    "z": 6.5,
+    "zone": "b",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "w",
+    "nom": "Écrivain",
+    "x": -2.2,
+    "z": 9.5,
+    "zone": "a",
+    "accepte": [
+     "amazon-aurora"
+    ]
+   },
+   {
+    "id": "l",
+    "nom": "Lecteur",
+    "x": 2.2,
+    "z": 9.5,
+    "zone": "b",
+    "accepte": [
+     "amazon-aurora"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "lb"
+   ],
+   [
+    "lb",
+    "ea"
+   ],
+   [
+    "lb",
+    "eb"
+   ],
+   [
+    "ea",
+    "w"
+   ],
+   [
+    "eb",
+    "l"
+   ],
+   [
+    "eb",
+    "w"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Écritures via A",
+    "chemin": [
+     "u",
+     "lb",
+     "ea",
+     "w"
+    ]
+   },
+   {
+    "nom": "Lectures via B",
+    "chemin": [
+     "u",
+     "lb",
+     "eb",
+     "l"
+    ]
+   }
+  ],
+  "palette": [
+   "amazon-aurora",
+   "rds-multi",
+   "rds-replica",
+   "rds-single",
+   "amazon-dynamodb",
+   "amazon-documentdb"
+  ],
+  "pieges": {
+   "rds-multi": "RDS Multi-AZ en instance garde un seul standby synchrone qui ne sert PAS les lectures et n'offre pas de pool de lecteurs ; il sert à la haute disponibilité, pas à répartir la lecture.",
+   "rds-replica": "Un réplica de lecture RDS est asynchrone avec son propre stockage, sans promotion automatique ; il sert à décharger la lecture ou à la reprise manuelle.",
+   "rds-single": "Single-AZ : une seule instance dans une zone, donc aucune bascule automatique si la zone ou l'instance tombe.",
+   "amazon-dynamodb": "DynamoDB est une base NoSQL clé-valeur : elle ne fournit pas le SQL relationnel PostgreSQL demandé ; elle sert aux accès par clé à très grande échelle.",
+   "amazon-documentdb": "DocumentDB est compatible MongoDB (documents JSON) ; il ne répond pas au besoin d'une base relationnelle PostgreSQL, même s'il partage un modèle de stockage et de réplicas proche."
+  },
+  "victoire": "Un cluster Aurora partage un volume entre l'écrivain et ses réplicas ; un lecteur d'une autre zone est promu automatiquement et le point de terminaison de lecture répartit la charge.",
+  "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html",
+  "panne": {
+   "zone": "a",
+   "texte": "Zone A en panne : Aurora promeut le lecteur de la zone B en nouvel écrivain ; l'ALB n'envoie plus que vers la zone B.",
+   "flux": [
+    [
+     "u",
+     "lb",
+     "eb",
+     "l"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "dn-02",
+  "domaine": 4,
+  "tache": "4.3",
+  "titre": "Une base qui dort la nuit mais explose le jour",
+  "histoire": "« Notre application de billetterie est quasi vide la nuit et saturée à l'ouverture des ventes. Je paie une grosse base 24 h/24 pour rien. »",
+  "contraintes": [
+   "Capacité de la base ajustée automatiquement à la charge, sans choisir de taille d'instance",
+   "Payer proportionnellement à la capacité réellement consommée",
+   "Réduire les lectures répétées sur la base avec un cache en mémoire",
+   "Aucune réplication ni persistance du cache n'est exigée (données reconstructibles)"
+  ],
+  "variantes": {
+   "rds-multi": {
+    "nom": "RDS Multi-AZ",
+    "parent": "amazon-rds"
+   },
+   "elasticache-memcached": {
+    "nom": "ElastiCache pour Memcached",
+    "parent": "amazon-elasticache"
+   },
+   "elasticache-redis": {
+    "nom": "ElastiCache pour Redis",
+    "parent": "amazon-elasticache"
+   },
+   "dax": {
+    "nom": "DynamoDB Accelerator (DAX)",
+    "parent": "amazon-dynamodb"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5,
+    "w": 10,
+    "d": 12
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 6,
+    "w": 9,
+    "d": 9,
+    "parent": "r"
+   },
+   {
+    "id": "a",
+    "nom": "Zone A",
+    "type": "az",
+    "x": -2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   },
+   {
+    "id": "b",
+    "nom": "Zone B",
+    "type": "az",
+    "x": 2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "lb",
+    "x": 0,
+    "z": 3,
+    "zone": "v",
+    "service": "elastic-load-balancing"
+   },
+   {
+    "id": "app",
+    "x": 0,
+    "z": 6,
+    "zone": "v",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "cache",
+    "nom": "Cache",
+    "x": -2.5,
+    "z": 9,
+    "zone": "v",
+    "accepte": [
+     "elasticache-memcached",
+     "elasticache-redis"
+    ]
+   },
+   {
+    "id": "db",
+    "nom": "Base",
+    "x": 2.5,
+    "z": 9,
+    "zone": "v",
+    "accepte": [
+     "amazon-aurora-serverless"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "lb"
+   ],
+   [
+    "lb",
+    "app"
+   ],
+   [
+    "app",
+    "cache"
+   ],
+   [
+    "app",
+    "db"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Lecture en cache",
+    "chemin": [
+     "u",
+     "lb",
+     "app",
+     "cache"
+    ]
+   },
+   {
+    "nom": "Base",
+    "chemin": [
+     "u",
+     "lb",
+     "app",
+     "db"
+    ]
+   }
+  ],
+  "palette": [
+   "amazon-aurora-serverless",
+   "amazon-aurora",
+   "rds-multi",
+   "elasticache-memcached",
+   "elasticache-redis",
+   "dax",
+   "amazon-redshift"
+  ],
+  "pieges": {
+   "amazon-aurora": "Aurora avec instances provisionnées reste facturée à la taille choisie, même la nuit ; il faut dimensionner pour le pic. La variante Serverless ajuste la capacité en continu.",
+   "rds-multi": "RDS Multi-AZ apporte de la haute disponibilité mais avec une instance de taille fixe, facturée en continu ; ce n'est pas une capacité élastique.",
+   "dax": "DAX est un cache réservé à DynamoDB ; il ne se place pas devant une base relationnelle comme Aurora.",
+   "amazon-redshift": "Redshift est un entrepôt de données analytique (OLAP) ; il ne sert pas de base transactionnelle pour une billetterie ni de cache."
+  },
+  "victoire": "Aurora Serverless ajuste sa capacité par paliers d'ACU et ne facture que ce qui est consommé ; ElastiCache absorbe les lectures répétées (Memcached ou Redis conviennent ici, rien n'impose la persistance).",
+  "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
+ },
+ {
+  "id": "dn-03",
+  "domaine": 3,
+  "tache": "3.3",
+  "titre": "Les rapports du soir ralentissent la production",
+  "histoire": "« Chaque soir, les rapports financiers écrasent la base et les clients attendent. En plus, si une zone tombe, on perd les sessions et la base. »",
+  "contraintes": [
+   "Base RDS qui bascule automatiquement vers un standby d'une autre zone",
+   "Requêtes de rapports exécutées hors de la base principale",
+   "Sessions utilisateur conservées si un nœud du cache est perdu (réplication + bascule)"
+  ],
+  "variantes": {
+   "rds-multi": {
+    "nom": "RDS Multi-AZ",
+    "parent": "amazon-rds"
+   },
+   "rds-replica": {
+    "nom": "RDS réplica de lecture",
+    "parent": "amazon-rds"
+   },
+   "rds-single": {
+    "nom": "RDS Single-AZ",
+    "parent": "amazon-rds"
+   },
+   "elasticache-redis": {
+    "nom": "ElastiCache pour Redis (réplicas + Multi-AZ)",
+    "parent": "amazon-elasticache"
+   },
+   "elasticache-memcached": {
+    "nom": "ElastiCache pour Memcached",
+    "parent": "amazon-elasticache"
+   },
+   "dax": {
+    "nom": "DynamoDB Accelerator (DAX)",
+    "parent": "amazon-dynamodb"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5,
+    "w": 10,
+    "d": 12
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 6,
+    "w": 9,
+    "d": 9,
+    "parent": "r"
+   },
+   {
+    "id": "a",
+    "nom": "Zone A",
+    "type": "az",
+    "x": -2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   },
+   {
+    "id": "b",
+    "nom": "Zone B",
+    "type": "az",
+    "x": 2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "rap",
+    "x": 4,
+    "z": 3.5,
+    "zone": "r",
+    "service": "application"
+   },
+   {
+    "id": "lb",
+    "x": 0,
+    "z": 3.5,
+    "zone": "v",
+    "service": "elastic-load-balancing"
+   },
+   {
+    "id": "app",
+    "x": 0,
+    "z": 6.5,
+    "zone": "v",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "cache",
+    "nom": "Sessions",
+    "x": -3.5,
+    "z": 8.5,
+    "zone": "v",
+    "accepte": [
+     "elasticache-redis"
+    ]
+   },
+   {
+    "id": "db",
+    "nom": "Base",
+    "x": 0,
+    "z": 9.5,
+    "zone": "v",
+    "accepte": [
+     "rds-multi"
+    ]
+   },
+   {
+    "id": "rep",
+    "nom": "Base de rapports",
+    "x": 3.5,
+    "z": 9.5,
+    "zone": "v",
+    "accepte": [
+     "rds-replica"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "lb"
+   ],
+   [
+    "lb",
+    "app"
+   ],
+   [
+    "app",
+    "cache"
+   ],
+   [
+    "app",
+    "db"
+   ],
+   [
+    "db",
+    "rep"
+   ],
+   [
+    "rap",
+    "rep"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Sessions",
+    "chemin": [
+     "u",
+     "lb",
+     "app",
+     "cache"
+    ]
+   },
+   {
+    "nom": "Transactions",
+    "chemin": [
+     "u",
+     "lb",
+     "app",
+     "db"
+    ]
+   },
+   {
+    "nom": "Rapports",
+    "chemin": [
+     "rap",
+     "rep"
+    ]
+   }
+  ],
+  "palette": [
+   "rds-multi",
+   "rds-single",
+   "rds-replica",
+   "elasticache-redis",
+   "elasticache-memcached",
+   "dax"
+  ],
+  "pieges": {
+   "rds-single": "Single-AZ : pas de standby, donc aucune bascule automatique si la zone tombe.",
+   "elasticache-memcached": "Memcached n'a ni réplication ni bascule : perdre un nœud fait perdre les sessions qu'il portait. Il sert de cache simple et multithread.",
+   "dax": "DAX n'accélère que DynamoDB ; il ne se branche pas sur une base RDS ni ne stocke des sessions."
+  },
+  "victoire": "Multi-AZ protège la base par bascule, le réplica de lecture absorbe les rapports sans toucher au primaire et Redis réplique les sessions.",
+  "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+ },
+ {
+  "id": "dn-04",
+  "domaine": 3,
+  "tache": "3.3",
+  "titre": "Le produit vedette fait flamber les lectures",
+  "histoire": "« Quand un produit devient viral, des milliers de clients lisent la même fiche et notre catalogue DynamoDB peine. Le trafic est imprévisible. »",
+  "contraintes": [
+   "Lectures de quelques éléments très demandés en microsecondes",
+   "Cache compatible avec l'API DynamoDB, sans réécrire le code d'accès",
+   "Aucune capacité à planifier : le trafic est imprévisible",
+   "Lectures éventuellement cohérentes acceptées"
+  ],
+  "variantes": {
+   "dax": {
+    "nom": "DynamoDB Accelerator (DAX)",
+    "parent": "amazon-dynamodb"
+   },
+   "ddb-ondemand": {
+    "nom": "DynamoDB à la demande (on-demand)",
+    "parent": "amazon-dynamodb"
+   },
+   "ddb-provisioned": {
+    "nom": "DynamoDB capacité provisionnée fixe",
+    "parent": "amazon-dynamodb"
+   },
+   "elasticache-redis": {
+    "nom": "ElastiCache pour Redis",
+    "parent": "amazon-elasticache"
+   },
+   "rds-multi": {
+    "nom": "RDS Multi-AZ",
+    "parent": "amazon-rds"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5,
+    "w": 10,
+    "d": 12
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 7.5,
+    "w": 9,
+    "d": 7,
+    "parent": "r"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "api",
+    "x": 0,
+    "z": 2.5,
+    "zone": "r",
+    "service": "amazon-api-gateway"
+   },
+   {
+    "id": "fn",
+    "x": 0,
+    "z": 5.5,
+    "zone": "v",
+    "service": "aws-lambda"
+   },
+   {
+    "id": "cache",
+    "nom": "Cache",
+    "x": 0,
+    "z": 8,
+    "zone": "v",
+    "accepte": [
+     "dax"
+    ]
+   },
+   {
+    "id": "t",
+    "nom": "Table catalogue",
+    "x": 0,
+    "z": 10.5,
+    "zone": "v",
+    "accepte": [
+     "ddb-ondemand"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "api"
+   ],
+   [
+    "api",
+    "fn"
+   ],
+   [
+    "fn",
+    "cache"
+   ],
+   [
+    "cache",
+    "t"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Lecture catalogue",
+    "chemin": [
+     "u",
+     "api",
+     "fn",
+     "cache",
+     "t"
+    ]
+   }
+  ],
+  "palette": [
+   "dax",
+   "ddb-ondemand",
+   "ddb-provisioned",
+   "elasticache-redis",
+   "rds-multi",
+   "amazon-neptune"
+  ],
+  "pieges": {
+   "ddb-provisioned": "Une capacité provisionnée fixe oblige à prévoir les pics ; un trafic imprévisible risque la limitation. Le mode à la demande suit la charge sans planification.",
+   "elasticache-redis": "Redis est un cache généraliste : il faudrait écrire et maintenir la logique de remplissage et d'invalidation. DAX est compatible API DynamoDB et s'utilise avec peu de changements.",
+   "rds-multi": "RDS est relationnel : il ne remplace pas une table DynamoDB clé-valeur et n'offre pas de lecture en microsecondes.",
+   "amazon-neptune": "Neptune est une base de graphes pour des relations fortement connectées ; ce n'est ni un cache ni un catalogue clé-valeur."
+  },
+  "victoire": "DAX met les éléments chauds en mémoire (microsecondes) avec l'API DynamoDB, et le mode à la demande absorbe un trafic imprévisible sans planifier de capacité.",
+  "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+ },
+ {
+  "id": "dn-05",
+  "domaine": 2,
+  "tache": "2.2",
+  "titre": "Perdre une région entière sans perdre les commandes",
+  "histoire": "« Nos clients européens et américains passent commande en même temps. Si une région disparaît, le site doit continuer à enregistrer les commandes ailleurs. »",
+  "contraintes": [
+   "Écritures acceptées localement dans les deux régions",
+   "Réplication automatique entre régions, sans solution maison",
+   "Perte totale d'une région sans interruption du service",
+   "Modèle clé-valeur NoSQL"
+  ],
+  "variantes": {
+   "ddb-global": {
+    "nom": "DynamoDB table globale",
+    "parent": "amazon-dynamodb"
+   },
+   "ddb-regional": {
+    "nom": "DynamoDB table régionale",
+    "parent": "amazon-dynamodb"
+   },
+   "rds-xregion": {
+    "nom": "RDS réplica inter-régions",
+    "parent": "amazon-rds"
+   },
+   "aurora-global": {
+    "nom": "Aurora Global Database",
+    "parent": "amazon-aurora"
+   },
+   "elasticache-global": {
+    "nom": "ElastiCache Global Datastore",
+    "parent": "amazon-elasticache"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Internet",
+    "type": "externe",
+    "x": 0,
+    "z": 1,
+    "w": 7,
+    "d": 3.4
+   },
+   {
+    "id": "r1",
+    "nom": "Région 1",
+    "type": "region",
+    "x": -3.2,
+    "z": 7,
+    "w": 5.8,
+    "d": 8
+   },
+   {
+    "id": "r2",
+    "nom": "Région 2",
+    "type": "region",
+    "x": 3.2,
+    "z": 7,
+    "w": 5.8,
+    "d": 8
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "dns",
+    "x": 0,
+    "z": 2,
+    "zone": "ext",
+    "service": "amazon-route-53"
+   },
+   {
+    "id": "f1",
+    "x": -3.2,
+    "z": 5.5,
+    "zone": "r1",
+    "service": "aws-lambda"
+   },
+   {
+    "id": "f2",
+    "x": 3.2,
+    "z": 5.5,
+    "zone": "r2",
+    "service": "aws-lambda"
+   },
+   {
+    "id": "t1",
+    "nom": "Table R1",
+    "x": -3.2,
+    "z": 9,
+    "zone": "r1",
+    "accepte": [
+     "ddb-global"
+    ]
+   },
+   {
+    "id": "t2",
+    "nom": "Table R2",
+    "x": 3.2,
+    "z": 9,
+    "zone": "r2",
+    "accepte": [
+     "ddb-global"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "dns"
+   ],
+   [
+    "dns",
+    "f1"
+   ],
+   [
+    "dns",
+    "f2"
+   ],
+   [
+    "f1",
+    "t1"
+   ],
+   [
+    "f2",
+    "t2"
+   ],
+   [
+    "t1",
+    "t2"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Région 1",
+    "chemin": [
+     "u",
+     "dns",
+     "f1",
+     "t1"
+    ]
+   },
+   {
+    "nom": "Région 2",
+    "chemin": [
+     "u",
+     "dns",
+     "f2",
+     "t2"
+    ]
+   }
+  ],
+  "palette": [
+   "ddb-global",
+   "ddb-regional",
+   "rds-xregion",
+   "aurora-global",
+   "elasticache-global",
+   "amazon-documentdb"
+  ],
+  "pieges": {
+   "ddb-regional": "Une table régionale vit dans une seule région : sa perte coupe le service et rien ne réplique ailleurs.",
+   "rds-xregion": "Le réplica inter-régions RDS est en lecture seule, asynchrone et promu à la main : pas d'écritures locales dans deux régions.",
+   "aurora-global": "Aurora Global Database n'a qu'une région primaire qui accepte les écritures ; les autres sont en lecture. Bon pour la reprise après sinistre relationnelle, pas pour écrire partout.",
+   "elasticache-global": "Le Global Datastore réplique un cache Redis entre régions avec une seule région en écriture ; c'est un cache, pas la base de commandes.",
+   "amazon-documentdb": "DocumentDB est une base de documents compatible MongoDB ; elle n'offre pas la table multi-région multi-active demandée ici."
+  },
+  "victoire": "Une table globale DynamoDB est multi-active : chaque région lit et écrit localement, la réplication est automatique et la perte d'une région laisse l'autre servir.",
+  "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html",
+  "panne": {
+   "zone": "r1",
+   "texte": "Région 1 indisponible : Route 53 dirige tout vers la région 2, dont la table globale accepte déjà les écritures.",
+   "flux": [
+    [
+     "u",
+     "dns",
+     "f2",
+     "t2"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "dn-06",
+  "domaine": 1,
+  "tache": "1.3",
+  "titre": "Repérer les intrusions dans des millions de journaux",
+  "histoire": "« Nos équipements envoient leurs événements de sécurité en continu. Je veux les chercher et les visualiser presque en direct, et qu'un second outil de détection lise les mêmes événements. »",
+  "contraintes": [
+   "Plusieurs applications lisent le même flux, avec relecture possible",
+   "Livraison automatique vers un moteur de recherche et de tableaux de bord, sans code de livraison",
+   "Recherche plein texte quasi temps réel sur les journaux",
+   "Chiffrement des données en transit et au repos sur la chaîne"
+  ],
+  "variantes": {
+   "kinesis-streams": {
+    "nom": "Kinesis Data Streams",
+    "parent": "amazon-kinesis"
+   },
+   "kinesis-firehose": {
+    "nom": "Amazon Data Firehose",
+    "parent": "amazon-kinesis"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5,
+    "w": 10,
+    "d": 12
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 6,
+    "w": 9,
+    "d": 9,
+    "parent": "r"
+   },
+   {
+    "id": "a",
+    "nom": "Zone A",
+    "type": "az",
+    "x": -2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   },
+   {
+    "id": "b",
+    "nom": "Zone B",
+    "type": "az",
+    "x": 2.2,
+    "z": 7,
+    "w": 4,
+    "d": 6,
+    "parent": "v"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "app",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "appareils"
+   },
+   {
+    "id": "kds",
+    "nom": "Flux d'événements",
+    "x": 0,
+    "z": 3.5,
+    "zone": "v",
+    "accepte": [
+     "kinesis-streams"
+    ]
+   },
+   {
+    "id": "fn",
+    "x": 2.2,
+    "z": 6.5,
+    "zone": "b",
+    "service": "aws-lambda"
+   },
+   {
+    "id": "fh",
+    "nom": "Livraison",
+    "x": -2.2,
+    "z": 6.5,
+    "zone": "a",
+    "accepte": [
+     "kinesis-firehose"
+    ]
+   },
+   {
+    "id": "os",
+    "nom": "Recherche",
+    "x": -2.2,
+    "z": 9.5,
+    "zone": "a",
+    "accepte": [
+     "amazon-opensearch-service"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "app",
+    "kds"
+   ],
+   [
+    "kds",
+    "fh"
+   ],
+   [
+    "kds",
+    "fn"
+   ],
+   [
+    "fh",
+    "os"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Recherche",
+    "chemin": [
+     "app",
+     "kds",
+     "fh",
+     "os"
+    ]
+   },
+   {
+    "nom": "Détection",
+    "chemin": [
+     "app",
+     "kds",
+     "fn"
+    ]
+   }
+  ],
+  "palette": [
+   "kinesis-streams",
+   "kinesis-firehose",
+   "amazon-opensearch-service",
+   "amazon-sqs",
+   "amazon-msk",
+   "amazon-athena",
+   "amazon-redshift"
+  ],
+  "pieges": {
+   "amazon-sqs": "SQS est une file : chaque message est traité par un consommateur puis supprimé, sans relecture ni lecture multiple du même flux.",
+   "amazon-msk": "MSK est Kafka géré : utile si vous avez déjà des applications Kafka, mais il faut dimensionner des courtiers ; ici rien n'impose Kafka.",
+   "amazon-athena": "Athena interroge des fichiers dans S3 par SQL, à la demande ; ce n'est pas un moteur de recherche plein texte quasi temps réel.",
+   "amazon-redshift": "Redshift est un entrepôt analytique par lots ; il n'indexe pas les journaux pour la recherche plein texte ni les tableaux de bord en direct."
+  },
+  "victoire": "Kinesis Data Streams conserve et rend relisible le flux pour plusieurs lecteurs ; Firehose le livre sans code vers OpenSearch pour la recherche et les tableaux de bord.",
+  "doc": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+ },
+ {
+  "id": "dn-07",
+  "domaine": 4,
+  "tache": "4.3",
+  "titre": "Interroger des journaux seulement quand on en a besoin",
+  "histoire": "« On analyse nos journaux applicatifs deux fois par semaine. Un cluster qui tourne en permanence pour ça, c'est de l'argent jeté. »",
+  "contraintes": [
+   "Requêtes SQL occasionnelles, aucune infrastructure à gérer, facturation à la requête",
+   "Livraison continue des journaux dans S3 au format colonnaire (Parquet) pour réduire les données analysées",
+   "Schéma des tables partagé dans un catalogue central"
+  ],
+  "variantes": {
+   "kinesis-streams": {
+    "nom": "Kinesis Data Streams",
+    "parent": "amazon-kinesis"
+   },
+   "kinesis-firehose": {
+    "nom": "Amazon Data Firehose",
+    "parent": "amazon-kinesis"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 5,
+    "w": 10,
+    "d": 12
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "app",
+    "x": -3,
+    "z": 0,
+    "zone": "r",
+    "service": "application"
+   },
+   {
+    "id": "ana",
+    "x": 3,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "fh",
+    "nom": "Livraison",
+    "x": -3,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "kinesis-firehose"
+    ]
+   },
+   {
+    "id": "at",
+    "nom": "Requêtes",
+    "x": 3,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "amazon-athena"
+    ]
+   },
+   {
+    "id": "s3",
+    "x": -3,
+    "z": 7,
+    "zone": "r",
+    "service": "amazon-s3"
+   },
+   {
+    "id": "gl",
+    "nom": "Catalogue",
+    "x": 0.5,
+    "z": 7,
+    "zone": "r",
+    "accepte": [
+     "aws-glue"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "app",
+    "fh"
+   ],
+   [
+    "fh",
+    "s3"
+   ],
+   [
+    "fh",
+    "gl"
+   ],
+   [
+    "ana",
+    "at"
+   ],
+   [
+    "at",
+    "s3"
+   ],
+   [
+    "at",
+    "gl"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Ingestion",
+    "chemin": [
+     "app",
+     "fh",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Schéma d'écriture",
+    "chemin": [
+     "fh",
+     "gl"
+    ]
+   },
+   {
+    "nom": "Requêtes",
+    "chemin": [
+     "ana",
+     "at",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Schéma de lecture",
+    "chemin": [
+     "at",
+     "gl"
+    ]
+   }
+  ],
+  "palette": [
+   "kinesis-firehose",
+   "amazon-athena",
+   "aws-glue",
+   "kinesis-streams",
+   "amazon-redshift",
+   "amazon-emr",
+   "aws-data-pipeline"
+  ],
+  "pieges": {
+   "kinesis-streams": "Kinesis Data Streams stocke le flux mais ne livre pas seul dans S3 : il faut écrire des consommateurs. Firehose livre et convertit sans code.",
+   "amazon-redshift": "Un cluster Redshift facture en continu et suppose un chargement des données ; pour deux requêtes par semaine, Athena (à la requête) coûte bien moins.",
+   "amazon-emr": "EMR fait tourner des clusters Hadoop/Spark à configurer et à payer pendant leur exécution ; c'est surdimensionné pour de simples requêtes SQL occasionnelles.",
+   "aws-data-pipeline": "Data Pipeline planifie des déplacements de données et est en mode maintenance ; il ne tient pas de catalogue de schémas. Glue Data Catalog et Step Functions sont les successeurs usuels."
+  },
+  "victoire": "Firehose écrit en Parquet dans S3 selon le schéma du Glue Data Catalog, et Athena interroge ces fichiers à la demande : on ne paie que les données analysées.",
+  "doc": "https://docs.aws.amazon.com/athena/latest/ug/when-should-i-use-ate.html"
+ },
+ {
+  "id": "dn-08",
+  "domaine": 3,
+  "tache": "3.5",
+  "titre": "Migrer Kafka et Spark sans tout réécrire",
+  "histoire": "« Nos applications Kafka et nos jobs Spark/Hive tournent sur nos serveurs. On veut les passer chez AWS sans modifier le code, puis alimenter des tableaux de bord pour les métiers. »",
+  "contraintes": [
+   "Applications Kafka existantes connectées sans changer le code",
+   "Jobs Spark et Hive existants, avec bibliothèques et configuration de cluster personnalisées",
+   "Entrepôt SQL pour de grosses jointures sur données historiques",
+   "Tableaux de bord sans serveur pour les métiers"
+  ],
+  "variantes": {
+   "kinesis-streams": {
+    "nom": "Kinesis Data Streams",
+    "parent": "amazon-kinesis"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Sur site",
+    "type": "externe",
+    "x": 0,
+    "z": 0.5,
+    "w": 6,
+    "d": 2
+   },
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 6.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 6,
+    "w": 9,
+    "d": 8,
+    "parent": "r"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "dc",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "datacenter"
+   },
+   {
+    "id": "k",
+    "nom": "Flux",
+    "x": 0,
+    "z": 3.4,
+    "zone": "v",
+    "accepte": [
+     "amazon-msk"
+    ]
+   },
+   {
+    "id": "tr",
+    "nom": "Traitement",
+    "x": 0,
+    "z": 5.8,
+    "zone": "v",
+    "accepte": [
+     "amazon-emr"
+    ]
+   },
+   {
+    "id": "dw",
+    "nom": "Entrepôt",
+    "x": 0,
+    "z": 8.2,
+    "zone": "v",
+    "accepte": [
+     "amazon-redshift"
+    ]
+   },
+   {
+    "id": "bi",
+    "nom": "Tableaux de bord",
+    "x": 0,
+    "z": 11,
+    "zone": "r",
+    "accepte": [
+     "amazon-quicksight"
+    ]
+   },
+   {
+    "id": "u",
+    "x": 0,
+    "z": 13,
+    "zone": "r",
+    "service": "utilisateurs"
+   }
+  ],
+  "liens": [
+   [
+    "dc",
+    "k"
+   ],
+   [
+    "k",
+    "tr"
+   ],
+   [
+    "tr",
+    "dw"
+   ],
+   [
+    "dw",
+    "bi"
+   ],
+   [
+    "bi",
+    "u"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Chaîne de données",
+    "chemin": [
+     "dc",
+     "k",
+     "tr",
+     "dw",
+     "bi",
+     "u"
+    ]
+   }
+  ],
+  "palette": [
+   "amazon-msk",
+   "amazon-emr",
+   "amazon-redshift",
+   "amazon-quicksight",
+   "kinesis-streams",
+   "aws-glue",
+   "amazon-athena",
+   "amazon-opensearch-service"
+  ],
+  "pieges": {
+   "kinesis-streams": "Kinesis Data Streams a sa propre API : les clients Kafka devraient être réécrits. MSK exécute Apache Kafka open source, donc le code Kafka existant fonctionne tel quel.",
+   "aws-glue": "Glue est un ETL Spark sans serveur, très bien pour de nouveaux jobs, mais ici on garde des jobs Hive/Spark avec bibliothèques et réglages de cluster sur mesure : EMR donne ce contrôle.",
+   "amazon-athena": "Athena interroge S3 à la demande ; il ne remplace pas un entrepôt optimisé pour de grosses jointures répétées sur données structurées.",
+   "amazon-opensearch-service": "OpenSearch sert la recherche et l'analyse de journaux ; ce n'est pas un entrepôt SQL pour des jointures sur historique."
+  },
+  "victoire": "MSK fait tourner Kafka sans toucher au code, EMR garde Spark/Hive à l'identique, Redshift sert les jointures lourdes et QuickSight publie les tableaux de bord.",
+  "doc": "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+ },
+ {
+  "id": "dn-09",
+  "domaine": 1,
+  "tache": "1.3",
+  "titre": "Données tierces : qui voit quelles colonnes ?",
+  "histoire": "« On s'abonne à des jeux de données externes et on les mélange avec nos ventes. Le marketing ne doit pas voir les colonnes d'e-mails, et je veux les mêmes règles partout. »",
+  "contraintes": [
+   "Acquérir des jeux de données de fournisseurs tiers par abonnement",
+   "Restreindre l'accès par colonne (ex. e-mail) selon l'équipe",
+   "Mêmes règles appliquées à Athena et Redshift Spectrum",
+   "Accès consultables dans les journaux d'audit"
+  ],
+  "variantes": {},
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 6,
+    "w": 10,
+    "d": 14
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "prov",
+    "x": -3.5,
+    "z": 0,
+    "zone": "r",
+    "service": "internet"
+   },
+   {
+    "id": "ana",
+    "x": 3.5,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "dx",
+    "nom": "Source tierce",
+    "x": -3.5,
+    "z": 3,
+    "zone": "r",
+    "accepte": [
+     "aws-data-exchange"
+    ]
+   },
+   {
+    "id": "at",
+    "x": 0,
+    "z": 3.5,
+    "zone": "r",
+    "service": "amazon-athena"
+   },
+   {
+    "id": "rs",
+    "x": 3.5,
+    "z": 3.5,
+    "zone": "r",
+    "service": "amazon-redshift"
+   },
+   {
+    "id": "s3",
+    "x": -3,
+    "z": 7,
+    "zone": "r",
+    "service": "amazon-s3"
+   },
+   {
+    "id": "lf",
+    "nom": "Gouvernance",
+    "x": 1,
+    "z": 6.5,
+    "zone": "r",
+    "accepte": [
+     "aws-lake-formation"
+    ]
+   },
+   {
+    "id": "gl",
+    "x": 4,
+    "z": 8.5,
+    "zone": "r",
+    "service": "aws-glue"
+   }
+  ],
+  "liens": [
+   [
+    "prov",
+    "dx"
+   ],
+   [
+    "dx",
+    "s3"
+   ],
+   [
+    "ana",
+    "at"
+   ],
+   [
+    "ana",
+    "rs"
+   ],
+   [
+    "at",
+    "lf"
+   ],
+   [
+    "rs",
+    "lf"
+   ],
+   [
+    "lf",
+    "s3"
+   ],
+   [
+    "lf",
+    "gl"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Acquisition",
+    "chemin": [
+     "prov",
+     "dx",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Athena",
+    "chemin": [
+     "ana",
+     "at",
+     "lf",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Spectrum",
+    "chemin": [
+     "ana",
+     "rs",
+     "lf",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Catalogue",
+    "chemin": [
+     "lf",
+     "gl"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-data-exchange",
+   "aws-lake-formation",
+   "aws-iam",
+   "amazon-macie",
+   "amazon-appflow",
+   "aws-kms",
+   "aws-datasync"
+  ],
+  "pieges": {
+   "aws-iam": "Les politiques IAM contrôlent les actions et les objets S3, pas les colonnes ou lignes d'une table partagée entre moteurs ; Lake Formation ajoute ce niveau fin de façon centralisée.",
+   "amazon-macie": "Macie découvre et signale les données sensibles (PII) dans S3 ; il ne fait pas appliquer des règles d'accès par colonne.",
+   "amazon-appflow": "AppFlow transfère des données entre applications SaaS et AWS ; il ne gère pas l'abonnement à des jeux de données de fournisseurs tiers ni les permissions.",
+   "aws-kms": "KMS gère les clés de chiffrement : chiffrer ne décide pas qui lit quelle colonne.",
+   "aws-datasync": "DataSync déplace de gros volumes depuis ou vers du stockage (surtout sur site) ; il ne donne pas accès à un catalogue de données tierces."
+  },
+  "victoire": "Data Exchange amène les jeux de données tiers dans S3, et Lake Formation applique des permissions colonne/ligne uniques à Athena et Redshift Spectrum, avec audit CloudTrail.",
+  "doc": "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html"
+ },
+ {
+  "id": "dn-10",
+  "domaine": 2,
+  "tache": "2.1",
+  "titre": "Quatre usages, quatre bases adaptées",
+  "histoire": "« Nos microservices ont chacun un besoin différent : relations entre clients, profils JSON, séries issues de nos anciens serveurs Cassandra et un journal d'audit. Je ne veux pas tout mettre dans la même base. »",
+  "contraintes": [
+   "Parcourir des relations d'amitié sur plusieurs niveaux (graphe)",
+   "Profils JSON, applications écrites avec des pilotes MongoDB",
+   "Code Cassandra (CQL) existant à conserver",
+   "Journal d'audit en ajout seul, interrogeable en SQL, sur un service toujours supporté"
+  ],
+  "variantes": {
+   "aurora-pg": {
+    "nom": "Aurora PostgreSQL",
+    "parent": "amazon-aurora"
+   }
+  },
+  "zones": [
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 6.5,
+    "w": 10,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 8,
+    "w": 9,
+    "d": 8,
+    "parent": "r"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "r",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "api",
+    "x": 0,
+    "z": 2.2,
+    "zone": "r",
+    "service": "amazon-api-gateway"
+   },
+   {
+    "id": "fg",
+    "x": 0,
+    "z": 5,
+    "zone": "v",
+    "service": "aws-fargate"
+   },
+   {
+    "id": "g",
+    "nom": "Relations",
+    "x": -3.3,
+    "z": 7.5,
+    "zone": "v",
+    "accepte": [
+     "amazon-neptune"
+    ]
+   },
+   {
+    "id": "d",
+    "nom": "Profils",
+    "x": 0,
+    "z": 7.5,
+    "zone": "v",
+    "accepte": [
+     "amazon-documentdb"
+    ]
+   },
+   {
+    "id": "c",
+    "nom": "Séries",
+    "x": 3.3,
+    "z": 7.5,
+    "zone": "v",
+    "accepte": [
+     "amazon-keyspaces"
+    ]
+   },
+   {
+    "id": "l",
+    "nom": "Journal d'audit",
+    "x": -1.7,
+    "z": 10.2,
+    "zone": "v",
+    "accepte": [
+     "aurora-pg"
+    ]
+   },
+   {
+    "id": "o",
+    "x": 1.7,
+    "z": 10.2,
+    "zone": "v",
+    "service": "amazon-rds"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "api"
+   ],
+   [
+    "api",
+    "fg"
+   ],
+   [
+    "fg",
+    "g"
+   ],
+   [
+    "fg",
+    "d"
+   ],
+   [
+    "fg",
+    "c"
+   ],
+   [
+    "fg",
+    "l"
+   ],
+   [
+    "fg",
+    "o"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Graphe",
+    "chemin": [
+     "u",
+     "api",
+     "fg",
+     "g"
+    ]
+   },
+   {
+    "nom": "Profils",
+    "chemin": [
+     "u",
+     "api",
+     "fg",
+     "d"
+    ]
+   },
+   {
+    "nom": "Séries",
+    "chemin": [
+     "u",
+     "api",
+     "fg",
+     "c"
+    ]
+   },
+   {
+    "nom": "Audit",
+    "chemin": [
+     "u",
+     "api",
+     "fg",
+     "l"
+    ]
+   },
+   {
+    "nom": "Commandes",
+    "chemin": [
+     "u",
+     "api",
+     "fg",
+     "o"
+    ]
+   }
+  ],
+  "palette": [
+   "amazon-neptune",
+   "amazon-documentdb",
+   "amazon-keyspaces",
+   "aurora-pg",
+   "amazon-qldb",
+   "amazon-dynamodb",
+   "amazon-redshift"
+  ],
+  "pieges": {
+   "amazon-qldb": "QLDB, base de registre, a été retiré le 31/07/2025 : on ne le choisit plus. AWS recommande de migrer vers Aurora PostgreSQL pour ce type de journal.",
+   "amazon-dynamodb": "DynamoDB (clé-valeur) n'est ni un graphe, ni compatible MongoDB ou Cassandra, ni SQL : il ne couvre aucun de ces quatre besoins sans réécriture.",
+   "amazon-redshift": "Redshift est un entrepôt analytique par lots ; il ne sert pas de base transactionnelle de microservice ni de journal en ajout seul."
+  },
+  "victoire": "Neptune pour les graphes, DocumentDB pour MongoDB, Keyspaces pour Cassandra, et Aurora PostgreSQL pour le journal d'audit, successeur recommandé de QLDB retiré ; les commandes relationnelles restent sur RDS.",
+  "doc": "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html"
+ }
+]

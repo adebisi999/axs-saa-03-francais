@@ -1,0 +1,930 @@
+{
+ "services": [
+  {
+   "id": "amazon-athena",
+   "nom": "Amazon Athena",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "aws-data-exchange",
+   "nom": "AWS Data Exchange",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "aws-data-pipeline",
+   "nom": "AWS Data Pipeline",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-emr",
+   "nom": "Amazon EMR",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "aws-glue",
+   "nom": "AWS Glue",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-kinesis",
+   "nom": "Amazon Kinesis",
+   "categorie": "Analytique",
+   "glyphe": "stream",
+   "portee": "region"
+  },
+  {
+   "id": "aws-lake-formation",
+   "nom": "AWS Lake Formation",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-msk",
+   "nom": "Amazon MSK",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-opensearch-service",
+   "nom": "Amazon OpenSearch Service",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-quicksight",
+   "nom": "Amazon QuickSight",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-redshift",
+   "nom": "Amazon Redshift",
+   "categorie": "Analytique",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-appflow",
+   "nom": "Amazon AppFlow",
+   "categorie": "Intégration d'applications",
+   "glyphe": "queue",
+   "portee": "region"
+  },
+  {
+   "id": "aws-appsync",
+   "nom": "AWS AppSync",
+   "categorie": "Intégration d'applications",
+   "glyphe": "queue",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-eventbridge",
+   "nom": "Amazon EventBridge",
+   "categorie": "Intégration d'applications",
+   "glyphe": "queue",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-mq",
+   "nom": "Amazon MQ",
+   "categorie": "Intégration d'applications",
+   "glyphe": "queue",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-sns",
+   "nom": "Amazon SNS",
+   "categorie": "Intégration d'applications",
+   "glyphe": "bell",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-sqs",
+   "nom": "Amazon SQS",
+   "categorie": "Intégration d'applications",
+   "glyphe": "queue",
+   "portee": "region"
+  },
+  {
+   "id": "aws-step-functions",
+   "nom": "AWS Step Functions",
+   "categorie": "Intégration d'applications",
+   "glyphe": "queue",
+   "portee": "region"
+  },
+  {
+   "id": "aws-budgets",
+   "nom": "AWS Budgets",
+   "categorie": "Gestion des coûts",
+   "glyphe": "coin",
+   "portee": "region"
+  },
+  {
+   "id": "aws-cost-and-usage-report",
+   "nom": "AWS Cost and Usage Report",
+   "categorie": "Gestion des coûts",
+   "glyphe": "coin",
+   "portee": "region"
+  },
+  {
+   "id": "aws-cost-explorer",
+   "nom": "AWS Cost Explorer",
+   "categorie": "Gestion des coûts",
+   "glyphe": "coin",
+   "portee": "region"
+  },
+  {
+   "id": "savings-plans",
+   "nom": "Savings Plans",
+   "categorie": "Gestion des coûts",
+   "glyphe": "coin",
+   "portee": "region"
+  },
+  {
+   "id": "aws-batch",
+   "nom": "AWS Batch",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-ec2",
+   "nom": "Amazon EC2",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "zone"
+  },
+  {
+   "id": "amazon-ec2-auto-scaling",
+   "nom": "Amazon EC2 Auto Scaling",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "region"
+  },
+  {
+   "id": "aws-elastic-beanstalk",
+   "nom": "AWS Elastic Beanstalk",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "region"
+  },
+  {
+   "id": "aws-outposts",
+   "nom": "AWS Outposts",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "zone"
+  },
+  {
+   "id": "aws-serverless-application-repository",
+   "nom": "AWS Serverless Application Repository",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "region"
+  },
+  {
+   "id": "vmware-cloud-on-aws",
+   "nom": "VMware Cloud on AWS",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "region"
+  },
+  {
+   "id": "aws-wavelength",
+   "nom": "AWS Wavelength",
+   "categorie": "Calcul",
+   "glyphe": "server",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-ecs-anywhere",
+   "nom": "Amazon ECS Anywhere",
+   "categorie": "Conteneurs",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-eks-anywhere",
+   "nom": "Amazon EKS Anywhere",
+   "categorie": "Conteneurs",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-eks-distro",
+   "nom": "Amazon EKS Distro",
+   "categorie": "Conteneurs",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-ecr",
+   "nom": "Amazon ECR",
+   "categorie": "Conteneurs",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-ecs",
+   "nom": "Amazon ECS",
+   "categorie": "Conteneurs",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-eks",
+   "nom": "Amazon EKS",
+   "categorie": "Conteneurs",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-aurora",
+   "nom": "Amazon Aurora",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-aurora-serverless",
+   "nom": "Amazon Aurora Serverless",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-documentdb",
+   "nom": "Amazon DocumentDB",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-dynamodb",
+   "nom": "Amazon DynamoDB",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-elasticache",
+   "nom": "Amazon ElastiCache",
+   "categorie": "Bases de données",
+   "glyphe": "bolt",
+   "portee": "zone"
+  },
+  {
+   "id": "amazon-keyspaces",
+   "nom": "Amazon Keyspaces",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-neptune",
+   "nom": "Amazon Neptune",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-qldb",
+   "nom": "Amazon QLDB",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "region",
+   "retire": "fin de support le 31 juillet 2025"
+  },
+  {
+   "id": "amazon-rds",
+   "nom": "Amazon RDS",
+   "categorie": "Bases de données",
+   "glyphe": "db",
+   "portee": "zone"
+  },
+  {
+   "id": "aws-x-ray",
+   "nom": "AWS X-Ray",
+   "categorie": "Outils de développement",
+   "glyphe": "tool",
+   "portee": "region"
+  },
+  {
+   "id": "aws-amplify",
+   "nom": "AWS Amplify",
+   "categorie": "Web et mobile",
+   "glyphe": "cloud",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-api-gateway",
+   "nom": "Amazon API Gateway",
+   "categorie": "Web et mobile",
+   "glyphe": "route",
+   "portee": "region"
+  },
+  {
+   "id": "aws-device-farm",
+   "nom": "AWS Device Farm",
+   "categorie": "Web et mobile",
+   "glyphe": "cloud",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-pinpoint",
+   "nom": "Amazon Pinpoint",
+   "categorie": "Web et mobile",
+   "glyphe": "cloud",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-comprehend",
+   "nom": "Amazon Comprehend",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-forecast",
+   "nom": "Amazon Forecast",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region",
+   "retire": "fermé aux nouveaux clients"
+  },
+  {
+   "id": "amazon-fraud-detector",
+   "nom": "Amazon Fraud Detector",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-kendra",
+   "nom": "Amazon Kendra",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-lex",
+   "nom": "Amazon Lex",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-polly",
+   "nom": "Amazon Polly",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-rekognition",
+   "nom": "Amazon Rekognition",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-sagemaker",
+   "nom": "Amazon SageMaker",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-textract",
+   "nom": "Amazon Textract",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-transcribe",
+   "nom": "Amazon Transcribe",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-translate",
+   "nom": "Amazon Translate",
+   "categorie": "Machine learning",
+   "glyphe": "brain",
+   "portee": "region"
+  },
+  {
+   "id": "aws-auto-scaling",
+   "nom": "AWS Auto Scaling",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-cloudformation",
+   "nom": "AWS CloudFormation",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "doc",
+   "portee": "region"
+  },
+  {
+   "id": "aws-cloudtrail",
+   "nom": "AWS CloudTrail",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "doc",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-cloudwatch",
+   "nom": "Amazon CloudWatch",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "chart",
+   "portee": "region"
+  },
+  {
+   "id": "aws-cli",
+   "nom": "AWS CLI",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-compute-optimizer",
+   "nom": "AWS Compute Optimizer",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-config",
+   "nom": "AWS Config",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "doc",
+   "portee": "region"
+  },
+  {
+   "id": "aws-control-tower",
+   "nom": "AWS Control Tower",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "tree",
+   "portee": "region"
+  },
+  {
+   "id": "aws-health-dashboard",
+   "nom": "AWS Health Dashboard",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-license-manager",
+   "nom": "AWS License Manager",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-managed-grafana",
+   "nom": "Amazon Managed Grafana",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-managed-service-for-prometheus",
+   "nom": "Amazon Managed Service for Prometheus",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-management-console",
+   "nom": "AWS Management Console",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-organizations",
+   "nom": "AWS Organizations",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "tree",
+   "portee": "global"
+  },
+  {
+   "id": "aws-proton",
+   "nom": "AWS Proton",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-service-catalog",
+   "nom": "AWS Service Catalog",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-systems-manager",
+   "nom": "AWS Systems Manager",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-trusted-advisor",
+   "nom": "AWS Trusted Advisor",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "aws-well-architected-tool",
+   "nom": "AWS Well-Architected Tool",
+   "categorie": "Gestion et gouvernance",
+   "glyphe": "gear",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-elastic-transcoder",
+   "nom": "Amazon Elastic Transcoder",
+   "categorie": "Médias",
+   "glyphe": "stream",
+   "portee": "region",
+   "retire": "remplacé par AWS Elemental MediaConvert"
+  },
+  {
+   "id": "amazon-kinesis-video-streams",
+   "nom": "Amazon Kinesis Video Streams",
+   "categorie": "Médias",
+   "glyphe": "stream",
+   "portee": "region"
+  },
+  {
+   "id": "aws-application-discovery-service",
+   "nom": "AWS Application Discovery Service",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-application-migration-service",
+   "nom": "AWS Application Migration Service",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-dms",
+   "nom": "AWS DMS",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-datasync",
+   "nom": "AWS DataSync",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-migration-hub",
+   "nom": "AWS Migration Hub",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-snow-family",
+   "nom": "AWS Snow Family",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-transfer-family",
+   "nom": "AWS Transfer Family",
+   "categorie": "Migration et transfert",
+   "glyphe": "move",
+   "portee": "region"
+  },
+  {
+   "id": "aws-client-vpn",
+   "nom": "AWS Client VPN",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "lock",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-cloudfront",
+   "nom": "Amazon CloudFront",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "cloud",
+   "portee": "global"
+  },
+  {
+   "id": "aws-direct-connect",
+   "nom": "AWS Direct Connect",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "net",
+   "portee": "region"
+  },
+  {
+   "id": "elastic-load-balancing",
+   "nom": "Elastic Load Balancing",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "lb",
+   "portee": "region"
+  },
+  {
+   "id": "aws-global-accelerator",
+   "nom": "AWS Global Accelerator",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "route",
+   "portee": "global"
+  },
+  {
+   "id": "aws-privatelink",
+   "nom": "AWS PrivateLink",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "lock",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-route-53",
+   "nom": "Amazon Route 53",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "route",
+   "portee": "global"
+  },
+  {
+   "id": "aws-site-to-site-vpn",
+   "nom": "AWS Site-to-Site VPN",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "lock",
+   "portee": "region"
+  },
+  {
+   "id": "aws-transit-gateway",
+   "nom": "AWS Transit Gateway",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "net",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-vpc",
+   "nom": "Amazon VPC",
+   "categorie": "Réseau et diffusion de contenu",
+   "glyphe": "net",
+   "portee": "region"
+  },
+  {
+   "id": "aws-artifact",
+   "nom": "AWS Artifact",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-audit-manager",
+   "nom": "AWS Audit Manager",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-certificate-manager",
+   "nom": "AWS Certificate Manager",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "key",
+   "portee": "region"
+  },
+  {
+   "id": "aws-cloudhsm",
+   "nom": "AWS CloudHSM",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "key",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-cognito",
+   "nom": "Amazon Cognito",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "user",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-detective",
+   "nom": "Amazon Detective",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-directory-service",
+   "nom": "AWS Directory Service",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "user",
+   "portee": "region"
+  },
+  {
+   "id": "aws-firewall-manager",
+   "nom": "AWS Firewall Manager",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "wall",
+   "portee": "global"
+  },
+  {
+   "id": "amazon-guardduty",
+   "nom": "Amazon GuardDuty",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-iam-identity-center",
+   "nom": "AWS IAM Identity Center",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "user",
+   "portee": "global"
+  },
+  {
+   "id": "aws-iam",
+   "nom": "AWS IAM",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "user",
+   "portee": "global"
+  },
+  {
+   "id": "amazon-inspector",
+   "nom": "Amazon Inspector",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-kms",
+   "nom": "AWS KMS",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "key",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-macie",
+   "nom": "Amazon Macie",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-network-firewall",
+   "nom": "AWS Network Firewall",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "wall",
+   "portee": "region"
+  },
+  {
+   "id": "aws-ram",
+   "nom": "AWS RAM",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-secrets-manager",
+   "nom": "AWS Secrets Manager",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "key",
+   "portee": "region"
+  },
+  {
+   "id": "aws-security-hub",
+   "nom": "AWS Security Hub",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "region"
+  },
+  {
+   "id": "aws-shield",
+   "nom": "AWS Shield",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "shield",
+   "portee": "global"
+  },
+  {
+   "id": "aws-waf",
+   "nom": "AWS WAF",
+   "categorie": "Sécurité, identité et conformité",
+   "glyphe": "wall",
+   "portee": "global"
+  },
+  {
+   "id": "aws-fargate",
+   "nom": "AWS Fargate",
+   "categorie": "Serverless",
+   "glyphe": "box",
+   "portee": "region"
+  },
+  {
+   "id": "aws-lambda",
+   "nom": "AWS Lambda",
+   "categorie": "Serverless",
+   "glyphe": "bolt",
+   "portee": "region"
+  },
+  {
+   "id": "aws-backup",
+   "nom": "AWS Backup",
+   "categorie": "Stockage",
+   "glyphe": "disk",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-ebs",
+   "nom": "Amazon EBS",
+   "categorie": "Stockage",
+   "glyphe": "disk",
+   "portee": "zone"
+  },
+  {
+   "id": "amazon-efs",
+   "nom": "Amazon EFS",
+   "categorie": "Stockage",
+   "glyphe": "folder",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-fsx",
+   "nom": "Amazon FSx",
+   "categorie": "Stockage",
+   "glyphe": "folder",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-s3",
+   "nom": "Amazon S3",
+   "categorie": "Stockage",
+   "glyphe": "bucket",
+   "portee": "region"
+  },
+  {
+   "id": "amazon-s3-glacier",
+   "nom": "Amazon S3 Glacier",
+   "categorie": "Stockage",
+   "glyphe": "bucket",
+   "portee": "region"
+  },
+  {
+   "id": "aws-storage-gateway",
+   "nom": "AWS Storage Gateway",
+   "categorie": "Stockage",
+   "glyphe": "move",
+   "portee": "region"
+  }
+ ],
+ "externes": [
+  {
+   "id": "utilisateurs",
+   "nom": "Utilisateurs",
+   "glyphe": "user"
+  },
+  {
+   "id": "internet",
+   "nom": "Internet",
+   "glyphe": "cloud"
+  },
+  {
+   "id": "datacenter",
+   "nom": "Datacenter sur site",
+   "glyphe": "server"
+  },
+  {
+   "id": "appareils",
+   "nom": "Appareils / capteurs",
+   "glyphe": "stream"
+  },
+  {
+   "id": "application",
+   "nom": "Application",
+   "glyphe": "box"
+  }
+ ]
+}

@@ -1,0 +1,1413 @@
+[
+{
+"id": "ca-01",
+"domaine": 4,
+"tache": "4.2",
+"titre": "Trois charges, trois façons de payer EC2",
+"histoire": "« Notre site tourne jour et nuit toute l'année, nos rendus vidéo se relancent sans problème s'ils sont coupés, et l'équipe projet veut un banc d'essai pour deux semaines seulement. La facture EC2 explose. »",
+"contraintes": [
+"Le site web garde une capacité stable 24 h/24 pendant 3 ans : s'engager pour payer moins",
+"Les rendus par lots tolèrent une interruption de 2 minutes : viser la réduction maximale",
+"Le banc d'essai dure 2 semaines : aucun engagement, facturation à la seconde"
+],
+"variantes": {
+"ec2-spot": {
+"nom": "EC2 Spot",
+"parent": "amazon-ec2"
+},
+"ec2-reserved": {
+"nom": "EC2 Instances réservées",
+"parent": "amazon-ec2"
+},
+"ec2-ondemand": {
+"nom": "EC2 à la demande",
+"parent": "amazon-ec2"
+},
+"ec2-dedicated": {
+"nom": "EC2 Dedicated Host",
+"parent": "amazon-ec2"
+}
+},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "u",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "utilisateurs"
+},
+{
+"id": "lb",
+"x": 0,
+"z": 3,
+"zone": "v",
+"service": "elastic-load-balancing"
+},
+{
+"id": "web",
+"nom": "Site permanent",
+"x": -3,
+"z": 5.5,
+"zone": "v",
+"accepte": [
+"ec2-reserved"
+]
+},
+{
+"id": "test",
+"nom": "Banc d'essai 2 semaines",
+"x": 0,
+"z": 5.5,
+"zone": "v",
+"accepte": [
+"ec2-ondemand"
+]
+},
+{
+"id": "q",
+"x": 3,
+"z": 5.5,
+"zone": "v",
+"service": "amazon-sqs"
+},
+{
+"id": "rend",
+"nom": "Rendus vidéo par lots",
+"x": 3,
+"z": 8,
+"zone": "v",
+"accepte": [
+"ec2-spot"
+]
+},
+{
+"id": "s3",
+"x": 0,
+"z": 9.5,
+"zone": "v",
+"service": "amazon-s3"
+}
+],
+"liens": [
+[
+"u",
+"lb"
+],
+[
+"lb",
+"web"
+],
+[
+"web",
+"q"
+],
+[
+"q",
+"rend"
+],
+[
+"rend",
+"s3"
+],
+[
+"lb",
+"test"
+],
+[
+"test",
+"s3"
+]
+],
+"flux": [
+{
+"nom": "Site et rendus",
+"chemin": [
+"u",
+"lb",
+"web",
+"q",
+"rend",
+"s3"
+]
+},
+{
+"nom": "Banc d'essai",
+"chemin": [
+"u",
+"lb",
+"test",
+"s3"
+]
+}
+],
+"palette": [
+"ec2-spot",
+"ec2-reserved",
+"ec2-ondemand",
+"ec2-dedicated",
+"savings-plans"
+],
+"pieges": {
+"ec2-dedicated": "Un Dedicated Host réserve un serveur physique entier : utile pour des licences liées au socket ou la conformité, mais plus cher et inutile ici.",
+"savings-plans": "Les Savings Plans sont un engagement de dépense ($/heure) qui réduit la facture, pas un type d'instance qu'on place sur le plan ; ils s'appliquent par-dessus les instances déjà choisies."
+},
+"victoire": "Instances réservées pour la base stable engagée 3 ans, Spot pour les rendus interruptibles, à la demande pour le banc d'essai court sans engagement.",
+"doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html"
+},
+{
+"id": "ca-02",
+"domaine": 2,
+"tache": "2.2",
+"titre": "Un pilotage unique de la capacité",
+"histoire": "« Nos serveurs web et notre table de commandes doivent suivre la charge de la journée, et si une zone tombe on ne veut rien perdre. »",
+"contraintes": [
+"Les serveurs web s'ajustent à la charge sur deux zones de disponibilité",
+"La capacité des serveurs ET de la table DynamoDB se règle depuis un seul plan de mise à l'échelle",
+"Le trafic doit survivre à la panne d'une zone"
+],
+"variantes": {
+"alb": {
+"nom": "Application Load Balancer",
+"parent": "elastic-load-balancing"
+},
+"nlb": {
+"nom": "Network Load Balancer",
+"parent": "elastic-load-balancing"
+},
+"ec2-seule": {
+"nom": "Une seule instance EC2",
+"parent": "amazon-ec2"
+}
+},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+},
+{
+"id": "a",
+"nom": "Zone A",
+"type": "az",
+"parent": "v",
+"x": -2.2,
+"z": 7,
+"w": 4,
+"d": 6
+},
+{
+"id": "b",
+"nom": "Zone B",
+"type": "az",
+"parent": "v",
+"x": 2.2,
+"z": 7,
+"w": 4,
+"d": 6
+}
+],
+"noeuds": [
+{
+"id": "u",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "utilisateurs"
+},
+{
+"id": "lb",
+"nom": "Répartiteur",
+"x": 0,
+"z": 3.5,
+"zone": "v",
+"accepte": [
+"alb"
+]
+},
+{
+"id": "ca",
+"nom": "Serveurs A",
+"x": -2.2,
+"z": 6.5,
+"zone": "a",
+"accepte": [
+"amazon-ec2-auto-scaling"
+]
+},
+{
+"id": "cb",
+"nom": "Serveurs B",
+"x": 2.2,
+"z": 6.5,
+"zone": "b",
+"accepte": [
+"amazon-ec2-auto-scaling"
+]
+},
+{
+"id": "db",
+"x": 0,
+"z": 9.5,
+"zone": "v",
+"service": "amazon-dynamodb"
+},
+{
+"id": "plan",
+"nom": "Plan de mise à l'échelle",
+"x": -4.2,
+"z": 9.5,
+"zone": "v",
+"accepte": [
+"aws-auto-scaling"
+]
+}
+],
+"liens": [
+[
+"u",
+"lb"
+],
+[
+"lb",
+"ca"
+],
+[
+"lb",
+"cb"
+],
+[
+"ca",
+"db"
+],
+[
+"cb",
+"db"
+],
+[
+"plan",
+"ca"
+],
+[
+"plan",
+"cb"
+],
+[
+"plan",
+"db"
+]
+],
+"flux": [
+{
+"nom": "Via A",
+"chemin": [
+"u",
+"lb",
+"ca",
+"db"
+]
+},
+{
+"nom": "Via B",
+"chemin": [
+"u",
+"lb",
+"cb",
+"db"
+]
+},
+{
+"nom": "Pilotage",
+"chemin": [
+"plan",
+"ca",
+"db"
+]
+}
+],
+"palette": [
+"alb",
+"nlb",
+"ec2-seule",
+"amazon-ec2-auto-scaling",
+"aws-auto-scaling",
+"aws-cloudformation"
+],
+"pieges": {
+"nlb": "Le NLB travaille en couche 4 et convient au TCP/UDP à très haut débit ; ici rien ne justifie de renoncer au routage HTTP de l'ALB.",
+"ec2-seule": "Une instance seule ne suit pas la charge et disparaît avec sa zone.",
+"aws-cloudformation": "CloudFormation provisionne des ressources de façon déclarative ; il n'ajuste pas la capacité en continu selon la charge."
+},
+"victoire": "L'ALB répartit entre deux zones, EC2 Auto Scaling ajoute ou retire des instances, et AWS Auto Scaling coordonne un plan commun serveurs + table DynamoDB.",
+"doc": "https://docs.aws.amazon.com/autoscaling/plans/userguide/what-is-a-scaling-plan.html",
+"panne": {
+"zone": "a",
+"texte": "Zone A en panne : l'ALB route tout vers la zone B ; le plan continue d'ajuster les serveurs restants et la table.",
+"flux": [
+[
+"u",
+"lb",
+"cb",
+"db"
+],
+[
+"plan",
+"cb",
+"db"
+]
+]
+}
+},
+{
+"id": "ca-03",
+"domaine": 3,
+"tache": "3.2",
+"titre": "Lambda, Fargate ou Batch ?",
+"histoire": "« Chaque image déposée doit être réduite en quelques secondes, une API interne en conteneur reste toujours en ligne, et chaque nuit nous lançons des milliers d'analyses de plusieurs heures. »",
+"contraintes": [
+"Réduction d'image déclenchée à chaque dépôt, quelques secondes, aucun serveur",
+"API interne en conteneur disponible en permanence, sans gérer d'instances",
+"Des milliers de jobs de plusieurs heures avec files, priorités et dépendances"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "u",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "utilisateurs"
+},
+{
+"id": "s3",
+"x": -3,
+"z": 3,
+"zone": "r",
+"service": "amazon-s3"
+},
+{
+"id": "img",
+"nom": "Réduction d'image",
+"x": -3,
+"z": 6,
+"zone": "v",
+"accepte": [
+"aws-lambda"
+]
+},
+{
+"id": "db",
+"x": -3,
+"z": 9,
+"zone": "v",
+"service": "amazon-dynamodb"
+},
+{
+"id": "api",
+"nom": "API conteneur permanente",
+"x": 0,
+"z": 6,
+"zone": "v",
+"accepte": [
+"aws-fargate"
+]
+},
+{
+"id": "lot",
+"nom": "Analyses nocturnes",
+"x": 3,
+"z": 6,
+"zone": "v",
+"accepte": [
+"aws-batch"
+]
+},
+{
+"id": "res",
+"x": 3,
+"z": 9,
+"zone": "v",
+"service": "amazon-s3"
+}
+],
+"liens": [
+[
+"u",
+"s3"
+],
+[
+"s3",
+"img"
+],
+[
+"img",
+"db"
+],
+[
+"u",
+"api"
+],
+[
+"api",
+"db"
+],
+[
+"u",
+"lot"
+],
+[
+"lot",
+"res"
+]
+],
+"flux": [
+{
+"nom": "Images",
+"chemin": [
+"u",
+"s3",
+"img",
+"db"
+]
+},
+{
+"nom": "API",
+"chemin": [
+"u",
+"api",
+"db"
+]
+},
+{
+"nom": "Analyses",
+"chemin": [
+"u",
+"lot",
+"res"
+]
+}
+],
+"palette": [
+"aws-lambda",
+"aws-fargate",
+"aws-batch",
+"amazon-ec2",
+"aws-step-functions"
+],
+"pieges": {
+"amazon-ec2": "Des instances EC2 brutes obligent à gérer, patcher et dimensionner le parc ; or le besoin demande des services sans serveur ou gérés.",
+"aws-step-functions": "Step Functions orchestre des étapes en workflow mais n'exécute pas le calcul lui-même ; il faut toujours un service de calcul derrière."
+},
+"victoire": "Lambda convient aux traitements courts pilotés par événement, Fargate à un conteneur permanent sans serveur à gérer, et Batch planifie des milliers de jobs longs avec files d'attente et priorités.",
+"doc": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+},
+{
+"id": "ca-04",
+"domaine": 1,
+"tache": "1.2",
+"titre": "Des images de conteneurs de confiance",
+"histoire": "« Nos conteneurs tournent sur ECS, mais personne ne vérifie les vulnérabilités des images et les mots de passe de base sont dans les variables d'environnement. »",
+"contraintes": [
+"Stocker les images dans un registre privé avec analyse de vulnérabilités",
+"Aucune instance à patcher ni accès SSH : capacité sans serveur pour les tâches ECS",
+"Les identifiants de base de données sont stockés et renouvelés automatiquement"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "u",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "utilisateurs"
+},
+{
+"id": "lb",
+"x": 0,
+"z": 3,
+"zone": "v",
+"service": "elastic-load-balancing"
+},
+{
+"id": "ecs",
+"x": 0,
+"z": 5.5,
+"zone": "v",
+"service": "amazon-ecs"
+},
+{
+"id": "run",
+"nom": "Capacité d'exécution",
+"x": 0,
+"z": 8,
+"zone": "v",
+"accepte": [
+"aws-fargate"
+]
+},
+{
+"id": "reg",
+"nom": "Registre d'images",
+"x": -3.5,
+"z": 8,
+"zone": "v",
+"accepte": [
+"amazon-ecr"
+]
+},
+{
+"id": "sec",
+"nom": "Identifiants de base",
+"x": 3.5,
+"z": 8,
+"zone": "v",
+"accepte": [
+"aws-secrets-manager"
+]
+},
+{
+"id": "db",
+"x": 0,
+"z": 10,
+"zone": "v",
+"service": "amazon-rds"
+}
+],
+"liens": [
+[
+"u",
+"lb"
+],
+[
+"lb",
+"ecs"
+],
+[
+"ecs",
+"run"
+],
+[
+"reg",
+"run"
+],
+[
+"sec",
+"run"
+],
+[
+"run",
+"db"
+]
+],
+"flux": [
+{
+"nom": "Requête",
+"chemin": [
+"u",
+"lb",
+"ecs",
+"run",
+"db"
+]
+},
+{
+"nom": "Image",
+"chemin": [
+"reg",
+"run"
+]
+},
+{
+"nom": "Secret",
+"chemin": [
+"sec",
+"run",
+"db"
+]
+}
+],
+"palette": [
+"amazon-ecr",
+"amazon-s3",
+"aws-fargate",
+"amazon-ec2",
+"aws-secrets-manager",
+"aws-kms"
+],
+"pieges": {
+"amazon-s3": "S3 stocke des objets mais n'est pas un registre OCI : pas de gestion des tags d'image, ni d'analyse de vulnérabilités intégrée.",
+"amazon-ec2": "Des instances EC2 pour ECS imposent patchs et durcissement de l'OS ; Fargate retire cette charge.",
+"aws-kms": "KMS gère des clés de chiffrement ; il ne stocke pas les identifiants applicatifs ni ne les renouvelle, ce que fait Secrets Manager."
+},
+"victoire": "ECR garde et analyse les images, Fargate supprime la gestion des hôtes, Secrets Manager stocke et fait tourner les identifiants.",
+"doc": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html"
+},
+{
+"id": "ca-05",
+"domaine": 1,
+"tache": "1.1",
+"titre": "Kubernetes sans nœuds à gérer",
+"histoire": "« Nos développeurs maîtrisent Kubernetes et Helm, et refusent de changer d'orchestrateur ; la sécurité veut des droits IAM minimaux par application et plus de nœuds à patcher. »",
+"contraintes": [
+"Conserver l'API Kubernetes et les charts Helm existants",
+"Chaque pod n'obtient que les droits IAM nécessaires",
+"Aucun nœud à administrer ni à patcher",
+"Images stockées dans un registre privé AWS"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "u",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "utilisateurs"
+},
+{
+"id": "lb",
+"x": 0,
+"z": 3,
+"zone": "v",
+"service": "elastic-load-balancing"
+},
+{
+"id": "k8s",
+"nom": "Plan de contrôle",
+"x": 0,
+"z": 5.5,
+"zone": "v",
+"accepte": [
+"amazon-eks"
+]
+},
+{
+"id": "pods",
+"nom": "Capacité des pods",
+"x": 0,
+"z": 8,
+"zone": "v",
+"accepte": [
+"aws-fargate"
+]
+},
+{
+"id": "reg",
+"nom": "Images",
+"x": -3.5,
+"z": 8,
+"zone": "v",
+"accepte": [
+"amazon-ecr"
+]
+},
+{
+"id": "db",
+"x": 0,
+"z": 10.2,
+"zone": "v",
+"service": "amazon-dynamodb"
+}
+],
+"liens": [
+[
+"u",
+"lb"
+],
+[
+"lb",
+"k8s"
+],
+[
+"k8s",
+"pods"
+],
+[
+"reg",
+"pods"
+],
+[
+"pods",
+"db"
+]
+],
+"flux": [
+{
+"nom": "Requête",
+"chemin": [
+"u",
+"lb",
+"k8s",
+"pods",
+"db"
+]
+},
+{
+"nom": "Image",
+"chemin": [
+"reg",
+"pods"
+]
+}
+],
+"palette": [
+"amazon-eks",
+"amazon-ecs",
+"aws-fargate",
+"aws-elastic-beanstalk",
+"amazon-ecr",
+"amazon-s3"
+],
+"pieges": {
+"amazon-ecs": "ECS est l'orchestrateur propre à AWS, plus simple mais sans API Kubernetes ni Helm ; les équipes devraient tout réécrire.",
+"aws-elastic-beanstalk": "Beanstalk déploie des applications web en PaaS (EC2, ELB, Auto Scaling) ; il n'orchestre pas des pods Kubernetes.",
+"amazon-s3": "S3 est un stockage d'objets, pas un registre d'images conteneurs."
+},
+"victoire": "EKS garde l'API Kubernetes et Helm, Fargate fait tourner les pods sans nœuds gérés, ECR héberge les images.",
+"doc": "https://docs.aws.amazon.com/eks/latest/userguide/fargate.html"
+},
+{
+"id": "ca-06",
+"domaine": 4,
+"tache": "4.2",
+"titre": "Rentabiliser trois salles serveurs",
+"histoire": "« Nos trois sites possèdent encore du matériel amorti : on veut y faire tourner des conteneurs sans racheter de capacité cloud, chaque équipe avec ses outils. »",
+"contraintes": [
+"Site 1 : équipe ECS qui veut garder ses task definitions et l'API ECS",
+"Site 2 : clusters Kubernetes avec outillage de cycle de vie fourni et supportable par AWS",
+"Site 3 : équipe qui installe elle-même Kubernetes avec son propre outillage, en reprenant la distribution utilisée par EKS"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 2,
+"z": 5,
+"w": 8,
+"d": 12
+},
+{
+"id": "dc",
+"nom": "Sites sur place",
+"type": "externe",
+"x": -4,
+"z": 5,
+"w": 3.5,
+"d": 12
+}
+],
+"noeuds": [
+{
+"id": "dc1",
+"x": -4,
+"z": 2,
+"zone": "dc",
+"service": "datacenter"
+},
+{
+"id": "s1",
+"nom": "Site 1",
+"x": -4,
+"z": 5,
+"zone": "dc",
+"accepte": [
+"amazon-ecs-anywhere"
+]
+},
+{
+"id": "s2",
+"nom": "Site 2",
+"x": -4,
+"z": 8,
+"zone": "dc",
+"accepte": [
+"amazon-eks-anywhere"
+]
+},
+{
+"id": "s3",
+"nom": "Site 3",
+"x": -4,
+"z": 11,
+"zone": "dc",
+"accepte": [
+"amazon-eks-distro"
+]
+},
+{
+"id": "ecr",
+"x": 2,
+"z": 5,
+"zone": "r",
+"service": "amazon-ecr"
+},
+{
+"id": "cost",
+"x": 2,
+"z": 8,
+"zone": "r",
+"service": "aws-cost-explorer"
+}
+],
+"liens": [
+[
+"dc1",
+"s1"
+],
+[
+"dc1",
+"s2"
+],
+[
+"dc1",
+"s3"
+],
+[
+"s1",
+"ecr"
+],
+[
+"s2",
+"ecr"
+],
+[
+"s3",
+"ecr"
+],
+[
+"ecr",
+"cost"
+]
+],
+"flux": [
+{
+"nom": "Site 1",
+"chemin": [
+"dc1",
+"s1",
+"ecr",
+"cost"
+]
+},
+{
+"nom": "Site 2",
+"chemin": [
+"dc1",
+"s2",
+"ecr"
+]
+},
+{
+"nom": "Site 3",
+"chemin": [
+"dc1",
+"s3",
+"ecr"
+]
+}
+],
+"palette": [
+"amazon-ecs-anywhere",
+"amazon-eks-anywhere",
+"amazon-eks-distro",
+"amazon-ecs",
+"amazon-eks",
+"aws-outposts"
+],
+"pieges": {
+"amazon-ecs": "ECS dans la région n'exécute pas de conteneurs sur vos propres serveurs ; seul ECS Anywhere enregistre du matériel externe.",
+"amazon-eks": "EKS géré s'exécute dans AWS ; pour des serveurs sur place il faut EKS Anywhere ou la distribution EKS Distro.",
+"aws-outposts": "Outposts est du matériel appartenant à AWS installé chez vous, à payer : le contraire de rentabiliser des serveurs déjà possédés."
+},
+"victoire": "ECS Anywhere étend l'API ECS au matériel existant, EKS Anywhere fournit des clusters Kubernetes avec outillage, EKS Distro apporte seulement la distribution à installer soi-même.",
+"doc": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-anywhere.html"
+},
+{
+"id": "ca-07",
+"domaine": 2,
+"tache": "2.1",
+"titre": "Un front livré en continu et un back sans serveur",
+"histoire": "« Notre application web doit être redéployée à chaque push Git avec un aperçu par branche, et le traitement des commandes doit encaisser des pics sans que personne gère de serveur. »",
+"contraintes": [
+"Hébergement du front avec déploiement continu depuis Git et aperçus par branche",
+"Traitement des commandes de quelques secondes, mise à l'échelle automatique, aucun serveur",
+"Couplage faible : API puis fonction puis table"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "u",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "utilisateurs"
+},
+{
+"id": "front",
+"nom": "Hébergement du front",
+"x": -3,
+"z": 3,
+"zone": "r",
+"accepte": [
+"aws-amplify"
+]
+},
+{
+"id": "api",
+"x": 3,
+"z": 3,
+"zone": "r",
+"service": "amazon-api-gateway"
+},
+{
+"id": "fn",
+"nom": "Traitement des commandes",
+"x": 3,
+"z": 6,
+"zone": "v",
+"accepte": [
+"aws-lambda"
+]
+},
+{
+"id": "db",
+"x": 3,
+"z": 9,
+"zone": "v",
+"service": "amazon-dynamodb"
+}
+],
+"liens": [
+[
+"u",
+"front"
+],
+[
+"u",
+"api"
+],
+[
+"api",
+"fn"
+],
+[
+"fn",
+"db"
+]
+],
+"flux": [
+{
+"nom": "Pages",
+"chemin": [
+"u",
+"front"
+]
+},
+{
+"nom": "Commandes",
+"chemin": [
+"u",
+"api",
+"fn",
+"db"
+]
+}
+],
+"palette": [
+"aws-amplify",
+"aws-elastic-beanstalk",
+"amazon-s3",
+"aws-lambda",
+"amazon-ec2"
+],
+"pieges": {
+"aws-elastic-beanstalk": "Beanstalk déploie une application complète sur des instances EC2 gérées ; il n'offre pas les aperçus par branche d'un hébergement front.",
+"amazon-s3": "S3 héberge des fichiers statiques mais n'apporte ni pipeline Git ni aperçu par branche prêt à l'emploi.",
+"amazon-ec2": "Des instances EC2 demandent dimensionnement et patchs ; la contrainte impose l'absence de serveur."
+},
+"victoire": "Amplify construit et publie le front à chaque push, Lambda traite les commandes à l'échelle sans serveur derrière API Gateway.",
+"doc": "https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html"
+},
+{
+"id": "ca-08",
+"domaine": 3,
+"tache": "3.4",
+"titre": "Un jeu en réalité augmentée sur la 5G",
+"histoire": "« Nos joueurs sont sur mobile 5G et la latence jusqu'à la région se voit à l'écran ; il faut rapprocher le calcul du réseau de l'opérateur. »",
+"contraintes": [
+"Latence de quelques millisecondes depuis les appareils 5G",
+"Le calcul doit tourner au bord du réseau de l'opérateur, en extension du VPC",
+"Le classement est lu en moins d'une milliseconde depuis un cache en mémoire, devant la table régionale des scores"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "m",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "appareils"
+},
+{
+"id": "edge",
+"nom": "Calcul en bordure 5G",
+"x": 0,
+"z": 4,
+"zone": "r",
+"accepte": [
+"aws-wavelength"
+]
+},
+{
+"id": "cache",
+"nom": "Classement en lecture rapide",
+"x": 0,
+"z": 6.5,
+"zone": "v",
+"accepte": [
+"amazon-elasticache"
+]
+},
+{
+"id": "db",
+"x": 0,
+"z": 9.5,
+"zone": "v",
+"service": "amazon-dynamodb"
+}
+],
+"liens": [
+[
+"m",
+"edge"
+],
+[
+"edge",
+"cache"
+],
+[
+"cache",
+"db"
+]
+],
+"flux": [
+{
+"nom": "Partie",
+"chemin": [
+"m",
+"edge",
+"cache",
+"db"
+]
+}
+],
+"palette": [
+"aws-wavelength",
+"amazon-cloudfront",
+"aws-outposts",
+"amazon-elasticache",
+"amazon-route-53"
+],
+"pieges": {
+"amazon-cloudfront": "CloudFront met en cache du contenu au plus près des utilisateurs mais ne fait pas tourner un serveur de jeu EC2 dans le réseau de l'opérateur.",
+"aws-outposts": "Outposts installe du matériel AWS dans vos locaux, pas dans le réseau d'un opérateur mobile.",
+"amazon-route-53": "Route 53 résout des noms et route le trafic ; il ne fournit aucune capacité de calcul en bordure."
+},
+"victoire": "Wavelength étend le VPC dans une zone au sein du réseau 5G de l'opérateur ; le trafic mobile n'a pas à remonter jusqu'à la région pour le calcul sensible à la latence.",
+"doc": "https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html"
+},
+{
+"id": "ca-09",
+"domaine": 4,
+"tache": "4.2",
+"titre": "Réduire l'effort d'exploitation d'une petite équipe",
+"histoire": "« Nous sommes quatre : on veut déployer notre API Java sans monter l'infra, tester l'appli mobile sur de vrais téléphones sans acheter un parc, et réutiliser une fonction de notifications déjà publiée. »",
+"contraintes": [
+"Déployer l'API Java en chargeant le code, avec load balancer et Auto Scaling créés automatiquement",
+"Tester l'appli mobile sur de vrais appareils hébergés, sans les acheter",
+"Déployer une application serverless déjà partagée plutôt que la coder"
+],
+"variantes": {},
+"zones": [
+{
+"id": "r",
+"nom": "Région",
+"type": "region",
+"x": 0,
+"z": 5,
+"w": 10,
+"d": 12
+},
+{
+"id": "v",
+"nom": "VPC",
+"type": "vpc",
+"parent": "r",
+"x": 0,
+"z": 6,
+"w": 9,
+"d": 9
+}
+],
+"noeuds": [
+{
+"id": "dev",
+"x": 0,
+"z": 0,
+"zone": "r",
+"service": "application"
+},
+{
+"id": "bean",
+"nom": "Hébergement de l'API",
+"x": -3.5,
+"z": 4,
+"zone": "v",
+"accepte": [
+"aws-elastic-beanstalk"
+]
+},
+{
+"id": "farm",
+"nom": "Parc de téléphones",
+"x": 0,
+"z": 4,
+"zone": "r",
+"accepte": [
+"aws-device-farm"
+]
+},
+{
+"id": "sar",
+"nom": "Application partagée",
+"x": 3.5,
+"z": 4,
+"zone": "r",
+"accepte": [
+"aws-serverless-application-repository"
+]
+},
+{
+"id": "fn",
+"x": 3.5,
+"z": 7,
+"zone": "v",
+"service": "aws-lambda"
+},
+{
+"id": "db",
+"x": -1,
+"z": 9.5,
+"zone": "v",
+"service": "amazon-rds"
+}
+],
+"liens": [
+[
+"dev",
+"bean"
+],
+[
+"bean",
+"db"
+],
+[
+"dev",
+"farm"
+],
+[
+"dev",
+"sar"
+],
+[
+"sar",
+"fn"
+],
+[
+"fn",
+"db"
+]
+],
+"flux": [
+{
+"nom": "API",
+"chemin": [
+"dev",
+"bean",
+"db"
+]
+},
+{
+"nom": "Tests mobiles",
+"chemin": [
+"dev",
+"farm"
+]
+},
+{
+"nom": "Notifications",
+"chemin": [
+"dev",
+"sar",
+"fn",
+"db"
+]
+}
+],
+"palette": [
+"aws-elastic-beanstalk",
+"aws-cloudformation",
+"aws-device-farm",
+"aws-amplify",
+"aws-serverless-application-repository",
+"amazon-ecs"
+],
+"pieges": {
+"aws-cloudformation": "CloudFormation décrit l'infrastructure en modèles : il faut écrire le modèle (VPC, ELB, ASG...), alors que Beanstalk les crée à partir du seul code chargé.",
+"aws-amplify": "Amplify sert à bâtir et héberger des applis web et mobiles côté front ; il ne fournit pas de parc de téléphones physiques pour tester.",
+"amazon-ecs": "ECS orchestre des conteneurs ; une API Java simple à charger en .jar/.war n'en a pas besoin et l'équipe aurait plus à configurer."
+},
+"victoire": "Beanstalk crée l'infrastructure autour du code, Device Farm fournit de vrais appareils à la demande et le Serverless Application Repository permet de déployer une application partagée.",
+"doc": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
+}
+]

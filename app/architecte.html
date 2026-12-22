@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecte 3D — SAA-C03</title>
+<style>
+:root{--bg:#0f1724;--card:#1a2537;--ink:#e8eef7;--mut:#93a4bd;--acc:#ff9900;--ok:#2fbf71;--ko:#ef5b5b;--ln:#34445f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:10px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 11px;cursor:pointer}
+button.on{border-color:var(--acc);background:#3a2c10}
+button:disabled{opacity:.45}
+a{color:#7db7ff}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:18px;margin:4px 0}
+.tabs button{flex:1}
+#pb,.carte{background:var(--card);border-radius:12px;padding:10px 12px;margin:8px 0}
+#pb b,.carte b{color:var(--acc)}
+#pb ul{margin:4px 0 0;padding-left:18px}
+canvas{width:100%;display:block;touch-action:none;background:#0b111c;border-radius:12px}
+#msg,#gmsg{border-radius:12px;padding:10px 12px;background:var(--card);min-height:3em;white-space:pre-line}
+#msg.ok,#gmsg.ok{border:1px solid var(--ok)} #msg.ko,#gmsg.ko{border:1px solid var(--ko)}
+.go{background:var(--acc);color:#1b1205;border:0;font-weight:700}
+small,.mut{color:var(--mut)}
+.pal button{font-size:13px;padding:7px 9px}
+.pal button .cat{display:block;font-size:10px;color:var(--mut)}
+.niv{display:flex;flex-wrap:wrap;gap:5px}
+.niv button{min-width:38px;padding:6px 8px;font-size:13px}
+.niv button.ok{border-color:var(--ok)}
+.dom{font-size:12px;color:var(--mut);margin:8px 0 2px}
+.svc{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.pastille{border-radius:9px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.p-ok{background:#12351f;color:#7de3a8}.p-ko{background:#3b1a1a;color:#ff9b9b}.p-nv{background:#26344d;color:var(--mut)}.p-nc{background:#3a2c10;color:#ffc766}
+details>summary{cursor:pointer;padding:6px 0}
+select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--ln);border-radius:10px;padding:7px}
+.arbre{font-size:13px}
+.noeud{border:1px solid var(--ln);border-radius:10px;padding:6px 8px;margin:6px 0 6px 10px;background:#141f31}
+.noeud.compte{background:#17283a}
+.empl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.empl button{font-size:12px;padding:4px 7px;border-style:dashed}
+.empl button.rempli{border-style:solid;border-color:var(--acc);background:#3a2c10}
+.req{border:1px solid var(--ln);border-radius:10px;padding:8px;margin:6px 0}
+.req.ok{border-color:var(--ok)}.req.ko{border-color:var(--ko)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>🏗️ Architecte 3D</h1><a href="index.html">← Le site</a></div>
+<div class="row tabs"><button id="t-pb" class="on">Problèmes</button><button id="t-id">Identité et gouvernance</button><button id="t-sv">Mes services</button></div>
+
+<section id="v-pb">
+<div class="row"><select id="filtre" aria-label="Domaine"></select><span id="score" class="mut"></span></div>
+<div class="niv" id="niveaux"></div>
+<div id="pb"></div>
+<div class="row"><button id="vue">Vue 2D</button><button id="zp" aria-label="Zoom avant">＋</button><button id="zm" aria-label="Zoom arrière">－</button><button id="rv">⟲ Recentrer</button><small>Glisse pour tourner · pince ou molette pour zoomer</small></div>
+<canvas id="c" aria-label="Plan 3D de l'architecture"></canvas>
+<p><small>1. Choisis un service. 2. Touche un emplacement « ? » (sur le plan ou dans la liste). 3. Touche « Tester ».</small></p>
+<div class="row" id="empl"></div>
+<div class="row pal" id="pal"></div>
+<div class="row"><button class="go" id="test">▶ Tester</button><button id="panne" hidden>⚡ Simuler une panne</button><button id="reset">Effacer</button><button id="suiv" hidden>Problème suivant →</button></div>
+<div id="msg" role="status"></div>
+</section>
+
+<section id="v-id" hidden>
+<div class="row"><select id="gfiltre" aria-label="Scénario"></select></div>
+<div id="gpb"></div>
+<div id="garbre" class="arbre"></div>
+<div class="dom">Politiques (touche une politique puis un emplacement)</div>
+<div class="row pal" id="gpal"></div>
+<div class="row"><button class="go" id="gtest">▶ Lancer les requêtes</button><button id="greset">Effacer</button></div>
+<div id="greqs"></div>
+<div id="gmsg" role="status"></div>
+</section>
+
+<section id="v-sv" hidden>
+<div id="sv"></div>
+</section>
+</main>
+<script src="architecte.js?v=1"></script>
+<script src="architecte_gouv.js?v=1"></script>
+</body>
+</html>

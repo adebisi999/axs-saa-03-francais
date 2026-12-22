@@ -150,6 +150,9 @@ function rendreJeux() {
   afficher(`
     <header class="entete"><div><h1>Jeux</h1>
       <p class="sous-titre">🔥 ${pluriel(serieJours(), "jour")} d'affilée · ${j.points} points · meilleur enchaînement ${j.record}</p></div></header>
+    <a class="mode" href="architecte.html" style="text-decoration:none;color:inherit"><span class="mode-icone" aria-hidden="true">🏗️</span>
+      <span class="mode-texte"><strong>Architecte 3D</strong><span>Place les services sur un plan 3D, envoie des paquets, simule une panne. Identité et gouvernance. Mes services.</span></span>
+      <span class="mode-fleche" aria-hidden="true">›</span></a>
     <div class="puces-jeu">${modes}</div>
     ${choix}
     <p class="note" style="text-align:left">${titre}</p>

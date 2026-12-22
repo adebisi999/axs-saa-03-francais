@@ -22,3 +22,8 @@ Consigne utilisateur (en cours de route) : après avoir tout terminé, mettre en
 - [x] Relecture à l'aveugle des 280 questions par module (14 sous-agents sans le corrigé) : 280/280 identiques à la clé. Corrigé : 4.1 (volume de 30 To impossible en sc1 -> 12 To) ; lettres correctes différentes par module et équilibrées (A 69, B 69, C 71, D 71) ; mélange déterministe (crc32). Restent : 116/280 bonnes réponses les plus longues (41 %, mieux que les examens mais pas à 25 %) ; certaines questions jugées « ambiguës » par un agent (ex. 1.1 Q9, 4.2 Q20) ; liens docs non tous testés par HTTP.
 - [x] Accueil : date d'examen par défaut 17/01/2027 ; carte Planning en tête des modes d'étude. Vérification d'ensemble à 360 px : planning (3, 10, 17 janvier), guides, crédits, examens, onglets : aucune erreur de page, aucun débordement.
 - GitHub : commit local fait ; push en attente de l'adresse du dépôt (aucun remote).
+
+## Architecte 3D (22/12/2026)
+- Moteur 3D, 70 problèmes, 7 scénarios de gouvernance, page Mes services ; 128/128 services couverts (`couverture.md`).
+- Vérification : `tools/verifier_architecte.py` (structure, câbles, solutions, couverture) ; les 70 problèmes et 7 scénarios sont résolubles en test navigateur à 360 px.
+- Faits relus par 4 agents (corrections : Audit Manager et Simple AD passés en pièges, liens doc de ca-02, rs-05, in-02). Restent de mémoire : plusieurs détails signalés dans les rapports (QLDB, Data Pipeline, Managed AD, tarifs).

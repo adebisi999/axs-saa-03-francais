@@ -138,3 +138,9 @@ python tools/preparer_pages.py         # copie vérifiée vers publication/
 - **Guides** : traduits et modifiés à partir de [RonitSachdev/aws-saa-c03-guides](https://github.com/RonitSachdev/aws-saa-c03-guides), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Références** : [ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03](https://github.com/ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03), licence MIT (texte complet dans la page *Crédits* du site).
 - Les questions, jeux et cartes de ce dépôt sont des créations originales. « AWS » et « Amazon Web Services » sont des marques d'Amazon ; ce projet n'est ni affilié à AWS ni approuvé par AWS.
+
+## Architecte 3D
+
+Jeu d'architecture (`app/architecte.html`, lien dans l'onglet Jeux) : un client énonce un besoin, tu places les services sur un plan 3D (Région, VPC, zones de disponibilité), tu envoies des paquets et chaque erreur est expliquée. 70 problèmes, 7 scénarios « Identité et gouvernance » (SCP, rôles, politiques, limites de permissions, IAM Identity Center) et une page « Mes services ».
+Les 128 services du guide d'examen officiel sont tous couverts (liste dans `couverture.md`, générée par `python tools/verifier_architecte.py --ecrire`).
+Limite connue : les solutions ont été relues par des agents contre la documentation AWS, mais pas toutes page par page ; relis le lien « Doc » affiché après chaque problème en cas de doute.

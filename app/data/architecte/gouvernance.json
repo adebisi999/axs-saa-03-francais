@@ -1,0 +1,1646 @@
+{
+ "scenarios": [
+  {
+   "id": "gv-01",
+   "titre": "Verrouiller les régions d'une UO avec une SCP",
+   "histoire": "L'entreprise veut que tout ce qui tourne dans l'UO Production reste en eu-west-3 (Paris). Les équipes du compte Web lancent des instances EC2 et lisent un bucket S3 du compte Données. Pose les bonnes politiques pour que les requêtes soient autorisées ou refusées comme prévu.",
+   "services": [
+    "aws-organizations",
+    "aws-iam",
+    "aws-control-tower"
+   ],
+   "victoire": "Les SCP fixent le plafond (région verrouillée), et chaque accès reste accordé par une politique d'identité, plus une politique de ressource pour l'inter-comptes.",
+   "noeuds": [
+    {
+     "id": "gv1-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": [
+      {
+       "id": "gv1-r",
+       "nom": "SCP de la racine",
+       "accepte": [
+        "gv1-scp-full"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv1-ou",
+     "nom": "UO Production",
+     "type": "ou",
+     "parent": "gv1-root",
+     "slots": [
+      {
+       "id": "gv1-ou-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv1-scp-full",
+        "gv1-scp-region",
+        "gv1-scp-ec2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv1-web",
+     "nom": "Compte Web",
+     "type": "compte",
+     "parent": "gv1-ou",
+     "detail": "Utilisateurs EC2",
+     "slots": [
+      {
+       "id": "gv1-web-id",
+       "nom": "Politiques d'identité (admin Web)",
+       "accepte": [
+        "gv1-id-ec2",
+        "gv1-id-s3"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv1-don",
+     "nom": "Compte Données",
+     "type": "compte",
+     "parent": "gv1-ou",
+     "detail": "Bucket S3",
+     "slots": [
+      {
+       "id": "gv1-don-id",
+       "nom": "Politiques d'identité (utilisateur Données)",
+       "accepte": [
+        "gv1-id-s3"
+       ]
+      },
+      {
+       "id": "gv1-don-res",
+       "nom": "Politique du bucket",
+       "accepte": [
+        "gv1-res-bucket"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv1-scp-full",
+     "nom": "SCP FullAWSAccess",
+     "couche": "SCP",
+     "texte": "SCP par défaut qui autorise toutes les actions ; sans SCP d'autorisation à un niveau, les actions y sont refusées.",
+     "pieges": {
+      "gv1-web-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv1-don-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv1-don-res": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv1-scp-region",
+     "nom": "SCP de refus hors eu-west-3",
+     "couche": "SCP",
+     "texte": "Refuse les actions demandées dans une autre région que eu-west-3, sauf les services globaux.",
+     "pieges": {
+      "gv1-web-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv1-r": "Sur la racine, elle toucherait aussi les autres UO ; ici seule l'UO Production doit être verrouillée.",
+      "gv1-don-res": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv1-don-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv1-scp-ec2",
+     "nom": "SCP « autoriser ec2:* »",
+     "couche": "SCP",
+     "texte": "SCP qui liste ec2:* comme action permise.",
+     "pieges": {
+      "gv1-web-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv1-r": "Cette SCP n'accorde aucun droit : elle ne ferait que plafonner, et elle est inutile ici."
+     }
+    },
+    {
+     "id": "gv1-id-ec2",
+     "nom": "Identité : EC2",
+     "couche": "Politique d'identité",
+     "texte": "Autorise les actions EC2 pour l'administrateur du compte Web.",
+     "pieges": {
+      "gv1-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO.",
+      "gv1-r": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO.",
+      "gv1-don-res": "Une politique d'identité s'attache à une identité IAM, pas à un bucket.",
+      "gv1-don-id": "L'utilisateur du compte Données ne doit pas lancer d'instances : on ne lui accorde que la lecture S3 (moindre privilège)."
+     }
+    },
+    {
+     "id": "gv1-id-s3",
+     "nom": "Identité : lecture S3",
+     "couche": "Politique d'identité",
+     "texte": "Autorise s3:GetObject sur le bucket du compte Données.",
+     "pieges": {
+      "gv1-don-res": "Une politique d'identité s'attache à une identité IAM ; le bucket a sa propre politique de ressource.",
+      "gv1-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    },
+    {
+     "id": "gv1-res-bucket",
+     "nom": "Politique du bucket (Données)",
+     "couche": "Politique de ressource",
+     "texte": "Autorise le compte Web à lire les objets du bucket.",
+     "pieges": {
+      "gv1-web-id": "Une politique de ressource se pose sur la ressource, dans le compte qui la possède.",
+      "gv1-don-id": "Une politique de ressource se pose sur la ressource (le bucket), pas sur un utilisateur."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "L'admin du compte Web lance une instance EC2 en eu-west-3.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv1-r",
+       "ids": [
+        "gv1-scp-full"
+       ],
+       "echec": "Sans SCP d'autorisation à la racine, tout est refusé."
+      },
+      {
+       "slot": "gv1-ou-scp",
+       "ids": [
+        "gv1-scp-full"
+       ],
+       "echec": "Sans SCP d'autorisation sur l'UO, tout est refusé."
+      },
+      {
+       "slot": "gv1-web-id",
+       "ids": [
+        "gv1-id-ec2"
+       ],
+       "echec": "Aucune politique d'identité n'accorde EC2."
+      }
+     ],
+     "pourquoiOk": "La région est permise, les SCP laissent passer et la politique d'identité accorde EC2.",
+     "siAutorise": "Cette requête devait réussir : vérifie les SCP d'autorisation et la politique d'identité."
+    },
+    {
+     "texte": "L'admin du compte Web lance une instance EC2 en us-east-1.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv1-ou-scp",
+       "interdit": [
+        "gv1-scp-region"
+       ],
+       "echec": "La SCP de l'UO refuse les régions hors eu-west-3 : un refus explicite l'emporte même si la politique d'identité autorise EC2."
+      }
+     ],
+     "siAutorise": "Rien ne bloque la région : il manque la SCP de refus hors eu-west-3 sur l'UO."
+    },
+    {
+     "texte": "Un utilisateur du compte Données (lecture S3 seulement) tente de lancer une instance EC2 en eu-west-3.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv1-don-id",
+       "ids": [
+        "gv1-id-ec2"
+       ],
+       "echec": "Aucune politique d'identité ne lui accorde EC2 : refus implicite, et une SCP n'accorde jamais de droits."
+      }
+     ],
+     "siAutorise": "On ne lui a rien accordé sur EC2 ; ne lui pose que la lecture S3."
+    },
+    {
+     "texte": "L'admin du compte Web lit un objet du bucket du compte Données (eu-west-3).",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv1-web-id",
+       "ids": [
+        "gv1-id-s3"
+       ],
+       "echec": "Côté compte Web, il manque la politique d'identité pour s3:GetObject."
+      },
+      {
+       "slot": "gv1-don-res",
+       "ids": [
+        "gv1-res-bucket"
+       ],
+       "echec": "Côté compte Données, la politique du bucket doit nommer le compte Web : l'accès inter-comptes exige les deux politiques."
+      }
+     ],
+     "pourquoiOk": "Inter-comptes : la politique d'identité (Web) et la politique de ressource (Données) accordent toutes deux l'accès."
+    }
+   ],
+   "solution": {
+    "gv1-r": [
+     "gv1-scp-full"
+    ],
+    "gv1-ou-scp": [
+     "gv1-scp-full",
+     "gv1-scp-region"
+    ],
+    "gv1-web-id": [
+     "gv1-id-ec2",
+     "gv1-id-s3"
+    ],
+    "gv1-don-id": [
+     "gv1-id-s3"
+    ],
+    "gv1-don-res": [
+     "gv1-res-bucket"
+    ]
+   }
+  },
+  {
+   "id": "gv-02",
+   "titre": "Partager un bucket S3 entre deux comptes",
+   "histoire": "Le compte Données possède un bucket S3. Le compte Analytique doit pouvoir y lire des objets, mais ni écrire ni supprimer. L'UO Analytique doit être protégée par une SCP contre les suppressions d'objets.",
+   "services": [
+    "aws-organizations",
+    "aws-iam"
+   ],
+   "victoire": "Pour un accès inter-comptes, il faut une politique d'identité côté demandeur et une politique de ressource côté propriétaire ; la SCP ne fait que plafonner.",
+   "noeuds": [
+    {
+     "id": "gv2-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": []
+    },
+    {
+     "id": "gv2-ou-d",
+     "nom": "UO Données",
+     "type": "ou",
+     "parent": "gv2-root",
+     "slots": []
+    },
+    {
+     "id": "gv2-don",
+     "nom": "Compte Données",
+     "type": "compte",
+     "parent": "gv2-ou-d",
+     "detail": "Propriétaire du bucket",
+     "slots": [
+      {
+       "id": "gv2-don-res",
+       "nom": "Politique du bucket",
+       "accepte": [
+        "gv2-res-get"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv2-ou-a",
+     "nom": "UO Analytique",
+     "type": "ou",
+     "parent": "gv2-root",
+     "slots": [
+      {
+       "id": "gv2-ou-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv2-scp-nodel",
+        "gv2-scp-s3"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv2-ana",
+     "nom": "Compte Analytique",
+     "type": "compte",
+     "parent": "gv2-ou-a",
+     "detail": "Rôle d'analyse",
+     "slots": [
+      {
+       "id": "gv2-ana-id",
+       "nom": "Politiques d'identité du rôle",
+       "accepte": [
+        "gv2-id-get"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv2-res-get",
+     "nom": "Bucket : lecture pour Analytique",
+     "couche": "Politique de ressource",
+     "texte": "Politique du bucket qui autorise le compte Analytique à faire s3:GetObject.",
+     "pieges": {
+      "gv2-ana-id": "Une politique de ressource se pose sur la ressource, dans le compte propriétaire du bucket.",
+      "gv2-ou-scp": "Une politique de ressource se pose sur la ressource, pas sur une UO."
+     }
+    },
+    {
+     "id": "gv2-res-put",
+     "nom": "Bucket : écriture pour Analytique",
+     "couche": "Politique de ressource",
+     "texte": "Politique du bucket qui autoriserait aussi s3:PutObject.",
+     "pieges": {
+      "gv2-don-res": "Le bucket ne doit accorder que la lecture à l'équipe Analytique.",
+      "gv2-ana-id": "Une politique de ressource se pose sur le bucket, pas sur un rôle."
+     }
+    },
+    {
+     "id": "gv2-id-get",
+     "nom": "Identité : lecture du bucket",
+     "couche": "Politique d'identité",
+     "texte": "Autorise le rôle Analytique à faire s3:GetObject sur le bucket Données.",
+     "pieges": {
+      "gv2-don-res": "Une politique d'identité s'attache à une identité IAM, pas au bucket ; le bucket a sa propre politique de ressource.",
+      "gv2-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    },
+    {
+     "id": "gv2-id-star",
+     "nom": "Identité : s3:* partout",
+     "couche": "Politique d'identité",
+     "texte": "Autorise toutes les actions S3 sur tous les buckets.",
+     "pieges": {
+      "gv2-ana-id": "Trop large : l'équipe Analytique ne doit que lire, applique le moindre privilège.",
+      "gv2-don-res": "Une politique d'identité s'attache à une identité IAM, pas au bucket."
+     }
+    },
+    {
+     "id": "gv2-scp-nodel",
+     "nom": "SCP : refuser s3:DeleteObject",
+     "couche": "SCP",
+     "texte": "Refuse la suppression d'objets S3 pour les comptes de l'UO.",
+     "pieges": {
+      "gv2-ana-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv2-don-res": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv2-scp-s3",
+     "nom": "SCP « autoriser s3:* »",
+     "couche": "SCP",
+     "texte": "SCP qui liste s3:* comme action permise.",
+     "pieges": {
+      "gv2-ana-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv2-don-res": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "Le rôle du compte Analytique lit un objet du bucket du compte Données (s3:GetObject).",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv2-ana-id",
+       "ids": [
+        "gv2-id-get"
+       ],
+       "echec": "Il manque la politique d'identité côté Analytique."
+      },
+      {
+       "slot": "gv2-don-res",
+       "ids": [
+        "gv2-res-get"
+       ],
+       "echec": "Il manque la politique du bucket côté Données : sans elle, un autre compte ne peut pas accéder au bucket."
+      }
+     ],
+     "pourquoiOk": "Inter-comptes : l'identité (Analytique) et la ressource (Données) accordent chacune l'accès."
+    },
+    {
+     "texte": "Le rôle du compte Analytique supprime un objet du bucket (s3:DeleteObject).",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv2-ou-scp",
+       "interdit": [
+        "gv2-scp-nodel"
+       ],
+       "echec": "La SCP de l'UO refuse s3:DeleteObject pour le compte demandeur : refus explicite, quelles que soient les autres politiques."
+      }
+     ],
+     "siAutorise": "Rien n'interdit la suppression : pose la SCP de refus sur l'UO Analytique."
+    },
+    {
+     "texte": "Le rôle du compte Analytique écrit un objet dans le bucket (s3:PutObject).",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv2-don-res",
+       "ids": [
+        "gv2-res-put"
+       ],
+       "echec": "La politique du bucket n'accorde pas s3:PutObject à Analytique : sans allow côté ressource, l'accès inter-comptes est refusé."
+      },
+      {
+       "slot": "gv2-ana-id",
+       "ids": [
+        "gv2-id-star"
+       ],
+       "echec": "Aucune politique d'identité n'accorde l'écriture au rôle."
+      }
+     ],
+     "siAutorise": "Le rôle ne doit pas écrire : ne pose que la lecture."
+    }
+   ],
+   "solution": {
+    "gv2-don-res": [
+     "gv2-res-get"
+    ],
+    "gv2-ana-id": [
+     "gv2-id-get"
+    ],
+    "gv2-ou-scp": [
+     "gv2-scp-nodel"
+    ]
+   }
+  },
+  {
+   "id": "gv-03",
+   "titre": "Assumer un rôle dans un autre compte",
+   "histoire": "Les développeurs du compte Dev doivent endosser un rôle LecteurProd du compte Prod pour lire un bucket S3. Il faut que le rôle approuve le compte Dev, que les développeurs aient le droit de l'assumer, et que le rôle ait ses permissions.",
+   "services": [
+    "aws-iam",
+    "aws-organizations"
+   ],
+   "victoire": "AssumeRole inter-comptes demande deux accords : la politique d'approbation du rôle et une politique d'identité chez l'appelant ; ensuite le rôle agit avec ses propres permissions.",
+   "noeuds": [
+    {
+     "id": "gv3-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": []
+    },
+    {
+     "id": "gv3-ou-d",
+     "nom": "UO Dev",
+     "type": "ou",
+     "parent": "gv3-root",
+     "slots": []
+    },
+    {
+     "id": "gv3-dev",
+     "nom": "Compte Dev",
+     "type": "compte",
+     "parent": "gv3-ou-d",
+     "detail": "Développeurs",
+     "slots": [
+      {
+       "id": "gv3-dev-id",
+       "nom": "Politiques d'identité des développeurs",
+       "accepte": [
+        "gv3-id-assume"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv3-ou-p",
+     "nom": "UO Prod",
+     "type": "ou",
+     "parent": "gv3-root",
+     "slots": [
+      {
+       "id": "gv3-ou-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv3-scp-bucket",
+        "gv3-scp-sts"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv3-prod",
+     "nom": "Compte Prod",
+     "type": "compte",
+     "parent": "gv3-ou-p",
+     "detail": "Rôle LecteurProd",
+     "slots": [
+      {
+       "id": "gv3-prod-trust",
+       "nom": "Politique d'approbation du rôle",
+       "accepte": [
+        "gv3-trust"
+       ]
+      },
+      {
+       "id": "gv3-prod-perm",
+       "nom": "Permissions du rôle",
+       "accepte": [
+        "gv3-perm-read"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv3-trust",
+     "nom": "Approbation : compte Dev",
+     "couche": "Politique d'approbation (trust)",
+     "texte": "Politique d'approbation du rôle LecteurProd : autorise les principaux du compte Dev à l'assumer.",
+     "pieges": {
+      "gv3-dev-id": "La politique d'approbation appartient au rôle, dans le compte Prod, pas à l'utilisateur.",
+      "gv3-prod-perm": "L'approbation décide qui peut assumer le rôle ; elle n'accorde pas d'actions S3.",
+      "gv3-ou-scp": "La politique d'approbation est attachée au rôle, pas à une UO."
+     }
+    },
+    {
+     "id": "gv3-id-assume",
+     "nom": "Identité : sts:AssumeRole",
+     "couche": "Politique d'identité",
+     "texte": "Autorise les développeurs à appeler sts:AssumeRole sur l'ARN du rôle LecteurProd.",
+     "pieges": {
+      "gv3-prod-trust": "Côté appelant, c'est une politique d'identité ; le rôle utilise, lui, une politique d'approbation.",
+      "gv3-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    },
+    {
+     "id": "gv3-perm-read",
+     "nom": "Permissions : lecture S3",
+     "couche": "Politique d'identité",
+     "texte": "Politique de permissions du rôle : s3:GetObject sur le bucket de Prod.",
+     "pieges": {
+      "gv3-dev-id": "Ces permissions s'attachent au rôle LecteurProd (compte Prod), pas aux développeurs.",
+      "gv3-prod-trust": "Une politique d'approbation dit qui assume le rôle ; les permissions sont une politique d'identité du rôle."
+     }
+    },
+    {
+     "id": "gv3-perm-write",
+     "nom": "Permissions : écriture S3",
+     "couche": "Politique d'identité",
+     "texte": "Politique de permissions qui autoriserait aussi s3:PutObject.",
+     "pieges": {
+      "gv3-prod-perm": "Le rôle LecteurProd doit rester en lecture seule : moindre privilège.",
+      "gv3-dev-id": "Ces permissions s'attachent au rôle, pas aux développeurs."
+     }
+    },
+    {
+     "id": "gv3-scp-bucket",
+     "nom": "SCP : refuser s3:DeleteBucket",
+     "couche": "SCP",
+     "texte": "Refuse la suppression de buckets S3 aux comptes de l'UO Prod.",
+     "pieges": {
+      "gv3-prod-perm": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv3-prod-trust": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv3-dev-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv3-scp-sts",
+     "nom": "SCP « autoriser sts:* »",
+     "couche": "SCP",
+     "texte": "SCP qui liste sts:* comme action permise.",
+     "pieges": {
+      "gv3-dev-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv3-prod-trust": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "Un développeur du compte Dev assume le rôle LecteurProd du compte Prod puis lit un objet du bucket de Prod.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv3-dev-id",
+       "ids": [
+        "gv3-id-assume"
+       ],
+       "echec": "Le développeur n'a pas le droit d'appeler sts:AssumeRole."
+      },
+      {
+       "slot": "gv3-prod-trust",
+       "ids": [
+        "gv3-trust"
+       ],
+       "echec": "Le rôle n'approuve pas le compte Dev : sans politique d'approbation, personne d'un autre compte ne peut l'assumer."
+      },
+      {
+       "slot": "gv3-prod-perm",
+       "ids": [
+        "gv3-perm-read"
+       ],
+       "echec": "Le rôle n'a aucune permission S3."
+      }
+     ],
+     "pourquoiOk": "Les deux accords existent (approbation + identité) et le rôle a ses permissions de lecture."
+    },
+    {
+     "texte": "La session du rôle LecteurProd tente de supprimer un bucket de Prod (s3:DeleteBucket).",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv3-ou-scp",
+       "interdit": [
+        "gv3-scp-bucket"
+       ],
+       "echec": "La SCP de l'UO Prod refuse s3:DeleteBucket pour tout principal du compte, y compris une session de rôle."
+      }
+     ],
+     "siAutorise": "Pose la SCP de refus sur l'UO Prod."
+    },
+    {
+     "texte": "La session du rôle LecteurProd écrit un objet dans le bucket de Prod (s3:PutObject).",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv3-prod-perm",
+       "ids": [
+        "gv3-perm-write"
+       ],
+       "echec": "Les permissions du rôle n'accordent pas s3:PutObject : refus implicite."
+      }
+     ],
+     "siAutorise": "Le rôle doit rester en lecture seule."
+    }
+   ],
+   "solution": {
+    "gv3-dev-id": [
+     "gv3-id-assume"
+    ],
+    "gv3-prod-trust": [
+     "gv3-trust"
+    ],
+    "gv3-prod-perm": [
+     "gv3-perm-read"
+    ],
+    "gv3-ou-scp": [
+     "gv3-scp-bucket"
+    ]
+   }
+  },
+  {
+   "id": "gv-04",
+   "titre": "Limite de permissions pour un développeur délégué",
+   "histoire": "Dans l'UO Développement, les développeurs reçoivent une politique d'identité large (EC2, S3, DynamoDB), mais on veut plafonner leurs droits à S3 et DynamoDB avec une limite de permissions. Un stagiaire n'a aucune politique d'identité. Le compte Sandbox partage un bucket avec le compte Dev.",
+   "services": [
+    "aws-iam",
+    "aws-organizations"
+   ],
+   "victoire": "Les droits effectifs d'une identité sont l'intersection de sa politique d'identité et de sa limite ; la limite n'accorde rien seule.",
+   "noeuds": [
+    {
+     "id": "gv4-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": []
+    },
+    {
+     "id": "gv4-ou",
+     "nom": "UO Développement",
+     "type": "ou",
+     "parent": "gv4-root",
+     "slots": [
+      {
+       "id": "gv4-ou-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv4-scp-iam",
+        "gv4-scp-all"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv4-dev",
+     "nom": "Compte Dev",
+     "type": "compte",
+     "parent": "gv4-ou",
+     "detail": "Développeurs et stagiaire",
+     "slots": [
+      {
+       "id": "gv4-dev-id",
+       "nom": "Politiques d'identité du développeur",
+       "accepte": [
+        "gv4-id-large"
+       ]
+      },
+      {
+       "id": "gv4-dev-lim",
+       "nom": "Limite de permissions du développeur",
+       "accepte": [
+        "gv4-lim"
+       ]
+      },
+      {
+       "id": "gv4-stag-id",
+       "nom": "Politiques d'identité du stagiaire",
+       "accepte": [
+        "gv4-id-large"
+       ]
+      },
+      {
+       "id": "gv4-stag-lim",
+       "nom": "Limite de permissions du stagiaire",
+       "accepte": [
+        "gv4-lim"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv4-sbx",
+     "nom": "Compte Sandbox",
+     "type": "compte",
+     "parent": "gv4-ou",
+     "detail": "Bucket partagé",
+     "slots": [
+      {
+       "id": "gv4-sbx-res",
+       "nom": "Politique du bucket",
+       "accepte": [
+        "gv4-res"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv4-lim",
+     "nom": "Limite : S3 + DynamoDB",
+     "couche": "Limite de permissions",
+     "texte": "Plafond de permissions : seules les actions S3 et DynamoDB peuvent être effectives, mais il n'accorde rien.",
+     "pieges": {
+      "gv4-ou-scp": "Une limite de permissions se pose sur un utilisateur ou un rôle IAM, pas sur une UO.",
+      "gv4-sbx-res": "Une limite de permissions se pose sur une identité, pas sur une ressource."
+     }
+    },
+    {
+     "id": "gv4-id-large",
+     "nom": "Identité large Développeur",
+     "couche": "Politique d'identité",
+     "texte": "Autorise les actions EC2, S3 et DynamoDB.",
+     "pieges": {
+      "gv4-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO.",
+      "gv4-sbx-res": "Une politique d'identité s'attache à une identité IAM, pas à un bucket."
+     }
+    },
+    {
+     "id": "gv4-res",
+     "nom": "Politique du bucket Sandbox",
+     "couche": "Politique de ressource",
+     "texte": "Autorise le compte Dev à lire les objets du bucket.",
+     "pieges": {
+      "gv4-dev-id": "Une politique de ressource se pose sur la ressource, dans le compte propriétaire.",
+      "gv4-dev-lim": "Une limite est un plafond posé sur l'identité ; une politique de ressource ne la remplace pas."
+     }
+    },
+    {
+     "id": "gv4-scp-iam",
+     "nom": "SCP : refuser iam:CreateUser",
+     "couche": "SCP",
+     "texte": "Refuse la création d'utilisateurs IAM dans l'UO.",
+     "pieges": {
+      "gv4-dev-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv4-dev-lim": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv4-sbx-res": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv4-scp-all",
+     "nom": "SCP « autoriser * »",
+     "couche": "SCP",
+     "texte": "SCP qui liste toutes les actions comme permises.",
+     "pieges": {
+      "gv4-dev-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv4-dev-lim": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "Le développeur écrit un élément dans une table DynamoDB du compte Dev.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv4-dev-id",
+       "ids": [
+        "gv4-id-large"
+       ],
+       "echec": "La politique d'identité du développeur n'accorde pas DynamoDB."
+      }
+     ],
+     "pourquoiOk": "La politique d'identité accorde DynamoDB et la limite le permet."
+    },
+    {
+     "texte": "Le développeur lance une instance EC2.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv4-dev-lim",
+       "interdit": [
+        "gv4-lim"
+       ],
+       "echec": "La limite de permissions ne contient pas EC2 : même si la politique d'identité l'accorde, l'action sort du plafond."
+      }
+     ],
+     "siAutorise": "Sans limite, EC2 passe : pose la limite sur le développeur."
+    },
+    {
+     "texte": "Le développeur crée un utilisateur IAM (iam:CreateUser).",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv4-ou-scp",
+       "interdit": [
+        "gv4-scp-iam"
+       ],
+       "echec": "La SCP de l'UO refuse iam:CreateUser : refus explicite qui s'applique aux principaux du compte."
+      }
+     ],
+     "siAutorise": "Pose la SCP de refus sur l'UO."
+    },
+    {
+     "texte": "Le stagiaire, qui n'a qu'une limite de permissions et aucune politique d'identité, lit un objet S3.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv4-stag-id",
+       "ids": [
+        "gv4-id-large"
+       ],
+       "echec": "Une limite de permissions n'accorde rien : sans politique d'identité qui autorise, c'est un refus implicite."
+      }
+     ],
+     "siAutorise": "Le stagiaire ne doit recevoir aucune politique d'identité."
+    },
+    {
+     "texte": "Le développeur lit un objet du bucket du compte Sandbox.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv4-dev-id",
+       "ids": [
+        "gv4-id-large"
+       ],
+       "echec": "Il manque la politique d'identité côté Dev."
+      },
+      {
+       "slot": "gv4-sbx-res",
+       "ids": [
+        "gv4-res"
+       ],
+       "echec": "Il manque la politique du bucket côté Sandbox : l'accès inter-comptes exige les deux."
+      }
+     ],
+     "pourquoiOk": "Inter-comptes : identité (Dev) + ressource (Sandbox), et S3 reste dans la limite."
+    }
+   ],
+   "solution": {
+    "gv4-dev-id": [
+     "gv4-id-large"
+    ],
+    "gv4-dev-lim": [
+     "gv4-lim"
+    ],
+    "gv4-stag-lim": [
+     "gv4-lim"
+    ],
+    "gv4-sbx-res": [
+     "gv4-res"
+    ],
+    "gv4-ou-scp": [
+     "gv4-scp-iam"
+    ]
+   }
+  },
+  {
+   "id": "gv-05",
+   "titre": "Jeux d'autorisations IAM Identity Center",
+   "histoire": "Trois groupes (Développeurs, Auditeurs, Admins) se connectent par IAM Identity Center. En Dev, les développeurs travaillent librement ; en Prod, ils ne doivent que lire. Les Admins ont tous les droits en Prod, mais l'UO Production interdit la suppression de bases RDS.",
+   "services": [
+    "aws-iam-identity-center",
+    "aws-organizations",
+    "aws-iam"
+   ],
+   "victoire": "Un jeu d'autorisations est affecté à un groupe pour un compte précis, et les SCP plafonnent même les administrateurs.",
+   "noeuds": [
+    {
+     "id": "gv5-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": []
+    },
+    {
+     "id": "gv5-ou-d",
+     "nom": "UO Développement",
+     "type": "ou",
+     "parent": "gv5-root",
+     "slots": []
+    },
+    {
+     "id": "gv5-dev",
+     "nom": "Compte Dev",
+     "type": "compte",
+     "parent": "gv5-ou-d",
+     "slots": [
+      {
+       "id": "gv5-g-dev-dev",
+       "nom": "Affectation : groupe Développeurs",
+       "accepte": [
+        "gv5-ps-dev",
+        "gv5-ps-audit",
+        "gv5-ps-admin"
+       ]
+      },
+      {
+       "id": "gv5-g-aud-dev",
+       "nom": "Affectation : groupe Auditeurs",
+       "accepte": [
+        "gv5-ps-dev",
+        "gv5-ps-audit",
+        "gv5-ps-admin"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv5-ou-p",
+     "nom": "UO Production",
+     "type": "ou",
+     "parent": "gv5-root",
+     "slots": [
+      {
+       "id": "gv5-ou-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv5-scp-rds",
+        "gv5-scp-all"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv5-prod",
+     "nom": "Compte Prod",
+     "type": "compte",
+     "parent": "gv5-ou-p",
+     "slots": [
+      {
+       "id": "gv5-g-dev-prod",
+       "nom": "Affectation : groupe Développeurs",
+       "accepte": [
+        "gv5-ps-dev",
+        "gv5-ps-audit",
+        "gv5-ps-admin"
+       ]
+      },
+      {
+       "id": "gv5-g-aud-prod",
+       "nom": "Affectation : groupe Auditeurs",
+       "accepte": [
+        "gv5-ps-dev",
+        "gv5-ps-audit",
+        "gv5-ps-admin"
+       ]
+      },
+      {
+       "id": "gv5-g-adm-prod",
+       "nom": "Affectation : groupe Admins",
+       "accepte": [
+        "gv5-ps-dev",
+        "gv5-ps-audit",
+        "gv5-ps-admin"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv5-ps-admin",
+     "nom": "Jeu : AdministratorAccess",
+     "couche": "Jeu d'autorisations IAM Identity Center",
+     "texte": "Jeu d'autorisations qui accorde tous les droits dans le compte où il est affecté.",
+     "pieges": {
+      "gv5-ou-scp": "Un jeu d'autorisations s'affecte à un groupe ou un utilisateur pour un compte précis, pas à une UO."
+     }
+    },
+    {
+     "id": "gv5-ps-dev",
+     "nom": "Jeu : Développeur",
+     "couche": "Jeu d'autorisations IAM Identity Center",
+     "texte": "Jeu d'autorisations permettant de créer et gérer EC2, S3 et DynamoDB.",
+     "pieges": {
+      "gv5-ou-scp": "Un jeu d'autorisations s'affecte à un groupe ou un utilisateur pour un compte précis, pas à une UO."
+     }
+    },
+    {
+     "id": "gv5-ps-audit",
+     "nom": "Jeu : Lecture seule",
+     "couche": "Jeu d'autorisations IAM Identity Center",
+     "texte": "Jeu d'autorisations en lecture seule (consultation, pas de modification).",
+     "pieges": {
+      "gv5-ou-scp": "Un jeu d'autorisations s'affecte à un groupe ou un utilisateur pour un compte précis, pas à une UO."
+     }
+    },
+    {
+     "id": "gv5-scp-rds",
+     "nom": "SCP : refuser rds:DeleteDBInstance",
+     "couche": "SCP",
+     "texte": "Refuse la suppression d'instances de bases RDS dans l'UO.",
+     "pieges": {
+      "gv5-g-adm-prod": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-dev-prod": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-aud-prod": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-dev-dev": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-aud-dev": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv5-scp-all",
+     "nom": "SCP « autoriser * »",
+     "couche": "SCP",
+     "texte": "SCP qui liste toutes les actions comme permises.",
+     "pieges": {
+      "gv5-g-adm-prod": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-dev-prod": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-aud-prod": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-dev-dev": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv5-g-aud-dev": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv5-iam-user",
+     "nom": "Utilisateurs IAM locaux",
+     "couche": "Politique d'identité",
+     "texte": "Créer un utilisateur IAM avec clés d'accès dans chaque compte pour chaque personne.",
+     "pieges": {
+      "gv5-g-dev-prod": "Ici on affecte un jeu d'autorisations au groupe : des utilisateurs IAM locaux par compte contournent la gestion centralisée.",
+      "gv5-g-aud-prod": "Ici on affecte un jeu d'autorisations au groupe : des utilisateurs IAM locaux par compte contournent la gestion centralisée.",
+      "gv5-g-adm-prod": "Ici on affecte un jeu d'autorisations au groupe : des utilisateurs IAM locaux par compte contournent la gestion centralisée.",
+      "gv5-g-dev-dev": "Ici on affecte un jeu d'autorisations au groupe : des utilisateurs IAM locaux par compte contournent la gestion centralisée.",
+      "gv5-g-aud-dev": "Ici on affecte un jeu d'autorisations au groupe : des utilisateurs IAM locaux par compte contournent la gestion centralisée.",
+      "gv5-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "Un développeur se connecte au compte Dev par le portail et lance une instance EC2.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv5-g-dev-dev",
+       "ids": [
+        "gv5-ps-dev",
+        "gv5-ps-admin"
+       ],
+       "echec": "Le groupe Développeurs n'a pas de jeu d'autorisations suffisant dans le compte Dev."
+      }
+     ],
+     "pourquoiOk": "Le groupe a un jeu d'autorisations Développeur dans ce compte."
+    },
+    {
+     "texte": "Un développeur se connecte au compte Prod et lance une instance EC2.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv5-g-dev-prod",
+       "ids": [
+        "gv5-ps-dev",
+        "gv5-ps-admin"
+       ],
+       "echec": "En Prod, le groupe Développeurs n'a qu'un jeu en lecture seule : lancer EC2 n'est pas accordé, refus implicite."
+      }
+     ],
+     "siAutorise": "En Prod, les développeurs ne doivent que lire."
+    },
+    {
+     "texte": "Un administrateur du compte Prod supprime une instance de base RDS.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv5-ou-scp",
+       "interdit": [
+        "gv5-scp-rds"
+       ],
+       "echec": "La SCP de l'UO Production refuse rds:DeleteDBInstance ; elle s'applique même aux administrateurs, car les SCP plafonnent les droits."
+      }
+     ],
+     "siAutorise": "Pose la SCP de refus sur l'UO Production."
+    },
+    {
+     "texte": "Un auditeur se connecte au compte Prod et consulte la configuration des ressources (lecture).",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv5-g-aud-prod",
+       "ids": [
+        "gv5-ps-audit",
+        "gv5-ps-dev",
+        "gv5-ps-admin"
+       ],
+       "echec": "Le groupe Auditeurs n'a aucun jeu d'autorisations dans le compte Prod."
+      }
+     ],
+     "pourquoiOk": "L'accès à un autre compte passe par l'affectation d'un jeu en lecture seule à ce compte."
+    }
+   ],
+   "solution": {
+    "gv5-g-dev-dev": [
+     "gv5-ps-dev"
+    ],
+    "gv5-g-aud-dev": [
+     "gv5-ps-audit"
+    ],
+    "gv5-g-dev-prod": [
+     "gv5-ps-audit"
+    ],
+    "gv5-g-aud-prod": [
+     "gv5-ps-audit"
+    ],
+    "gv5-g-adm-prod": [
+     "gv5-ps-admin"
+    ],
+    "gv5-ou-scp": [
+     "gv5-scp-rds"
+    ]
+   }
+  },
+  {
+   "id": "gv-06",
+   "titre": "Clé KMS partagée avec un autre compte",
+   "histoire": "Le compte Sécurité possède une clé KMS gérée par le client. Le compte Applicatif doit l'utiliser pour déchiffrer des données ; le compte Marketing, lui, ne doit pas y avoir accès, même si on lui a donné une politique d'identité KMS.",
+   "services": [
+    "aws-kms",
+    "aws-iam",
+    "aws-organizations"
+   ],
+   "victoire": "Pour une clé d'un autre compte, la politique de clé doit autoriser le demandeur et une politique d'identité doit lui accorder kms:Decrypt ; les SCP protègent la clé en plus.",
+   "noeuds": [
+    {
+     "id": "gv6-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": []
+    },
+    {
+     "id": "gv6-ou-s",
+     "nom": "UO Sécurité",
+     "type": "ou",
+     "parent": "gv6-root",
+     "slots": [
+      {
+       "id": "gv6-ou-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv6-scp-del",
+        "gv6-scp-kms"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv6-sec",
+     "nom": "Compte Sécurité",
+     "type": "compte",
+     "parent": "gv6-ou-s",
+     "detail": "Propriétaire de la clé",
+     "slots": [
+      {
+       "id": "gv6-key",
+       "nom": "Politique de la clé",
+       "accepte": [
+        "gv6-key-app",
+        "gv6-key-mkt"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv6-ou-w",
+     "nom": "UO Charges",
+     "type": "ou",
+     "parent": "gv6-root",
+     "slots": []
+    },
+    {
+     "id": "gv6-app",
+     "nom": "Compte Applicatif",
+     "type": "compte",
+     "parent": "gv6-ou-w",
+     "detail": "Rôle applicatif",
+     "slots": [
+      {
+       "id": "gv6-app-id",
+       "nom": "Politiques d'identité du rôle",
+       "accepte": [
+        "gv6-id-dec"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv6-mkt",
+     "nom": "Compte Marketing",
+     "type": "compte",
+     "parent": "gv6-ou-w",
+     "detail": "Rôle marketing",
+     "slots": [
+      {
+       "id": "gv6-mkt-id",
+       "nom": "Politiques d'identité du rôle",
+       "accepte": [
+        "gv6-id-dec"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv6-key-app",
+     "nom": "Clé : accès pour Applicatif",
+     "couche": "Politique de ressource",
+     "texte": "Politique de clé qui autorise le compte Applicatif à utiliser la clé (kms:Decrypt).",
+     "pieges": {
+      "gv6-app-id": "La politique de clé se pose sur la clé, dans le compte propriétaire.",
+      "gv6-mkt-id": "La politique de clé se pose sur la clé, dans le compte propriétaire.",
+      "gv6-ou-scp": "La politique de clé se pose sur la clé, dans le compte propriétaire."
+     }
+    },
+    {
+     "id": "gv6-key-mkt",
+     "nom": "Clé : accès pour Marketing",
+     "couche": "Politique de ressource",
+     "texte": "Politique de clé qui autoriserait aussi le compte Marketing.",
+     "pieges": {
+      "gv6-mkt-id": "La politique de clé se pose sur la clé, dans le compte propriétaire.",
+      "gv6-app-id": "La politique de clé se pose sur la clé, dans le compte propriétaire.",
+      "gv6-ou-scp": "La politique de clé se pose sur la clé, dans le compte propriétaire."
+     }
+    },
+    {
+     "id": "gv6-id-dec",
+     "nom": "Identité : kms:Decrypt sur la clé",
+     "couche": "Politique d'identité",
+     "texte": "Autorise le rôle à appeler kms:Decrypt avec l'ARN de la clé du compte Sécurité.",
+     "pieges": {
+      "gv6-key": "Une politique d'identité s'attache à une identité IAM ; la clé a sa propre politique de clé.",
+      "gv6-ou-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    },
+    {
+     "id": "gv6-scp-del",
+     "nom": "SCP : refuser kms:ScheduleKeyDeletion",
+     "couche": "SCP",
+     "texte": "Refuse la programmation de suppression de clés KMS dans l'UO.",
+     "pieges": {
+      "gv6-key": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv6-app-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv6-mkt-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv6-scp-kms",
+     "nom": "SCP « autoriser kms:* »",
+     "couche": "SCP",
+     "texte": "SCP qui liste kms:* comme action permise.",
+     "pieges": {
+      "gv6-key": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv6-app-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv6-mkt-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "Le rôle du compte Applicatif déchiffre des données avec la clé KMS du compte Sécurité (kms:Decrypt).",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv6-app-id",
+       "ids": [
+        "gv6-id-dec"
+       ],
+       "echec": "Le rôle n'a pas de politique d'identité kms:Decrypt."
+      },
+      {
+       "slot": "gv6-key",
+       "ids": [
+        "gv6-key-app"
+       ],
+       "echec": "La politique de clé n'autorise pas le compte Applicatif : pour une clé d'un autre compte, la politique de clé doit l'accorder."
+      }
+     ],
+     "pourquoiOk": "Inter-comptes : la politique de clé et la politique d'identité accordent toutes deux l'accès."
+    },
+    {
+     "texte": "Un administrateur du compte Sécurité programme la suppression de la clé (kms:ScheduleKeyDeletion).",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv6-ou-scp",
+       "interdit": [
+        "gv6-scp-del"
+       ],
+       "echec": "La SCP de l'UO Sécurité refuse kms:ScheduleKeyDeletion : refus explicite, même pour un administrateur."
+      }
+     ],
+     "siAutorise": "Pose la SCP de refus sur l'UO Sécurité."
+    },
+    {
+     "texte": "Le rôle du compte Marketing, qui a une politique d'identité kms:Decrypt, déchiffre avec la clé du compte Sécurité.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv6-key",
+       "ids": [
+        "gv6-key-mkt"
+       ],
+       "echec": "La politique de clé ne nomme pas le compte Marketing : une politique d'identité seule ne suffit pas pour une clé d'un autre compte."
+      }
+     ],
+     "siAutorise": "La clé ne doit pas être ouverte à Marketing ; la politique d'identité seule ne suffirait pas."
+    }
+   ],
+   "solution": {
+    "gv6-key": [
+     "gv6-key-app"
+    ],
+    "gv6-app-id": [
+     "gv6-id-dec"
+    ],
+    "gv6-mkt-id": [
+     "gv6-id-dec"
+    ],
+    "gv6-ou-scp": [
+     "gv6-scp-del"
+    ]
+   }
+  },
+  {
+   "id": "gv-07",
+   "titre": "Partager réseau et Transit Gateway avec AWS RAM",
+   "histoire": "Le compte Réseau possède un sous-réseau et une Transit Gateway. Avec AWS RAM, il les partage à l'UO Applications (comptes App-Prod et App-Dev), qui est dans la même organisation. Une SCP doit empêcher de partager hors de l'organisation.",
+   "services": [
+    "aws-ram",
+    "aws-transit-gateway",
+    "aws-organizations",
+    "aws-iam"
+   ],
+   "victoire": "Un partage RAM vers une UO donne accès à ses comptes (même organisation) ; il faut en plus une politique d'identité pour agir, et une SCP peut interdire le partage externe.",
+   "noeuds": [
+    {
+     "id": "gv7-root",
+     "nom": "Racine",
+     "type": "racine",
+     "slots": []
+    },
+    {
+     "id": "gv7-ou-r",
+     "nom": "UO Infrastructure",
+     "type": "ou",
+     "parent": "gv7-root",
+     "slots": [
+      {
+       "id": "gv7-ou-r-scp",
+       "nom": "SCP de l'UO",
+       "accepte": [
+        "gv7-scp-ext",
+        "gv7-scp-ram"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv7-res",
+     "nom": "Compte Réseau",
+     "type": "compte",
+     "parent": "gv7-ou-r",
+     "detail": "Sous-réseau et Transit Gateway",
+     "slots": [
+      {
+       "id": "gv7-res-id",
+       "nom": "Politiques d'identité (admin Réseau)",
+       "accepte": [
+        "gv7-id-share"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv7-ou-a",
+     "nom": "UO Applications",
+     "type": "ou",
+     "parent": "gv7-root",
+     "slots": [
+      {
+       "id": "gv7-ou-a-share",
+       "nom": "Partages RAM reçus par l'UO",
+       "accepte": [
+        "gv7-ram-sub",
+        "gv7-ram-tgw"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv7-prod",
+     "nom": "Compte App-Prod",
+     "type": "compte",
+     "parent": "gv7-ou-a",
+     "slots": [
+      {
+       "id": "gv7-prod-id",
+       "nom": "Politiques d'identité (App-Prod)",
+       "accepte": [
+        "gv7-id-ec2",
+        "gv7-id-tgw"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gv7-dev",
+     "nom": "Compte App-Dev",
+     "type": "compte",
+     "parent": "gv7-ou-a",
+     "slots": [
+      {
+       "id": "gv7-dev-id",
+       "nom": "Politiques d'identité (App-Dev)",
+       "accepte": [
+        "gv7-id-ec2"
+       ]
+      }
+     ]
+    }
+   ],
+   "politiques": [
+    {
+     "id": "gv7-ram-sub",
+     "nom": "Partage RAM : sous-réseau",
+     "couche": "Politique de ressource",
+     "texte": "Partage RAM du sous-réseau du compte Réseau avec l'UO Applications.",
+     "pieges": {
+      "gv7-prod-id": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité.",
+      "gv7-dev-id": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité.",
+      "gv7-res-id": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité.",
+      "gv7-ou-r-scp": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité."
+     }
+    },
+    {
+     "id": "gv7-ram-tgw",
+     "nom": "Partage RAM : Transit Gateway",
+     "couche": "Politique de ressource",
+     "texte": "Partage RAM de la Transit Gateway avec l'UO Applications.",
+     "pieges": {
+      "gv7-prod-id": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité.",
+      "gv7-dev-id": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité.",
+      "gv7-res-id": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité.",
+      "gv7-ou-r-scp": "Un partage RAM se crée depuis le compte propriétaire et cible des comptes ou une UO, pas une identité."
+     }
+    },
+    {
+     "id": "gv7-id-share",
+     "nom": "Identité : gérer les partages RAM",
+     "couche": "Politique d'identité",
+     "texte": "Autorise l'administrateur Réseau à créer des partages avec ram:CreateResourceShare.",
+     "pieges": {
+      "gv7-ou-a-share": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO.",
+      "gv7-ou-r-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    },
+    {
+     "id": "gv7-id-ec2",
+     "nom": "Identité : lancer des instances EC2",
+     "couche": "Politique d'identité",
+     "texte": "Autorise ec2:RunInstances pour les développeurs du compte.",
+     "pieges": {
+      "gv7-ou-a-share": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO.",
+      "gv7-res-id": "Cette politique est pour les comptes Applications, pas pour l'admin Réseau.",
+      "gv7-ou-r-scp": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO."
+     }
+    },
+    {
+     "id": "gv7-id-tgw",
+     "nom": "Identité : créer des attachements TGW",
+     "couche": "Politique d'identité",
+     "texte": "Autorise ec2:CreateTransitGatewayVpcAttachment.",
+     "pieges": {
+      "gv7-dev-id": "App-Dev n'a pas à se raccorder à la Transit Gateway : moindre privilège.",
+      "gv7-ou-a-share": "Une politique d'identité s'attache à une identité (utilisateur, groupe, rôle), pas à une UO.",
+      "gv7-res-id": "Cette politique est pour App-Prod, pas pour l'admin Réseau."
+     }
+    },
+    {
+     "id": "gv7-scp-ext",
+     "nom": "SCP : refuser le partage RAM externe",
+     "couche": "SCP",
+     "texte": "Refuse ram:CreateResourceShare quand le partage autorise des principaux hors de l'organisation (ram:RequestedAllowsExternalPrincipals).",
+     "pieges": {
+      "gv7-res-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv7-ou-a-share": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv7-prod-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv7-dev-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    },
+    {
+     "id": "gv7-scp-ram",
+     "nom": "SCP « autoriser ram:* »",
+     "couche": "SCP",
+     "texte": "SCP qui liste ram:* comme action permise.",
+     "pieges": {
+      "gv7-res-id": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte.",
+      "gv7-ou-a-share": "Une SCP ne se pose pas sur une identité ou un rôle : elle s'attache à la racine, à une UO ou à un compte."
+     }
+    }
+   ],
+   "requetes": [
+    {
+     "texte": "Un développeur du compte App-Prod lance une instance EC2 dans le sous-réseau partagé par le compte Réseau.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv7-ou-a-share",
+       "ids": [
+        "gv7-ram-sub"
+       ],
+       "echec": "Le sous-réseau n'est pas partagé avec l'UO Applications : le compte ne peut pas l'utiliser, même avec une politique d'identité."
+      },
+      {
+       "slot": "gv7-prod-id",
+       "ids": [
+        "gv7-id-ec2"
+       ],
+       "echec": "Sa politique d'identité n'accorde pas ec2:RunInstances."
+      }
+     ],
+     "pourquoiOk": "Le partage RAM rend le sous-réseau utilisable, et la politique d'identité accorde l'action."
+    },
+    {
+     "texte": "Un administrateur du compte App-Prod crée un attachement VPC à la Transit Gateway partagée.",
+     "attendu": "autorisé",
+     "verifs": [
+      {
+       "slot": "gv7-ou-a-share",
+       "ids": [
+        "gv7-ram-tgw"
+       ],
+       "echec": "La Transit Gateway n'est pas partagée avec l'UO Applications."
+      },
+      {
+       "slot": "gv7-prod-id",
+       "ids": [
+        "gv7-id-tgw"
+       ],
+       "echec": "Sa politique d'identité n'accorde pas la création d'un attachement."
+      }
+     ],
+     "pourquoiOk": "Partage RAM + politique d'identité : les deux sont nécessaires."
+    },
+    {
+     "texte": "Un développeur du compte App-Dev crée un attachement à la Transit Gateway partagée.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv7-dev-id",
+       "ids": [
+        "gv7-id-tgw"
+       ],
+       "echec": "La politique d'identité d'App-Dev n'accorde pas cet attachement : refus implicite, le partage seul ne donne aucun droit."
+      }
+     ],
+     "siAutorise": "App-Dev n'a pas besoin de se raccorder à la Transit Gateway."
+    },
+    {
+     "texte": "L'admin du compte Réseau partage le sous-réseau avec un compte extérieur à l'organisation.",
+     "attendu": "refusé",
+     "verifs": [
+      {
+       "slot": "gv7-ou-r-scp",
+       "interdit": [
+        "gv7-scp-ext"
+       ],
+       "echec": "La SCP de l'UO Infrastructure refuse les partages RAM vers des principaux externes : refus explicite, même si sa politique d'identité l'autorise."
+      }
+     ],
+     "siAutorise": "Pose la SCP de refus du partage externe sur l'UO Infrastructure."
+    }
+   ],
+   "solution": {
+    "gv7-res-id": [
+     "gv7-id-share"
+    ],
+    "gv7-ou-r-scp": [
+     "gv7-scp-ext"
+    ],
+    "gv7-ou-a-share": [
+     "gv7-ram-sub",
+     "gv7-ram-tgw"
+    ],
+    "gv7-prod-id": [
+     "gv7-id-ec2",
+     "gv7-id-tgw"
+    ],
+    "gv7-dev-id": [
+     "gv7-id-ec2"
+    ]
+   }
+  }
+ ]
+}

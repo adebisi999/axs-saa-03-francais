@@ -1,0 +1,14 @@
+[
+{"id":"d2-01","domaine":2,"tache":"2.1","titre":"Le site tombe pendant les soldes",
+ "histoire":"« Pendant les soldes le site rame, et la semaine dernière la panne d'une zone l'a coupé entièrement. »",
+ "contraintes":["Répartir le trafic entre deux zones de disponibilité","Ajouter ou retirer des serveurs automatiquement selon la charge","La base de données doit basculer toute seule en cas de panne de sa zone"],
+ "variantes":{"alb":{"nom":"Application Load Balancer","parent":"elastic-load-balancing"},"nlb":{"nom":"Network Load Balancer","parent":"elastic-load-balancing"},"rds-multi":{"nom":"RDS Multi-AZ","parent":"amazon-rds"},"rds-replica":{"nom":"RDS réplica de lecture","parent":"amazon-rds"},"rds-single":{"nom":"RDS Single-AZ","parent":"amazon-rds"},"ec2-seule":{"nom":"Une seule instance EC2","parent":"amazon-ec2"},"asg":{"nom":"Auto Scaling EC2","parent":"amazon-ec2-auto-scaling"}},
+ "zones":[{"id":"r","nom":"Région","type":"region","x":0,"z":5,"w":10,"d":12},{"id":"v","nom":"VPC","type":"vpc","parent":"r","x":0,"z":6,"w":9,"d":9},{"id":"a","nom":"Zone A","type":"az","parent":"v","x":-2.2,"z":7,"w":4,"d":6},{"id":"b","nom":"Zone B","type":"az","parent":"v","x":2.2,"z":7,"w":4,"d":6}],
+ "noeuds":[{"id":"u","x":0,"z":0,"zone":"r","service":"utilisateurs"},{"id":"lb","nom":"Répartiteur","x":0,"z":3.5,"zone":"v","accepte":["alb"]},{"id":"ca","nom":"Serveurs A","x":-2.2,"z":6.5,"zone":"a","accepte":["asg"]},{"id":"cb","nom":"Serveurs B","x":2.2,"z":6.5,"zone":"b","accepte":["asg"]},{"id":"db","nom":"Base","x":0,"z":9.5,"zone":"v","accepte":["rds-multi"]}],
+ "liens":[["u","lb"],["lb","ca"],["lb","cb"],["ca","db"],["cb","db"]],
+ "flux":[{"nom":"Via A","chemin":["u","lb","ca","db"]},{"nom":"Via B","chemin":["u","lb","cb","db"]}],
+ "palette":["alb","nlb","ec2-seule","asg","rds-multi","rds-replica","rds-single"],
+ "pieges":{"nlb":"Le NLB travaille en couche 4 : il ne route pas selon l'URL.","ec2-seule":"Une instance seule n'absorbe pas les pics et disparaît avec sa zone.","rds-replica":"Un réplica de lecture sert à répartir la lecture ; il ne bascule pas automatiquement.","rds-single":"Single-AZ : si la zone tombe, la base tombe."},
+ "victoire":"L'ALB répartit, Auto Scaling s'étend sur deux zones et RDS Multi-AZ bascule seul.","doc":"https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html",
+ "panne":{"zone":"a","texte":"Zone A en panne : l'ALB envoie tout vers la zone B ; RDS bascule sur son standby.","flux":[["u","lb","cb","db"]]}}
+]

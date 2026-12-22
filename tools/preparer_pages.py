@@ -20,7 +20,7 @@ SOURCE = RACINE / "app"
 SORTIE = RACINE / "publication"
 DOCUMENTS = RACINE / "sources"
 
-COPIES = ["index.html", "planning.html", "credits.html", "guides.html", "cours", "examen_blanc.html", "examen_blanc.js", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/questions", "data/index.json", "data/jeux", "data/flashcards.json", "data/flashcards_bonus.json", "data/examen_blanc_1.json", "data/examen_blanc_2.json"]
+COPIES = ["index.html", "planning.html", "credits.html", "guides.html", "architecte.html", "architecte.js", "architecte_gouv.js", "data/architecte", "cours", "examen_blanc.html", "examen_blanc.js", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "manifest.json", "sw.js", "icons", "data/lecons", "data/questions", "data/index.json", "data/jeux", "data/flashcards.json", "data/flashcards_bonus.json", "data/examen_blanc_1.json", "data/examen_blanc_2.json"]
 # Fichiers attendus par l'application, publiés vides.
 VIDES = {"data/cours.json": {}, "data/cours/index.json": {"domaines": []}}
 

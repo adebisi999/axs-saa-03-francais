@@ -3,7 +3,7 @@
    sans réseau, ou si le réseau traîne, on sert la copie gardée. Rien ne peut donc rester périmé. */
 const CACHE = "qcm-saa";
 const DELAI = 4000; // ms avant de servir la copie quand le réseau ne répond pas
-const COQUILLE = ["./", "index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "planning.html", "credits.html", "guides.html", "examen_blanc.html", "examen_blanc.js",
+const COQUILLE = ["./", "index.html", "style.css", "app.js", "lecons.js", "schemas.js", "jeux.js", "flashcards.js", "synchro.js", "plan.js", "enrichi.js", "planning.html", "credits.html", "guides.html", "architecte.html", "architecte.js", "architecte_gouv.js", "examen_blanc.html", "examen_blanc.js",
   "manifest.json", "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const POLICES = ["fonts.googleapis.com", "fonts.gstatic.com"];
 

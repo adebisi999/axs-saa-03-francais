@@ -1,0 +1,1490 @@
+[
+ {
+  "id": "gs-01",
+  "domaine": 1,
+  "tache": "1.1",
+  "titre": "Dix comptes, aucune règle commune",
+  "histoire": "« Chaque équipe a créé son compte à sa façon : certains n'enregistrent rien, d'autres ont des buckets publics. Je veux un cadre commun dès la création d'un compte. »",
+  "contraintes": [
+   "Créer de nouveaux comptes avec des garde-fous préventifs et détectifs déjà en place",
+   "Conserver l'historique de tous les appels d'API dans un bucket central",
+   "Suivre l'historique de configuration des ressources et détecter celles qui deviennent non conformes",
+   "Laisser les équipes lancer seules des produits approuvés, sans droits larges"
+  ],
+  "variantes": {},
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Administrateurs",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "c",
+    "nom": "Organisation AWS",
+    "type": "compte",
+    "x": 0,
+    "z": 7,
+    "w": 12,
+    "d": 10
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "ct",
+    "nom": "Socle multi-comptes",
+    "x": 0,
+    "z": 3,
+    "zone": "c",
+    "accepte": [
+     "aws-control-tower"
+    ]
+   },
+   {
+    "id": "sc",
+    "nom": "Catalogue approuvé",
+    "x": 4.5,
+    "z": 3,
+    "zone": "c",
+    "accepte": [
+     "aws-service-catalog"
+    ]
+   },
+   {
+    "id": "tr",
+    "nom": "Journal d'API",
+    "x": -2.5,
+    "z": 6.5,
+    "zone": "c",
+    "accepte": [
+     "aws-cloudtrail"
+    ]
+   },
+   {
+    "id": "cf",
+    "nom": "Historique de config",
+    "x": 2.5,
+    "z": 6.5,
+    "zone": "c",
+    "accepte": [
+     "aws-config"
+    ]
+   },
+   {
+    "id": "s3",
+    "x": 0,
+    "z": 10,
+    "zone": "c",
+    "service": "amazon-s3"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "ct"
+   ],
+   [
+    "ct",
+    "sc"
+   ],
+   [
+    "ct",
+    "tr"
+   ],
+   [
+    "ct",
+    "cf"
+   ],
+   [
+    "tr",
+    "s3"
+   ],
+   [
+    "cf",
+    "s3"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Journal d'API",
+    "chemin": [
+     "u",
+     "ct",
+     "tr",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Conformité",
+    "chemin": [
+     "u",
+     "ct",
+     "cf",
+     "s3"
+    ]
+   },
+   {
+    "nom": "Self-service",
+    "chemin": [
+     "u",
+     "ct",
+     "sc"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-control-tower",
+   "aws-organizations",
+   "aws-cloudtrail",
+   "aws-config",
+   "aws-service-catalog",
+   "amazon-cloudwatch",
+   "aws-proton",
+   "aws-trusted-advisor"
+  ],
+  "pieges": {
+   "aws-organizations": "Organizations regroupe les comptes et applique des SCP, mais ne crée pas à lui seul une landing zone avec garde-fous préconfigurés ni Account Factory ; Control Tower s'appuie dessus pour cela.",
+   "amazon-cloudwatch": "CloudWatch collecte métriques, journaux et alarmes de performance ; il n'enregistre pas qui a appelé quelle API (CloudTrail) ni l'historique de configuration (Config).",
+   "aws-proton": "Proton servait aux équipes plateforme à publier des modèles d'infrastructure pour conteneurs et serverless ; le service est en fin de support (7 octobre 2026) et ne gère pas un catalogue général de produits approuvés comme Service Catalog.",
+   "aws-trusted-advisor": "Trusted Advisor émet des recommandations (coûts, sécurité, quotas) ; il ne journalise pas les appels d'API et n'offre pas de catalogue de produits en libre-service."
+  },
+  "victoire": "Control Tower pose la landing zone (Organizations, Account Factory, garde-fous) ; CloudTrail trace les appels d'API, Config suit l'état des ressources et Service Catalog laisse les équipes déployer des produits approuvés.",
+  "doc": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+ },
+ {
+  "id": "gs-02",
+  "domaine": 1,
+  "tache": "1.1",
+  "titre": "Plus de port 22 ouvert sur Internet",
+  "histoire": "« Nos admins se connectent en SSH à des serveurs privés via un bastion et des clés qui traînent. L'auditeur veut les commandes tapées en preuve. »",
+  "contraintes": [
+   "Aucun port entrant (SSH/RDP) ouvert et aucun bastion à maintenir",
+   "Accès contrôlé uniquement par des politiques IAM, sans clés SSH à distribuer",
+   "Conserver une trace des sessions et des commandes exécutées"
+  ],
+  "variantes": {
+   "ssm-session": {
+    "nom": "Systems Manager Session Manager",
+    "parent": "aws-systems-manager"
+   },
+   "bastion": {
+    "nom": "Bastion EC2 avec clés SSH",
+    "parent": "amazon-ec2"
+   },
+   "ssh-ouvert": {
+    "nom": "Port 22 ouvert dans le groupe de sécurité",
+    "parent": "amazon-vpc"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Administrateurs",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 1.6
+   },
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 7.5,
+    "w": 12,
+    "d": 13
+   },
+   {
+    "id": "v",
+    "nom": "VPC",
+    "type": "vpc",
+    "x": 0,
+    "z": 9,
+    "w": 11,
+    "d": 9,
+    "parent": "r"
+   },
+   {
+    "id": "sn",
+    "nom": "Sous-réseau privé",
+    "type": "subnet",
+    "x": -2.5,
+    "z": 10.5,
+    "w": 4,
+    "d": 4,
+    "parent": "v"
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "con",
+    "x": 0,
+    "z": 2.2,
+    "zone": "r",
+    "service": "aws-management-console"
+   },
+   {
+    "id": "acc",
+    "nom": "Accès shell",
+    "x": 0,
+    "z": 4,
+    "zone": "r",
+    "accepte": [
+     "ssm-session"
+    ]
+   },
+   {
+    "id": "log",
+    "nom": "Journal des sessions",
+    "x": 3.5,
+    "z": 4,
+    "zone": "r",
+    "accepte": [
+     "amazon-cloudwatch"
+    ]
+   },
+   {
+    "id": "ec2",
+    "x": -2.5,
+    "z": 10.5,
+    "zone": "sn",
+    "service": "amazon-ec2"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "con"
+   ],
+   [
+    "con",
+    "acc"
+   ],
+   [
+    "acc",
+    "ec2"
+   ],
+   [
+    "acc",
+    "log"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Session",
+    "chemin": [
+     "u",
+     "con",
+     "acc",
+     "ec2"
+    ]
+   },
+   {
+    "nom": "Audit",
+    "chemin": [
+     "u",
+     "con",
+     "acc",
+     "log"
+    ]
+   }
+  ],
+  "palette": [
+   "ssm-session",
+   "bastion",
+   "ssh-ouvert",
+   "amazon-cloudwatch",
+   "aws-cloudtrail",
+   "aws-config",
+   "aws-client-vpn"
+  ],
+  "pieges": {
+   "bastion": "Un bastion exige un port entrant, des clés SSH et un serveur à patcher : exactement ce que la contrainte veut supprimer.",
+   "ssh-ouvert": "Ouvrir le port 22 élargit la surface d'attaque ; la contrainte demande zéro port entrant et un accès piloté par IAM.",
+   "aws-cloudtrail": "CloudTrail enregistre l'appel d'API StartSession (qui, quand) mais pas le contenu des commandes ; ce contenu part vers CloudWatch Logs ou S3.",
+   "aws-config": "Config suit l'historique de configuration des ressources et leur conformité ; il ne journalise pas ce que tape un administrateur.",
+   "aws-client-vpn": "Client VPN donne un accès réseau au VPC pour des utilisateurs distants ; il ne remplace ni les clés SSH ni la journalisation des commandes."
+  },
+  "victoire": "Session Manager (Systems Manager) ouvre un shell depuis la console ou la CLI sans port ouvert ni bastion, et envoie le journal des sessions vers CloudWatch Logs.",
+  "doc": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+ },
+ {
+  "id": "gs-03",
+  "domaine": 1,
+  "tache": "1.2",
+  "titre": "Les réglages d'application traînent dans le code",
+  "histoire": "« Les adresses de services et réglages de nos fonctions sont écrits en dur dans les modèles de déploiement. Je veux les sortir, chiffrés, sans payer une fortune. »",
+  "contraintes": [
+   "Déployer l'infrastructure à partir d'un modèle versionné dans Git",
+   "Stocker des centaines de réglages hiérarchisés (non secrets) avec historique des versions, sans frais par valeur",
+   "Chiffrer les valeurs avec une clé KMS gérée"
+  ],
+  "variantes": {
+   "ssm-param": {
+    "nom": "Systems Manager Parameter Store",
+    "parent": "aws-systems-manager"
+   },
+   "env-clair": {
+    "nom": "Variables d'environnement en clair dans le code",
+    "parent": "aws-lambda"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Développeurs",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 7.5,
+    "w": 12,
+    "d": 12
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "cfn",
+    "nom": "Déploiement",
+    "x": 0,
+    "z": 3,
+    "zone": "r",
+    "accepte": [
+     "aws-cloudformation"
+    ]
+   },
+   {
+    "id": "fn",
+    "x": 0,
+    "z": 6,
+    "zone": "r",
+    "service": "aws-lambda"
+   },
+   {
+    "id": "store",
+    "nom": "Réglages",
+    "x": -2.5,
+    "z": 9.5,
+    "zone": "r",
+    "accepte": [
+     "ssm-param"
+    ]
+   },
+   {
+    "id": "kms",
+    "nom": "Chiffrement",
+    "x": 2.5,
+    "z": 9.5,
+    "zone": "r",
+    "accepte": [
+     "aws-kms"
+    ]
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "cfn"
+   ],
+   [
+    "cfn",
+    "fn"
+   ],
+   [
+    "fn",
+    "store"
+   ],
+   [
+    "fn",
+    "kms"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Lecture",
+    "chemin": [
+     "u",
+     "cfn",
+     "fn",
+     "store"
+    ]
+   },
+   {
+    "nom": "Déchiffrement",
+    "chemin": [
+     "u",
+     "cfn",
+     "fn",
+     "kms"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-cloudformation",
+   "ssm-param",
+   "aws-kms",
+   "aws-secrets-manager",
+   "env-clair",
+   "aws-cloudhsm",
+   "aws-config"
+  ],
+  "pieges": {
+   "aws-secrets-manager": "Secrets Manager est facturé par secret et vaut surtout pour des identifiants à rotation automatique ; pour des centaines de réglages non secrets, Parameter Store (niveau standard gratuit) convient mieux.",
+   "env-clair": "Des valeurs en clair dans le code ou les variables ne sont ni versionnées centralement ni chiffrées par KMS : la contrainte demande l'inverse.",
+   "aws-cloudhsm": "CloudHSM fournit des modules matériels dédiés que vous administrez, pour des exigences de conformité strictes ; inutile et coûteux ici, KMS suffit.",
+   "aws-config": "Config enregistre l'état des ressources et leur conformité ; il ne déploie rien et ne stocke pas de réglages d'application."
+  },
+  "victoire": "CloudFormation décrit l'infrastructure dans un modèle versionné (les valeurs sont référencées par nom via Parameter Store), Parameter Store garde les réglages hiérarchisés et KMS chiffre les SecureString.",
+  "doc": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html"
+ },
+ {
+  "id": "gs-04",
+  "domaine": 2,
+  "tache": "2.2",
+  "titre": "Reconstruire en une heure dans une autre région",
+  "histoire": "« Si notre région tombe, il nous a fallu trois jours de clics pour tout remonter ailleurs. Je veux un plan de secours reproductible, et être prévenu à temps. »",
+  "contraintes": [
+   "Recréer l'infrastructure à l'identique dans une autre région à partir d'un modèle",
+   "Éviter toute reconstruction manuelle, source d'erreurs",
+   "Être alerté quand la charge du serveur principal dépasse un seuil"
+  ],
+  "variantes": {
+   "console-clics": {
+    "nom": "Reconstruction manuelle dans la console",
+    "parent": "aws-management-console"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Équipes",
+    "type": "externe",
+    "x": 0,
+    "z": 1,
+    "w": 12,
+    "d": 4
+   },
+   {
+    "id": "r1",
+    "nom": "Région principale",
+    "type": "region",
+    "x": -3,
+    "z": 8.5,
+    "w": 5.6,
+    "d": 10
+   },
+   {
+    "id": "r2",
+    "nom": "Région de secours",
+    "type": "region",
+    "x": 3,
+    "z": 8.5,
+    "w": 5.6,
+    "d": 10
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": -3,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "ops",
+    "x": 3,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "cli",
+    "x": 3,
+    "z": 2.2,
+    "zone": "ext",
+    "service": "aws-cli"
+   },
+   {
+    "id": "a1",
+    "x": -3,
+    "z": 6,
+    "zone": "r1",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "cw",
+    "nom": "Alarme",
+    "x": -3,
+    "z": 9.5,
+    "zone": "r1",
+    "accepte": [
+     "amazon-cloudwatch"
+    ]
+   },
+   {
+    "id": "cfn",
+    "nom": "Modèle d'infra",
+    "x": 3,
+    "z": 5.5,
+    "zone": "r2",
+    "accepte": [
+     "aws-cloudformation"
+    ]
+   },
+   {
+    "id": "a2",
+    "x": 3,
+    "z": 9,
+    "zone": "r2",
+    "service": "amazon-ec2"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "a1"
+   ],
+   [
+    "a1",
+    "cw"
+   ],
+   [
+    "ops",
+    "cli"
+   ],
+   [
+    "cli",
+    "cfn"
+   ],
+   [
+    "cfn",
+    "a2"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Production + alarme",
+    "chemin": [
+     "u",
+     "a1",
+     "cw"
+    ]
+   },
+   {
+    "nom": "Redéploiement",
+    "chemin": [
+     "ops",
+     "cli",
+     "cfn",
+     "a2"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-cloudformation",
+   "amazon-cloudwatch",
+   "aws-service-catalog",
+   "aws-proton",
+   "aws-elastic-beanstalk",
+   "console-clics",
+   "aws-config"
+  ],
+  "pieges": {
+   "aws-service-catalog": "Service Catalog publie un catalogue de produits approuvés pour le self-service ; il s'appuie sur des modèles CloudFormation mais n'est pas le moteur de déploiement lui-même.",
+   "aws-proton": "Proton servait aux équipes plateforme à fournir des modèles pour conteneurs et serverless ; il est en fin de support (7 octobre 2026), à ne plus choisir pour un nouveau projet.",
+   "aws-elastic-beanstalk": "Beanstalk déploie une application web et son environnement ; il ne décrit pas toute une infrastructure arbitraire (réseau, bases, alarmes) de façon déclarative.",
+   "console-clics": "Rejouer des clics dans la console est lent et source d'écarts ; c'est précisément ce que l'équipe veut éliminer.",
+   "aws-config": "Config enregistre l'état et la conformité des ressources ; il ne les crée pas et ne génère pas d'alarme de charge."
+  },
+  "victoire": "Un modèle CloudFormation, lancé via la CLI, recrée la même pile dans la région de secours ; une alarme CloudWatch prévient avant que la charge ne devienne critique.",
+  "doc": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html",
+  "panne": {
+   "zone": "r1",
+   "texte": "La région principale est indisponible : l'équipe lance le modèle CloudFormation depuis la CLI dans la région de secours.",
+   "flux": [
+    [
+     "ops",
+     "cli",
+     "cfn",
+     "a2"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "gs-05",
+  "domaine": 3,
+  "tache": "3.2",
+  "titre": "Des tableaux de bord sans serveurs à entretenir",
+  "histoire": "« Nos développeurs aiment Prometheus et Grafana, mais personne ne veut plus administrer ces serveurs. Il faut aussi voir la base managée sur les mêmes écrans. »",
+  "contraintes": [
+   "Garder le langage PromQL pour les métriques du cluster Kubernetes",
+   "Aucun serveur Prometheus ou Grafana à installer, patcher ou dimensionner",
+   "Afficher aussi les métriques de la base RDS, publiées nativement, sur les mêmes tableaux de bord"
+  ],
+  "variantes": {
+   "prom-ec2": {
+    "nom": "Prometheus auto-hébergé sur EC2",
+    "parent": "amazon-ec2"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Équipe SRE",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 7.5,
+    "w": 12,
+    "d": 12
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "graf",
+    "nom": "Tableaux de bord",
+    "x": 0,
+    "z": 3,
+    "zone": "r",
+    "accepte": [
+     "amazon-managed-grafana"
+    ]
+   },
+   {
+    "id": "amp",
+    "nom": "Métriques conteneurs",
+    "x": -2.5,
+    "z": 6.5,
+    "zone": "r",
+    "accepte": [
+     "amazon-managed-service-for-prometheus"
+    ]
+   },
+   {
+    "id": "cw",
+    "nom": "Métriques base",
+    "x": 2.5,
+    "z": 6.5,
+    "zone": "r",
+    "accepte": [
+     "amazon-cloudwatch"
+    ]
+   },
+   {
+    "id": "eks",
+    "x": -2.5,
+    "z": 10,
+    "zone": "r",
+    "service": "amazon-eks"
+   },
+   {
+    "id": "rds",
+    "x": 2.5,
+    "z": 10,
+    "zone": "r",
+    "service": "amazon-rds"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "graf"
+   ],
+   [
+    "graf",
+    "amp"
+   ],
+   [
+    "graf",
+    "cw"
+   ],
+   [
+    "amp",
+    "eks"
+   ],
+   [
+    "cw",
+    "rds"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Cluster",
+    "chemin": [
+     "u",
+     "graf",
+     "amp",
+     "eks"
+    ]
+   },
+   {
+    "nom": "Base",
+    "chemin": [
+     "u",
+     "graf",
+     "cw",
+     "rds"
+    ]
+   }
+  ],
+  "palette": [
+   "amazon-managed-grafana",
+   "amazon-managed-service-for-prometheus",
+   "amazon-cloudwatch",
+   "aws-x-ray",
+   "amazon-quicksight",
+   "prom-ec2",
+   "amazon-opensearch-service"
+  ],
+  "pieges": {
+   "aws-x-ray": "X-Ray suit les traces de requêtes entre composants ; il ne stocke pas de métriques interrogeables en PromQL.",
+   "amazon-quicksight": "QuickSight est un outil de BI pour analyser des données métier ; il ne sert pas aux tableaux de bord d'exploitation sur métriques de cluster.",
+   "prom-ec2": "Prometheus sur EC2 réintroduit des serveurs à installer, patcher et dimensionner, ce que la contrainte interdit ; Amazon Managed Service for Prometheus est la version managée.",
+   "amazon-opensearch-service": "OpenSearch sert à la recherche et à l'analyse de journaux ; ce n'est pas un magasin de métriques compatible Prometheus."
+  },
+  "victoire": "Amazon Managed Service for Prometheus stocke les métriques du cluster en PromQL, CloudWatch reçoit déjà celles de RDS, et Amazon Managed Grafana les affiche toutes sans serveur à gérer.",
+  "doc": "https://docs.aws.amazon.com/grafana/latest/userguide/what-is-Amazon-Managed-Service-Grafana.html"
+ },
+ {
+  "id": "gs-06",
+  "domaine": 4,
+  "tache": "4.2",
+  "titre": "Réduire la facture de calcul sans se lier",
+  "histoire": "« Notre parc mélange EC2, Fargate et Lambda, et nos familles d'instances changent chaque trimestre. Je veux d'abord ajuster les tailles, puis m'engager intelligemment. »",
+  "contraintes": [
+   "Obtenir des recommandations de taille fondées sur l'utilisation réelle (EC2, EBS, Lambda)",
+   "Obtenir une recommandation d'engagement chiffrée à partir de l'historique d'usage",
+   "L'engagement doit couvrir EC2, Fargate et Lambda, quelle que soit la famille d'instance ou la région"
+  ],
+  "variantes": {
+   "sp-compute": {
+    "nom": "Compute Savings Plans",
+    "parent": "savings-plans"
+   },
+   "sp-ec2": {
+    "nom": "EC2 Instance Savings Plans",
+    "parent": "savings-plans"
+   },
+   "ri-std": {
+    "nom": "Instances réservées standard",
+    "parent": "amazon-ec2"
+   },
+   "spot": {
+    "nom": "Instances Spot",
+    "parent": "amazon-ec2"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Équipe FinOps",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 7.5,
+    "w": 12,
+    "d": 12
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "co",
+    "nom": "Ajustement des tailles",
+    "x": -3,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-compute-optimizer"
+    ]
+   },
+   {
+    "id": "ce",
+    "nom": "Analyse de l'usage",
+    "x": 3,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-cost-explorer"
+    ]
+   },
+   {
+    "id": "sp",
+    "nom": "Engagement",
+    "x": 3,
+    "z": 7,
+    "zone": "r",
+    "accepte": [
+     "sp-compute"
+    ]
+   },
+   {
+    "id": "fleet",
+    "x": 0,
+    "z": 10.5,
+    "zone": "r",
+    "service": "amazon-ec2"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "co"
+   ],
+   [
+    "co",
+    "fleet"
+   ],
+   [
+    "u",
+    "ce"
+   ],
+   [
+    "ce",
+    "sp"
+   ],
+   [
+    "sp",
+    "fleet"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Ajuster",
+    "chemin": [
+     "u",
+     "co",
+     "fleet"
+    ]
+   },
+   {
+    "nom": "S'engager",
+    "chemin": [
+     "u",
+     "ce",
+     "sp",
+     "fleet"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-compute-optimizer",
+   "aws-cost-explorer",
+   "sp-compute",
+   "sp-ec2",
+   "ri-std",
+   "spot",
+   "aws-trusted-advisor"
+  ],
+  "pieges": {
+   "sp-ec2": "Un EC2 Instance Savings Plan est lié à une famille d'instances dans une région et ne couvre ni Fargate ni Lambda ; ici les familles changent.",
+   "ri-std": "Une instance réservée standard est liée à un type d'instance et ne couvre ni Fargate ni Lambda ; trop rigide pour ce parc.",
+   "spot": "Les instances Spot sont bon marché mais peuvent être interrompues ; ce n'est pas un engagement tarifaire et cela ne convient pas à une charge stable.",
+   "aws-trusted-advisor": "Trusted Advisor signale des ressources peu utilisées parmi d'autres contrôles de bonnes pratiques ; Compute Optimizer analyse les métriques et propose des tailles cibles précises."
+  },
+  "victoire": "Compute Optimizer propose les bonnes tailles, Cost Explorer chiffre l'engagement recommandé, et les Compute Savings Plans suivent EC2, Fargate et Lambda malgré les changements de famille.",
+  "doc": "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+ },
+ {
+  "id": "gs-07",
+  "domaine": 4,
+  "tache": "4.1",
+  "titre": "La facture a doublé et personne ne sait pourquoi",
+  "histoire": "« Je découvre la dépense en fin de mois. Je veux être prévenu avant, comprendre d'où ça vient, et pouvoir tout interroger en SQL. »",
+  "contraintes": [
+   "Être prévenu par e-mail quand la dépense prévue du mois dépasse 80 % d'un plafond",
+   "Explorer visuellement les coûts des 12 derniers mois par service et par tag",
+   "Exporter chaque ligne de facturation dans S3 pour l'interroger avec SQL"
+  ],
+  "variantes": {},
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Finance",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "r",
+    "nom": "Facturation",
+    "type": "region",
+    "x": 0,
+    "z": 7,
+    "w": 12,
+    "d": 12
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "ce",
+    "nom": "Explorer les coûts",
+    "x": -4,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-cost-explorer"
+    ]
+   },
+   {
+    "id": "bud",
+    "nom": "Plafond et alertes",
+    "x": 0,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-budgets"
+    ]
+   },
+   {
+    "id": "cur",
+    "nom": "Export détaillé",
+    "x": 4,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-cost-and-usage-report"
+    ]
+   },
+   {
+    "id": "sns",
+    "x": 0,
+    "z": 7,
+    "zone": "r",
+    "service": "amazon-sns"
+   },
+   {
+    "id": "s3",
+    "x": 4,
+    "z": 7,
+    "zone": "r",
+    "service": "amazon-s3"
+   },
+   {
+    "id": "ath",
+    "x": 4,
+    "z": 10.5,
+    "zone": "r",
+    "service": "amazon-athena"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "ce"
+   ],
+   [
+    "u",
+    "bud"
+   ],
+   [
+    "u",
+    "cur"
+   ],
+   [
+    "bud",
+    "sns"
+   ],
+   [
+    "cur",
+    "s3"
+   ],
+   [
+    "s3",
+    "ath"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Analyse",
+    "chemin": [
+     "u",
+     "ce"
+    ]
+   },
+   {
+    "nom": "Alerte",
+    "chemin": [
+     "u",
+     "bud",
+     "sns"
+    ]
+   },
+   {
+    "nom": "Export",
+    "chemin": [
+     "u",
+     "cur",
+     "s3",
+     "ath"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-cost-explorer",
+   "aws-budgets",
+   "aws-cost-and-usage-report",
+   "amazon-cloudwatch",
+   "aws-cloudtrail",
+   "aws-trusted-advisor"
+  ],
+  "pieges": {
+   "amazon-cloudwatch": "CloudWatch surveille des métriques techniques ; il ne prévoit pas la dépense du mois et ne filtre pas par tag ou par compte comme AWS Budgets.",
+   "aws-cloudtrail": "CloudTrail enregistre qui a appelé quelle API ; il ne contient aucune donnée de coût.",
+   "aws-trusted-advisor": "Trusted Advisor signale des optimisations possibles ; il ne fixe pas de plafond avec alertes sur le prévisionnel et n'exporte pas les lignes de facturation."
+  },
+  "victoire": "Budgets alerte sur le prévisionnel, Cost Explorer visualise l'historique par service et tag, et le Cost and Usage Report livre chaque ligne dans S3 pour Athena.",
+  "doc": "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html"
+ },
+ {
+  "id": "gs-08",
+  "domaine": 4,
+  "tache": "4.2",
+  "titre": "Trois comptes, trois factures, zéro remise",
+  "histoire": "« Dev, prod et données reçoivent chacun leur facture. Je veux un seul payeur, partager nos remises, plafonner le compte de dev et ne pas dépasser nos licences. »",
+  "contraintes": [
+   "Une seule facture pour tous les comptes, avec partage des remises de volume",
+   "Un engagement d'une heure à l'autre en $/heure couvrant EC2 et Fargate, partagé entre comptes",
+   "Bloquer automatiquement le compte de dev au-delà d'un plafond de dépense",
+   "Limiter le nombre de licences logicielles utilisées"
+  ],
+  "variantes": {
+   "sp-compute": {
+    "nom": "Compute Savings Plans",
+    "parent": "savings-plans"
+   },
+   "sp-ec2": {
+    "nom": "EC2 Instance Savings Plans",
+    "parent": "savings-plans"
+   },
+   "ssm-inventory": {
+    "nom": "Systems Manager Inventory",
+    "parent": "aws-systems-manager"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Finance",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "m",
+    "nom": "Compte de gestion",
+    "type": "compte",
+    "x": 0,
+    "z": 3,
+    "w": 12,
+    "d": 3
+   },
+   {
+    "id": "dev",
+    "nom": "Compte dev",
+    "type": "compte",
+    "x": -3.5,
+    "z": 9,
+    "w": 5,
+    "d": 6
+   },
+   {
+    "id": "prod",
+    "nom": "Compte prod",
+    "type": "compte",
+    "x": 3.5,
+    "z": 9,
+    "w": 5,
+    "d": 6
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "org",
+    "nom": "Facturation unique",
+    "x": 0,
+    "z": 3,
+    "zone": "m",
+    "accepte": [
+     "aws-organizations"
+    ]
+   },
+   {
+    "id": "bud",
+    "nom": "Plafond",
+    "x": -4.8,
+    "z": 7,
+    "zone": "dev",
+    "accepte": [
+     "aws-budgets"
+    ]
+   },
+   {
+    "id": "lm",
+    "nom": "Licences",
+    "x": -2.2,
+    "z": 7,
+    "zone": "dev",
+    "accepte": [
+     "aws-license-manager"
+    ]
+   },
+   {
+    "id": "sp",
+    "nom": "Engagement",
+    "x": 3.5,
+    "z": 7,
+    "zone": "prod",
+    "accepte": [
+     "sp-compute"
+    ]
+   },
+   {
+    "id": "dev",
+    "x": -3.5,
+    "z": 10.5,
+    "zone": "dev",
+    "service": "amazon-ec2"
+   },
+   {
+    "id": "prod",
+    "x": 3.5,
+    "z": 10.5,
+    "zone": "prod",
+    "service": "amazon-ec2"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "org"
+   ],
+   [
+    "org",
+    "bud"
+   ],
+   [
+    "org",
+    "lm"
+   ],
+   [
+    "org",
+    "sp"
+   ],
+   [
+    "bud",
+    "dev"
+   ],
+   [
+    "lm",
+    "dev"
+   ],
+   [
+    "sp",
+    "prod"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Plafond dev",
+    "chemin": [
+     "u",
+     "org",
+     "bud",
+     "dev"
+    ]
+   },
+   {
+    "nom": "Licences dev",
+    "chemin": [
+     "u",
+     "org",
+     "lm",
+     "dev"
+    ]
+   },
+   {
+    "nom": "Engagement prod",
+    "chemin": [
+     "u",
+     "org",
+     "sp",
+     "prod"
+    ]
+   }
+  ],
+  "palette": [
+   "aws-organizations",
+   "sp-compute",
+   "aws-budgets",
+   "aws-license-manager",
+   "aws-control-tower",
+   "aws-cost-explorer",
+   "ssm-inventory",
+   "sp-ec2"
+  ],
+  "pieges": {
+   "aws-control-tower": "Control Tower met en place une landing zone et des garde-fous ; la facturation consolidée vient d'Organizations, sur lequel il repose, et n'est pas son rôle propre.",
+   "aws-cost-explorer": "Cost Explorer visualise et analyse les coûts ; il ne regroupe pas les factures, ne bloque pas de dépenses et ne limite pas les licences.",
+   "ssm-inventory": "Systems Manager Inventory liste les logiciels installés ; il ne compte pas les licences contre un plafond et n'empêche pas les lancements (License Manager s'en sert pour cela).",
+   "sp-ec2": "Un EC2 Instance Savings Plan ne couvre pas Fargate et reste lié à une famille et une région, alors que la contrainte demande EC2 et Fargate."
+  },
+  "victoire": "Organizations consolide la facture et partage remises et Savings Plans ; Budgets applique une action de blocage au compte dev, et License Manager impose les limites de licences.",
+  "doc": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+ },
+ {
+  "id": "gs-09",
+  "domaine": 2,
+  "tache": "2.2",
+  "titre": "Une flotte fiable avant la prochaine panne",
+  "histoire": "« Nos serveurs ne sont patchés que quand quelqu'un y pense, on découvre les quotas atteints en plein pic, et on n'a jamais relu nos choix d'architecture. »",
+  "contraintes": [
+   "Appliquer automatiquement des correctifs selon une base de référence, avec rapport de conformité",
+   "Être averti des événements AWS propres au compte qui touchent nos ressources",
+   "Être alerté quand l'usage approche 80 % d'un quota de service",
+   "Relire la charge de travail avec un questionnaire de bonnes pratiques et un plan d'amélioration"
+  ],
+  "variantes": {
+   "ssm-patch": {
+    "nom": "Systems Manager Patch Manager",
+    "parent": "aws-systems-manager"
+   }
+  },
+  "zones": [
+   {
+    "id": "ext",
+    "nom": "Équipe exploitation",
+    "type": "externe",
+    "x": 0,
+    "z": 0,
+    "w": 12,
+    "d": 2
+   },
+   {
+    "id": "r",
+    "nom": "Région",
+    "type": "region",
+    "x": 0,
+    "z": 7,
+    "w": 12,
+    "d": 12
+   }
+  ],
+  "noeuds": [
+   {
+    "id": "u",
+    "x": 0,
+    "z": 0,
+    "zone": "ext",
+    "service": "utilisateurs"
+   },
+   {
+    "id": "wa",
+    "nom": "Revue d'architecture",
+    "x": -5,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-well-architected-tool"
+    ]
+   },
+   {
+    "id": "hd",
+    "nom": "Événements du compte",
+    "x": -1.7,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-health-dashboard"
+    ]
+   },
+   {
+    "id": "ta",
+    "nom": "Quotas",
+    "x": 1.7,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "aws-trusted-advisor"
+    ]
+   },
+   {
+    "id": "pm",
+    "nom": "Correctifs",
+    "x": 5,
+    "z": 3.5,
+    "zone": "r",
+    "accepte": [
+     "ssm-patch"
+    ]
+   },
+   {
+    "id": "fleet",
+    "x": 0,
+    "z": 8,
+    "zone": "r",
+    "service": "amazon-ec2"
+   }
+  ],
+  "liens": [
+   [
+    "u",
+    "wa"
+   ],
+   [
+    "u",
+    "hd"
+   ],
+   [
+    "u",
+    "ta"
+   ],
+   [
+    "u",
+    "pm"
+   ],
+   [
+    "hd",
+    "fleet"
+   ],
+   [
+    "ta",
+    "fleet"
+   ],
+   [
+    "pm",
+    "fleet"
+   ]
+  ],
+  "flux": [
+   {
+    "nom": "Revue",
+    "chemin": [
+     "u",
+     "wa"
+    ]
+   },
+   {
+    "nom": "Événements",
+    "chemin": [
+     "u",
+     "hd",
+     "fleet"
+    ]
+   },
+   {
+    "nom": "Quotas",
+    "chemin": [
+     "u",
+     "ta",
+     "fleet"
+    ]
+   },
+   {
+    "nom": "Correctifs",
+    "chemin": [
+     "u",
+     "pm",
+     "fleet"
+    ]
+   }
+  ],
+  "palette": [
+   "ssm-patch",
+   "aws-health-dashboard",
+   "aws-well-architected-tool",
+   "aws-trusted-advisor",
+   "amazon-inspector",
+   "aws-compute-optimizer",
+   "aws-cloudtrail"
+  ],
+  "pieges": {
+   "amazon-inspector": "Inspector détecte les vulnérabilités logicielles ; il ne les corrige pas, c'est Patch Manager qui installe les correctifs.",
+   "aws-compute-optimizer": "Compute Optimizer recommande des tailles de ressources d'après l'utilisation ; il ne surveille ni les quotas ni les événements AWS.",
+   "aws-cloudtrail": "CloudTrail journalise les appels d'API ; il n'avertit pas des événements AWS touchant vos ressources ni des quotas."
+  },
+  "victoire": "Patch Manager automatise les correctifs, AWS Health Dashboard signale les événements AWS propres au compte, Trusted Advisor surveille les quotas (alerte à 80 %) et le Well-Architected Tool structure la revue.",
+  "doc": "https://docs.aws.amazon.com/awssupport/latest/user/service-limits.html"
+ }
+]
