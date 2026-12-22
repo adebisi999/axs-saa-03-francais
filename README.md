@@ -105,9 +105,9 @@ Les guides sont lisibles ici, sur GitHub, et dans le site (page *Guides par serv
 
 ## Utiliser le site
 
-- **En ligne** : ouvrez le lien en haut de la page, puis « Ajouter à l'écran d'accueil » (iPhone : Partager → *Sur l'écran d'accueil* ; Android : menu ⋮ → *Installer l'application*). Après une première visite avec Internet, il fonctionne hors ligne.
-- **En local** : double-cliquez sur `lancer.bat` (Python requis), puis ouvrez l'adresse affichée (`http://<IP du PC>:8081`) sur le téléphone, connecté au même Wi-Fi.
-- La progression est enregistrée **dans le navigateur** (localStorage) ; le bouton *Sauvegarder* exporte un fichier à réimporter.
+Ouvrez le lien en haut de la page, puis « Ajouter à l'écran d'accueil » (iPhone : Partager → *Sur l'écran d'accueil* ; Android : menu ⋮ → *Installer l'application*). Après une première visite avec Internet, il fonctionne hors ligne.
+
+La progression est enregistrée **dans le navigateur** (localStorage) ; le bouton *Sauvegarder* exporte un fichier à réimporter.
 
 ## Structure du dépôt
 
