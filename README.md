@@ -1,127 +1,140 @@
-# QCM AWS SAA-C03
+# AWS SAA-C03 en français
 
-Application de révision pour la certification **AWS Certified Solutions Architect – Associate (SAA-C03)**, en français, pensée pour le téléphone (thème sombre), servie depuis ton PC sur ton Wi-Fi.
+Site de révision pour la certification **AWS Certified Solutions Architect – Associate (SAA-C03)**, entièrement en français, conçu pour le téléphone (thème sombre, fonctionne hors ligne).
 
-- **523 questions originales**, style examen : scénario, contraintes, distracteurs « presque bons », explication pour chaque choix, astuce.
-- Répartition officielle : D1 Sécurité 30 % · D2 Résilience 25 % · D3 Performance 25 % · D4 Coûts 20 %.
-- Modes : question du jour, quiz rapide (5 à 20 questions), domaine le plus faible, mes erreurs, questions marquées, examen blanc (65 questions, 130 minutes, score estimé sur 1 000).
-- **Cours** (carte en tête de l'accueil, ou onglet Cours) : une leçon courte par section (notions clés, schéma, pièges, sources), puis un quiz de 10 questions. 70 % ou plus débloque la section suivante du domaine. 32 sections : Sécurité (7), Résilience (8), Performance (13), Coûts (4).
-- 32 fiches express (points essentiels + pièges d'examen), statistiques par domaine et par sujet.
-- Bilan de fin de série : score par domaine et par service AWS, « Points forts » (≥ 80 %), « À revoir » (< 60 %, au moins 2 questions), questions ratées avec explication, évolution par domaine sur les 10 dernières sessions, bouton « Réviser mes points faibles ».
+**👉 Le site : https://adebisi999.github.io/axs-saa-03-francais/**
 
-## Jeux (onglet « Jeux »)
+> Les noms de services AWS et les mots-clés d'examen restent en anglais, comme dans l'examen. Le site est un outil de révision personnel : il ne remplace ni la documentation AWS ni le guide d'examen officiel.
 
-Trois jeux sur les 4 domaines : « Le bon service » (40 cartes par domaine, 15 s), « Mot-clé éclair » (15 par domaine, version courte ou longue) et « Construis l'architecture » (5 scénarios par domaine). Répétition espacée J+1, J+3, J+7 ; la progression suit l'export et l'import.
+## Ce que contient le site
 
-Les cartes se modifient dans `tools/jeux_src/`, puis :
+| Section | Contenu |
+|---|---|
+| **Planning** (page d'accueil) | 15 jours, du 3 au 17 janvier 2027 : chaque jour, 2 modules, l'Anki du jour, 3 séries de 10 QCM et 1 mini-jeu. Les cases se cochent toutes seules. Un jour manqué est reporté. Tableau de bord : jours restants, score par domaine, sujets faibles (< 72 %). |
+| **2 examens blancs** | 65 questions chacun, 130 minutes, en français. Répartition Sécurité 30 % · Résilience 26 % · Performance 24 % · Coûts 20 %, dont des questions à 2 réponses. Correction détaillée : pourquoi la bonne réponse, pourquoi chaque autre est fausse, le mot décisif, un lien vers la documentation AWS. |
+| **Séries par module** | 14 modules (1.1 à 4.4) × 20 questions = **280 questions**, en 2 séries de 10. Les questions ratées reviennent dans les séries suivantes et dans le carnet d'erreurs. |
+| **Mini-jeux** | « Le bon service », « Différence d'un mot » et « Répare l'architecture » (toucher l'élément fautif sur le schéma, puis choisir la correction). Par service ou par domaine, avec score et points faibles. |
+| **Flashcards** | 280 cartes (20 par module) en répétition espacée façon Anki : des cartes « notion » avec tableau ou schéma, et des cartes « Problème » avec le schéma de la panne puis le schéma corrigé. |
+| **Guides par service** | 37 guides traduits en français, avec schémas (voir ci-dessous). |
+| **Carnet d'erreurs** | Chaque erreur est gardée avec le mot-clé manqué et le service confondu. |
+
+## Les modules
+
+Les intitulés suivent les *task statements* du guide d'examen SAA-C03.
+
+| Domaine | Modules |
+|---|---|
+| **1 · Architectures sécurisées** (30 %) | 1.1 Accès sécurisé aux ressources · 1.2 Charges de travail et applications sécurisées · 1.3 Contrôles de sécurité des données |
+| **2 · Architectures résilientes** (26 %) | 2.1 Architectures scalables et faiblement couplées · 2.2 Haute disponibilité et tolérance aux pannes |
+| **3 · Architectures performantes** (24 %) | 3.1 Stockage · 3.2 Calcul · 3.3 Bases de données · 3.4 Réseau · 3.5 Ingestion et transformation des données |
+| **4 · Architectures optimisées en coûts** (20 %) | 4.1 Stockage · 4.2 Calcul · 4.3 Bases de données · 4.4 Réseau |
+
+## Les cours : 37 guides par service
+
+Chaque guide suit la même trame : une analogie pour comprendre, les notions clés, des tableaux comparatifs, des schémas, les **pièges d'examen**, les patterns « besoin → service » et une carte de poche. Ils sont **traduits sans résumé** depuis les guides de Ronit Sachdev (CC BY 4.0), avec les noms de services et les mots-clés en anglais, puis **vérifiés et corrigés** quand AWS a changé (par exemple : S3 Object Lock peut être activé sur un bucket existant). Toutes les corrections sont listées dans [CORRECTIONS.md](CORRECTIONS.md).
+
+### Sécurité et accès
+
+- [01 · IAM — Identity and Access Management](app/cours/01-IAM.md)
+- [19 · CloudWatch, CloudTrail et AWS Config](app/cours/19-CloudWatch-CloudTrail-Config.md)
+- [20 · KMS et CloudHSM](app/cours/20-KMS-CloudHSM.md)
+- [21 · Secrets Manager et Parameter Store](app/cours/21-SecretsManager-ParameterStore.md)
+- [22 · WAF, Shield et le zoo des services de sécurité](app/cours/22-WAF-Shield-SecurityServices.md)
+- [23 · Cognito](app/cours/23-Cognito.md)
+- [24 · Directory Services](app/cours/24-Directory-Services.md)
+
+### Stockage et transfert de données
+
+- [02 · S3 — Simple Storage Service](app/cours/02-S3.md)
+- [04 · EBS, EFS et Instance Store](app/cours/04-EBS-EFS-InstanceStore.md)
+- [25 · Storage Gateway, DataSync et Transfer Family](app/cours/25-StorageGateway-DataSync-TransferFamily.md)
+- [26 · la famille FSx](app/cours/26-FSx.md)
+- [27 · la Snow Family](app/cours/27-Snow-Family.md)
+
+### Calcul, réseau et distribution
+
+- [03 · EC2 — Elastic Compute Cloud](app/cours/03-EC2.md)
+- [05 · Elastic Load Balancing et Auto Scaling](app/cours/05-ELB-AutoScaling.md)
+- [06 · VPC — Virtual Private Cloud](app/cours/06-VPC.md)
+- [07 · Route 53](app/cours/07-Route53.md)
+- [08 · CloudFront & Global Accelerator](app/cours/08-CloudFront-GlobalAccelerator.md)
+- [32 · Direct Connect et VPN](app/cours/32-DirectConnect-VPN.md)
+- [33 · Transit Gateway](app/cours/33-Transit-Gateway.md)
+
+### Bases de données
+
+- [09 · RDS & Aurora](app/cours/09-RDS-Aurora.md)
+- [10 · DynamoDB](app/cours/10-DynamoDB.md)
+- [11 · ElastiCache](app/cours/11-ElastiCache.md)
+- [12 · Les autres bases de données (bestiaire de mots-clés)](app/cours/12-Other-Databases.md)
+
+### Applications sans serveur, conteneurs et messagerie
+
+- [13 · Lambda](app/cours/13-Lambda.md)
+- [14 · ECS, EKS et Fargate](app/cours/14-ECS-EKS-Fargate.md)
+- [15 · Elastic Beanstalk](app/cours/15-Elastic-Beanstalk.md)
+- [16 · API Gateway](app/cours/16-API-Gateway.md)
+- [17 · SQS, SNS et Kinesis — le bloc messagerie](app/cours/17-SQS-SNS-Kinesis.md)
+- [18 · EventBridge et Step Functions](app/cours/18-EventBridge-StepFunctions.md)
+
+### Gouvernance, coûts et architecture
+
+- [28 · CloudFormation](app/cours/28-CloudFormation.md)
+- [29 · AWS Organizations et Control Tower](app/cours/29-Organizations-ControlTower.md)
+- [30 · Service Catalog et Trusted Advisor](app/cours/30-ServiceCatalog-TrustedAdvisor.md)
+- [31 · Outils de gestion des coûts](app/cours/31-Cost-Management.md)
+- [34 · Well-Architected Framework](app/cours/34-Well-Architected.md)
+- [35 · Reprise après sinistre (Disaster Recovery)](app/cours/35-Disaster-Recovery.md)
+- [36 · Pièges classiques et combinaisons à connaître](app/cours/36-Exam-Traps-KeyPatterns.md)
+- [37 · Les services de comblement (petits mais testés)](app/cours/37-GapFill-Services.md)
+
+Les guides sont lisibles ici, sur GitHub, et dans le site (page *Guides par service*).
+
+## Comment les questions sont fabriquées
+
+- Questions **originales** : scénario de 2 à 6 phrases, puis une question finale séparée (« la PLUS économique », « le MOINS d'effort opérationnel »…). Aucune question recopiée d'un dépôt, d'un dump ou d'un site de QCM.
+- Options de construction et de longueur proches ; chaque mauvaise option paraît réalisable mais viole **une** contrainte précise de l'énoncé.
+- Contrôles automatiques (structure, longueur des options, ressemblance avec les autres questions) puis **relecture à l'aveugle** : des sous-agents résolvent chaque lot sans le corrigé. Résultat : 130/130 sur les examens blancs et 280/280 sur les séries par module.
+- Les liens de documentation des examens blancs ont tous été testés (HTTP 200).
+
+**Limites connues** (voir aussi [AVANCEMENT.md](AVANCEMENT.md)) :
+
+- Les questions, jeux, cartes et corrections ont été rédigés avec l'aide d'une IA ; une partie des faits n'a pas été recoupée ligne à ligne avec la documentation AWS. En cas de doute, la documentation AWS fait foi.
+- Dans les séries par module, la bonne réponse est la plus longue dans 41 % des questions (25 % au hasard) : ne vous fiez pas à la longueur.
+- Quelques questions ont été jugées ambiguës par un relecteur ; elles n'ont pas été réécrites.
+
+## Utiliser le site
+
+- **En ligne** : ouvrez le lien en haut de la page, puis « Ajouter à l'écran d'accueil » (iPhone : Partager → *Sur l'écran d'accueil* ; Android : menu ⋮ → *Installer l'application*). Après une première visite avec Internet, il fonctionne hors ligne.
+- **En local** : double-cliquez sur `lancer.bat` (Python requis), puis ouvrez l'adresse affichée (`http://<IP du PC>:8081`) sur le téléphone, connecté au même Wi-Fi.
+- La progression est enregistrée **dans le navigateur** (localStorage) ; le bouton *Sauvegarder* exporte un fichier à réimporter.
+
+## Structure du dépôt
+
+```
+app/                    le site (HTML, CSS, JavaScript sans dépendance)
+  cours/                les 37 guides traduits + corrections par lot
+  data/                 questions, examens, jeux, flashcards (JSON)
+tools/                  scripts Python : construction et contrôle des questions
+  serie_src/            sources des 280 questions par module (m_X_Y.py)
+  blanc_src/            sources des deux examens blancs
+  fc_src/               sources des flashcards
+sources/                dépôts de référence (non versionnés, lus comme des données)
+publication/            copie générée pour l'hébergement (branche gh-pages)
+CORRECTIONS.md          corrections apportées aux guides d'origine
+AVANCEMENT.md           journal d'avancement et limites connues
+```
+
+Reconstruire les questions et contrôler le tout :
 
 ```powershell
-python tools/construire_jeux.py
-python tools/verifier_jeux.py
+python tools/construire_serie.py       # séries par module -> app/data/questions/
+python tools/construire_blanc.py 1     # examen blanc 1 (idem pour 2)
+python tools/preparer_pages.py         # copie vérifiée vers publication/
 ```
 
-## Flashcards (onglet « Cartes »)
+## Crédits et licences
 
-789 cartes sur les 4 domaines, en 5 types (besoin → service, que se passe-t-il si, différence entre services, trace le chemin, faits à trous). Répétition espacée façon Anki : après la réponse, « À revoir », « Difficile », « Correct » ou « Facile » fixe la prochaine révision. Clavier : Espace pour la réponse, 1 à 4 pour noter. Nombre de nouvelles cartes par jour réglable (100 par défaut). La progression suit l'export et l'import ; une progression exportée depuis l'ancien fichier `flashcards.html` s'importe dans l'onglet. Les cartes sont dans `app/data/flashcards.json`.
-
-## Lancer le site
-
-1. Double-clique sur **`lancer.bat`**.
-2. La fenêtre affiche l'adresse à ouvrir sur ton téléphone, par exemple `http://192.168.1.112:8081`.
-   Si plusieurs adresses apparaissent (cartes réseau VMware ou VirtualBox), prends celle du Wi-Fi, souvent en `192.168.1.x`.
-3. Sur ton téléphone, connecté au **même Wi-Fi**, ouvre cette adresse.
-4. Pour arrêter le serveur, ferme la fenêtre noire.
-
-Il faut que Python soit installé sur le PC (c'est déjà le cas).
-
-## Autoriser le port 8081 dans le pare-feu Windows (une seule fois)
-
-Ouvre **PowerShell en administrateur** (clic droit sur le menu Démarrer → « Terminal (administrateur) »), puis colle :
-
-```powershell
-New-NetFirewallRule -DisplayName "QCM SAA" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow -Profile Private
-```
-
-Le Wi-Fi doit être réglé sur **« Réseau privé »** dans Windows :
-Paramètres → Réseau et Internet → Wi-Fi → (ton réseau) → Type de profil réseau → **Privé**.
-Sur un réseau « Public », le téléphone ne pourra pas joindre le PC.
-
-## Ajouter le site à l'écran d'accueil
-
-**iPhone (Safari)** : ouvre l'adresse → bouton **Partager** (carré avec une flèche) → **« Sur l'écran d'accueil »** → Ajouter.
-
-**Android (Chrome)** : ouvre l'adresse → menu **⋮** → **« Ajouter à l'écran d'accueil »** (ou « Installer l'application »).
-
-L'icône lance le site en plein écran.
-
-## Mode hors ligne
-
-Le site garde une copie de lui-même dans le téléphone (service worker) : ouvre-le **une fois avec Internet**, puis il fonctionne **sans réseau** (métro, avion…). En ligne, il récupère toujours la dernière version.
-
-- Ça marche sur le PC avec `http://localhost:8081` (ou toute adresse en https).
-- Avec l'adresse du Wi-Fi (`http://192.168.x.x:8081`), le navigateur refuse le mode hors ligne (il exige https) : le PC doit alors être allumé avec `lancer.bat` ouvert.
-- **iPhone** : l'icône de l'écran d'accueil a sa propre mémoire, séparée de Safari. Après l'ajout, ouvre-la une fois avec Internet. Ta progression faite dans Safari n'y est pas : passe-la avec l'export et l'import.
-
-## Ta progression
-
-Elle est enregistrée **dans le navigateur du téléphone** (localStorage) : réponses, erreurs, drapeaux, série de jours, examens blancs et historique des 100 dernières séries.
-Si tu changes de téléphone, de navigateur ou si tu effaces les données du site, tu repars de zéro.
-Le bouton « Réinitialiser ma progression » se trouve dans l'onglet **Stats**.
-
-**Synchro iPhone ↔ tablette** : dans le bloc Sauvegarde (onglets Cartes, Jeux, Stats), « Activer » crée un code secret ; entre ce code sur l'autre appareil (« J'ai déjà un code »). Ensuite, tant que `lancer.bat` est ouvert sur le PC et que les appareils sont sur le même Wi-Fi, la progression part toute seule sur le PC chaque minute s'il y a du nouveau, et à chaque retour dans l'app ; les progressions des appareils sont fusionnées (la version la plus récente de chaque carte ou question gagne, rien n'est écrasé). Elle est gardée dans `sauvegardes/synchro/`, avec une copie par jour dans `sauvegardes/historique/`. Garde le code quelque part : il permet de tout retrouver sur un appareil vidé.
-
-**Sauvegarde automatique sur le PC** : quand le site est ouvert depuis `lancer.bat` (sur le PC ou le téléphone en Wi-Fi), chaque réponse et chaque flashcard notée est aussi enregistrée dans le dossier `sauvegardes/` du PC, avec une copie par jour dans `sauvegardes/historique/` (60 jours gardés). Si le navigateur perd sa progression (données effacées, nouvelle adresse), le site la restaure tout seul au chargement suivant. La restauration n'a lieu que si le navigateur est vide : elle n'écrase jamais une progression existante. Sans le PC, utilise le bouton Sauvegarder (fichier dans Fichiers / iCloud Drive) et Restaurer. Le dossier `sauvegardes/` n'est ni publié ni versionné.
-
-## Générer de nouvelles questions plus tard
-
-Ouvre un terminal dans ce dossier, lance `claude`, puis écris exactement :
-
-```text
-Génère 4 nouveaux lots de 25 questions style examen (lot suivant le dernier existant), en respectant la répartition des domaines et les règles « NIVEAU EXAMEN RÉEL » et « Calibrage » du cahier des charges, sans doublon de scénario, puis lance tools/taguer_services.py, tools/valider.py et mets à jour app/data/index.json.
-```
-
-Chaque question porte un champ `services` (liste de services AWS). `python tools	aguer_services.py` le remplit automatiquement pour les questions qui ne l'ont pas encore ; tu peux ensuite le corriger à la main.
-
-Pour vérifier la banque de questions à tout moment :
-
-```powershell
-python tools\valider.py
-```
-
-Le validateur contrôle la structure, les doublons, les sujets de cours, l'équilibre des longueurs des réponses, et affiche les répartitions (domaine, type, difficulté, position de la bonne réponse).
-
-## Organisation des fichiers
-
-```text
-app/                    le site (HTML, CSS, JavaScript, sans build)
-  index.html, style.css, app.js, manifest.json, icons/
-  data/index.json       liste des lots chargés
-  data/questions/       lot-000.json … lot-022.json
-  data/cours.json       les 32 fiches express
-  data/cours/index.json liste des fichiers de cours chargés
-  data/cours/*.json     leçons par domaine : securite, resilience, performance, couts (modifiables à la main)
-tools/serveur.py        serveur local lancé par lancer.bat (évite les anciennes versions en cache)
-tools/valider.py        validation de la banque de questions
-tools/taguer_services.py ajoute le champ « services » aux questions
-tools/ajouter_domain.py  ajoute le champ « domain » (nom du domaine) aux questions
-tools/extraire_texte.py extraction du texte des PDF de ./sources
-sources/                tes PDF (servent seulement à vérifier les faits)
-lancer.bat              lance le serveur local
-```
-
-## Important
-
-- Toutes les questions sont **originales** : aucune n'est copiée d'un PDF ou d'un « dump » d'examen.
-- Le score de l'examen blanc est une **estimation** : le vrai barème d'AWS est pondéré et n'est pas publié. Vise au moins 80 % de bonnes réponses pour avoir de la marge.
-
-## Leçons liées aux questions (nouveau format)
-
-Chaque leçon a son texte source dans `tools/lecons_src/` (format décrit en tête de `tools/construire_lecons.py`).
-Après une modification :
-
-```powershell
-python tools\construire_lecons.py
-python toolserifier_lecons.py
-```
-
-Un domaine qui a ses nouvelles leçons n'utilise ses anciennes questions que pour l'examen blanc.
+- **Guides** : traduits et modifiés à partir de [RonitSachdev/aws-saa-c03-guides](https://github.com/RonitSachdev/aws-saa-c03-guides), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Références** : [ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03](https://github.com/ChathurangaVKD/AWS-Certified-Solutions-Architect-Associate-SAA-C03), licence MIT (texte complet dans la page *Crédits* du site).
+- Les questions, jeux et cartes de ce dépôt sont des créations originales. « AWS » et « Amazon Web Services » sont des marques d'Amazon ; ce projet n'est ni affilié à AWS ni approuvé par AWS.
